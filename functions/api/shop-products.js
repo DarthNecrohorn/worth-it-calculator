@@ -45,10 +45,11 @@ async function getAsset(context,path){
 export async function onRequestGet(context){
     const requestUrl=new URL(context.request.url);
     const debugMode=requestUrl.searchParams.get("debug")==="1";
-    const responseCache=caches.default;
+    /* Cache API is optional in some Pages runtimes; CDN headers remain the fallback. */
+    const responseCache=typeof caches!=="undefined"?caches.default:null;
     const cacheKey=new Request("https://worth-it-internal-cache.local/shop-products/response-v2");
 
-    if(!debugMode){
+    if(!debugMode && responseCache){
         const cached=await responseCache.match(cacheKey);
         if(cached)return cached;
     }
@@ -102,7 +103,11 @@ export async function onRequestGet(context){
             status:200,
             headers:responseHeaders(packedAsset.headers,{gzip:true,cacheSeconds:RESPONSE_CACHE_SECONDS})
         });
-        try{await responseCache.put(cacheKey,response.clone());}catch{}
+        if(responseCache){
+            if(responseCache){
+                try{await responseCache.put(cacheKey,response.clone());}catch{}
+            }
+        }
         return response;
     }
 
