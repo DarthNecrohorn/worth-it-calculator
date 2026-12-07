@@ -119,38 +119,77 @@ test("Shop API debug response reads compact metadata without decompressing the p
  assert.ok(calls.includes("/data/shop-products-awin-meta.json"));
 });
 
-test("Shop API streams the gzip catalogue without requiring the Cache API",async()=>{
- const snapshot={ok:true,configured:true,totalProducts:1,feeds:[],products:[{id:"awin-test-1",title:"Test product"}]};
- const compressed=gzipSync(Buffer.from(JSON.stringify(snapshot)));
+test("Shop API returns only the requested 50-product page after server-side filters and sorting",async()=>{
+ const products=Array.from({length:125},(_,index)=>({
+  id:"awin-stylevana-"+String(index).padStart(3,"0"),
+  title:"Test item "+String(index).padStart(3,"0"),
+  price:20+(index%7),
+  oldPrice:25+(index%7),
+  currency:"USD",
+  image:"https://images.example.test/product-"+index+".jpg",
+  affiliateUrl:"https://www.awin1.com/cread.php?awinmid=1&awinaffid=2&ued=https%3A%2F%2Fmerchant.example.test%2F"+index,
+  store:"Stylevana",
+  partnerName:"Stylevana",
+  partnerId:"stylevana",
+  category:"beauty-skincare",
+  productUpdatedAt:"2026-12-07",
+  isOnDiscount:true,
+  shippingCountries:["US"],
+  shippingCoverageType:"exact",
+  shippingCoverageLabel:"United States",
+  shippingSourceLabel:"Awin product shipping data",
+  shippingSourceUrl:"https://merchant.example.test/shipping",
+  shippingVerifiedAt:"2026-12-07",
+  shippingNote:"Confirm exact delivery at checkout.",
+  availability:{type:"shipping",coverageType:"exact",coverageLabel:"United States",countries:["US"],sourceLabel:"Awin product shipping data",sourceUrl:"https://merchant.example.test/shipping",verifiedAt:"2026-12-07",note:"Confirm exact delivery at checkout."}
+ }));
+ const metadata={
+  ok:true,configured:true,version:"test-index",generatedAt:"2026-12-07T00:00:00.000Z",
+  totalProducts:125,loadedPartnerCount:1,uniqueDestinationCount:1,
+  countryCodes:["US"],categoryCounts:{"beauty-skincare":125},
+  partnerCounts:{stylevana:125},
+  partnerSummaries:{stylevana:{countryCount:1,countryCodes:["US"],regionalLabels:[],digitalLabels:[],coverageLabels:[]}},
+  feeds:[{partnerId:"stylevana",name:"Stylevana",status:"loaded",products:125}]
+ };
+ const index=gzipSync(Buffer.from(JSON.stringify({version:"test-index",generatedAt:metadata.generatedAt,totalProducts:products.length,products})));
+ const calls=[];
  const context={
-  request:new Request("https://worth-it.test/api/shop-products"),
-  env:{ASSETS:{fetch:async url=>new URL(url).pathname.endsWith(".json.gz")
-   ?new Response(compressed,{headers:{"Content-Type":"application/gzip"}})
-   :new Response("not found",{status:404})}}
+  request:new Request("https://worth-it.test/api/shop-products?page=2&partner=stylevana&category=beauty-skincare&country=US&q=item&sort=az"),
+  env:{ASSETS:{fetch:async url=>{
+   const path=new URL(url).pathname;
+   calls.push(path);
+   if(path.endsWith("shop-products-awin-index.json.gz"))return new Response(index,{headers:{"Content-Type":"application/gzip"}});
+   if(path.endsWith("shop-products-awin-meta.json"))return new Response(JSON.stringify(metadata),{headers:{"Content-Type":"application/json"}});
+   return new Response("not found",{status:404});
+  }}}
  };
  const response=await shopApiHandler.onRequestGet(context);
  assert.equal(response.status,200);
- assert.equal(response.headers.get("Content-Encoding"),"gzip");
- const decoded=JSON.parse(gunzipSync(Buffer.from(await response.arrayBuffer())).toString("utf8"));
- assert.equal(decoded.totalProducts,1);
- assert.equal(decoded.products[0].id,"awin-test-1");
+ assert.equal(response.headers.get("Content-Type"),"application/json; charset=UTF-8");
+ const payload=await response.json();
+ assert.equal(payload.totalProducts,125);
+ assert.equal(payload.totalCount,125);
+ assert.equal(payload.page,2);
+ assert.equal(payload.pageSize,50);
+ assert.equal(payload.totalPages,3);
+ assert.equal(payload.products.length,50);
+ assert.equal(payload.products[0].title,"Test item 050");
+ assert.equal(payload.products[49].title,"Test item 099");
+ assert.deepEqual(payload.filters,{partner:"stylevana",category:"beauty-skincare",country:"US",query:"item",sort:"az"});
+ assert.ok(calls.includes("/data/shop-products-awin-index.json.gz"));
+ assert.ok(!calls.includes("/data/shop-products-awin.json.gz"));
 });
 
-test("Shop API diagnostics use the small feed metadata sidecar instead of decompressing the full catalogue",()=>{
+test("Shop API reads compact metadata separately from the paginated product index",()=>{
  assert.ok(apiSource.includes("/data/shop-products-awin-meta.json"));
- assert.ok(apiSource.includes('typeof caches!=="undefined"?caches.default:null'));
- assert.ok(apiSource.includes("if(!debugMode && responseCache)"));
+ assert.ok(apiSource.includes("/data/shop-products-awin-index.json.gz"));
+ assert.ok(apiSource.includes("const PAGE_SIZE = 50;"));
  assert.ok(apiSource.includes("metadataAvailable:true"));
- assert.ok(!apiSource.includes('new DecompressionStream("gzip")'));
  assert.ok(importerSource.includes("data/shop-products-awin-meta.json"));
+ assert.ok(importerSource.includes("data/shop-products-awin-index.json.gz"));
  assert.ok(workflowSource.includes("data/shop-products-awin-meta.json"));
-});
-
-test("Shop API serves the gzip catalogue without a product cap",()=>{
- assert.ok(apiSource.includes("/data/shop-products-awin.json.gz"));
- assert.ok(apiSource.includes('headers.set("Content-Encoding","gzip")'));
- assert.doesNotMatch(apiSource,/MAX_PRODUCTS_PER_CATEGORY/);
- assert.doesNotMatch(apiSource,/limitProductsPerCategory/);
+ assert.ok(workflowSource.includes("data/shop-products-awin-index.json.gz"));
+ assert.doesNotMatch(apiSource,/shop-products-awin\.json\.gz/);
 });
 
 test("Shop assets have refreshed cache keys",()=>{
@@ -164,17 +203,19 @@ test("Partner descriptions and importer documentation no longer promise a 200-pr
  assert.doesNotMatch(importerSource,/keeps at most 200 products/i);
 });
 
-test("The 50-product pagination is applied after the selected partner and other filters",()=>{
- const filterStart=shopSource.indexOf("function getFilteredShopItems(allItems){");
- const filterEnd=shopSource.indexOf("function getAvailabilityHTML",filterStart);
- const filters=shopSource.slice(filterStart,filterEnd);
- assert.ok(filterStart>=0&&filterEnd>filterStart);
- assert.ok(filters.includes('if(shopViewState.partner !== "all" && deal.partnerId !== shopViewState.partner)return false;'));
- const renderStart=shopSource.indexOf("function renderShopGrid(){");
- const renderEnd=shopSource.indexOf("function goToShopPage",renderStart);
- const render=shopSource.slice(renderStart,renderEnd);
- assert.ok(renderStart>=0&&renderEnd>renderStart);
- assert.ok(render.indexOf("getFilteredShopItems(getAllShopItems())")<render.indexOf("filteredItems.slice(pageStart,pageStart+SHOP_PAGE_SIZE)"));
+test("The browser requests one 50-product page and sends all Shop filters to the API",()=>{
+ assert.ok(shopSource.includes("const SHOP_PAGE_SIZE = 50;"));
+ assert.ok(shopSource.includes("page:String(shopViewState.page||1)"));
+ assert.ok(shopSource.includes("partner:shopViewState.partner||\"all\""));
+ assert.ok(shopSource.includes("category:shopViewState.category||\"all\""));
+ assert.ok(shopSource.includes("country:shopViewState.country||\"all\""));
+ assert.ok(shopSource.includes("q:shopViewState.query||\"\""));
+ assert.ok(shopSource.includes("sort:shopViewState.sort||\"featured\""));
+ assert.ok(shopSource.includes("const data=await fetchShopPageProducts();"));
+ assert.ok(shopSource.includes("automaticShopProducts=data.products;"));
+ assert.doesNotMatch(shopSource,/response\.json\(\)[\s\S]{0,180}data\.products\.length/);
+ assert.ok(apiSource.includes("filterAndSortProducts(index.products,filters)"));
+ assert.ok(apiSource.includes("products.slice(start,start+PAGE_SIZE)"));
  assert.ok(shopSource.includes("requested>shopPaginationTotalPages"));
 });
 
