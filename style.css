@@ -24689,3 +24689,49 @@ html[data-theme="light"] .auth-modal-overlay .auth-field input:is([type="passwor
         transform: translateY(10px) !important;
     }
 }
+
+
+/* MOBILE — SHOW SIGN-IN LABEL FOR LOGGED-OUT PHONE USERS
+   Reuse the existing auth state: the sign-in control is visible only when signed out.
+   Signed-in users keep the existing profile-avatar control and its original sizing. */
+@media (max-width: 700px) {
+    html .nav-top-row .nav-actions > .auth-wrap:has(> #authBtn:not([style*="display: none"])) {
+        width: max-content !important;
+        min-width: max-content !important;
+        max-width: none !important;
+        height: 40px !important;
+        flex: 0 0 auto !important;
+    }
+
+    html .nav-top-row .nav-actions > .auth-wrap:has(> #authBtn:not([style*="display: none"])) > #authBtn {
+        width: max-content !important;
+        min-width: max-content !important;
+        max-width: none !important;
+        height: 32px !important;
+        min-height: 32px !important;
+        max-height: 32px !important;
+        padding: 4px 7px !important;
+        flex: 0 0 auto !important;
+        gap: 4px !important;
+        font-size: 13px !important;
+        white-space: nowrap !important;
+    }
+
+    html .nav-top-row .nav-actions > .auth-wrap:has(> #authBtn:not([style*="display: none"])) > #authBtn > .auth-label {
+        display: inline !important;
+    }
+}
+
+@media (max-width: 380px) {
+    html .nav-top-row .nav-actions > .auth-wrap:has(> #authBtn:not([style*="display: none"])) {
+        height: 36px !important;
+    }
+
+    html .nav-top-row .nav-actions > .auth-wrap:has(> #authBtn:not([style*="display: none"])) > #authBtn {
+        height: 27px !important;
+        min-height: 27px !important;
+        max-height: 27px !important;
+        padding: 2px 5px !important;
+        font-size: 12px !important;
+    }
+}
