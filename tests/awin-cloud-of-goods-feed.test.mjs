@@ -123,7 +123,9 @@ test("Shop API debug response reads compact metadata without decompressing the p
 });
 
 test("Shop API returns only the requested 50-product page after server-side filters and sorting",async()=>{
- const products=Array.from({length:125},(_,index)=>({
+ const products=Array.from({length:125},(_,sourceIndex)=>{
+  const index=124-sourceIndex;
+  return ({
   id:"awin-stylevana-"+String(index).padStart(3,"0"),
   title:"Test item "+String(index).padStart(3,"0"),
   price:20+(index%7),
@@ -145,7 +147,12 @@ test("Shop API returns only the requested 50-product page after server-side filt
   shippingVerifiedAt:"2026-12-07",
   shippingNote:"Confirm exact delivery at checkout.",
   availability:{type:"shipping",coverageType:"exact",coverageLabel:"United States",countries:["US"],sourceLabel:"Awin product shipping data",sourceUrl:"https://merchant.example.test/shipping",verifiedAt:"2026-12-07",note:"Confirm exact delivery at checkout."}
- }));
+  });
+ });
+ const sortOrders={
+  az:products.map((_,index)=>products.length-1-index),
+  price:products.map((_,index)=>index).sort((a,b)=>products[a].price-products[b].price||a-b)
+ };
  const metadata={
   ok:true,configured:true,version:"test-index",generatedAt:"2026-12-07T00:00:00.000Z",
   totalProducts:125,loadedPartnerCount:1,uniqueDestinationCount:1,
@@ -154,7 +161,7 @@ test("Shop API returns only the requested 50-product page after server-side filt
   partnerSummaries:{stylevana:{countryCount:1,countryCodes:["US"],regionalLabels:[],digitalLabels:[],coverageLabels:[]}},
   feeds:[{partnerId:"stylevana",name:"Stylevana",status:"loaded",products:125}]
  };
- const index=gzipSync(Buffer.from(JSON.stringify({version:"test-index",generatedAt:metadata.generatedAt,totalProducts:products.length,products})));
+ const index=gzipSync(Buffer.from(JSON.stringify({version:"test-index",generatedAt:metadata.generatedAt,totalProducts:products.length,sortOrders,products})));
  const calls=[];
  const context={
   request:new Request("https://worth-it.test/api/shop-products?page=2&partner=stylevana&category=beauty-skincare&country=US&q=item&sort=az"),
@@ -221,7 +228,7 @@ test("The browser requests one 50-product page and sends all Shop filters to the
  assert.ok(apiSource.includes("index.sortOrders?.az"));
  assert.ok(apiSource.includes("productMatchesFilters(product,filters)"));
  assert.ok(apiSource.includes("selected.push(publicProduct)"));
- assert.ok(importerSource.includes("sortOrders:{"));
+ assert.ok(importerSource.includes("const sortOrders={"));
  assert.ok(importerSource.includes("price:indexProducts.map"));
  assert.ok(importerSource.includes("az:indexProducts.map"));
  assert.ok(shopSource.includes("requested>shopPaginationTotalPages"));
