@@ -1,0 +1,130 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import vm from "node:vm";
+import { readFileSync } from "node:fs";
+
+const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const themeCss = readFileSync(new URL("../site-theme-system.css", import.meta.url), "utf8");
+
+function createNavigationHarness() {
+    const attributes = {};
+    const classNames = new Set();
+    const navLinks = {
+        dataset: {},
+        attributes: {},
+        classList: {
+            contains(name) { return classNames.has(name); },
+            add(name) { classNames.add(name); },
+            remove(name) { classNames.delete(name); },
+            toggle(name) {
+                if (classNames.has(name)) {
+                    classNames.delete(name);
+                    return false;
+                }
+                classNames.add(name);
+                return true;
+            }
+        },
+        contains(target) { return target?.insidePanel === true; },
+        setAttribute(name, value) { this.attributes[name] = value; }
+    };
+    const menuButton = {
+        attributes,
+        contains(target) { return target?.insideToggle === true; },
+        setAttribute(name, value) { this.attributes[name] = value; }
+    };
+    let listener = null;
+    let scrollLock = null;
+    const document = {
+        getElementById(id) { return id === "navLinks" ? navLinks : null; },
+        querySelector(selector) { return selector === ".menu-btn" ? menuButton : null; },
+        addEventListener(type, callback, capture) {
+            if (type === "pointerdown") listener = { type, callback, capture };
+        },
+        documentElement: {
+            style: {
+                setProperty(name, value) {
+                    if (name === "--nav-scroll-lock") scrollLock = value;
+                }
+            }
+        }
+    };
+    const context = vm.createContext({
+        document,
+        window: {},
+        closeMoreMenu() {}
+    });
+
+    const start = app.indexOf("function closeNavMenu(navLinks)");
+    const end = app.indexOf("function closeMoreMenu()", start);
+    assert.ok(start >= 0 && end > start, "navigation menu helpers exist");
+    vm.runInContext(app.slice(start, end), context);
+
+    return {
+        context,
+        navLinks,
+        menuButton,
+        get listener() { return listener; },
+        get scrollLock() { return scrollLock; }
+    };
+}
+
+test("the navigation drawer closes on outside pointer input but ignores clicks inside the drawer and its toggle", () => {
+    const harness = createNavigationHarness();
+    const { context, navLinks, menuButton } = harness;
+
+    assert.equal(harness.listener?.type, "pointerdown");
+    assert.equal(harness.listener?.capture, true, "outside dismissal runs before underlying click handlers");
+
+    context.toggleMenu();
+    assert.equal(navLinks.classList.contains("open"), true);
+    assert.equal(navLinks.attributes["aria-hidden"], "false");
+    assert.equal(menuButton.attributes["aria-expanded"], "true");
+    assert.equal(menuButton.attributes["aria-label"], "Close navigation menu");
+    assert.equal(harness.scrollLock, "1");
+
+    harness.listener.callback({ target: { insidePanel: true } });
+    assert.equal(navLinks.classList.contains("open"), true, "menu content remains interactive");
+
+    harness.listener.callback({ target: { insideToggle: true } });
+    assert.equal(navLinks.classList.contains("open"), true, "the toggle click is left for toggleMenu");
+
+    harness.listener.callback({ target: { outside: true } });
+    assert.equal(navLinks.classList.contains("open"), false);
+    assert.equal(navLinks.attributes["aria-hidden"], "true");
+    assert.equal(menuButton.attributes["aria-expanded"], "false");
+    assert.equal(menuButton.attributes["aria-label"], "Open navigation menu");
+    assert.equal("preserveOpen" in navLinks.dataset, false);
+    assert.equal(harness.scrollLock, "0");
+});
+
+test("clicking the hamburger a second time closes the drawer even while preserve-open is set", () => {
+    const harness = createNavigationHarness();
+    harness.context.toggleMenu();
+    assert.equal(harness.navLinks.classList.contains("open"), true);
+    assert.equal(harness.navLinks.dataset.preserveOpen, "true");
+
+    harness.context.toggleMenu();
+
+    assert.equal(harness.navLinks.classList.contains("open"), false);
+    assert.equal(harness.navLinks.attributes["aria-hidden"], "true");
+    assert.equal(harness.menuButton.attributes["aria-expanded"], "false");
+    assert.equal(harness.scrollLock, "0");
+});
+
+test("the menu button stays fixed during hover, focus and press regardless of the active Custom Theme", () => {
+    const ruleStart = themeCss.lastIndexOf("/* Keep the hamburger trigger anchored in place");
+    const rule = themeCss.slice(ruleStart);
+    assert.ok(ruleStart > themeCss.indexOf('data-worth-it-hover-effect="lift"'), "the override loads after generic Custom Theme hover rules");
+    assert.match(rule, /body \.nav-inner > \.menu-btn:hover/);
+    assert.match(rule, /body \.nav-inner > \.menu-btn:focus-visible/);
+    assert.match(rule, /body \.nav-inner > \.menu-btn:active/);
+    assert.match(rule, /transform:\s*none !important/);
+});
+
+test("the navigation toggle exposes its controlled panel to assistive technology and refreshes the interaction assets", () => {
+    assert.match(html, /class="menu-btn"[\s\S]*?aria-expanded="false"[\s\S]*?aria-controls="navLinks"/);
+    assert.match(html, /nav-menu-outside-dismiss-20261207a/);
+    assert.match(html, /nav-menu-stable-trigger=20261207a/);
+});
