@@ -86,6 +86,14 @@ test("Shop maps Cloud of Goods' regional shipping profile to the standard produc
  assert.match(shopSource,/normalizeCountries\(deal\)/);
 });
 
+test("Shop API diagnostics use the small feed metadata sidecar instead of decompressing the full catalogue",()=>{
+ assert.ok(apiSource.includes("/data/shop-products-awin-meta.json"));
+ assert.ok(apiSource.includes("metadataAvailable:true"));
+ assert.ok(!apiSource.includes("new DecompressionStream(\\"gzip\\")"));
+ assert.match(importerSource,/data\\/shop-products-awin-meta\\.json/);
+ assert.match(workflowSource,/data\\/shop-products-awin-meta\\.json/);
+});
+
 test("Shop API serves the gzip catalogue without a product cap",()=>{
  assert.ok(apiSource.includes("/data/shop-products-awin.json.gz"));
  assert.ok(apiSource.includes('headers.set("Content-Encoding","gzip")'));
