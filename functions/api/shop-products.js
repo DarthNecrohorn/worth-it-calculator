@@ -61,17 +61,39 @@ export async function onRequestGet(context){
     const packedAsset=await getAsset(context,"/data/shop-products-awin.json.gz");
     if(packedAsset){
         if(debugMode){
-            const decoded=packedAsset.body.pipeThrough(new DecompressionStream("gzip"));
-            const payload=await new Response(decoded).json();
-            const feeds=Array.isArray(payload?.feeds)?payload.feeds:[];
-            const products=Array.isArray(payload?.products)?payload.products:[];
+            /*
+             * Do not decompress the full 64 MB+ catalogue just to answer a
+             * diagnostics request. The importer writes a compact sidecar
+             * containing feed statuses and product counts.
+             */
+            const metadataAsset=await getAsset(context,"/data/shop-products-awin-meta.json");
+            if(metadataAsset){
+                const payload=await metadataAsset.json();
+                const feeds=Array.isArray(payload?.feeds)?payload.feeds:[];
+                return jsonResponse({
+                    ...payload,
+                    debug:{
+                        source:"GitHub Actions repository secrets",
+                        productCount:Number(payload?.totalProducts)||0,
+                        feedCount:feeds.length,
+                        loadedFeedCount:feeds.filter(feed=>feed?.status==="loaded").length,
+                        metadataAvailable:true
+                    }
+                },200,RESPONSE_CACHE_SECONDS);
+            }
+
             return jsonResponse({
-                ...payload,
+                ok:true,
+                configured:false,
+                source:"github-standard-feed-import",
+                generatedAt:null,
+                feeds:[],
                 debug:{
-                    source:"GitHub Actions repository secrets",
-                    productCount:products.length,
-                    feedCount:feeds.length,
-                    loadedFeedCount:feeds.filter(feed=>feed?.status==="loaded").length
+                    source:"Compressed Awin product snapshot",
+                    productCount:null,
+                    feedCount:0,
+                    loadedFeedCount:0,
+                    metadataAvailable:false
                 }
             },200,RESPONSE_CACHE_SECONDS);
         }
