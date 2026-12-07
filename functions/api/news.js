@@ -1,4 +1,5 @@
 import { recordAdminApiUsage } from "../lib/admin-usage.js";
+import { fetchGdeltDocArticles } from "../lib/news-gdelt.js";
 
 function normalizeNewsImageUrl(value) {
 
@@ -20,13 +21,16 @@ export async function onRequestGet(context) {
     ========================================================= */
 
     /*
-     * Refresh the upstream News feed once per day. The versioned cache key
-     * below also ensures the first request after this freshness fix rebuilds
-     * the feed instead of reusing an older cached response.
+     * One GDELT DOC request supplies all categories. Refresh every 15 minutes,
+     * well beyond GDELT's five-second minimum spacing, and keep a 96-hour
+     * backup so a temporary upstream failure cannot blank the News section.
      */
 
     const CACHE_TTL =
-        24 * 60 * 60;
+        15 * 60;
+
+    const STALE_CACHE_TTL =
+        96 * 60 * 60;
 
 
     const cache =
@@ -34,9 +38,7 @@ export async function onRequestGet(context) {
 
 
     /*
-     * v13 = Open Newswire multi-query source with a fresh cache namespace.
-     *
-     * Multiple focused Open Newswire requests may be merged per category.
+     * v27 = single-request GDELT DOC article list, with a separate stale backup.
      */
 
     const requestUrl =
@@ -46,12 +48,19 @@ export async function onRequestGet(context) {
 
 
     const cacheKeyUrl =
-        `${requestUrl.origin}${requestUrl.pathname}/?news-cache=v26`;
-
+        `${requestUrl.origin}${requestUrl.pathname}/?news-cache=v27`;
 
     const cacheKey =
         new Request(
             cacheKeyUrl,
+            {
+                method: "GET"
+            }
+        );
+
+    const staleCacheKey =
+        new Request(
+            `${requestUrl.origin}${requestUrl.pathname}/?news-cache-stale=v27`,
             {
                 method: "GET"
             }
@@ -139,7 +148,7 @@ export async function onRequestGet(context) {
 };
 
     /*
-     * Count actual Open Newswire requests made during a cache refresh.
+     * Count GDELT requests made during a cache refresh.
      * Admin usage is recorded once at the end of the refresh instead
      * of once per provider request, greatly reducing D1 writes.
      */
@@ -153,368 +162,28 @@ export async function onRequestGet(context) {
            FETCH NEWS
         ===================================================== */
 
-        async function fetchNews(
-            category,
-            params
-        ) {
+        /*
+         * All category loaders share this one promise during a cache refresh.
+         * This guarantees that twelve category builds cannot fan out into
+         * twelve upstream requests or trip GDELT's request-spacing limit.
+         */
+        let gdeltArticlePromise = null;
 
-            const queries =
-                Array.isArray(
-                    params?.queries
-                )
-                    ? params.queries
-                    : (
-                        params?.q
-                            ? [params.q]
-                            : []
-                    );
-
-            if (!queries.length) {
-
-                return {
-                    articles: []
-                };
-
-            }
-
-
-            async function fetchQuery(
-                query
-            ) {
-
-                const url =
-                    new URL(
-                        "https://feed.opennewswire.org/api/articles"
-                    );
-
-
-                url.searchParams.set(
-                    "languages",
-                    "en"
-                );
-
-
-                url.searchParams.set(
-                    "size",
-                    "40"
-                );
-
-
-                url.searchParams.set(
-                    "search",
-                    query
-                );
-
-
+        async function fetchNews(category) {
+            if (!gdeltArticlePromise) {
                 newsUpstreamRequestsMade++;
-
-                const response =
-                    await fetch(
-                        url.toString(),
-                        {
-                            headers: {
-                                "User-Agent":
-                                    "Worth-It-News/1.1"
-                            }
-                        }
-                    );
-
-
-                const rawText =
-                    await response.text();
-
-
-                let data;
-
-                try {
-
-                    data =
-                        JSON.parse(
-                            rawText
-                        );
-
-                } catch (error) {
-
-                    throw new Error(
-                        `Open Newswire returned invalid JSON for ${category}/${query}`
-                    );
-
-                }
-
-
-                if (!response.ok) {
-
-                    throw new Error(
-                        `${category}/${query} request failed: ${response.status}`
-                    );
-
-                }
-
-
-                return Array.isArray(
-                    data?.results
-                )
-                    ? data.results
-                    : [];
-
+                gdeltArticlePromise = fetchGdeltDocArticles();
             }
 
-
-            /*
-             * Resource protection:
-             * use only the primary query for each category.
-             * This keeps a cold /api/news request within Worker
-             * resource limits while retaining one fresh feed
-             * pull for every category.
-             */
-            const requestQueries =
-                queries.slice(
-                    0,
-                    1
-                );
-
-            const settled =
-                await Promise.allSettled(
-                    requestQueries.map(
-                        query =>
-                            fetchQuery(
-                                query
-                            )
-                    )
-                );
-
-
-            const successfulResults =
-                [];
-
-            const errors =
-                [];
-
-
-            settled.forEach(
-                (
-                    result,
-                    index
-                ) => {
-
-                    if (
-                        result.status === "fulfilled"
-                    ) {
-
-                        successfulResults.push(
-                            ...result.value
-                        );
-
-                    } else {
-
-                        errors.push(
-                            {
-                                query:
-                                    requestQueries[index],
-
-                                error:
-                                    result.reason instanceof Error
-                                        ? result.reason.message
-                                        : String(
-                                            result.reason
-                                        )
-                            }
-                        );
-
-                    }
-
-                }
-            );
-
-
-            if (
-                !successfulResults.length &&
-                errors.length
-            ) {
-
-                throw new Error(
-                    errors
-                        .map(
-                            error =>
-                                error.error
-                        )
-                        .join(
-                            " | "
-                        )
-                );
-
-            }
-
-
-            function cleanText(
-                value
-            ) {
-
-                return String(
-                    value || ""
-                )
-                    .replace(
-                        /<[^>]*>/g,
-                        " "
-                    )
-                    .replace(
-                        /&amp;/gi,
-                        "&"
-                    )
-                    .replace(
-                        /&quot;/gi,
-                        '"'
-                    )
-                    .replace(
-                        /&#39;/gi,
-                        "'"
-                    )
-                    .replace(
-                        /&lt;/gi,
-                        "<"
-                    )
-                    .replace(
-                        /&gt;/gi,
-                        ">"
-                    )
-                    .replace(
-                        /\s+/g,
-                        " "
-                    )
-                    .trim();
-
-            }
-
-
-            function isAllowedCommercialLicense(
-                article
-            ) {
-
-                const license =
-                    article?.feed?.license || {};
-
-                const name =
-                    cleanText(
-                        license.name || ""
-                    ).toLowerCase();
-
-                const slug =
-                    cleanText(
-                        license.slug || ""
-                    ).toLowerCase();
-
-                if (
-                    slug.includes("nc") ||
-                    name.includes("non-commercial") ||
-                    name.includes("noncommercial")
-                ) {
-
-                    return false;
-
-                }
-
-                if (
-                    slug.includes("public-domain") ||
-                    slug === "cc0" ||
-                    name.includes("public domain") ||
-                    name.includes("cc0")
-                ) {
-
-                    return true;
-
-                }
-
-                if (
-                    slug.includes("by") ||
-                    name.includes("creative commons") ||
-                    name.includes("attribution")
-                ) {
-
-                    return true;
-
-                }
-
-                return false;
-
-            }
-
-
-            const articles =
-                successfulResults
-                    .filter(
-                        isAllowedCommercialLicense
-                    )
-                    .map(
-                        article => {
-
-                            const feed =
-                                article?.feed || {};
-
-                            const license =
-                                feed.license || {};
-
-                            const content =
-                                cleanText(
-                                    article?.content || ""
-                                );
-
-                            return {
-
-                                title:
-                                    cleanText(
-                                        article?.title || ""
-                                    ),
-
-                                description:
-                                    content.slice(
-                                        0,
-                                        600
-                                    ),
-
-                                link:
-                                    cleanText(
-                                        article?.link || ""
-                                    ),
-
-                                image_url:
-                                    "",
-
-                                pubDate:
-                                    article?.date || "",
-
-                                source_name:
-                                    cleanText(
-                                        feed.title || ""
-                                    ),
-
-                                license:
-                                    cleanText(
-                                        license.name ||
-                                        license.slug ||
-                                        ""
-                                    ),
-
-                                licenseUrl:
-                                    cleanText(
-                                        feed.licenseUrl || ""
-                                    )
-
-                            };
-
-                        }
-                    )
-                    .filter(
-                        article =>
-                            article.title &&
-                            article.link
-                    );
-
+            const articles = await gdeltArticlePromise;
 
             return {
-                articles
+                articles: articles.filter(
+                    article => getPrimaryNewsCategory(article) === category
+                )
             };
-
         }
+
 
         /* =====================================================
            NORMALIZE TITLE
@@ -767,7 +436,7 @@ export async function onRequestGet(context) {
 
 
             const text =
-                `${title} ${description}`;
+                `${title} ${description} ${article?.topicText || ""}`;
 
 
             const rules = {
@@ -997,7 +666,8 @@ export async function onRequestGet(context) {
 
             const title = String(article?.title || "").toLowerCase();
             const description = String(article?.description || "").toLowerCase();
-            const text = title + " " + description;
+            const topicText = String(article?.topicText || "").toLowerCase();
+            const text = title + " " + description + " " + topicText;
 
             const rules = {
                 world: ["war","conflict","ceasefire","diplomacy","diplomatic","election","president","prime minister","foreign minister","parliament","government","sanctions","treaty","geopolit","protest","coup","military","border dispute","international","congress","senate","political","policy","campaign","candidate","ballot","voters","congressional race","congressional district","midterm","lawmaker","governor","minister","legislation","referendum"],
@@ -1041,7 +711,7 @@ export async function onRequestGet(context) {
 
             /*
              * Topic-specific headline overrides for common cross-category
-             * collisions observed in Open Newswire.
+             * category collisions in the GDELT headline feed.
              */
             if (
                 title.includes("environmental") ||
@@ -1499,7 +1169,7 @@ export async function onRequestGet(context) {
                 return "health";
             }
 
-            return bestScore >= 4 ? bestCategory : "";
+            return bestScore >= 2 ? bestCategory : "";
 
         }
 
@@ -1533,8 +1203,9 @@ export async function onRequestGet(context) {
         ) {
 
             const title =
-                String(
-                    article?.title || ""
+                (
+                    String(article?.title || "") + " " +
+                    String(article?.topicText || "")
                 ).toLowerCase();
 
             const description =
@@ -1542,8 +1213,13 @@ export async function onRequestGet(context) {
                     article?.description || ""
                 ).toLowerCase();
 
+            const topicText =
+                String(
+                    article?.topicText || ""
+                ).toLowerCase();
+
             const text =
-                `${title} ${description}`;
+                `${title} ${description} ${topicText}`;
 
             const titleCrimeTerms = [
                 "crime","criminal","criminal investigation","criminal charges","police",
@@ -1615,8 +1291,9 @@ export async function onRequestGet(context) {
         ) {
 
             const title =
-                String(
-                    article?.title || ""
+                (
+                    String(article?.title || "") + " " +
+                    String(article?.topicText || "")
                 ).toLowerCase();
 
             const titleCultureTerms = [
@@ -1737,6 +1414,9 @@ export async function onRequestGet(context) {
                     publishedAt:
                         article.pubDate ||
                         "",
+
+                    dateLabel:
+                        "Seen by GDELT",
 
                     source:
                         article.source_name ||
@@ -1885,28 +1565,21 @@ export async function onRequestGet(context) {
             settings
         ) {
 
-            const multiQueryCategories =
-                new Set([
-                    "sports",
-                    "entertainment",
-                    "science"
-                ]);
-
             const queries =
                 Array.isArray(settings.queries)
                     ? settings.queries
                     : [];
 
+            /*
+             * All category data comes from the same broad GDELT request.
+             * A single local pass is enough; subsequent calls share the
+             * cached article promise rather than sending new API requests.
+             */
             const queryLimit =
-                multiQueryCategories.has(category)
-                    ? Math.min(
-                        3,
-                        queries.length
-                    )
-                    : Math.min(
-                        1,
-                        queries.length
-                    );
+                Math.min(
+                    1,
+                    queries.length
+                );
 
             let collectedArticles = [];
 
@@ -2283,11 +1956,24 @@ export async function onRequestGet(context) {
                 }
             );
 
+        const totalClassifiedArticles =
+            Object.keys(categories).reduce(
+                (total, category) =>
+                    total + output[category].length,
+                0
+            );
+
+        if (!totalClassifiedArticles) {
+            throw new Error(
+                "GDELT returned no recent articles that could be classified into Worth It News categories."
+            );
+        }
+
 
         /*
-         * Record provider usage once per News cache refresh.
+         * Record the single upstream GDELT request for this News cache refresh.
          * This preserves Admin API Usage without one D1 write per
-         * Open Newswire request.
+         * GDELT DOC request.
          */
         if (
             newsUpstreamRequestsMade > 0
@@ -2298,7 +1984,7 @@ export async function onRequestGet(context) {
                     apiKey:
                         "news",
                     provider:
-                        "Open Newswire",
+                        "GDELT DOC 2.0",
                     requests:
                         newsUpstreamRequestsMade
                 }
@@ -2319,6 +2005,8 @@ export async function onRequestGet(context) {
                     ...output,
                     __meta: {
                         generatedAt,
+                        provider: "GDELT DOC 2.0",
+                        attributionUrl: "https://www.gdeltproject.org/",
                         cacheTtlSeconds:
                             CACHE_TTL
                     }
@@ -2331,6 +2019,9 @@ export async function onRequestGet(context) {
 
                         "X-News-Cache":
                             "MISS",
+
+                        "X-News-Provider":
+                            "GDELT DOC 2.0",
 
                         "X-News-Generated-At":
                             generatedAt
@@ -2351,6 +2042,30 @@ export async function onRequestGet(context) {
             )
         );
 
+        /*
+         * Retain the latest successful non-empty result as a 96-hour
+         * fallback. Never replace it with an empty or failed upstream result.
+         */
+        const staleCopy =
+            response.clone();
+
+        staleCopy.headers.set(
+            "Cache-Control",
+            `public, max-age=300, s-maxage=${STALE_CACHE_TTL}`
+        );
+
+        staleCopy.headers.set(
+            "X-News-Cache",
+            "STALE_BACKUP"
+        );
+
+        context.waitUntil(
+            cache.put(
+                staleCacheKey,
+                staleCopy
+            )
+        );
+
 
         return response;
 
@@ -2358,18 +2073,45 @@ export async function onRequestGet(context) {
     } catch (error) {
 
         console.error(
-            "Open Newswire API error:",
+            "GDELT DOC News API error:",
             error
         );
 
+        const staleResponse =
+            await cache.match(
+                staleCacheKey
+            );
+
+        if (staleResponse) {
+            const response =
+                new Response(
+                    staleResponse.body,
+                    staleResponse
+                );
+
+            response.headers.set(
+                "X-News-Cache",
+                "STALE"
+            );
+
+            response.headers.set(
+                "X-News-Provider",
+                "GDELT DOC 2.0"
+            );
+
+            return response;
+        }
 
         return Response.json(
             {
                 error:
-                    "Unable to load news."
+                    "Unable to refresh News from GDELT. No recent backup is available."
             },
             {
-                status: 500
+                status: 503,
+                headers: {
+                    "Cache-Control": "no-store"
+                }
             }
         );
 
