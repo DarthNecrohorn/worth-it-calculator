@@ -116,9 +116,17 @@ export function normalizeGdeltArticle(article, now = Date.now()) {
         article?.domain || articleUrl.hostname || ""
     ).trim().toLowerCase();
 
+    let urlTopicText = "";
+    try {
+        urlTopicText = decodeURIComponent(articleUrl.pathname);
+    } catch {
+        urlTopicText = articleUrl.pathname;
+    }
+
     return {
         title,
         description: "",
+        topicText: urlTopicText.replace(/[-_]+/g, " "),
         link: articleUrl.toString(),
         image_url: "",
         pubDate: new Date(timestamp).toISOString(),
