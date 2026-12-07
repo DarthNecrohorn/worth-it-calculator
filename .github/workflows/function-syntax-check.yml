@@ -3,6 +3,7 @@ name: Worth It JavaScript syntax check
 on:
   pull_request:
     paths:
+      - ".github/workflows/function-syntax-check.yml"
       - "functions/**/*.js"
       - "supabase/**/*.sql"
       - "tests/**/*.mjs"
@@ -93,6 +94,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+
+      - name: Run Shop affiliate feed, pagination and API tests
+        run: node --test tests/awin-cloud-of-goods-feed.test.mjs
 
       - name: Run community features contract tests
         run: node --test tests/community-features.test.mjs

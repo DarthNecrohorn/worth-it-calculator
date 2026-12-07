@@ -1,0 +1,361 @@
+{
+  "ok": true,
+  "configured": true,
+  "source": "github-standard-feed-import",
+  "version": "20261207151302704",
+  "generatedAt": "2026-12-07T15:13:02.704Z",
+  "totalProducts": 41646,
+  "loadedPartnerCount": 7,
+  "uniqueDestinationCount": 55,
+  "countryCodes": [
+    "AE",
+    "AT",
+    "AU",
+    "BE",
+    "BG",
+    "BN",
+    "BR",
+    "BS",
+    "CA",
+    "CH",
+    "CL",
+    "CO",
+    "CY",
+    "CZ",
+    "DE",
+    "DK",
+    "DO",
+    "EE",
+    "ES",
+    "FI",
+    "FR",
+    "GB",
+    "GR",
+    "HK",
+    "HR",
+    "HU",
+    "IE",
+    "IL",
+    "IS",
+    "IT",
+    "LI",
+    "LT",
+    "LU",
+    "LV",
+    "MC",
+    "MT",
+    "MX",
+    "MY",
+    "NL",
+    "NO",
+    "NZ",
+    "PE",
+    "PH",
+    "PL",
+    "PR",
+    "PT",
+    "RO",
+    "SE",
+    "SG",
+    "SI",
+    "SK",
+    "TW",
+    "US",
+    "VN",
+    "ZA"
+  ],
+  "categoryCounts": {
+    "beauty-skincare": 23808,
+    "personalized-gifts": 2426,
+    "fashion-accessories": 68,
+    "phone-accessories": 1755,
+    "gaming-office": 183,
+    "fitness-wellness": 7380,
+    "education-online-courses": 5594,
+    "travel-mobility": 432
+  },
+  "partnerCounts": {
+    "stylevana": 23876,
+    "giftlab": 2426,
+    "fntcase": 1755,
+    "dowinx-eu": 183,
+    "personalhour": 7380,
+    "alison-us-ca": 5594,
+    "cloud-of-goods": 432
+  },
+  "partnerSummaries": {
+    "stylevana": {
+      "countryCodes": [
+        "AU",
+        "AT",
+        "BE",
+        "BR",
+        "BN",
+        "BG",
+        "CA",
+        "CL",
+        "CO",
+        "HR",
+        "CY",
+        "CZ",
+        "DK",
+        "EE",
+        "FI",
+        "FR",
+        "DE",
+        "GR",
+        "HK",
+        "HU",
+        "IE",
+        "IL",
+        "IT",
+        "LV",
+        "LT",
+        "LU",
+        "MY",
+        "MT",
+        "MX",
+        "NL",
+        "NZ",
+        "NO",
+        "PH",
+        "PL",
+        "PT",
+        "RO",
+        "SG",
+        "SK",
+        "SI",
+        "ZA",
+        "ES",
+        "SE",
+        "CH",
+        "GB",
+        "AE",
+        "US",
+        "VN",
+        "PE"
+      ],
+      "regionalLabels": [],
+      "digitalLabels": [],
+      "coverageLabels": [],
+      "countryCount": 48
+    },
+    "giftlab": {
+      "countryCodes": [
+        "US",
+        "CA",
+        "FR",
+        "BE",
+        "DE",
+        "PT",
+        "ES",
+        "IT",
+        "CH",
+        "NZ",
+        "SG",
+        "VN",
+        "HK",
+        "TW",
+        "IE",
+        "GB"
+      ],
+      "regionalLabels": [
+        "Worldwide — most countries"
+      ],
+      "digitalLabels": [],
+      "coverageLabels": [
+        "Worldwide — most countries"
+      ],
+      "countryCount": 16
+    },
+    "fntcase": {
+      "countryCodes": [],
+      "regionalLabels": [
+        "Most of Europe & North America"
+      ],
+      "digitalLabels": [],
+      "coverageLabels": [
+        "Most of Europe & North America"
+      ],
+      "countryCount": 0
+    },
+    "dowinx-eu": {
+      "countryCodes": [
+        "IS",
+        "NO",
+        "SE",
+        "FI",
+        "DK",
+        "GB",
+        "IE",
+        "FR",
+        "DE",
+        "NL",
+        "BE",
+        "LU",
+        "MC",
+        "CH",
+        "AT",
+        "PL",
+        "CZ",
+        "SK",
+        "HU",
+        "LI",
+        "PT",
+        "ES",
+        "IT",
+        "BG",
+        "RO",
+        "EE",
+        "LV",
+        "LT"
+      ],
+      "regionalLabels": [
+        "Most of Europe"
+      ],
+      "digitalLabels": [],
+      "coverageLabels": [
+        "Most of Europe"
+      ],
+      "countryCount": 28
+    },
+    "personalhour": {
+      "countryCodes": [
+        "US"
+      ],
+      "regionalLabels": [],
+      "digitalLabels": [],
+      "coverageLabels": [
+        "United States — all 50 states"
+      ],
+      "countryCount": 1
+    },
+    "alison-us-ca": {
+      "countryCodes": [],
+      "regionalLabels": [],
+      "digitalLabels": [
+        "Worldwide digital access"
+      ],
+      "coverageLabels": [
+        "Worldwide digital access"
+      ],
+      "countryCount": 0
+    },
+    "cloud-of-goods": {
+      "countryCodes": [
+        "BS",
+        "PR",
+        "GR",
+        "PT",
+        "ES",
+        "GB",
+        "AU",
+        "US",
+        "CA",
+        "AE",
+        "MX",
+        "DO",
+        "FR",
+        "NZ",
+        "IT",
+        "IE",
+        "BE"
+      ],
+      "regionalLabels": [
+        "United States and selected international destinations"
+      ],
+      "digitalLabels": [],
+      "coverageLabels": [
+        "United States and selected international destinations"
+      ],
+      "countryCount": 17
+    }
+  },
+  "feeds": [
+    {
+      "partnerId": "stylevana",
+      "name": "Stylevana",
+      "status": "loaded",
+      "rows": 23876,
+      "products": 23876
+    },
+    {
+      "partnerId": "fntcase",
+      "name": "Shenzhen Feinuote Electronic Technology Co., Ltd.",
+      "status": "loaded",
+      "rows": 1755,
+      "products": 1755
+    },
+    {
+      "partnerId": "dowinx-eu",
+      "name": "Dowinx (EU)",
+      "status": "loaded",
+      "rows": 183,
+      "products": 183
+    },
+    {
+      "partnerId": "king-koil",
+      "name": "King Koil",
+      "status": "not-configured",
+      "products": 0
+    },
+    {
+      "partnerId": "simple-project",
+      "name": "Shenzhen Cangyu Technology Co., Ltd.",
+      "status": "not-configured",
+      "products": 0
+    },
+    {
+      "partnerId": "giftlab",
+      "name": "Giftlab",
+      "status": "loaded",
+      "rows": 2426,
+      "products": 2426
+    },
+    {
+      "partnerId": "personalhour",
+      "name": "PersonalHour",
+      "status": "loaded",
+      "rows": 7383,
+      "products": 7380
+    },
+    {
+      "partnerId": "everblog-us",
+      "name": "Everblog US",
+      "status": "not-configured",
+      "products": 0
+    },
+    {
+      "partnerId": "getout",
+      "name": "GetOut",
+      "status": "not-configured",
+      "products": 0
+    },
+    {
+      "partnerId": "lunzo-hu",
+      "name": "Lunzo HU",
+      "status": "not-configured",
+      "products": 0
+    },
+    {
+      "partnerId": "lunzo-pl",
+      "name": "Lunzo PL",
+      "status": "not-configured",
+      "products": 0
+    },
+    {
+      "partnerId": "alison-us-ca",
+      "name": "Alison US CA",
+      "status": "loaded",
+      "rows": 5594,
+      "products": 5594
+    },
+    {
+      "partnerId": "cloud-of-goods",
+      "name": "Cloud of Goods",
+      "status": "loaded",
+      "rows": 432,
+      "products": 432
+    }
+  ]
+}

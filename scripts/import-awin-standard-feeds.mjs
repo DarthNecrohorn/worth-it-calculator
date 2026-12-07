@@ -1,14 +1,22 @@
 import fs from "node:fs/promises";
-import { gunzipSync } from "node:zlib";
+import { gunzipSync, gzipSync } from "node:zlib";
 
 const OUTPUT =
+  "data/shop-products-awin.json.gz";
+
+const META_OUTPUT =
+  "data/shop-products-awin-meta.json";
+
+const INDEX_OUTPUT =
+  "data/shop-products-awin-index.json.gz";
+
+const LEGACY_OUTPUT =
   "data/shop-products-awin.json";
 
 const OUTPUT_DIR =
   "data/shop-products-awin";
 
 const MAX_FEED_BYTES = 120 * 1024 * 1024;
-const MAX_PRODUCTS_PER_CATEGORY = 200;
 
 /*
  * Central merchant shipping profiles.
@@ -312,9 +320,9 @@ function resolveShipping(feed, row) {
 }
 
 /*
- * The importer keeps at most 200 products per Shop category. With the
- * current Shop category set, the resulting snapshot remains well below
- * Cloudflare Pages' 25 MiB single-asset limit.
+ * Products are not capped by partner or category. The Shop grid renders
+ * 50 items per page while the importer retains the complete validated feed.
+ * The compressed snapshot is checked against Cloudflare Pages' asset limit.
  */
 
 const FEEDS = [
@@ -400,6 +408,13 @@ const FEEDS = [
     name: "Alison US CA",
     category: "education-online-courses",
     env: "AWIN_ALISON_US_CA_FEED_URL",
+    shippingCountries: []
+  },
+  {
+    partnerId: "cloud-of-goods",
+    name: "Cloud of Goods",
+    category: "travel-mobility",
+    env: "AWIN_CLOUD_OF_GOODS_FEED_URL",
     shippingCountries: []
   }
 ]
@@ -814,6 +829,7 @@ for (const feed of FEEDS) {
   if (!url) {
     feedStatus.push({
       partnerId: feed.partnerId,
+      name: feed.name,
       status: "not-configured",
       products: 0
     });
@@ -844,6 +860,7 @@ for (const feed of FEEDS) {
 
     feedStatus.push({
       partnerId: feed.partnerId,
+      name: feed.name,
       advertiserId: feed.advertiserId,
       status: "loaded",
       rows: rows.length,
@@ -862,105 +879,202 @@ for (const feed of FEEDS) {
   }
 }
 
-const rankedProducts =
+const finalProducts =
   dedupe(products)
-    .sort(
-      (a, b) =>
-        b.popularityScore -
-        a.popularityScore
-    );
+    .sort((a, b) => b.popularityScore - a.popularityScore);
 
 /*
- * Keep the catalogue broad across every connected programme while
- * preventing the browser from receiving tens of thousands of products.
- * The limit is per Shop category, not per programme.
+ * Keep every validated product from every connected affiliate programme.
+ * The Shop UI paginates at 50 cards per page. Compress the full catalogue
+ * so it remains a single Cloudflare Pages asset without a product cap.
  */
-const finalProducts = [
-  ...new Set(
-    rankedProducts.map(
-      product =>
-        product.category || "other"
-    )
-  )
-]
-  .sort()
-  .flatMap(
-    category =>
-      rankedProducts
-        .filter(
-          product =>
-            (product.category || "other") ===
-            category
-        )
-        .slice(
-          0,
-          MAX_PRODUCTS_PER_CATEGORY
-        )
-  );
-
-/*
- * With 200 products per category the complete Shop snapshot stays
- * comfortably below the Cloudflare Pages single-asset limit.
- *
- * A single ordinary JSON asset is deliberately used here instead of
- * compressed chunks. Cloudflare Pages and the browser can read it
- * directly with no content-encoding/decompression ambiguity.
- */
-await fs.rm(
-  OUTPUT_DIR,
-  {
-    recursive: true,
-    force: true
-  }
-);
-
-await fs.mkdir(
-  "data",
-  {
-    recursive: true
-  }
-);
+await fs.rm(OUTPUT_DIR, { recursive: true, force: true });
+await fs.mkdir("data", { recursive: true });
+await fs.rm(LEGACY_OUTPUT, { force: true });
 
 const output = {
-  version:
-    importedAt.replace(
-      /[^0-9]/g,
-      ""
-    ),
-  generatedAt:
-    importedAt,
-  totalProducts:
-    finalProducts.length,
-  feeds:
-    feedStatus,
-  products:
-    finalProducts
+  ok: true,
+  configured:
+    feedStatus.some(feed => feed.status === "loaded") ||
+    finalProducts.length > 0,
+  source: "github-standard-feed-import",
+  version: importedAt.replace(/[^0-9]/g, ""),
+  generatedAt: importedAt,
+  totalProducts: finalProducts.length,
+  feeds: feedStatus,
+  products: finalProducts
+};
+
+const indexProducts = finalProducts.map(product => {
+  const countries = Array.isArray(product.shippingCountries)
+    ? [...new Set(product.shippingCountries)]
+    : [];
+  const partner = FEEDS.find(feed => feed.partnerId === product.partnerId);
+  const availability = {
+    type: "shipping",
+    coverageType: product.shippingCoverageType || "unknown",
+    coverageLabel: product.shippingCoverageLabel || "",
+    countries,
+    sourceLabel: product.shippingSourceLabel || "No verified shipping destination",
+    sourceUrl: product.shippingSourceUrl || "",
+    verifiedAt: product.shippingVerifiedAt || "",
+    note: product.shippingNote || "Destination eligibility must be confirmed with the merchant."
+  };
+
+  return {
+    id: product.id,
+    title: product.title,
+    price: product.price,
+    oldPrice: product.oldPrice,
+    currency: product.currency,
+    image: product.image,
+    affiliateUrl: product.affiliateUrl,
+    store: product.store || partner?.name || "Merchant",
+    partnerName: partner?.name || product.store || "Merchant",
+    partnerId: product.partnerId,
+    category: product.category,
+    productUpdatedAt: product.productUpdatedAt,
+    isOnDiscount: product.isOnDiscount === true,
+    shippingCountries: countries,
+    shippingCoverageType: product.shippingCoverageType || "unknown",
+    shippingCoverageLabel: product.shippingCoverageLabel || "",
+    shippingSourceLabel: product.shippingSourceLabel || "",
+    shippingSourceUrl: product.shippingSourceUrl || "",
+    shippingVerifiedAt: product.shippingVerifiedAt || "",
+    shippingNote: product.shippingNote || "",
+    searchText:[
+      product.title,
+      product.store || partner?.name || "",
+      partner?.name || "",
+      product.category
+    ].filter(Boolean).join(" ").toLowerCase(),
+    availability
+  };
+});
+
+const categoryCounts = {};
+const partnerCounts = {};
+const countryCodes = new Set();
+const partnerSummaries = {};
+
+for (const product of indexProducts) {
+  categoryCounts[product.category] = (categoryCounts[product.category] || 0) + 1;
+  partnerCounts[product.partnerId] = (partnerCounts[product.partnerId] || 0) + 1;
+
+  const summary = partnerSummaries[product.partnerId] || {
+    countryCodes: [],
+    regionalLabels: [],
+    digitalLabels: [],
+    coverageLabels: []
+  };
+
+  const codes = new Set(summary.countryCodes);
+  for (const code of product.availability.countries) {
+    codes.add(code);
+    countryCodes.add(code);
+  }
+  summary.countryCodes = [...codes];
+
+  const label = String(product.availability.coverageLabel || "").trim();
+  const type = product.availability.coverageType;
+  if (label && type === "regional" && !summary.regionalLabels.includes(label)) {
+    summary.regionalLabels.push(label);
+  } else if (label && type === "digital" && !summary.digitalLabels.includes(label)) {
+    summary.digitalLabels.push(label);
+  } else if (label && !summary.coverageLabels.includes(label)) {
+    summary.coverageLabels.push(label);
+  }
+
+  partnerSummaries[product.partnerId] = summary;
+}
+
+for (const summary of Object.values(partnerSummaries)) {
+  summary.countryCount = summary.countryCodes.length;
+}
+
+const sortedCountryCodes = [...countryCodes].sort();
+
+const metadataOutput = {
+  ok: output.ok,
+  configured: output.configured,
+  source: output.source,
+  version: output.version,
+  generatedAt: output.generatedAt,
+  totalProducts: output.totalProducts,
+  loadedPartnerCount: Object.keys(partnerCounts).length,
+  uniqueDestinationCount: sortedCountryCodes.length,
+  countryCodes: sortedCountryCodes,
+  categoryCounts,
+  partnerCounts,
+  partnerSummaries,
+  feeds: output.feeds
 };
 
 await fs.writeFile(
-  OUTPUT,
-  JSON.stringify(
-    output,
-    null,
-    2
-  ) + "\n",
+  META_OUTPUT,
+  JSON.stringify(metadataOutput, null, 2) + "\n",
   "utf8"
 );
 
-const outputBytes =
-  (
-    await fs.stat(
-      OUTPUT
-    )
-  ).size;
+/*
+ * Precompute the display order during the feed import, not inside a
+ * Cloudflare request. This avoids repeatedly sorting tens of thousands of
+ * products under the Worker CPU budget.
+ */
+function indexedDiscountPercent(product) {
+  const price=Number(product.price);
+  const oldPrice=Number(product.oldPrice);
+  if(!Number.isFinite(price)||!Number.isFinite(oldPrice)||oldPrice<=0)return 0;
+  return Math.round(((oldPrice-price)/oldPrice)*100);
+}
 
-if (
-  outputBytes >=
-  25 * 1024 * 1024
-) {
-  throw new Error(
-    "Generated Shop snapshot exceeds the Cloudflare Pages 25 MiB asset limit."
-  );
+const titleCompare=(a,b)=>
+  String(a?.title||"").localeCompare(String(b?.title||""),"en",{sensitivity:"base"}) ||
+  String(a?.id||"").localeCompare(String(b?.id||""));
+
+indexProducts.sort((a,b)=>
+  indexedDiscountPercent(b)-indexedDiscountPercent(a) ||
+  titleCompare(a,b)
+);
+
+const sortOrders={
+  price:indexProducts.map((_,index)=>index).sort((a,b)=>
+    Number(indexProducts[a].price)-Number(indexProducts[b].price) ||
+    titleCompare(indexProducts[a],indexProducts[b])
+  ),
+  az:indexProducts.map((_,index)=>index).sort((a,b)=>
+    titleCompare(indexProducts[a],indexProducts[b])
+  )
+};
+
+const indexJson = JSON.stringify({
+  version: output.version,
+  generatedAt: output.generatedAt,
+  totalProducts: indexProducts.length,
+  sortOrders,
+  products: indexProducts
+});
+const compressedIndex = gzipSync(
+  Buffer.from(indexJson, "utf8"),
+  { level: 9 }
+);
+await fs.writeFile(INDEX_OUTPUT, compressedIndex);
+
+const indexBytes = (await fs.stat(INDEX_OUTPUT)).size;
+if (indexBytes >= 25 * 1024 * 1024) {
+  throw new Error("Generated compact Shop index exceeds the Cloudflare Pages 25 MiB asset limit.");
+}
+
+const outputJson = JSON.stringify(output);
+const compressedOutput = gzipSync(
+  Buffer.from(outputJson, "utf8"),
+  { level: 9 }
+);
+await fs.writeFile(OUTPUT, compressedOutput);
+
+const outputBytes = (await fs.stat(OUTPUT)).size;
+if (outputBytes >= 25 * 1024 * 1024) {
+  throw new Error("Generated compressed Shop snapshot exceeds the Cloudflare Pages 25 MiB asset limit.");
 }
 
 console.log(
@@ -974,8 +1088,14 @@ console.log(
         feedStatus,
       products:
         finalProducts.length,
-      bytes:
-        outputBytes
+      compressedBytes:
+        outputBytes,
+      indexOutput:
+        INDEX_OUTPUT,
+      indexCompressedBytes:
+        indexBytes,
+      uncompressedBytes:
+        Buffer.byteLength(outputJson, "utf8")
     },
     null,
     2

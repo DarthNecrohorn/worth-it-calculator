@@ -9,25 +9,30 @@ const crypto = readFileSync(new URL("../crypto-ui.js", import.meta.url), "utf8")
 const shop = readFileSync(new URL("../shop.js", import.meta.url), "utf8");
 
 test("section scripts have refreshed cache keys for the performance and focus fixes", () => {
-    assert.match(html, /shop\.js\?v=shopswitchrender-20261030a/);
+    assert.match(html, /shop\.js\?v=shop-server-pagination-20261207d/);
     assert.match(html, /markets-ui\.js\?v=markets-detail-controls-20261030a/);
     assert.match(html, /crypto-ui\.js\?v=cryptoswitch-focus-20261030a/);
 });
 
-test("Shop keeps its rendered section between visits and does not refetch/rebuild a loaded feed", () => {
+test("Shop keeps its rendered section between visits and fetches only metadata plus the requested page", () => {
     const start = shop.indexOf("window.openShop = function(){");
-    const end = shop.indexOf("/* =================================================\n        COMPATIBILITY", start);
+    const end = shop.indexOf("window.openDiscounts", start);
     assert.ok(start >= 0 && end > start, "Shop navigation function exists");
     const openShop = shop.slice(start, end);
 
     assert.match(openShop, /const firstOpen\s*=\s*container\.dataset\.shopInitialized !== "true"/);
-    assert.match(openShop, /if\(firstOpen \|\| feedReadyToRender\)\s*\{\s*renderShop\(container\);\s*container\.dataset\.shopInitialized = "true";\s*container\.dataset\.shopFeedNeedsRender = "false";\s*\}/);
-    assert.match(openShop, /!automaticShopFeedLoaded[\s\S]*?container\.dataset\.shopFeedLoadPending/);
-    assert.match(openShop, /container\.style\.display !== "none"[\s\S]*?shopFeedNeedsRender = "true"/);
-    assert.match(openShop, /automaticShopFeedLoaded[\s\S]*?shopFeedNeedsRender === "true"[\s\S]*?renderShop\(container\)/);
-    assert.doesNotMatch(openShop, /\n\s*renderShop\(container\);\s*\n\s*container\.style\.display/);
-});
+    assert.match(openShop, /if\(firstOpen\)\s*\{\s*renderShop\(container\);\s*container\.dataset\.shopInitialized = "true";\s*\}/);
+    assert.doesNotMatch(openShop, /loadAutomaticShopProducts|automaticShopFeedLoaded|shopFeedLoadPending/);
+    assert.doesNotMatch(openShop, /fetch\s*\(/);
 
+    assert.match(shop, /async function loadShopCatalogMeta\(\)/);
+    assert.match(shop, /fetch\("\/api\/shop-products\?meta=1"/);
+    assert.match(shop, /async function fetchShopPageProducts\(\)/);
+    assert.match(shop, /page:String\(shopViewState\.page\|\|1\)/);
+    assert.match(shop, /const data=await fetchShopPageProducts\(\);/);
+    assert.match(shop, /automaticShopProducts=data\.products;/);
+    assert.doesNotMatch(shop, /fetch\("\/api\/shop-products"\s*,/);
+});
 test("Crypto binds its global events once and reuses the existing DOM on section re-entry", () => {
     const bindStart = crypto.indexOf("  function bind(){");
     const initStart = crypto.indexOf("  window.initCryptoUI=");
