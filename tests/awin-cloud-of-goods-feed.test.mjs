@@ -66,7 +66,9 @@ test("Shop has 50-product pagination, page input, arrows and an affiliate filter
  assert.match(shopSource,/id="shopPageNext"/);
  assert.match(shopSource,/id="shopPageInput"/);
  assert.match(shopSource,/id="shopPartnerSelect"/);
- assert.ok(shopSource.includes("filteredItems.slice(pageStart,pageStart+SHOP_PAGE_SIZE)"));
+ assert.ok(shopSource.includes("const data=await fetchShopPageProducts();"));
+ assert.ok(shopSource.includes("const pageItems=getAllShopItems();"));
+ assert.ok(apiSource.includes("products.slice(start,start+PAGE_SIZE)"));
  assert.doesNotMatch(shopSource,/MAX_SHOP_PRODUCTS_PER_CATEGORY/);
 });
 
