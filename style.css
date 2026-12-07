@@ -24700,7 +24700,7 @@ html[data-theme="light"] .auth-modal-overlay .auth-field input:is([type="passwor
         gap: 3px !important;
     }
 
-    .nav-top-row .nav-actions > .auth-wrap:has(> #authBtn:not([style*="display: none"])) {
+    .nav-top-row .nav-actions > .auth-wrap:has(> #authBtn[style*="display: inline-flex"]) {
         width: 80px !important;
         min-width: 80px !important;
         max-width: 80px !important;
@@ -24708,7 +24708,7 @@ html[data-theme="light"] .auth-modal-overlay .auth-field input:is([type="passwor
         flex: 0 0 80px !important;
     }
 
-    .nav-top-row .nav-actions > .auth-wrap:has(> #authBtn:not([style*="display: none"])) > #authBtn {
+    .nav-top-row .nav-actions > .auth-wrap:has(> #authBtn[style*="display: inline-flex"]) > #authBtn {
         position: relative !important;
         top: auto !important;
         right: auto !important;
@@ -24730,7 +24730,7 @@ html[data-theme="light"] .auth-modal-overlay .auth-field input:is([type="passwor
         line-height: 1 !important;
     }
 
-    .nav-top-row .nav-actions > .auth-wrap:has(> #authBtn:not([style*="display: none"])) > #authBtn::after {
+    .nav-top-row .nav-actions > .auth-wrap:has(> #authBtn[style*="display: inline-flex"]) > #authBtn::after {
         content: "Sign in" !important;
         display: inline-block !important;
         flex: 0 0 auto !important;
@@ -24747,7 +24747,7 @@ html[data-theme="light"] .auth-modal-overlay .auth-field input:is([type="passwor
 }
 
 @media (max-width: 380px) {
-    .nav-top-row .nav-actions > .auth-wrap:has(> #authBtn:not([style*="display: none"])) {
+    .nav-top-row .nav-actions > .auth-wrap:has(> #authBtn[style*="display: inline-flex"]) {
         width: 76px !important;
         min-width: 76px !important;
         max-width: 76px !important;
@@ -24755,7 +24755,7 @@ html[data-theme="light"] .auth-modal-overlay .auth-field input:is([type="passwor
         flex-basis: 76px !important;
     }
 
-    .nav-top-row .nav-actions > .auth-wrap:has(> #authBtn:not([style*="display: none"])) > #authBtn {
+    .nav-top-row .nav-actions > .auth-wrap:has(> #authBtn[style*="display: inline-flex"]) > #authBtn {
         width: 76px !important;
         min-width: 76px !important;
         max-width: 76px !important;
