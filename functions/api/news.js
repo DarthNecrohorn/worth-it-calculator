@@ -666,7 +666,8 @@ export async function onRequestGet(context) {
 
             const title = String(article?.title || "").toLowerCase();
             const description = String(article?.description || "").toLowerCase();
-            const text = title + " " + description;
+            const topicText = String(article?.topicText || "").toLowerCase();
+            const text = title + " " + description + " " + topicText;
 
             const rules = {
                 world: ["war","conflict","ceasefire","diplomacy","diplomatic","election","president","prime minister","foreign minister","parliament","government","sanctions","treaty","geopolit","protest","coup","military","border dispute","international","congress","senate","political","policy","campaign","candidate","ballot","voters","congressional race","congressional district","midterm","lawmaker","governor","minister","legislation","referendum"],
@@ -1211,8 +1212,13 @@ export async function onRequestGet(context) {
                     article?.description || ""
                 ).toLowerCase();
 
+            const topicText =
+                String(
+                    article?.topicText || ""
+                ).toLowerCase();
+
             const text =
-                `${title} ${description}`;
+                `${title} ${description} ${topicText}`;
 
             const titleCrimeTerms = [
                 "crime","criminal","criminal investigation","criminal charges","police",
@@ -1284,8 +1290,9 @@ export async function onRequestGet(context) {
         ) {
 
             const title =
-                String(
-                    article?.title || ""
+                (
+                    String(article?.title || "") + " " +
+                    String(article?.topicText || "")
                 ).toLowerCase();
 
             const titleCultureTerms = [
