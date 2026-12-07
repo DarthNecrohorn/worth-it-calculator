@@ -16,22 +16,22 @@ test("section scripts have refreshed cache keys for the performance and focus fi
 
 test("Shop keeps its rendered section between visits and fetches only metadata plus the requested page", () => {
     const start = shop.indexOf("window.openShop = function(){");
-    const end = shop.indexOf("/* =================================================\\n    RENDER SHOP", start);
+    const end = shop.indexOf("window.openDiscounts", start);
     assert.ok(start >= 0 && end > start, "Shop navigation function exists");
     const openShop = shop.slice(start, end);
 
-    assert.match(openShop, /const firstOpen\\s*=\\s*container\\.dataset\\.shopInitialized !== "true"/);
-    assert.match(openShop, /if\\(firstOpen\\)\\s*\\{\\s*renderShop\\(container\\);\\s*container\\.dataset\\.shopInitialized = "true";\\s*\\}/);
+    assert.match(openShop, /const firstOpen\s*=\s*container\.dataset\.shopInitialized !== "true"/);
+    assert.match(openShop, /if\(firstOpen\)\s*\{\s*renderShop\(container\);\s*container\.dataset\.shopInitialized = "true";\s*\}/);
     assert.doesNotMatch(openShop, /loadAutomaticShopProducts|automaticShopFeedLoaded|shopFeedLoadPending/);
-    assert.doesNotMatch(openShop, /fetch\\s*\\(/);
+    assert.doesNotMatch(openShop, /fetch\s*\(/);
 
-    assert.match(shop, /async function loadShopCatalogMeta\\(\\)/);
-    assert.match(shop, /fetch\\("\/api\/shop-products\\?meta=1"/);
-    assert.match(shop, /async function fetchShopPageProducts\\(\\)/);
-    assert.match(shop, /page:String\\(shopViewState\\.page\\|\\|1\\)/);
-    assert.match(shop, /const data=await fetchShopPageProducts\\(\\);/);
-    assert.match(shop, /automaticShopProducts=data\\.products;/);
-    assert.doesNotMatch(shop, /fetch\\("\/api\/shop-products"\\s*,/);
+    assert.match(shop, /async function loadShopCatalogMeta\(\)/);
+    assert.match(shop, /fetch\("\/api\/shop-products\?meta=1"/);
+    assert.match(shop, /async function fetchShopPageProducts\(\)/);
+    assert.match(shop, /page:String\(shopViewState\.page\|\|1\)/);
+    assert.match(shop, /const data=await fetchShopPageProducts\(\);/);
+    assert.match(shop, /automaticShopProducts=data\.products;/);
+    assert.doesNotMatch(shop, /fetch\("\/api\/shop-products"\s*,/);
 });
 test("Crypto binds its global events once and reuses the existing DOM on section re-entry", () => {
     const bindStart = crypto.indexOf("  function bind(){");
