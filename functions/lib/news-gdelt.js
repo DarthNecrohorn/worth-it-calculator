@@ -126,7 +126,7 @@ export function normalizeGdeltArticle(article, now = Date.now()) {
     return {
         title,
         description: "",
-        topicText: urlTopicText.replace(/[-_]+/g, " "),
+        topicText: urlTopicText.replace(/^\/+|\/+$/g, "").replace(/[-_]+/g, " "),
         link: articleUrl.toString(),
         image_url: "",
         pubDate: new Date(timestamp).toISOString(),
