@@ -20,15 +20,13 @@ export async function onRequestGet(context) {
     ========================================================= */
 
     /*
-     * 12 hours.
-     *
-     * News is served from the Cloudflare cache between refreshes.
-     * A longer TTL reduces upstream traffic and D1 usage while
-     * still keeping the feed refreshed regularly.
+     * Refresh the upstream News feed once per day. The versioned cache key
+     * below also ensures the first request after this freshness fix rebuilds
+     * the feed instead of reusing an older cached response.
      */
 
     const CACHE_TTL =
-        12 * 60 * 60;
+        24 * 60 * 60;
 
 
     const cache =
@@ -48,7 +46,7 @@ export async function onRequestGet(context) {
 
 
     const cacheKeyUrl =
-        `${requestUrl.origin}${requestUrl.pathname}/?news-cache=v25`;
+        `${requestUrl.origin}${requestUrl.pathname}/?news-cache=v26`;
 
 
     const cacheKey =
@@ -1758,11 +1756,22 @@ export async function onRequestGet(context) {
             96 * 60 * 60 * 1000;
 
         function articleAgeMs(article) {
+            const rawPublishedAt =
+                article?.publishedAt ||
+                article?.pubDate ||
+                article?.date ||
+                "";
+
             const publishedAt = Date.parse(
-                article.publishedAt || article.pubDate || ""
+                String(rawPublishedAt).trim()
             );
-            if (!Number.isFinite(publishedAt)) return 0;
-            return Math.max(0, Date.now() - publishedAt);
+
+            if (!Number.isFinite(publishedAt)) return null;
+
+            const age = Date.now() - publishedAt;
+            if (age < -(6 * 60 * 60 * 1000)) return null;
+
+            return Math.max(0, age);
         }
 
         function newsQualityScore(article, category) {
@@ -1772,7 +1781,7 @@ export async function onRequestGet(context) {
             let score = 50;
 
             const age = articleAgeMs(article);
-            if (age > 0) {
+            if (age !== null && age > 0) {
                 const hours = age / 3600000;
                 if (hours <= 6) score += 28;
                 else if (hours <= 24) score += 22;
@@ -1850,7 +1859,7 @@ export async function onRequestGet(context) {
             return articles
                 .filter(article => {
                     const age = articleAgeMs(article);
-                    return !age || age <= NEWS_MAX_AGE_MS;
+                    return age !== null && age <= NEWS_MAX_AGE_MS;
                 })
                 .map((article, index) => ({
                     article,
