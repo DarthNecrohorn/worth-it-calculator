@@ -120,6 +120,8 @@ test("the menu button stays fixed during hover, focus and press regardless of th
     assert.match(rule, /body \.nav-inner > \.menu-btn:hover/);
     assert.match(rule, /body \.nav-inner > \.menu-btn:focus-visible/);
     assert.match(rule, /body \.nav-inner > \.menu-btn:active/);
+    assert.match(rule, /html\[data-worth-it-custom-theme\] body \.nav \.nav-inner > \.menu-btn:hover:not\(:disabled\)/);
+    assert.match(rule, /html\[data-worth-it-custom-theme\] body \.nav \.nav-inner > \.menu-btn:active:not\(:disabled\)/);
     assert.match(rule, /transform:\s*none !important/);
 });
 
