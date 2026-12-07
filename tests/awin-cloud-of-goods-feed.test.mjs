@@ -89,7 +89,7 @@ test("Shop maps Cloud of Goods' regional shipping profile to the standard produc
 const shopApiHandlerSource = apiSource
  .replace('import { recordAdminApiUsage } from "../lib/admin-usage.js";',"const recordAdminApiUsage=()=>{};")
  .replaceAll("export async function ","async function ")
- + "\\n;({onRequestGet,onRequestOptions})";
+ + "\n;({onRequestGet,onRequestOptions})";
 const shopApiHandler = vm.runInNewContext(shopApiHandlerSource,{
  Request,Response,Headers,URL,DecompressionStream
 });
