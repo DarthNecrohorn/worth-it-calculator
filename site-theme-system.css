@@ -1590,6 +1590,9 @@ html[data-worth-it-custom-theme] .worth-it-owner-emblem,html[data-worth-it-custo
 body .nav-inner > .menu-btn,
 body .nav-inner > .menu-btn:hover,
 body .nav-inner > .menu-btn:focus-visible,
-body .nav-inner > .menu-btn:active {
+body .nav-inner > .menu-btn:active,
+html[data-worth-it-custom-theme] body .nav .nav-inner > .menu-btn:hover:not(:disabled),
+html[data-worth-it-custom-theme] body .nav .nav-inner > .menu-btn:focus-visible:not(:disabled),
+html[data-worth-it-custom-theme] body .nav .nav-inner > .menu-btn:active:not(:disabled) {
     transform: none !important;
 }
