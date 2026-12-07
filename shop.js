@@ -1142,63 +1142,109 @@
         `;
     }
 
-    function renderShopGrid(){
-        const container = document.getElementById("shopSection");
-        const grid = document.getElementById("shopGrid");
-        if(!container || !grid)return;
+    async function renderShopGrid(){
+        const container=document.getElementById("shopSection");
+        const grid=document.getElementById("shopGrid");
+        if(!container||!grid)return;
 
-        const filteredItems = getFilteredShopItems(getAllShopItems());
-        const totalPages = Math.max(1,Math.ceil(filteredItems.length/SHOP_PAGE_SIZE));
-        shopPaginationTotalPages = totalPages;
-        shopViewState.page = Math.min(totalPages,Math.max(1,Number(shopViewState.page)||1));
-
-        const pageStart = (shopViewState.page-1)*SHOP_PAGE_SIZE;
-        const visibleItems = filteredItems.slice(pageStart,pageStart+SHOP_PAGE_SIZE);
-
-        if(!filteredItems.length){
-            const countryLabel = shopViewState.country !== "all"
-                ? getCountryDefinition(shopViewState.country)?.name || shopViewState.country
-                : "all destinations";
-            grid.innerHTML = `
-                <div class="shop-empty-state">
-                    <div class="shop-empty-icon">🛍️</div>
-                    <h3>No curated products found</h3>
-                    <p>We currently do not have a verified offer matching your filters for <strong>${escapeHTML(countryLabel)}</strong>. More products are added only after their affiliate links and availability are verified.</p>
-                    <button type="button" class="shop-reset-btn" data-shop-reset="true">Reset filters</button>
-                </div>`;
-        }else{
-            grid.innerHTML = visibleItems.map(deal=>createDealCard(deal)).join("");
+        if(!shopCatalogMeta){
+            grid.innerHTML='<div class="shop-loading-state" role="status">Loading products…</div>';
+            return;
         }
 
-        container.querySelectorAll(".shop-result-count").forEach(node=>{
-            node.textContent = `${filteredItems.length} ${filteredItems.length===1?"product":"products"}`;
-        });
+        const requestId=++shopPageRequestSequence;
+        grid.innerHTML=`
+            <div class="shop-loading-state" role="status">
+                <div class="shop-loading-icon">🛍️</div>
+                <h3>Loading products</h3>
+                <p>Fetching this page of Worth It Shop offers…</p>
+            </div>
+        `;
 
         const pagination=document.getElementById("shopPagination");
         const previous=document.getElementById("shopPagePrevious");
         const next=document.getElementById("shopPageNext");
-        const current=document.getElementById("shopPageNumber");
-        const total=document.getElementById("shopPageTotal");
-        const input=document.getElementById("shopPageInput");
-        const status=document.getElementById("shopPaginationStatus");
+        if(pagination)pagination.hidden=true;
+        if(previous)previous.disabled=true;
+        if(next)next.disabled=true;
 
-        if(pagination)pagination.hidden=filteredItems.length===0;
-        if(current)current.textContent=String(shopViewState.page);
-        if(total)total.textContent=String(totalPages);
-        if(input){
-            input.value=String(shopViewState.page);
-            input.min="1";
-            input.max=String(totalPages);
-            input.removeAttribute("aria-invalid");
-        }
-        if(previous)previous.disabled=filteredItems.length===0||shopViewState.page<=1;
-        if(next)next.disabled=filteredItems.length===0||shopViewState.page>=totalPages;
-        if(status){
-            const first=filteredItems.length?pageStart+1:0;
-            const last=Math.min(filteredItems.length,pageStart+visibleItems.length);
-            status.textContent=filteredItems.length
-                ? `Showing ${first}–${last} of ${filteredItems.length} products · ${SHOP_PAGE_SIZE} per page.`
-                : "";
+        try{
+            const data=await fetchShopPageProducts();
+
+            if(requestId!==shopPageRequestSequence||!container.isConnected)return;
+
+            automaticShopProducts=data.products;
+            cachedAllShopItems=null;
+            automaticShopFeedLoaded=true;
+
+            const pageItems=getAllShopItems();
+            const totalCount=Number(data.totalCount)||0;
+            const totalPages=Math.max(1,Number(data.totalPages)||1);
+            const currentPage=Math.min(totalPages,Math.max(1,Number(data.page)||1));
+            const pageStart=(currentPage-1)*SHOP_PAGE_SIZE;
+
+            shopPaginationTotalPages=totalPages;
+            shopViewState.page=currentPage;
+
+            if(!pageItems.length){
+                const countryLabel=shopViewState.country!=="all"
+                    ?getCountryDefinition(shopViewState.country)?.name||shopViewState.country
+                    :"all destinations";
+
+                grid.innerHTML=`
+                    <div class="shop-empty-state">
+                        <div class="shop-empty-icon">🛍️</div>
+                        <h3>No curated products found</h3>
+                        <p>We currently do not have a verified offer matching your filters for <strong>${escapeHTML(countryLabel)}</strong>. More products are added only after their affiliate links and availability are verified.</p>
+                        <button type="button" class="shop-reset-btn" data-shop-reset="true">Reset filters</button>
+                    </div>`;
+            }else{
+                grid.innerHTML=pageItems.map(deal=>createDealCard(deal)).join("");
+            }
+
+            container.querySelectorAll(".shop-result-count").forEach(node=>{
+                node.textContent=`${totalCount} ${totalCount===1?"product":"products"}`;
+            });
+
+            const current=document.getElementById("shopPageNumber");
+            const total=document.getElementById("shopPageTotal");
+            const input=document.getElementById("shopPageInput");
+            const status=document.getElementById("shopPaginationStatus");
+
+            if(pagination)pagination.hidden=totalCount===0;
+            if(current)current.textContent=String(currentPage);
+            if(total)total.textContent=String(totalPages);
+            if(input){
+                input.value=String(currentPage);
+                input.min="1";
+                input.max=String(totalPages);
+                input.removeAttribute("aria-invalid");
+            }
+            if(previous)previous.disabled=totalCount===0||currentPage<=1;
+            if(next)next.disabled=totalCount===0||currentPage>=totalPages;
+
+            if(status){
+                const first=totalCount?pageStart+1:0;
+                const last=Math.min(totalCount,pageStart+pageItems.length);
+                status.textContent=totalCount
+                    ?`Showing ${first}–${last} of ${totalCount} products · ${SHOP_PAGE_SIZE} per page.`
+                    :"";
+            }
+        }catch(error){
+            if(requestId!==shopPageRequestSequence||!container.isConnected)return;
+
+            console.warn("Shop product page unavailable:",error);
+            grid.innerHTML=`
+                <div class="shop-empty-state">
+                    <div class="shop-empty-icon">⚠️</div>
+                    <h3>Products could not be loaded</h3>
+                    <p>The Shop could not retrieve this page. Your filters and page selection have been kept; you can retry safely.</p>
+                    <button type="button" class="shop-reset-btn" data-shop-retry="true">Try again</button>
+                </div>`;
+
+            if(pagination)pagination.hidden=true;
+            const status=document.getElementById("shopPaginationStatus");
+            if(status)status.textContent="Shop products are temporarily unavailable.";
         }
     }
 
@@ -1539,10 +1585,6 @@
         ){
             throw new Error("Shop API returned an invalid product page.");
         }
-
-        automaticShopProducts=data.products;
-        cachedAllShopItems=null;
-        automaticShopFeedLoaded=true;
 
         return data;
     }
@@ -2902,7 +2944,10 @@ function renderShop(container){
                             event.target.value || "";
                         shopViewState.page = 1;
 
-                        renderShopGrid();
+                        clearTimeout(shopSearchDebounceTimer);
+                        shopSearchDebounceTimer=setTimeout(()=>{
+                            renderShopGrid();
+                        },220);
                     }
                 }
             );
@@ -2963,6 +3008,38 @@ function renderShop(container){
             shopSection.addEventListener(
                 "click",
                 function(event){
+                    const retryButton=event.target.closest("[data-shop-retry='true']");
+                    if(retryButton){
+                        renderShopGrid();
+                        return;
+                    }
+
+                    const resetButton=event.target.closest("[data-shop-reset='true']");
+                    if(resetButton){
+                        shopViewState.category="all";
+                        shopViewState.country="all";
+                        shopViewState.partner="all";
+                        shopViewState.query="";
+                        shopViewState.sort="featured";
+                        shopViewState.page=1;
+
+                        const search=document.getElementById("shopSearchInput");
+                        const country=document.getElementById("shopCountrySelect");
+                        const partner=document.getElementById("shopPartnerSelect");
+                        const sort=document.getElementById("shopSortSelect");
+                        if(search)search.value="";
+                        if(country)country.value="all";
+                        if(partner)partner.value="all";
+                        if(sort)sort.value="featured";
+
+                        const filters=document.getElementById("shopFiltersContainer");
+                        filters?.querySelectorAll(".shop-filter").forEach(button=>{
+                            button.classList.toggle("active",(button.dataset.category||"all")==="all");
+                        });
+                        renderShopGrid();
+                        return;
+                    }
+
                     const pageButton=event.target.closest("[data-shop-page]");
                     if(pageButton && !pageButton.disabled){
                         goToShopPage(pageButton.dataset.shopPage==="previous"
