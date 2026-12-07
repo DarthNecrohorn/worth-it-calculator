@@ -729,7 +729,7 @@ html[data-worth-it-custom-theme] .worth-it-profile-section .worth-it-profile-pre
     }
     .nav-inner > .menu-btn {
         position: absolute !important;
-        left: 16px !important;
+        left: 6px !important;
         top: 6px !important;
         display: inline-flex !important;
         width: 36px !important;
@@ -807,7 +807,7 @@ html[data-worth-it-custom-theme] .worth-it-profile-section .worth-it-profile-pre
     html[data-ui-scale="large"] .nav-inner > .menu-btn,
     html[data-ui-scale="xl"] .nav-inner > .menu-btn {
         position: absolute !important;
-        left: 16px !important;
+        left: 6px !important;
         top: 10px !important;
         display: inline-flex !important;
         width: 40px !important;
