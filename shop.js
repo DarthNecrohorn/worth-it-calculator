@@ -1212,7 +1212,7 @@
             return [];
         }
 
-        return automaticShopProducts
+        const normalizedProducts = automaticShopProducts
             .map(product => {
 
                 if(
@@ -1403,6 +1403,14 @@
                 };
             })
             .filter(Boolean);
+
+        /*
+         * The API response contains the full raw feed records. Once mapped,
+         * getAllShopItems() caches the normalized cards, so retaining the raw
+         * 41k-record array would needlessly keep a second set of objects alive.
+         */
+        automaticShopProducts = [];
+        return normalizedProducts;
     }
 
     async function getShopAccessToken(){
