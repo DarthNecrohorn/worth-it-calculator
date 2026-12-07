@@ -104,9 +104,7 @@ export async function onRequestGet(context){
             headers:responseHeaders(packedAsset.headers,{gzip:true,cacheSeconds:RESPONSE_CACHE_SECONDS})
         });
         if(responseCache){
-            if(responseCache){
-                try{await responseCache.put(cacheKey,response.clone());}catch{}
-            }
+            try{await responseCache.put(cacheKey,response.clone());}catch{}
         }
         return response;
     }
@@ -118,7 +116,7 @@ export async function onRequestGet(context){
             status:200,
             headers:responseHeaders(legacyAsset.headers,{cacheSeconds:RESPONSE_CACHE_SECONDS})
         });
-        if(!debugMode){
+        if(!debugMode && responseCache){
             try{await responseCache.put(cacheKey,response.clone());}catch{}
         }
         return response;
