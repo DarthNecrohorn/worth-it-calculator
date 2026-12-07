@@ -2986,32 +2986,6 @@ function renderShop(container){
                         return;
                     }
 
-                    const resetButton=event.target.closest("[data-shop-reset='true']");
-                    if(resetButton){
-                        shopViewState.category="all";
-                        shopViewState.country="all";
-                        shopViewState.partner="all";
-                        shopViewState.query="";
-                        shopViewState.sort="featured";
-                        shopViewState.page=1;
-
-                        const search=document.getElementById("shopSearchInput");
-                        const country=document.getElementById("shopCountrySelect");
-                        const partner=document.getElementById("shopPartnerSelect");
-                        const sort=document.getElementById("shopSortSelect");
-                        if(search)search.value="";
-                        if(country)country.value="all";
-                        if(partner)partner.value="all";
-                        if(sort)sort.value="featured";
-
-                        const filters=document.getElementById("shopFiltersContainer");
-                        filters?.querySelectorAll(".shop-filter").forEach(button=>{
-                            button.classList.toggle("active",(button.dataset.category||"all")==="all");
-                        });
-                        renderShopGrid();
-                        return;
-                    }
-
                     const pageButton=event.target.closest("[data-shop-page]");
                     if(pageButton && !pageButton.disabled){
                         goToShopPage(pageButton.dataset.shopPage==="previous"
