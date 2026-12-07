@@ -1,15 +1,16 @@
 import { recordAdminApiUsage } from "../lib/admin-usage.js";
 
 const RESPONSE_CACHE_SECONDS = 300;
-const PAGE_SIZE = 50;
+const DEFAULT_PAGE_SIZE = 20;
+const MOBILE_PAGE_SIZE = 10;
 const INDEX_PATH = "/data/shop-products-awin-index.json.gz";
 const META_PATH = "/data/shop-products-awin-meta.json";
 
 /*
  * Cache the parsed compact index for the lifetime of each Worker isolate.
- * Browsers never receive this index: only the requested 50 product records
- * leave the API. The index contains card/filter fields only, not the full
- * Awin feed payload.
+ * Browsers never receive this index: only the requested page of 10 or 20
+ * product records leaves the API. The index contains card/filter fields only,
+ * not the full Awin feed payload.
  */
 let shopProductIndexPromise = null;
 
@@ -134,6 +135,7 @@ function productMatchesFilters(product,filters){
 
 function pageResponse(index,metadata,filters){
     const source=Array.isArray(index.products)?index.products:[];
+    const pageSize=filters.pageSize;
     const indexedOrder=
         filters.sort==="price"
             ?index.sortOrders?.price
@@ -144,7 +146,7 @@ function pageResponse(index,metadata,filters){
         Array.isArray(indexedOrder) &&
         indexedOrder.length===source.length;
     const scanLength=hasValidOrder?indexedOrder.length:source.length;
-    const requestedStart=(filters.page-1)*PAGE_SIZE;
+    const requestedStart=(filters.page-1)*pageSize;
     let totalCount=0;
     let selected=[];
 
@@ -154,7 +156,7 @@ function pageResponse(index,metadata,filters){
 
         if(!product||!productMatchesFilters(product,filters))continue;
 
-        if(totalCount>=requestedStart&&totalCount<requestedStart+PAGE_SIZE){
+        if(totalCount>=requestedStart&&totalCount<requestedStart+pageSize){
             const {searchText,...publicProduct}=product;
             selected.push(publicProduct);
         }
@@ -162,16 +164,16 @@ function pageResponse(index,metadata,filters){
         totalCount++;
     }
 
-    const totalPages=Math.max(1,Math.ceil(totalCount/PAGE_SIZE));
+    const totalPages=Math.max(1,Math.ceil(totalCount/pageSize));
     const page=Math.min(filters.page,totalPages);
 
     /* A direct out-of-range API request returns the final valid page. */
     if(page!==filters.page){
-        const finalStart=(page-1)*PAGE_SIZE;
+        const finalStart=(page-1)*pageSize;
         selected=[];
         let matched=0;
 
-        for(let cursor=0;cursor<scanLength&&selected.length<PAGE_SIZE;cursor++){
+        for(let cursor=0;cursor<scanLength&&selected.length<pageSize;cursor++){
             const productIndex=hasValidOrder?indexedOrder[cursor]:cursor;
             const product=source[productIndex];
 
@@ -196,14 +198,15 @@ function pageResponse(index,metadata,filters){
         totalProducts:Number(metadata.totalProducts)||source.length,
         totalCount,
         page,
-        pageSize:PAGE_SIZE,
+        pageSize,
         totalPages,
         filters:{
             partner:filters.partner,
             category:filters.category,
             country:filters.country,
             query:filters.query,
-            sort:filters.sort
+            sort:filters.sort,
+            pageSize
         },
         facets:{
             loadedPartnerCount:Number(metadata.loadedPartnerCount)||0,
@@ -221,6 +224,11 @@ function pageResponse(index,metadata,filters){
     };
 }
 
+function getRequestedPageSize(url){
+    const requested=Number(url.searchParams.get("pageSize"));
+    return requested===MOBILE_PAGE_SIZE?MOBILE_PAGE_SIZE:DEFAULT_PAGE_SIZE;
+}
+
 function getFilters(url){
     const rawPage=Number(url.searchParams.get("page")||1);
     const sort=url.searchParams.get("sort")||"featured";
@@ -230,6 +238,7 @@ function getFilters(url){
 
     return {
         page:Number.isSafeInteger(rawPage)&&rawPage>0?rawPage:1,
+        pageSize:getRequestedPageSize(url),
         sort:["featured","discount","price","az"].includes(sort)?sort:"featured",
         partner:partner==="all"? "all":partner.slice(0,80),
         category:category==="all"?"all":category.slice(0,80),
