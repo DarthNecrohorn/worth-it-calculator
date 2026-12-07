@@ -912,7 +912,7 @@ const metadataOutput = {
 
 await fs.writeFile(
   META_OUTPUT,
-  JSON.stringify(metadataOutput, null, 2) + "\\n",
+  JSON.stringify(metadataOutput, null, 2) + "\n",
   "utf8"
 );
 
