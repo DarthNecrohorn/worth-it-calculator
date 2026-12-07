@@ -942,6 +942,12 @@ const indexProducts = finalProducts.map(product => {
     shippingSourceUrl: product.shippingSourceUrl || "",
     shippingVerifiedAt: product.shippingVerifiedAt || "",
     shippingNote: product.shippingNote || "",
+    searchText:[
+      product.title,
+      product.store || partner?.name || "",
+      partner?.name || "",
+      product.category
+    ].filter(Boolean).join(" ").toLowerCase(),
     availability
   };
 });
@@ -1010,10 +1016,42 @@ await fs.writeFile(
   "utf8"
 );
 
+/*
+ * Precompute the display order during the feed import, not inside a
+ * Cloudflare request. This avoids repeatedly sorting tens of thousands of
+ * products under the Worker CPU budget.
+ */
+function indexedDiscountPercent(product) {
+  const price=Number(product.price);
+  const oldPrice=Number(product.oldPrice);
+  if(!Number.isFinite(price)||!Number.isFinite(oldPrice)||oldPrice<=0)return 0;
+  return Math.round(((oldPrice-price)/oldPrice)*100);
+}
+
+const titleCompare=(a,b)=>
+  String(a?.title||"").localeCompare(String(b?.title||""),"en",{sensitivity:"base"}) ||
+  String(a?.id||"").localeCompare(String(b?.id||""));
+
+indexProducts.sort((a,b)=>
+  indexedDiscountPercent(b)-indexedDiscountPercent(a) ||
+  titleCompare(a,b)
+);
+
+const sortOrders={
+  price:indexProducts.map((_,index)=>index).sort((a,b)=>
+    Number(indexProducts[a].price)-Number(indexProducts[b].price) ||
+    titleCompare(indexProducts[a],indexProducts[b])
+  ),
+  az:indexProducts.map((_,index)=>index).sort((a,b)=>
+    titleCompare(indexProducts[a],indexProducts[b])
+  )
+};
+
 const indexJson = JSON.stringify({
   version: output.version,
   generatedAt: output.generatedAt,
   totalProducts: indexProducts.length,
+  sortOrders,
   products: indexProducts
 });
 const compressedIndex = gzipSync(
