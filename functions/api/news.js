@@ -1415,6 +1415,9 @@ export async function onRequestGet(context) {
                         article.pubDate ||
                         "",
 
+                    dateLabel:
+                        "Seen by GDELT",
+
                     source:
                         article.source_name ||
                         ""
