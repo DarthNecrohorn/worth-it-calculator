@@ -60,6 +60,22 @@ test("Shop has 50-product pagination, page input, arrows and an affiliate filter
  assert.doesNotMatch(shopSource,/MAX_SHOP_PRODUCTS_PER_CATEGORY/);
 });
 
+test("Shop maps Cloud of Goods' regional shipping profile to the standard product availability UI",()=>{
+ const start=shopSource.indexOf("function getEffectiveShippingProfile(");
+ const end=shopSource.indexOf("function getPartner(deal)",start);
+ assert.ok(start>=0&&end>start,"shared shipping profile resolver exists");
+ const resolver=shopSource.slice(start,end);
+
+ assert.match(resolver,/profile\[product\.partnerId\]/);
+ assert.match(resolver,/coverageType:\s*profile\.type/);
+ assert.match(resolver,/countries:\s*Array\.isArray\(profile\.countries\)/);
+ assert.match(shopSource,/await loadShopShippingProfiles\(\);/);
+ assert.match(shopSource,/getEffectiveShippingProfile\(\s*product,\s*shippingCountries\s*\)/);
+ assert.match(shopSource,/type:\s*"shipping"[\s\S]*?coverageType:[\s\S]*?countries:/);
+ assert.match(shopSource,/availability:\s*availability/);
+ assert.match(shopSource,/normalizeCountries\(deal\)/);
+});
+
 test("Shop API serves the gzip catalogue without a product cap",()=>{
  assert.ok(apiSource.includes("/data/shop-products-awin.json.gz"));
  assert.ok(apiSource.includes('headers.set("Content-Encoding","gzip")'));
