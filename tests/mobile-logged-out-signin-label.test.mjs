@@ -10,24 +10,26 @@ const authUiStart = app.indexOf("function updateAuthUI(user)");
 const authUiEnd = app.indexOf("/* =========================================================\nEMAIL / PASSWORD AUTH", authUiStart);
 const authUi = app.slice(authUiStart, authUiEnd);
 
-test("phone header shows Sign in only in the resolved signed-out auth state", () => {
-    assert.match(authUi, /document\.documentElement\.classList\.toggle\(\s*"worth-it-auth-signed-out",\s*!currentAuthUser\s*\)/);
-
-    const ruleStart = css.lastIndexOf("MOBILE — SHOW SIGN-IN LABEL FOR LOGGED-OUT PHONE USERS — AUTH STATE CLASS");
-    assert.ok(ruleStart >= 0, "the auth-state-driven mobile header rule exists");
+test("phone header adds a visible Sign in label when the sign-in button is shown", () => {
+    const ruleStart = css.lastIndexOf("MOBILE — LOGGED-OUT SIGN-IN LABEL AND HEADER SPACE");
+    assert.ok(ruleStart >= 0, "the mobile sign-in layout rule exists");
     const rule = css.slice(ruleStart);
 
-    assert.ok(rule.includes("@media (max-width: 700px)"), "the change is restricted to phone/mobile width");
-    assert.ok(rule.includes("html.worth-it-auth-signed-out #authBtn .auth-label"), "only the signed-out state reveals the label");
-    assert.ok(rule.includes("display: inline !important;"), "the existing Sign in label is shown");
-    assert.ok(rule.includes("width: max-content !important;"), "the button can expand to fit the text");
-    assert.ok(rule.includes("@media (max-width: 380px)"), "narrow phones keep a smaller compact button");
-    assert.ok(html.includes('<span id="authIcon">🔐</span>'));
-    assert.ok(html.includes('<span class="auth-label" id="authLabel">Sign in</span>'));
+    assert.ok(rule.includes("@media (max-width: 700px)"), "the change is phone-only");
+    assert.ok(rule.includes(":has(> #authBtn:not([style*=\\"display: none\\"]))"), "the rule targets only the visible logged-out auth button");
+    assert.ok(rule.includes("#authBtn::after"), "the visible text does not depend on the hidden auth-label span");
+    assert.ok(rule.includes('content: "Sign in" !important;'), "the button gains the Sign in text");
+    assert.ok(rule.includes("width: 80px !important;"), "the button is widened for the icon and label");
+    assert.ok(rule.includes("width: 76px !important;"), "narrow phones use a slightly smaller width");
+    assert.ok(rule.includes(".nav-top-row .nav-actions"), "the top row controls share the adjusted flex spacing");
+    assert.match(html, /id="worthItUserSearchBtn"/);
+    assert.match(html, /class="ai-chat-nav-btn"/);
+    assert.match(html, /<span id="authIcon">🔐<\/span>/);
+    assert.match(html, /id="authBtn"/);
 });
 
-test("signed-in auth state removes the signed-out class and keeps the profile avatar", () => {
+test("desktop sign-in and signed-in profile behavior remain unchanged", () => {
     assert.match(authUi, /if\s*\(\s*user\s*\)[\s\S]*?btn\.style\.display\s*=\s*"none"[\s\S]*?profileBtn\.style\.display\s*=\s*"inline-flex"/);
     assert.match(authUi, /else\s*\{[\s\S]*?btn\.style\.display\s*=\s*"inline-flex"[\s\S]*?profileBtn\.style\.display\s*=\s*"none"/);
-    assert.match(authUi, /document\.documentElement\.classList\.toggle\(\s*"worth-it-auth-signed-out",\s*!currentAuthUser\s*\)/);
+    assert.doesNotMatch(css.slice(ruleStart), /@media \(min-width/);
 });
