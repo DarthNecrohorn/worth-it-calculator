@@ -63,6 +63,7 @@ const SHOP_CATEGORIES = [
     { id: "personalized-gifts", label: "Personalized Gifts", icon: "🎁" },
     { id: "fitness-wellness", label: "Fitness & Wellness", icon: "🧘" },
     { id: "family-experiences", label: "Family & Experiences", icon: "👨‍👩‍👧" },
+    { id: "travel-mobility", label: "Travel & Mobility", icon: "🧳" },
     { id: "family-tech", label: "Family Tech", icon: "📅" },
     { id: "fashion-accessories", label: "Fashion & Accessories", icon: "👗" },
     { id: "education-online-courses", label: "Education & Online Courses", icon: "🎓" }
@@ -189,6 +190,17 @@ const SHOP_PARTNERS = [
         coverage: "Worldwide digital access",
         details: "Online learning and course products. Worth It currently lists selected products from the approved Awin feed. Access is digital, not physical shipping.",
         note: "200 online-course products are live from the approved Awin feed. This is digital access, not physical shipping."
+    },
+
+    {
+        id: "cloud-of-goods",
+        name: "Cloud of Goods",
+        categoryIds: ["travel-mobility"],
+        icon: "🧳",
+        status: "ready-to-connect",
+        coverage: "United States — selected delivery destinations",
+        details: "Rental equipment including mobility scooters, wheelchairs, strollers and baby gear, delivered to supported destinations. Availability depends on the selected item and destination.",
+        note: "Cloud of Goods is being connected through its approved Awin product feed. Products will appear after the feed is configured and verified."
     }
 ];
 
