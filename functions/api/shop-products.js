@@ -91,17 +91,6 @@ function normalizeSearch(value){
         .slice(0,100);
 }
 
-function discountPercent(product){
-    const price=Number(product?.price);
-    const oldPrice=Number(product?.oldPrice);
-
-    if(!Number.isFinite(price)||!Number.isFinite(oldPrice)||oldPrice<=0){
-        return 0;
-    }
-
-    return Math.round(((oldPrice-price)/oldPrice)*100);
-}
-
 function compareTitles(a,b){
     return String(a?.title||"").localeCompare(
         String(b?.title||""),
@@ -110,61 +99,126 @@ function compareTitles(a,b){
     );
 }
 
-function filterAndSortProducts(products,filters){
-    const query=normalizeSearch(filters.query);
-    const filtered=products.filter(product=>{
-        if(filters.partner!=="all"&&product.partnerId!==filters.partner){
-            return false;
-        }
-
-        if(filters.category!=="all"&&product.category!==filters.category){
-            return false;
-        }
-
-        if(
-            filters.country!=="all" &&
-            !(
-                Array.isArray(product?.availability?.countries) &&
-                product.availability.countries.includes(filters.country)
-            )
-        ){
-            return false;
-        }
-
-        if(query){
-            const searchable=[
-                product.title,
-                product.store,
-                product.partnerName,
-                product.category
-            ].filter(Boolean).join(" ").toLocaleLowerCase("en");
-
-            if(!searchable.includes(query))return false;
-        }
-
-        return true;
-    });
-
-    if(filters.sort==="price"){
-        filtered.sort((a,b)=>
-            Number(a.price)-Number(b.price) ||
-            compareTitles(a,b) ||
-            String(a.id).localeCompare(String(b.id))
-        );
-    }else if(filters.sort==="az"){
-        filtered.sort((a,b)=>
-            compareTitles(a,b) ||
-            String(a.id).localeCompare(String(b.id))
-        );
-    }else{
-        filtered.sort((a,b)=>
-            discountPercent(b)-discountPercent(a) ||
-            compareTitles(a,b) ||
-            String(a.id).localeCompare(String(b.id))
-        );
+function productMatchesFilters(product,filters){
+    if(filters.partner!=="all"&&product.partnerId!==filters.partner){
+        return false;
     }
 
-    return filtered;
+    if(filters.category!=="all"&&product.category!==filters.category){
+        return false;
+    }
+
+    if(filters.country!=="all"){
+        const countries=Array.isArray(product?.availability?.countries)
+            ?product.availability.countries
+            :Array.isArray(product?.shippingCountries)
+                ?product.shippingCountries
+                :[];
+
+        if(!countries.includes(filters.country))return false;
+    }
+
+    if(filters.query){
+        const searchable=String(product.searchText||[
+            product.title,
+            product.store,
+            product.partnerName,
+            product.category
+        ].filter(Boolean).join(" ")).toLowerCase();
+
+        if(!searchable.includes(filters.query))return false;
+    }
+
+    return true;
+}
+
+function pageResponse(index,metadata,filters){
+    const source=Array.isArray(index.products)?index.products:[];
+    const indexedOrder=
+        filters.sort==="price"
+            ?index.sortOrders?.price
+            :filters.sort==="az"
+                ?index.sortOrders?.az
+                :null;
+    const hasValidOrder=
+        Array.isArray(indexedOrder) &&
+        indexedOrder.length===source.length;
+    const scanLength=hasValidOrder?indexedOrder.length:source.length;
+    const requestedStart=(filters.page-1)*PAGE_SIZE;
+    let totalCount=0;
+    let selected=[];
+
+    for(let cursor=0;cursor<scanLength;cursor++){
+        const productIndex=hasValidOrder?indexedOrder[cursor]:cursor;
+        const product=source[productIndex];
+
+        if(!product||!productMatchesFilters(product,filters))continue;
+
+        if(totalCount>=requestedStart&&totalCount<requestedStart+PAGE_SIZE){
+            const {searchText,...publicProduct}=product;
+            selected.push(publicProduct);
+        }
+
+        totalCount++;
+    }
+
+    const totalPages=Math.max(1,Math.ceil(totalCount/PAGE_SIZE));
+    const page=Math.min(filters.page,totalPages);
+
+    /* A direct out-of-range API request returns the final valid page. */
+    if(page!==filters.page){
+        const finalStart=(page-1)*PAGE_SIZE;
+        selected=[];
+        let matched=0;
+
+        for(let cursor=0;cursor<scanLength&&selected.length<PAGE_SIZE;cursor++){
+            const productIndex=hasValidOrder?indexedOrder[cursor]:cursor;
+            const product=source[productIndex];
+
+            if(!product||!productMatchesFilters(product,filters))continue;
+
+            if(matched>=finalStart){
+                const {searchText,...publicProduct}=product;
+                selected.push(publicProduct);
+            }
+            matched++;
+        }
+    }
+
+    const start=(page-1)*PAGE_SIZE;
+
+    return {
+        ok:true,
+        configured:true,
+        source:"github-standard-feed-import",
+        version:index.version||metadata.version||null,
+        generatedAt:index.generatedAt||metadata.generatedAt||null,
+        totalProducts:Number(metadata.totalProducts)||source.length,
+        totalCount,
+        page,
+        pageSize:PAGE_SIZE,
+        totalPages,
+        filters:{
+            partner:filters.partner,
+            category:filters.category,
+            country:filters.country,
+            query:filters.query,
+            sort:filters.sort
+        },
+        facets:{
+            loadedPartnerCount:Number(metadata.loadedPartnerCount)||0,
+            uniqueDestinationCount:Number(metadata.uniqueDestinationCount)||0,
+            categoryCounts:metadata.categoryCounts||{},
+            partnerCounts:metadata.partnerCounts||{},
+            countryCodes:Array.isArray(metadata.countryCodes)?metadata.countryCodes:[],
+            partnerSummaries:metadata.partnerSummaries||{}
+        },
+        products:selected,
+        pageRange:{
+            first:totalCount?start+1:0,
+            last:totalCount?Math.min(totalCount,start+selected.length):0
+        }
+    };
 }
 
 function getFilters(url){
