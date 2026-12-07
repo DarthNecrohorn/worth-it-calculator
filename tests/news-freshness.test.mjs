@@ -135,11 +135,16 @@ test("the production News API rejects missing dates rather than treating them as
     assert.match(rankBody, /return age !== null && age <= NEWS_MAX_AGE_MS/);
 });
 
-test("the News provider cache refreshes daily and uses a new namespace to bypass older cached payloads", () => {
-    assert.match(newsApi, /const CACHE_TTL =\s*24 \* 60 \* 60/);
-    assert.match(newsApi, /news-cache=v26/);
+test("the News provider refreshes one GDELT feed every 15 minutes and keeps a 96-hour fallback", () => {
+    assert.match(newsApi, /const CACHE_TTL =\s*15 \* 60/);
+    assert.match(newsApi, /const STALE_CACHE_TTL =\s*96 \* 60 \* 60/);
+    assert.match(newsApi, /news-cache=v27/);
+    assert.match(newsApi, /news-cache-stale=v27/);
     assert.match(newsApi, /s-maxage=\$\{CACHE_TTL\}/);
-    assert.match(html, /news-ui\.js\?v=news-daily-freshness-20261207a/);
+    assert.match(newsApi, /provider: "GDELT DOC 2\.0"/);
+    assert.match(newsApi, /const staleResponse =\s*await cache\.match\(\s*staleCacheKey\s*\)/);
+    assert.match(html, /The GDELT Project/);
+    assert.match(html, /third-party article text and images are not republished/);
 });
 
 test("the hamburger trigger is 10px further left in compact and scaled desktop layouts", () => {
