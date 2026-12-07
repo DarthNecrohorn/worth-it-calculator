@@ -81,7 +81,22 @@ test("Shop has responsive 20-product desktop and 10-product phone pagination, pa
  assert.match(styleSource,/\.shop-grid\s*\{\s*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
  assert.match(styleSource,/\.shop-card-image\s*\{\s*height:112px/);
  assert.match(styleSource,/@media\s*\(hover:none\)\s*and\s*\(max-width:700px\)/);
+ assert.doesNotMatch(styleSource,/\\.news-grid,\\s*\\.shop-grid,\\s*\\.money-grid/);
+ assert.doesNotMatch(styleSource,/\\.news-grid,\\s*\\.shop-grid,\\s*\\.cars-grid/);
  assert.doesNotMatch(shopSource,/MAX_SHOP_PRODUCTS_PER_CATEGORY/);
+});
+
+test("Shop chooses the matching server page size for phone and desktop viewports",()=>{
+ const start=shopSource.indexOf("function getShopResponsivePageSize()");
+ const end=shopSource.indexOf("function syncShopResponsivePageSize",start);
+ assert.ok(start>=0&&end>start,"responsive page-size helper exists");
+ const helper=shopSource.slice(start,end);
+ const evaluate=matches=>vm.runInNewContext(
+  "const SHOP_DESKTOP_PAGE_SIZE=20;const SHOP_MOBILE_PAGE_SIZE=10;\\n"+helper+"\\ngetShopResponsivePageSize();",
+  {window:{matchMedia:()=>({matches}),innerWidth:matches?375:1280}}
+ );
+ assert.equal(evaluate(true),10);
+ assert.equal(evaluate(false),20);
 });
 
 test("Shop maps Cloud of Goods' regional shipping profile to the standard product availability UI",()=>{
