@@ -7,6 +7,9 @@ const OUTPUT =
 const META_OUTPUT =
   "data/shop-products-awin-meta.json";
 
+const INDEX_OUTPUT =
+  "data/shop-products-awin-index.json.gz";
+
 const LEGACY_OUTPUT =
   "data/shop-products-awin.json";
 
@@ -826,6 +829,7 @@ for (const feed of FEEDS) {
   if (!url) {
     feedStatus.push({
       partnerId: feed.partnerId,
+      name: feed.name,
       status: "not-configured",
       products: 0
     });
@@ -856,6 +860,7 @@ for (const feed of FEEDS) {
 
     feedStatus.push({
       partnerId: feed.partnerId,
+      name: feed.name,
       advertiserId: feed.advertiserId,
       status: "loaded",
       rows: rows.length,
@@ -900,6 +905,82 @@ const output = {
   products: finalProducts
 };
 
+const indexProducts = finalProducts.map(product => {
+  const countries = Array.isArray(product.shippingCountries)
+    ? [...new Set(product.shippingCountries)]
+    : [];
+  const partner = FEEDS.find(feed => feed.partnerId === product.partnerId);
+  const availability = {
+    type: "shipping",
+    coverageType: product.shippingCoverageType || "unknown",
+    coverageLabel: product.shippingCoverageLabel || "",
+    countries,
+    sourceLabel: product.shippingSourceLabel || "No verified shipping destination",
+    sourceUrl: product.shippingSourceUrl || "",
+    verifiedAt: product.shippingVerifiedAt || "",
+    note: product.shippingNote || "Destination eligibility must be confirmed with the merchant."
+  };
+
+  return {
+    id: product.id,
+    title: product.title,
+    price: product.price,
+    oldPrice: product.oldPrice,
+    currency: product.currency,
+    image: product.image,
+    affiliateUrl: product.affiliateUrl,
+    store: product.store || partner?.name || "Merchant",
+    partnerName: partner?.name || product.store || "Merchant",
+    partnerId: product.partnerId,
+    category: product.category,
+    productUpdatedAt: product.productUpdatedAt,
+    isOnDiscount: product.isOnDiscount === true,
+    availability
+  };
+});
+
+const categoryCounts = {};
+const partnerCounts = {};
+const countryCodes = new Set();
+const partnerSummaries = {};
+
+for (const product of indexProducts) {
+  categoryCounts[product.category] = (categoryCounts[product.category] || 0) + 1;
+  partnerCounts[product.partnerId] = (partnerCounts[product.partnerId] || 0) + 1;
+
+  const summary = partnerSummaries[product.partnerId] || {
+    countryCodes: [],
+    regionalLabels: [],
+    digitalLabels: [],
+    coverageLabels: []
+  };
+
+  const codes = new Set(summary.countryCodes);
+  for (const code of product.availability.countries) {
+    codes.add(code);
+    countryCodes.add(code);
+  }
+  summary.countryCodes = [...codes];
+
+  const label = String(product.availability.coverageLabel || "").trim();
+  const type = product.availability.coverageType;
+  if (label && type === "regional" && !summary.regionalLabels.includes(label)) {
+    summary.regionalLabels.push(label);
+  } else if (label && type === "digital" && !summary.digitalLabels.includes(label)) {
+    summary.digitalLabels.push(label);
+  } else if (label && !summary.coverageLabels.includes(label)) {
+    summary.coverageLabels.push(label);
+  }
+
+  partnerSummaries[product.partnerId] = summary;
+}
+
+for (const summary of Object.values(partnerSummaries)) {
+  summary.countryCount = summary.countryCodes.length;
+}
+
+const sortedCountryCodes = [...countryCodes].sort();
+
 const metadataOutput = {
   ok: output.ok,
   configured: output.configured,
@@ -907,6 +988,12 @@ const metadataOutput = {
   version: output.version,
   generatedAt: output.generatedAt,
   totalProducts: output.totalProducts,
+  loadedPartnerCount: Object.keys(partnerCounts).length,
+  uniqueDestinationCount: sortedCountryCodes.length,
+  countryCodes: sortedCountryCodes,
+  categoryCounts,
+  partnerCounts,
+  partnerSummaries,
   feeds: output.feeds
 };
 
@@ -915,6 +1002,23 @@ await fs.writeFile(
   JSON.stringify(metadataOutput, null, 2) + "\n",
   "utf8"
 );
+
+const indexJson = JSON.stringify({
+  version: output.version,
+  generatedAt: output.generatedAt,
+  totalProducts: indexProducts.length,
+  products: indexProducts
+});
+const compressedIndex = gzipSync(
+  Buffer.from(indexJson, "utf8"),
+  { level: 9 }
+);
+await fs.writeFile(INDEX_OUTPUT, compressedIndex);
+
+const indexBytes = (await fs.stat(INDEX_OUTPUT)).size;
+if (indexBytes >= 25 * 1024 * 1024) {
+  throw new Error("Generated compact Shop index exceeds the Cloudflare Pages 25 MiB asset limit.");
+}
 
 const outputJson = JSON.stringify(output);
 const compressedOutput = gzipSync(
@@ -941,6 +1045,10 @@ console.log(
         finalProducts.length,
       compressedBytes:
         outputBytes,
+      indexOutput:
+        INDEX_OUTPUT,
+      indexCompressedBytes:
+        indexBytes,
       uncompressedBytes:
         Buffer.byteLength(outputJson, "utf8")
     },
