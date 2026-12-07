@@ -128,5 +128,5 @@ test("the menu button stays fixed during hover, focus and press regardless of th
 test("the navigation toggle exposes its controlled panel to assistive technology and refreshes the interaction assets", () => {
     assert.match(html, /class="menu-btn"[\s\S]*?aria-expanded="false"[\s\S]*?aria-controls="navLinks"/);
     assert.match(html, /nav-menu-outside-dismiss-20261207a/);
-    assert.match(html, /nav-menu-stable-trigger=20261207a/);
+    assert.match(html, /nav-menu-stable-trigger=20261207b/);
 });
