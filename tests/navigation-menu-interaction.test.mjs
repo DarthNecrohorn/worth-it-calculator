@@ -56,7 +56,7 @@ function createNavigationHarness() {
         closeMoreMenu() {}
     });
 
-    const start = app.indexOf("function closeNavMenu(navLinks)");
+    const start = app.indexOf("function closeNavMenuUnlessPreserved(navLinks)");
     const end = app.indexOf("function closeMoreMenu()", start);
     assert.ok(start >= 0 && end > start, "navigation menu helpers exist");
     vm.runInContext(app.slice(start, end), context);
