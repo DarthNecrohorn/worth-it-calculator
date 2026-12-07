@@ -203,7 +203,7 @@ test("Shop API reads compact metadata separately from the paginated product inde
 });
 
 test("Shop assets have refreshed cache keys",()=>{
- assert.match(indexSource,/shop-pagination-50-per-page-20261207b/);
+ assert.match(indexSource,/shop-server-pagination-20261207d/);
  assert.match(indexSource,/shop-cloud-of-goods-destinations-20261207c/);
  assert.match(indexSource,/shop-pagination-50-20261207a/);
 });
