@@ -4,6 +4,9 @@ import { gunzipSync, gzipSync } from "node:zlib";
 const OUTPUT =
   "data/shop-products-awin.json.gz";
 
+const META_OUTPUT =
+  "data/shop-products-awin-meta.json";
+
 const LEGACY_OUTPUT =
   "data/shop-products-awin.json";
 
@@ -896,6 +899,22 @@ const output = {
   feeds: feedStatus,
   products: finalProducts
 };
+
+const metadataOutput = {
+  ok: output.ok,
+  configured: output.configured,
+  source: output.source,
+  version: output.version,
+  generatedAt: output.generatedAt,
+  totalProducts: output.totalProducts,
+  feeds: output.feeds
+};
+
+await fs.writeFile(
+  META_OUTPUT,
+  JSON.stringify(metadataOutput, null, 2) + "\\n",
+  "utf8"
+);
 
 const outputJson = JSON.stringify(output);
 const compressedOutput = gzipSync(
