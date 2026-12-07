@@ -1011,7 +1011,7 @@
                                 "Worldwide digital access"
                             )}</strong>
                         </div>
-                        <span class="shop-availability-verified">${sourceLabel}</span>
+                        <span class="shop-availability-verified" title="${sourceLabel}">${sourceLabel}</span>
                     </div>
 
                     <p class="shop-availability-note">
@@ -1038,7 +1038,7 @@
                                 "Regional shipping coverage"
                             )}</strong>
                         </div>
-                        <span class="shop-availability-verified">${sourceLabel}</span>
+                        <span class="shop-availability-verified" title="${sourceLabel}">${sourceLabel}</span>
                     </div>
 
                     <p class="shop-availability-note">
@@ -1116,7 +1116,7 @@
                             <span class="shop-info-label">${deal.partnerId==="cloud-of-goods"?"📍 Rental destinations":"🌍 Ships to"}</span>
                             <strong>${escapeHTML(coverageLabel)}</strong>
                         </div>
-                        <span class="shop-availability-verified">${sourceLabel}</span>
+                        <span class="shop-availability-verified" title="${sourceLabel}">${sourceLabel}</span>
                     </div>
 
                     ${
@@ -1147,7 +1147,7 @@
                         <span class="shop-info-label">${deal.partnerId==="cloud-of-goods"?"📍 Rental destinations":"🌍 Ships to"}</span>
                         <strong>${countryCodes.length === 1 ? "1 country" : `${countryCodes.length} countries`}</strong>
                     </div>
-                    <span class="shop-availability-verified">${sourceLabel}</span>
+                    <span class="shop-availability-verified" title="${sourceLabel}">${sourceLabel}</span>
                 </div>
 
                 <div class="shop-country-summary">
@@ -2071,6 +2071,10 @@ function renderShop(container){
                 </option>`;
         }).join("");
 
+    const partnerDirectoryOpenByDefault =
+        !(typeof window.matchMedia === "function" &&
+          window.matchMedia("(max-width: 700px)").matches);
+
     const partnerHTML =
         SHOP_VISIBLE_PARTNERS
             .map(
@@ -2210,18 +2214,20 @@ function renderShop(container){
         </div>
 
         <div class="shop-partners">
-            <div class="shop-partners-heading">
-                <div>
-                    <h3>Affiliate sources we're curating</h3>
-                    <p>
-                        A category becomes live only after we have a real tracked product link and verified destination information.
-                    </p>
+            <details class="shop-partners-disclosure" ${partnerDirectoryOpenByDefault ? "open" : ""}>
+                <summary class="shop-partners-heading">
+                    <div>
+                        <h3>Affiliate sources we're curating</h3>
+                        <p>
+                            A category becomes live only after we have a real tracked product link and verified destination information.
+                        </p>
+                    </div>
+                    <span>${SHOP_VISIBLE_PARTNERS.length} sources</span>
+                </summary>
+                <div class="shop-partners-grid">
+                    ${partnerHTML}
                 </div>
-                <span>${SHOP_VISIBLE_PARTNERS.length} sources</span>
-            </div>
-            <div class="shop-partners-grid">
-                ${partnerHTML}
-            </div>
+            </details>
         </div>
 
         <div class="shop-grid" id="shopGrid"></div>
