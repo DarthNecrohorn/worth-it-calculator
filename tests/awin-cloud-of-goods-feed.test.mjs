@@ -80,6 +80,7 @@ test("Shop has responsive 20-product desktop and 10-product phone pagination, pa
  assert.doesNotMatch(apiSource,/PAGE_SIZE\s*=\s*50/);
  assert.match(styleSource,/\.shop-grid\s*\{\s*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
  assert.match(styleSource,/\.shop-card-image\s*\{\s*height:112px/);
+ assert.match(styleSource,/\\.shop-section \\.shop-grid\\s*\\{\\s*grid-template-columns:repeat\\(2,minmax\\(0,1fr\\)\\)!important/);
  assert.match(styleSource,/@media\s*\(hover:none\)\s*and\s*\(max-width:700px\)/);
  assert.doesNotMatch(styleSource,/\.news-grid,\s*\.shop-grid,\s*\.money-grid/);
  assert.doesNotMatch(styleSource,/\.news-grid,\s*\.shop-grid,\s*\.cars-grid/);
