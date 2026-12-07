@@ -567,6 +567,13 @@ function updateAuthUI(user) {
     currentAuthUser =
         user || null;
 
+    // Expose only the resolved signed-out state for the responsive header.
+    // The class is removed immediately when an authenticated session is active.
+    document.documentElement.classList.toggle(
+        "worth-it-auth-signed-out",
+        !currentAuthUser
+    );
+
     // Share the primary app's authoritative auth state with features that
     // need to gate UI. They should not race a second initial getSession()
     // against the main auth initialization.

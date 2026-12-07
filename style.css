@@ -24690,12 +24690,12 @@ html[data-theme="light"] .auth-modal-overlay .auth-field input:is([type="passwor
     }
 }
 
-
-/* MOBILE — SHOW SIGN-IN LABEL FOR LOGGED-OUT PHONE USERS
-   Reuse the existing auth state: the sign-in control is visible only when signed out.
-   Signed-in users keep the existing profile-avatar control and its original sizing. */
+/* MOBILE — SHOW SIGN-IN LABEL FOR LOGGED-OUT PHONE USERS — AUTH STATE CLASS
+   The auth UI toggles .worth-it-auth-signed-out from the resolved Supabase session.
+   This avoids relying on CSS :has() or a serialized inline display style.
+   The rule is restricted to phone widths; desktop stays unchanged. */
 @media (max-width: 700px) {
-    html .nav-top-row .nav-actions > .auth-wrap:has(> #authBtn:not([style*="display: none"])) {
+    html.worth-it-auth-signed-out #authWrap {
         width: max-content !important;
         min-width: max-content !important;
         max-width: none !important;
@@ -24703,7 +24703,11 @@ html[data-theme="light"] .auth-modal-overlay .auth-field input:is([type="passwor
         flex: 0 0 auto !important;
     }
 
-    html .nav-top-row .nav-actions > .auth-wrap:has(> #authBtn:not([style*="display: none"])) > #authBtn {
+    html.worth-it-auth-signed-out #authBtn {
+        position: relative !important;
+        top: auto !important;
+        right: auto !important;
+        transform: none !important;
         width: max-content !important;
         min-width: max-content !important;
         max-width: none !important;
@@ -24717,17 +24721,19 @@ html[data-theme="light"] .auth-modal-overlay .auth-field input:is([type="passwor
         white-space: nowrap !important;
     }
 
-    html .nav-top-row .nav-actions > .auth-wrap:has(> #authBtn:not([style*="display: none"])) > #authBtn > .auth-label {
+    html.worth-it-auth-signed-out #authBtn .auth-label {
         display: inline !important;
+        visibility: visible !important;
+        opacity: 1 !important;
     }
 }
 
 @media (max-width: 380px) {
-    html .nav-top-row .nav-actions > .auth-wrap:has(> #authBtn:not([style*="display: none"])) {
+    html.worth-it-auth-signed-out #authWrap {
         height: 36px !important;
     }
 
-    html .nav-top-row .nav-actions > .auth-wrap:has(> #authBtn:not([style*="display: none"])) > #authBtn {
+    html.worth-it-auth-signed-out #authBtn {
         height: 27px !important;
         min-height: 27px !important;
         max-height: 27px !important;
