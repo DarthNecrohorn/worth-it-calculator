@@ -345,6 +345,18 @@
     }
 
     function getPartnerShippingCoverage(partnerId, items){
+        const indexedSummary =
+            shopCatalogMeta?.partnerSummaries?.[partnerId];
+
+        if(indexedSummary){
+            return {
+                countryCount:Number(indexedSummary.countryCount)||0,
+                regionalLabels:Array.isArray(indexedSummary.regionalLabels)?indexedSummary.regionalLabels:[],
+                digitalLabels:Array.isArray(indexedSummary.digitalLabels)?indexedSummary.digitalLabels:[],
+                coverageLabels:Array.isArray(indexedSummary.coverageLabels)?indexedSummary.coverageLabels:[]
+            };
+        }
+
         const countries = new Set();
         const regionalLabels = new Set();
         const digitalLabels = new Set();
@@ -480,6 +492,7 @@
 
     function getPartnerDetailsHTML(partner, allItems){
         const productCount =
+            Number(shopCatalogMeta?.partnerCounts?.[partner.id]) ||
             allItems.filter(deal => deal?.partnerId === partner.id).length;
 
         const categoryNames =
@@ -1891,6 +1904,33 @@ window.openShop = function(){
 
 function renderShop(container){
 
+    if(!shopCatalogMeta){
+        container.innerHTML = `
+            <div class="shop-loading-state" role="status">
+                <div class="shop-loading-icon">🛍️</div>
+                <h3>Loading Worth It Shop</h3>
+                <p>Preparing product categories, partner information and destination filters…</p>
+            </div>
+        `;
+
+        loadShopCatalogMeta().then(loaded=>{
+            if(!container.isConnected)return;
+            if(loaded){
+                renderShop(container);
+            }else{
+                container.innerHTML = `
+                    <div class="shop-empty-state">
+                        <div class="shop-empty-icon">⚠️</div>
+                        <h3>Shop catalogue unavailable</h3>
+                        <p>Worth It could not load the Shop catalogue information. Please try again.</p>
+                        <button type="button" class="shop-reset-btn" data-shop-retry="true">Try again</button>
+                    </div>
+                `;
+            }
+        });
+        return;
+    }
+
     const today = new Date();
 
     const dateText =
@@ -1904,23 +1944,25 @@ function renderShop(container){
         );
 
     const allItems = getAllShopItems();
-    const countryOptions = getCountryOptions(allItems);
+    const metadata = shopCatalogMeta || {};
+    const partnerCounts = metadata.partnerCounts || {};
+    const categoryCounts = metadata.categoryCounts || {};
+    const countryOptions =
+        (Array.isArray(metadata.countryCodes)?metadata.countryCodes:[])
+            .map(code=>getCountryDefinition(code))
+            .filter(Boolean)
+            .sort((a,b)=>a.name.localeCompare(b.name,undefined,{sensitivity:"base"}));
     const connectedPartnerIds =
-        new Set(
-            allItems
-                .map(deal => deal.partnerId)
-                .filter(Boolean)
-        );
+        new Set(Object.keys(partnerCounts));
+    const productCountTotal =
+        Number(metadata.totalProducts)||0;
 
     const categoriesHTML =
         SHOP_CATEGORIES
             .map(
                 category => {
                     const count =
-                        getCategoryProductCount(
-                            allItems,
-                            category.id
-                        );
+                        Number(categoryCounts[category.id])||0;
 
                     return `
                         <button
@@ -1955,7 +1997,7 @@ function renderShop(container){
 
     const partnerOptionsHTML =
         SHOP_VISIBLE_PARTNERS.map(partner => {
-            const count=allItems.filter(deal=>deal.partnerId===partner.id).length;
+            const count=Number(partnerCounts[partner.id])||0;
             if(!count)return "";
             return `
                 <option value="${escapeHTML(partner.id)}" ${shopViewState.partner===partner.id?"selected":""}>
@@ -1968,10 +2010,7 @@ function renderShop(container){
             .map(
                 partner => {
                     const productCount =
-                        allItems.filter(
-                            deal =>
-                                deal.partnerId === partner.id
-                        ).length;
+                        Number(partnerCounts[partner.id])||0;
 
                     const shippingCoverage =
                         getPartnerShippingCoverage(
@@ -2023,11 +2062,11 @@ function renderShop(container){
                 <div class="shop-hero-meta">
                     <span>Updated ${escapeHTML(dateText)}</span>
                     <span class="shop-dot">•</span>
-                    <span>${allItems.length} curated products</span>
+                    <span>${productCountTotal} curated products</span>
                     <span class="shop-dot">•</span>
                     <span>${connectedPartnerIds.size} live partner store${connectedPartnerIds.size === 1 ? "" : "s"}</span>
                     <span class="shop-dot">•</span>
-                    <span>${getUniqueProductCountries(allItems)} destinations represented</span>
+                    <span>${Number(metadata.uniqueDestinationCount)||0} destinations represented</span>
                 </div>
             </div>
 
@@ -2081,7 +2120,7 @@ function renderShop(container){
             </label>
 
             <div class="shop-control-result">
-                <span class="shop-result-count">${allItems.length} ${allItems.length === 1 ? "product" : "products"}</span>
+                <span class="shop-result-count">${productCountTotal} ${productCountTotal === 1 ? "product" : "products"}</span>
             </div>
         </div>
 
