@@ -68,7 +68,7 @@ export const GDELT_NEWS_QUERY = [
 
 export function buildGdeltDocRequestUrl() {
     const url = new URL(GDELT_DOC_ENDPOINT);
-    url.searchParams.set("query", `(${GDELT_NEWS_QUERY})`);
+    url.searchParams.set("query", "(" + GDELT_NEWS_QUERY + ")");
     url.searchParams.set("mode", "artlist");
     url.searchParams.set("maxrecords", "250");
     url.searchParams.set("timespan", "24h");
@@ -81,9 +81,10 @@ export function parseGdeltSeenDate(value) {
     const raw = String(value || "").trim();
     if (!raw) return null;
 
-    const compact = raw.match(/^(\\d{4})(\\d{2})(\\d{2})T(\\d{2})(\\d{2})(\\d{2})Z$/);
+    const compact = raw.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/);
     const normalized = compact
-        ? `${compact[1]}-${compact[2]}-${compact[3]}T${compact[4]}:${compact[5]}:${compact[6]}Z`
+        ? compact[1] + "-" + compact[2] + "-" + compact[3] + "T" +
+          compact[4] + ":" + compact[5] + ":" + compact[6] + "Z"
         : raw;
 
     const timestamp = Date.parse(normalized);
@@ -91,7 +92,7 @@ export function parseGdeltSeenDate(value) {
 }
 
 export function normalizeGdeltArticle(article, now = Date.now()) {
-    const title = String(article?.title || "").replace(/\\s+/g, " ").trim();
+    const title = String(article?.title || "").replace(/\s+/g, " ").trim();
     const rawUrl = String(article?.url || "").trim();
     const timestamp = parseGdeltSeenDate(
         article?.seendate || article?.publishedAt || article?.date
@@ -170,13 +171,13 @@ export async function fetchGdeltDocArticles({
     }
 
     if (!response.ok) {
-        throw new Error(`GDELT DOC API request failed (HTTP ${response.status}).`);
+        throw new Error("GDELT DOC API request failed (HTTP " + response.status + ").");
     }
 
     const contentType = String(response.headers?.get?.("content-type") || "").toLowerCase();
     if (contentType && !contentType.includes("json")) {
         throw new Error(
-            `GDELT DOC API returned a non-JSON response: ${body.slice(0, 240)}`
+            "GDELT DOC API returned a non-JSON response: " + body.slice(0, 240)
         );
     }
 
@@ -185,7 +186,7 @@ export async function fetchGdeltDocArticles({
         data = JSON.parse(body);
     } catch {
         throw new Error(
-            `GDELT DOC API returned invalid JSON: ${body.slice(0, 240)}`
+            "GDELT DOC API returned invalid JSON: " + body.slice(0, 240)
         );
     }
 
