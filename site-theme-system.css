@@ -729,7 +729,7 @@ html[data-worth-it-custom-theme] .worth-it-profile-section .worth-it-profile-pre
     }
     .nav-inner > .menu-btn {
         position: absolute !important;
-        left: 16px !important;
+        left: 6px !important;
         top: 6px !important;
         display: inline-flex !important;
         width: 36px !important;
@@ -807,7 +807,7 @@ html[data-worth-it-custom-theme] .worth-it-profile-section .worth-it-profile-pre
     html[data-ui-scale="large"] .nav-inner > .menu-btn,
     html[data-ui-scale="xl"] .nav-inner > .menu-btn {
         position: absolute !important;
-        left: 16px !important;
+        left: 6px !important;
         top: 10px !important;
         display: inline-flex !important;
         width: 40px !important;
@@ -1583,3 +1583,16 @@ html[data-worth-it-custom-theme][data-worth-it-hover-effect="none"] body button:
 .worth-it-member-badge .worth-it-owner-emblem{width:1.35em;height:1.35em}
 .worth-it-member-badge .worth-it-owner-emblem-svg{width:100%;height:100%}
 html[data-worth-it-custom-theme] .worth-it-owner-emblem,html[data-worth-it-custom-theme] .worth-it-owner-emblem-svg{color:var(--primary)}
+
+
+/* Keep the hamburger trigger anchored in place across standard and Custom Themes.
+   Generic button hover/press rules must not translate or scale this navigation control. */
+body .nav-inner > .menu-btn,
+body .nav-inner > .menu-btn:hover,
+body .nav-inner > .menu-btn:focus-visible,
+body .nav-inner > .menu-btn:active,
+html[data-worth-it-custom-theme] body .nav .nav-inner > .menu-btn:hover:not(:disabled),
+html[data-worth-it-custom-theme] body .nav .nav-inner > .menu-btn:focus-visible:not(:disabled),
+html[data-worth-it-custom-theme] body .nav .nav-inner > .menu-btn:active:not(:disabled) {
+    transform: none !important;
+}

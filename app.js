@@ -3683,7 +3683,10 @@ function closeNavMenuUnlessPreserved(navLinks) {
     delete navLinks.dataset.preserveOpen;
     navLinks.setAttribute("aria-hidden", "true");
     const menuButton = document.querySelector(".menu-btn");
-    if (menuButton) menuButton.setAttribute("aria-expanded", "false");
+    if (menuButton) {
+        menuButton.setAttribute("aria-expanded", "false");
+        menuButton.setAttribute("aria-label", "Open navigation menu");
+    }
     document.documentElement.style.setProperty("--nav-scroll-lock", "0");
 }
 function toggleMenu() {
@@ -3694,11 +3697,43 @@ function toggleMenu() {
     else delete navLinks.dataset.preserveOpen;
     navLinks.setAttribute("aria-hidden", String(!isOpen));
     const menuButton = document.querySelector(".menu-btn");
-    if (menuButton) menuButton.setAttribute("aria-expanded", String(isOpen));
+    if (menuButton) {
+        menuButton.setAttribute("aria-expanded", String(isOpen));
+        menuButton.setAttribute("aria-label", isOpen ? "Close navigation menu" : "Open navigation menu");
+    }
     if (isOpen) closeMoreMenu();
     document.documentElement.style.setProperty("--nav-scroll-lock", isOpen ? "1" : "0");
 }
 window.toggleMenu = toggleMenu;
+
+function dismissNavMenuFromOutside(navLinks) {
+    if (!navLinks) return;
+    navLinks.classList.remove("open");
+    delete navLinks.dataset.preserveOpen;
+    navLinks.setAttribute("aria-hidden", "true");
+    const menuButton = document.querySelector(".menu-btn");
+    if (menuButton) {
+        menuButton.setAttribute("aria-expanded", "false");
+        menuButton.setAttribute("aria-label", "Open navigation menu");
+    }
+    document.documentElement.style.setProperty("--nav-scroll-lock", "0");
+}
+
+function handleNavMenuOutsidePointerDown(event) {
+    const navLinks = document.getElementById("navLinks");
+    if (!navLinks || !navLinks.classList.contains("open")) return;
+
+    const target = event && event.target;
+    const menuButton = document.querySelector(".menu-btn");
+    if (target && navLinks.contains(target)) return;
+    if (target && menuButton && (target === menuButton || menuButton.contains(target))) return;
+
+    dismissNavMenuFromOutside(navLinks);
+}
+
+/* Capture pointer input so clicks outside dismiss the drawer on mouse and touch,
+   while clicks inside the menu and on its own toggle button keep their normal action. */
+document.addEventListener("pointerdown", handleNavMenuOutsidePointerDown, true);
 
 function closeMoreMenu() {
     const menu = document.getElementById("moreMenu");
