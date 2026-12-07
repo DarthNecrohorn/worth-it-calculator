@@ -207,3 +207,12 @@ test("GDELT URL path terms are used as classification evidence without downloadi
     assert.doesNotMatch(helper, /article\?\.socialimage/);
     assert.doesNotMatch(helper, /article\?\.description/);
 });
+
+test("GDELT seen timestamps are labelled as observations rather than publisher publication times", () => {
+    const api = readFileSync(new URL("../functions/api/news.js", import.meta.url), "utf8");
+    const ui = readFileSync(new URL("../news-ui.js", import.meta.url), "utf8");
+
+    assert.match(api, /dateLabel:\s*"Seen by GDELT"/);
+    assert.match(ui, /article\.dateLabel/);
+    assert.match(ui, /escapeNewsHtml\(timeLabel\)/);
+});
