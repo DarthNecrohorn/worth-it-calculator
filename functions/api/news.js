@@ -1169,7 +1169,7 @@ export async function onRequestGet(context) {
                 return "health";
             }
 
-            return bestScore >= 4 ? bestCategory : "";
+            return bestScore >= 2 ? bestCategory : "";
 
         }
 
