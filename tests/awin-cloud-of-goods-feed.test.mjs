@@ -56,13 +56,13 @@ test("Shop has 50-product pagination, page input, arrows and an affiliate filter
  assert.match(shopSource,/id="shopPageNext"/);
  assert.match(shopSource,/id="shopPageInput"/);
  assert.match(shopSource,/id="shopPartnerSelect"/);
- assert.match(shopSource,/filteredItems\.slice\(pageStart,\s*pageStart \+ SHOP_PAGE_SIZE\)/);
+ assert.ok(shopSource.includes("filteredItems.slice(pageStart,pageStart+SHOP_PAGE_SIZE)"));
  assert.doesNotMatch(shopSource,/MAX_SHOP_PRODUCTS_PER_CATEGORY/);
 });
 
 test("Shop API serves the gzip catalogue without a product cap",()=>{
- assert.match(apiSource,/shop-products\.json\.gz/);
- assert.match(apiSource,/Content-Encoding","gzip"/);
+ assert.ok(apiSource.includes("/data/shop-products-awin.json.gz"));
+ assert.ok(apiSource.includes('headers.set("Content-Encoding","gzip")'));
  assert.doesNotMatch(apiSource,/MAX_PRODUCTS_PER_CATEGORY/);
  assert.doesNotMatch(apiSource,/limitProductsPerCategory/);
 });
@@ -94,6 +94,7 @@ test("Cloud of Goods Awin products are retained and validated",t=>{
   assert.ok(products.length>200,"Cloud of Goods products must no longer be capped at 200");
  }else if(products.length<feed.products){
   t.skip("The current legacy snapshot is waiting for the new full gzip import.");
+  return;
  }
  for(const product of products){
   assert.equal(product.category,"travel-mobility");
