@@ -3672,7 +3672,41 @@ function decimal(value) {
 
 window.decimal = decimal;
 
-function closeNavMenu(navLinks) {
+function closeNavMenuUnlessPreserved(navLinks) {
+    if (!navLinks) return;
+    /*
+     * Keep the hamburger open while a section is selected after the user
+     * explicitly opened it. The hamburger button remains the close control.
+     */
+    if (navLinks.classList.contains("open") && navLinks.dataset.preserveOpen === "true") return;
+    navLinks.classList.remove("open");
+    delete navLinks.dataset.preserveOpen;
+    navLinks.setAttribute("aria-hidden", "true");
+    const menuButton = document.querySelector(".menu-btn");
+    if (menuButton) {
+        menuButton.setAttribute("aria-expanded", "false");
+        menuButton.setAttribute("aria-label", "Open navigation menu");
+    }
+    document.documentElement.style.setProperty("--nav-scroll-lock", "0");
+}
+function toggleMenu() {
+    const navLinks = document.getElementById("navLinks");
+    if (!navLinks) return;
+    const isOpen = navLinks.classList.toggle("open");
+    if (isOpen) navLinks.dataset.preserveOpen = "true";
+    else delete navLinks.dataset.preserveOpen;
+    navLinks.setAttribute("aria-hidden", String(!isOpen));
+    const menuButton = document.querySelector(".menu-btn");
+    if (menuButton) {
+        menuButton.setAttribute("aria-expanded", String(isOpen));
+        menuButton.setAttribute("aria-label", isOpen ? "Close navigation menu" : "Open navigation menu");
+    }
+    if (isOpen) closeMoreMenu();
+    document.documentElement.style.setProperty("--nav-scroll-lock", isOpen ? "1" : "0");
+}
+window.toggleMenu = toggleMenu;
+
+function dismissNavMenuFromOutside(navLinks) {
     if (!navLinks) return;
     navLinks.classList.remove("open");
     delete navLinks.dataset.preserveOpen;
@@ -3684,37 +3718,6 @@ function closeNavMenu(navLinks) {
     }
     document.documentElement.style.setProperty("--nav-scroll-lock", "0");
 }
-function closeNavMenuUnlessPreserved(navLinks) {
-    if (!navLinks) return;
-    /*
-     * Preserve the existing behaviour when a menu item is selected.
-     * The drawer can always be dismissed by clicking outside or toggling ☰.
-     */
-    if (navLinks.classList.contains("open") && navLinks.dataset.preserveOpen === "true") return;
-    closeNavMenu(navLinks);
-}
-function toggleMenu() {
-    const navLinks = document.getElementById("navLinks");
-    if (!navLinks) return;
-    const isOpen = !navLinks.classList.contains("open");
-    const menuButton = document.querySelector(".menu-btn");
-
-    if (isOpen) {
-        navLinks.classList.add("open");
-        navLinks.dataset.preserveOpen = "true";
-        navLinks.setAttribute("aria-hidden", "false");
-        if (menuButton) {
-            menuButton.setAttribute("aria-expanded", "true");
-            menuButton.setAttribute("aria-label", "Close navigation menu");
-        }
-        closeMoreMenu();
-        document.documentElement.style.setProperty("--nav-scroll-lock", "1");
-        return;
-    }
-
-    closeNavMenu(navLinks);
-}
-window.toggleMenu = toggleMenu;
 
 function handleNavMenuOutsidePointerDown(event) {
     const navLinks = document.getElementById("navLinks");
@@ -3725,7 +3728,7 @@ function handleNavMenuOutsidePointerDown(event) {
     if (target && navLinks.contains(target)) return;
     if (target && menuButton && (target === menuButton || menuButton.contains(target))) return;
 
-    closeNavMenu(navLinks);
+    dismissNavMenuFromOutside(navLinks);
 }
 
 /* Capture pointer input so clicks outside dismiss the drawer on mouse and touch,
