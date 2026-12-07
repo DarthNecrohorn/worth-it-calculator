@@ -88,6 +88,8 @@ test("Shop maps Cloud of Goods' regional shipping profile to the standard produc
 
 test("Shop API diagnostics use the small feed metadata sidecar instead of decompressing the full catalogue",()=>{
  assert.ok(apiSource.includes("/data/shop-products-awin-meta.json"));
+ assert.ok(apiSource.includes('typeof caches!=="undefined"?caches.default:null'));
+ assert.ok(apiSource.includes("if(!debugMode && responseCache)"));
  assert.ok(apiSource.includes("metadataAvailable:true"));
  assert.ok(!apiSource.includes('new DecompressionStream("gzip")'));
  assert.ok(importerSource.includes("data/shop-products-awin-meta.json"));
