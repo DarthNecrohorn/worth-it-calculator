@@ -42,7 +42,7 @@ jobs:
 
       - name: Commit updated product snapshot
         run: |
-          git add -A data/shop-products-awin.json data/shop-products-awin.json.gz
+          git add -A data/shop-products-awin.json.gz
 
           if git diff --cached --quiet; then
             echo "No product snapshot changes."

@@ -9,7 +9,7 @@ const crypto = readFileSync(new URL("../crypto-ui.js", import.meta.url), "utf8")
 const shop = readFileSync(new URL("../shop.js", import.meta.url), "utf8");
 
 test("section scripts have refreshed cache keys for the performance and focus fixes", () => {
-    assert.match(html, /shop\.js\?v=shop-pagination-50-per-page-20261207a/);
+    assert.match(html, /shop\.js\?v=shop-pagination-50-per-page-20261207b/);
     assert.match(html, /markets-ui\.js\?v=markets-detail-controls-20261030a/);
     assert.match(html, /crypto-ui\.js\?v=cryptoswitch-focus-20261030a/);
 });
