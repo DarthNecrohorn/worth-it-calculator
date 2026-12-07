@@ -8407,7 +8407,6 @@ html[data-ui-scale="xl"] .nav-links.open .nav-calculator-spacer{
     }
 
     .news-grid,
-    .shop-grid,
     .money-grid,
     .markets-grid{
         grid-template-columns:1fr;
@@ -9259,7 +9258,6 @@ html[data-ui-scale="xl"] .profile-nav-btn .auth-avatar-fallback{
     }
 
     .news-grid,
-    .shop-grid,
     .cars-grid,
     .cars-category-grid,
     .money-grid{
