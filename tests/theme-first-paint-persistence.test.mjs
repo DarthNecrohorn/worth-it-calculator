@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import vm from "node:vm";
 import { readFileSync } from "node:fs";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
@@ -184,9 +185,10 @@ test("a stale remote theme read cannot roll back a newer independently verified 
     assert.match(community, /writeThemeCommit\(themeUserId,persisted\.updated_at\|\|saved\.data\?\.updated_at,theme\)/);
     assert.match(community, /\.select\("theme_name,primary_color,secondary_color,hover_color,header_color,theme_config,updated_at"\)/);
     assert.match(community, /sameThemeSnapshot\(remoteTheme,commit\.theme\)/);
-    assert.match(community, /last independently verified Save is authoritative/);
+    assert.match(community, /last independently verified save/);
+    assert.match(community, /isRemoteThemeRowNewerThanCommit\(commit,result\.data\.updated_at\)/);
     assert.match(community, /committedAt:Date\.now\(\)/);
-    assert.doesNotMatch(community, /writeThemeCommit\(userId,result\.data\.updated_at,remoteTheme\)/);
+    assert.match(community, /writeThemeCommit\(userId,result\.data\.updated_at,remoteTheme\)/);
     const hydrationStart = community.indexOf("async function loadThemeForSession()");
     const hydrationEnd = community.indexOf("function releaseInitialThemeCover()", hydrationStart);
     const hydration = community.slice(hydrationStart, hydrationEnd);
@@ -202,7 +204,7 @@ test("confirmed Custom Theme saves verify and retain the database update timesta
 });
 
 
-test("the last independently verified complete theme snapshot wins over stale or empty later reads", () => {
+test("the last independently verified complete theme snapshot wins over stale or empty reads while accepting newer database rows", () => {
     assert.match(community, /function writeThemeCommit\(userId,updatedAt,theme\)/);
     assert.match(community, /theme:cleanTheme\(theme\)/);
     assert.match(community, /function sameThemeSnapshot\(left,right\)/);
@@ -229,4 +231,19 @@ test("Custom Theme preview and save trust the visible Appearance editor, not a s
     assert.match(save, /if\(!isThemeEditorVisible\(\)\)/);
     assert.match(save, /themeSettingsOpen=true/);
     assert.match(community, /if\(!isThemeEditorVisible\(\)\)\{setThemeStatus\(\"Open Settings → Appearance & Accessibility to preview Custom Themes/);
+});
+
+test("a newer remote Custom Theme timestamp syncs across browsers, while older or equal reads cannot overwrite the local confirmed save", () => {
+    const helper = community.match(/function isRemoteThemeRowNewerThanCommit\(commit,remoteUpdatedAt\)\s*\{[\s\S]*?\n\}/)?.[0] || "";
+    assert.ok(helper, "the remote-vs-commit timestamp guard exists");
+    const isNewer = vm.runInNewContext(helper + "; isRemoteThemeRowNewerThanCommit;", {});
+    const commit = {
+        updatedAt: Date.parse("2026-12-07T14:34:44.077Z"),
+        theme: { name: "Locally confirmed theme" }
+    };
+    assert.equal(isNewer(commit, "2026-12-07T15:44:33.385842+00:00"), true);
+    assert.equal(isNewer(commit, "2026-12-07T14:34:44.076Z"), false);
+    assert.equal(isNewer(commit, "2026-12-07T14:34:44.077Z"), false);
+    assert.equal(isNewer({ ...commit, updatedAt: 0 }, "2026-12-07T15:44:33.385842+00:00"), false);
+    assert.equal(isNewer(null, "2026-12-07T15:44:33.385842+00:00"), false);
 });
