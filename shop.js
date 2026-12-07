@@ -137,9 +137,51 @@
         page: 1
     };
 
-    const SHOP_PAGE_SIZE = 50;
+    const SHOP_DESKTOP_PAGE_SIZE = 20;
+    const SHOP_MOBILE_PAGE_SIZE = 10;
+    let shopPageSizeInUse = 0;
+    let shopPageSizeLoaded = 0;
+    let shopResponsiveResizeBound = false;
     let shopPaginationTotalPages = 1;
     let cachedAllShopItems = null;
+
+    function getShopResponsivePageSize(){
+        const isMobile =
+            typeof window.matchMedia === "function"
+                ? window.matchMedia("(max-width: 700px)").matches
+                : Number(window.innerWidth) <= 700;
+
+        return isMobile
+            ? SHOP_MOBILE_PAGE_SIZE
+            : SHOP_DESKTOP_PAGE_SIZE;
+    }
+
+    function syncShopResponsivePageSize(forceReload = false){
+        const pageSize = getShopResponsivePageSize();
+        const activePageSize = shopPageSizeInUse || shopPageSizeLoaded;
+        const loadedPageSizeChanged =
+            shopPageSizeLoaded > 0 && shopPageSizeLoaded !== pageSize;
+
+        if(
+            pageSize === activePageSize &&
+            !(forceReload && loadedPageSizeChanged)
+        ){
+            return;
+        }
+
+        shopPageSizeInUse = pageSize;
+        shopViewState.page = 1;
+
+        const section = document.getElementById("shopSection");
+        if(
+            section &&
+            section.dataset.shopInitialized === "true" &&
+            section.style.display !== "none" &&
+            shopCatalogMeta
+        ){
+            renderShopGrid();
+        }
+    }
 
     let automaticShopProducts = [];
     let automaticShopFeedLoaded = false;
@@ -1173,6 +1215,10 @@
 
             if(requestId!==shopPageRequestSequence||!container.isConnected)return;
 
+            const responsePageSize=Number(data.pageSize);
+            shopPageSizeInUse=responsePageSize;
+            shopPageSizeLoaded=responsePageSize;
+
             automaticShopProducts=data.products;
             cachedAllShopItems=null;
             automaticShopFeedLoaded=true;
@@ -1181,7 +1227,7 @@
             const totalCount=Number(data.totalCount)||0;
             const totalPages=Math.max(1,Number(data.totalPages)||1);
             const currentPage=Math.min(totalPages,Math.max(1,Number(data.page)||1));
-            const pageStart=(currentPage-1)*SHOP_PAGE_SIZE;
+            const pageStart=(currentPage-1)*responsePageSize;
 
             shopPaginationTotalPages=totalPages;
             shopViewState.page=currentPage;
@@ -1227,7 +1273,7 @@
                 const first=totalCount?pageStart+1:0;
                 const last=Math.min(totalCount,pageStart+pageItems.length);
                 status.textContent=totalCount
-                    ?`Showing ${first}–${last} of ${totalCount} products · ${SHOP_PAGE_SIZE} per page.`
+                    ?`Showing ${first}–${last} of ${totalCount} products · ${responsePageSize} per page.`
                     :"";
             }
         }catch(error){
@@ -1551,10 +1597,14 @@
 
     async function fetchShopPageProducts(){
 
+        const pageSize=getShopResponsivePageSize();
+        shopPageSizeInUse=pageSize;
+
         await loadShopShippingProfiles();
 
         const params=new URLSearchParams({
             page:String(shopViewState.page||1),
+            pageSize:String(pageSize),
             partner:shopViewState.partner||"all",
             category:shopViewState.category||"all",
             country:shopViewState.country||"all",
@@ -1581,7 +1631,8 @@
             !data.ok ||
             !Array.isArray(data.products) ||
             !Number.isFinite(Number(data.totalCount)) ||
-            !Number.isFinite(Number(data.totalPages))
+            !Number.isFinite(Number(data.totalPages)) ||
+            ![SHOP_MOBILE_PAGE_SIZE,SHOP_DESKTOP_PAGE_SIZE].includes(Number(data.pageSize))
         ){
             throw new Error("Shop API returned an invalid product page.");
         }
@@ -1871,6 +1922,7 @@ window.openShop = function(){
         }
 
         container.style.display = "block";
+        syncShopResponsivePageSize(true);
 
         // Shop page data is fetched only when a page or filter is requested.
         // The rendered DOM stays in place when users leave and reopen Shop.
@@ -2867,6 +2919,12 @@ function renderShop(container){
 
         if(!filtersContainer || !shopSection){
             return;
+        }
+
+        if(!shopResponsiveResizeBound && typeof window.addEventListener === "function"){
+            window.addEventListener("resize",()=>syncShopResponsivePageSize(),{passive:true});
+            window.addEventListener("orientationchange",()=>syncShopResponsivePageSize(),{passive:true});
+            shopResponsiveResizeBound=true;
         }
 
         if(!filtersContainer._hasClickListener){

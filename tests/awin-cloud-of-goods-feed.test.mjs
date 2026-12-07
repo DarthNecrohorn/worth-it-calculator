@@ -8,6 +8,7 @@ const affiliateSource=readFileSync("shop-affiliates.js","utf8");
 const importerSource=readFileSync("scripts/import-awin-standard-feeds.mjs","utf8");
 const workflowSource=readFileSync(".github/workflows/awin-standard-feed-import.yml","utf8");
 const indexSource=readFileSync("index.html","utf8");
+const styleSource=readFileSync("style.css","utf8");
 const shopSource=readFileSync("shop.js","utf8");
 const apiSource=readFileSync("functions/api/shop-products.js","utf8");
 const shippingProfiles=JSON.parse(readFileSync("data/shop-shipping-profiles.json","utf8"));
@@ -59,8 +60,14 @@ test("Shop releases raw Awin feed records after normalizing the cards",()=>{
  assert.ok(normalizer.includes("return normalizedProducts;"));
 });
 
-test("Shop has 50-product pagination, page input, arrows and an affiliate filter",()=>{
- assert.match(shopSource,/const SHOP_PAGE_SIZE = 50/);
+test("Shop has responsive 20-product desktop and 10-product phone pagination, page input, arrows and an affiliate filter",()=>{
+ assert.match(shopSource,/const SHOP_DESKTOP_PAGE_SIZE = 20/);
+ assert.match(shopSource,/const SHOP_MOBILE_PAGE_SIZE = 10/);
+ assert.match(shopSource,/window\.matchMedia\("\(max-width: 700px\)"\)/);
+ assert.match(shopSource,/pageSize:String\(pageSize\)/);
+ assert.match(shopSource,/window\.addEventListener\("orientationchange"/);
+ assert.match(apiSource,/const DEFAULT_PAGE_SIZE = 20/);
+ assert.match(apiSource,/const MOBILE_PAGE_SIZE = 10/);
  assert.match(shopSource,/id="shopPagination"/);
  assert.match(shopSource,/id="shopPagePrevious"/);
  assert.match(shopSource,/id="shopPageNext"/);
@@ -69,8 +76,28 @@ test("Shop has 50-product pagination, page input, arrows and an affiliate filter
  assert.ok(shopSource.includes("const data=await fetchShopPageProducts();"));
  assert.ok(shopSource.includes("const pageItems=getAllShopItems();"));
  assert.ok(apiSource.includes("selected.push(publicProduct)"));
- assert.ok(apiSource.includes("totalCount>=requestedStart&&totalCount<requestedStart+PAGE_SIZE"));
+ assert.ok(apiSource.includes("totalCount>=requestedStart&&totalCount<requestedStart+pageSize"));
+ assert.doesNotMatch(apiSource,/PAGE_SIZE\s*=\s*50/);
+ assert.match(styleSource,/\.shop-grid\s*\{\s*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+ assert.match(styleSource,/\.shop-card-image\s*\{\s*height:112px/);
+ assert.match(styleSource,/\.shop-section \.shop-grid\s*\{\s*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important/);
+ assert.match(styleSource,/@media\s*\(hover:none\)\s*and\s*\(max-width:700px\)/);
+ assert.doesNotMatch(styleSource,/\.news-grid,\s*\.shop-grid,\s*\.money-grid/);
+ assert.doesNotMatch(styleSource,/\.news-grid,\s*\.shop-grid,\s*\.cars-grid/);
  assert.doesNotMatch(shopSource,/MAX_SHOP_PRODUCTS_PER_CATEGORY/);
+});
+
+test("Shop chooses the matching server page size for phone and desktop viewports",()=>{
+ const start=shopSource.indexOf("function getShopResponsivePageSize()");
+ const end=shopSource.indexOf("function syncShopResponsivePageSize",start);
+ assert.ok(start>=0&&end>start,"responsive page-size helper exists");
+ const helper=shopSource.slice(start,end);
+ const evaluate=matches=>vm.runInNewContext(
+  "const SHOP_DESKTOP_PAGE_SIZE=20;const SHOP_MOBILE_PAGE_SIZE=10;\n"+helper+"\ngetShopResponsivePageSize();",
+  {window:{matchMedia:()=>({matches}),innerWidth:matches?375:1280}}
+ );
+ assert.equal(evaluate(true),10);
+ assert.equal(evaluate(false),20);
 });
 
 test("Shop maps Cloud of Goods' regional shipping profile to the standard product availability UI",()=>{
@@ -122,7 +149,7 @@ test("Shop API debug response reads compact metadata without decompressing the p
  assert.ok(calls.includes("/data/shop-products-awin-meta.json"));
 });
 
-test("Shop API returns only the requested 50-product page after server-side filters and sorting",async()=>{
+test("Shop API returns the requested 20-product desktop and 10-product phone pages after server-side filters and sorting",async()=>{
  const products=Array.from({length:125},(_,sourceIndex)=>{
   const index=124-sourceIndex;
   return ({
@@ -164,7 +191,7 @@ test("Shop API returns only the requested 50-product page after server-side filt
  const index=gzipSync(Buffer.from(JSON.stringify({version:"test-index",generatedAt:metadata.generatedAt,totalProducts:products.length,sortOrders,products})));
  const calls=[];
  const context={
-  request:new Request("https://worth-it.test/api/shop-products?page=2&partner=stylevana&category=beauty-skincare&country=US&q=item&sort=az"),
+  request:new Request("https://worth-it.test/api/shop-products?page=2&pageSize=20&partner=stylevana&category=beauty-skincare&country=US&q=item&sort=az"),
   env:{ASSETS:{fetch:async url=>{
    const path=new URL(url).pathname;
    calls.push(path);
@@ -180,12 +207,24 @@ test("Shop API returns only the requested 50-product page after server-side filt
  assert.equal(payload.totalProducts,125);
  assert.equal(payload.totalCount,125);
  assert.equal(payload.page,2);
- assert.equal(payload.pageSize,50);
- assert.equal(payload.totalPages,3);
- assert.equal(payload.products.length,50);
- assert.equal(payload.products[0].title,"Test item 050");
- assert.equal(payload.products[49].title,"Test item 099");
- assert.deepEqual(payload.filters,{partner:"stylevana",category:"beauty-skincare",country:"US",query:"item",sort:"az"});
+ assert.equal(payload.pageSize,20);
+ assert.equal(payload.totalPages,7);
+ assert.equal(payload.products.length,20);
+ assert.equal(payload.products[0].title,"Test item 020");
+ assert.equal(payload.products[19].title,"Test item 039");
+ assert.deepEqual(payload.filters,{partner:"stylevana",category:"beauty-skincare",country:"US",query:"item",sort:"az",pageSize:20});
+
+ context.request=new Request("https://worth-it.test/api/shop-products?page=2&pageSize=10&partner=stylevana&category=beauty-skincare&country=US&q=item&sort=az");
+ const phoneResponse=await shopApiHandler.onRequestGet(context);
+ assert.equal(phoneResponse.status,200);
+ const phonePayload=await phoneResponse.json();
+ assert.equal(phonePayload.page,2);
+ assert.equal(phonePayload.pageSize,10);
+ assert.equal(phonePayload.totalPages,13);
+ assert.equal(phonePayload.products.length,10);
+ assert.equal(phonePayload.products[0].title,"Test item 010");
+ assert.equal(phonePayload.products[9].title,"Test item 019");
+ assert.equal(phonePayload.filters.pageSize,10);
  assert.ok(calls.includes("/data/shop-products-awin-index.json.gz"));
  assert.ok(!calls.includes("/data/shop-products-awin.json.gz"));
 });
@@ -193,7 +232,8 @@ test("Shop API returns only the requested 50-product page after server-side filt
 test("Shop API reads compact metadata separately from the paginated product index",()=>{
  assert.ok(apiSource.includes("/data/shop-products-awin-meta.json"));
  assert.ok(apiSource.includes("/data/shop-products-awin-index.json.gz"));
- assert.ok(apiSource.includes("const PAGE_SIZE = 50;"));
+ assert.ok(apiSource.includes("const DEFAULT_PAGE_SIZE = 20;"));
+ assert.ok(apiSource.includes("const MOBILE_PAGE_SIZE = 10;"));
  assert.ok(apiSource.includes("metadataAvailable:true"));
  assert.ok(importerSource.includes("data/shop-products-awin-meta.json"));
  assert.ok(importerSource.includes("data/shop-products-awin-index.json.gz"));
@@ -202,10 +242,10 @@ test("Shop API reads compact metadata separately from the paginated product inde
  assert.doesNotMatch(apiSource,/shop-products-awin\.json\.gz/);
 });
 
-test("Shop assets have refreshed cache keys",()=>{
- assert.match(indexSource,/shop-server-pagination-20261207d/);
+test("Shop assets have refreshed responsive-pagination cache keys",()=>{
+ assert.match(indexSource,/shop-responsive-page-sizes-20261207a/);
+ assert.match(indexSource,/shop-responsive-mobile-grid-20261207a/);
  assert.match(indexSource,/shop-cloud-of-goods-destinations-20261207c/);
- assert.match(indexSource,/shop-pagination-50-20261207a/);
 });
 
 test("Partner descriptions and importer documentation no longer promise a 200-product cap",()=>{
@@ -213,9 +253,13 @@ test("Partner descriptions and importer documentation no longer promise a 200-pr
  assert.doesNotMatch(importerSource,/keeps at most 200 products/i);
 });
 
-test("The browser requests one 50-product page and sends all Shop filters to the API",()=>{
- assert.ok(shopSource.includes("const SHOP_PAGE_SIZE = 50;"));
+test("The browser requests one responsive 20/10-product page and sends all Shop filters to the API",()=>{
+ assert.ok(shopSource.includes("const SHOP_DESKTOP_PAGE_SIZE = 20;"));
+ assert.ok(shopSource.includes("const SHOP_MOBILE_PAGE_SIZE = 10;"));
  assert.ok(shopSource.includes("page:String(shopViewState.page||1)"));
+ assert.ok(shopSource.includes("pageSize:String(pageSize)"));
+ assert.ok(shopSource.includes("shopPageSizeLoaded=responsePageSize;"));
+ assert.ok(shopSource.includes("const pageStart=(currentPage-1)*responsePageSize;"));
  assert.ok(shopSource.includes("partner:shopViewState.partner||\"all\""));
  assert.ok(shopSource.includes("category:shopViewState.category||\"all\""));
  assert.ok(shopSource.includes("country:shopViewState.country||\"all\""));

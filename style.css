@@ -4456,7 +4456,7 @@ html[data-theme="light"] .shop-verdict{
     }
 
     .shop-grid{
-        grid-template-columns:1fr;
+        grid-template-columns:repeat(2,minmax(0,1fr));
     }
 
     .shop-card-image{
@@ -5450,12 +5450,149 @@ html[data-theme="light"] .shop-details-toggle{
 }
 
 @media(max-width:700px){
+    .shop-grid{
+        grid-template-columns:repeat(2,minmax(0,1fr));
+        gap:10px;
+    }
+
+    .shop-card{
+        min-width:0;
+        border-radius:14px;
+    }
+
     .shop-card-image{
-        height:175px;
+        height:112px;
     }
 
     .shop-card-content{
-        padding:15px;
+        min-width:0;
+        padding:10px;
+    }
+
+    .shop-card-meta{
+        align-items:flex-start;
+        flex-wrap:wrap;
+        gap:4px;
+    }
+
+    .shop-category{
+        font-size:9px;
+        line-height:1.25;
+    }
+
+    .shop-title{
+        min-width:0;
+        font-size:12px;
+        line-height:1.3;
+        -webkit-line-clamp:3;
+        line-clamp:3;
+        overflow-wrap:anywhere;
+    }
+
+    .shop-store{
+        min-width:0;
+        overflow:hidden;
+        text-overflow:ellipsis;
+        white-space:nowrap;
+        font-size:10px;
+    }
+
+    .shop-prices{
+        flex-wrap:wrap;
+        gap:3px 6px;
+        margin-bottom:7px;
+    }
+
+    .shop-old-price{
+        font-size:10px;
+    }
+
+    .shop-new-price{
+        font-size:15px;
+        overflow-wrap:anywhere;
+    }
+
+    .shop-savings{
+        font-size:10px;
+        line-height:1.35;
+    }
+
+    .shop-affiliate-pick{
+        gap:6px;
+        padding:7px;
+        border-radius:9px;
+    }
+
+    .shop-affiliate-pick-icon{
+        width:20px;
+        height:20px;
+    }
+
+    .shop-affiliate-pick strong{
+        font-size:10px;
+    }
+
+    .shop-affiliate-pick small{
+        font-size:7px;
+        white-space:normal;
+        overflow-wrap:anywhere;
+    }
+
+    .shop-details-toggle{
+        min-height:36px;
+        gap:6px;
+        padding:8px;
+        font-size:9px;
+    }
+
+    .shop-card-details{
+        min-width:0;
+        overflow-wrap:anywhere;
+    }
+
+    .shop-best-price-box{
+        padding:9px;
+        gap:8px;
+    }
+
+    .shop-best-price-right{
+        width:100%;
+        justify-content:space-between;
+        gap:6px;
+    }
+
+    .shop-best-price{
+        font-size:13px;
+    }
+
+    .shop-buy-button{
+        min-height:36px;
+        padding:7px 8px;
+        font-size:10px;
+    }
+
+    .shop-store-row{
+        gap:6px;
+        padding:8px;
+    }
+
+    .shop-store-action{
+        gap:5px;
+    }
+
+    .shop-store-price{
+        font-size:10px;
+    }
+}
+
+/* Prevent sticky hover/zoom states on touchscreen Shop cards. */
+@media (hover:none) and (max-width:700px){
+    .shop-card:hover{
+        transform:none;
+    }
+
+    .shop-card:hover .shop-image{
+        transform:scale(1.12);
     }
 }
 
@@ -8270,7 +8407,6 @@ html[data-ui-scale="xl"] .nav-links.open .nav-calculator-spacer{
     }
 
     .news-grid,
-    .shop-grid,
     .money-grid,
     .markets-grid{
         grid-template-columns:1fr;
@@ -9122,7 +9258,6 @@ html[data-ui-scale="xl"] .profile-nav-btn .auth-avatar-fallback{
     }
 
     .news-grid,
-    .shop-grid,
     .cars-grid,
     .cars-category-grid,
     .money-grid{
@@ -24769,7 +24904,7 @@ html[data-theme="light"] .auth-modal-overlay .auth-field input:is([type="passwor
 }
 
 
-/* WORTH IT SHOP — 50-product pagination and affiliate-store filter */
+/* WORTH IT SHOP — responsive 20/10-product pagination and affiliate-store filter */
 .shop-controls{grid-template-columns:minmax(200px,1fr) 185px 190px 165px auto}
 .shop-pagination-wrap{display:flex;flex-direction:column;align-items:center;gap:7px;margin:24px auto 8px}
 .shop-pagination-wrap[hidden]{display:none!important}
@@ -24812,4 +24947,12 @@ html[data-theme="light"] .auth-modal-overlay .auth-field input:is([type="passwor
  .shop-page-current{min-width:68px;gap:6px;padding:6px 8px}
  .shop-page-step{flex-basis:38px;width:38px;min-width:38px}
  .shop-page-input{flex-basis:60px;width:60px!important;min-width:60px!important}
+}
+
+/* Keep the Shop's two-column phone layout above legacy responsive scale rules. */
+@media(max-width:700px){
+ .shop-section .shop-grid{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:10px;
+ }
 }
