@@ -123,6 +123,16 @@ const snapshot=hasCompressed
  ? JSON.parse(gunzipSync(readFileSync(compressedPath)).toString("utf8"))
  : hasLegacy ? JSON.parse(readFileSync(legacyPath,"utf8")) : null;
 
+test("Every loaded affiliate programme retains all validated feed products",t=>{
+ if(!snapshot){t.skip("Awin feed snapshot is not present in this checkout.");return;}
+ assert.equal(snapshot.totalProducts,snapshot.products.length);
+ assert.ok(snapshot.totalProducts>200);
+ for(const feed of snapshot.feeds.filter(item=>item.status==="loaded")){
+  const retained=snapshot.products.filter(product=>product.partnerId===feed.partnerId);
+  assert.equal(retained.length,feed.products,feed.partnerId+" products were truncated or omitted");
+ }
+});
+
 test("Cloud of Goods Awin products are retained and validated",t=>{
  if(!snapshot){t.skip("Awin feed snapshot is not present in this checkout.");return;}
  const feed=snapshot.feeds.find(item=>item.partnerId==="cloud-of-goods");
