@@ -48,3 +48,32 @@ test("GitHub Actions reads the Cloud of Goods feed URL only from a repository se
 test("Shop affiliate data cache key is refreshed", () => {
   assert.match(indexSource, /shop-affiliates\.js\?v=shop-cloud-of-goods-20261207a/);
 });
+
+const snapshot = JSON.parse(
+  readFileSync("data/shop-products-awin.json", "utf8")
+);
+
+test("Cloud of Goods Awin snapshot includes validated, linked rental products", () => {
+  const feed = snapshot.feeds.find(
+    item => item.partnerId === "cloud-of-goods"
+  );
+  const products = snapshot.products.filter(
+    item => item.partnerId === "cloud-of-goods"
+  );
+
+  assert.equal(feed?.status, "loaded");
+  assert.ok(feed.rows > 0);
+  assert.ok(feed.products >= products.length);
+  assert.ok(products.length > 0);
+  assert.ok(products.length <= 200, "Shop applies its existing per-category product cap");
+
+  for (const product of products) {
+    assert.equal(product.category, "travel-mobility");
+    assert.ok(product.title);
+    assert.ok(Number.isFinite(product.price) && product.price > 0);
+    assert.ok(new URL(product.image).protocol === "https:");
+    assert.equal(new URL(product.affiliateUrl).hostname, "www.awin1.com");
+    assert.equal(new URL(product.merchantUrl).hostname, "www.cloudofgoods.com");
+    assert.equal(product.availability?.type, "service");
+  }
+});
