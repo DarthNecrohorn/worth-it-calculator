@@ -1864,44 +1864,16 @@ window.openShop = function(){
 
         const firstOpen =
             container.dataset.shopInitialized !== "true";
-        const feedReadyToRender =
-            automaticShopFeedLoaded &&
-            container.dataset.shopFeedNeedsRender === "true";
 
-        if(firstOpen || feedReadyToRender){
+        if(firstOpen){
             renderShop(container);
             container.dataset.shopInitialized = "true";
-            container.dataset.shopFeedNeedsRender = "false";
         }
 
         container.style.display = "block";
 
-        // The Shop DOM is kept in place while other sections are shown.
-        // Fetch the feed once per page session and only rebuild after the
-        // first successful load, never on every return to the section.
-        if(
-            !automaticShopFeedLoaded &&
-            container.dataset.shopFeedLoadPending !== "true"
-        ){
-            container.dataset.shopFeedLoadPending = "true";
-
-            loadAutomaticShopProducts()
-                .then(loaded => {
-                    if(!loaded || !container.isConnected) return;
-
-                    if(container.style.display !== "none"){
-                        renderShop(container);
-                        container.dataset.shopFeedNeedsRender = "false";
-                    }else{
-                        container.dataset.shopFeedNeedsRender = "true";
-                    }
-                })
-                .finally(() => {
-                    if(container.isConnected){
-                        container.dataset.shopFeedLoadPending = "false";
-                    }
-                });
-        }
+        // Shop page data is fetched only when a page or filter is requested.
+        // The rendered DOM stays in place when users leave and reopen Shop.
 
 
         const navLinks =
