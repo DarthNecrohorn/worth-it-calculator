@@ -436,7 +436,7 @@ export async function onRequestGet(context) {
 
 
             const text =
-                `${title} ${description}`;
+                `${title} ${description} ${article?.topicText || ""}`;
 
 
             const rules = {
@@ -1203,8 +1203,9 @@ export async function onRequestGet(context) {
         ) {
 
             const title =
-                String(
-                    article?.title || ""
+                (
+                    String(article?.title || "") + " " +
+                    String(article?.topicText || "")
                 ).toLowerCase();
 
             const description =
@@ -1969,7 +1970,7 @@ export async function onRequestGet(context) {
         /*
          * Record the single upstream GDELT request for this News cache refresh.
          * This preserves Admin API Usage without one D1 write per
-         * Open Newswire request.
+         * GDELT DOC request.
          */
         if (
             newsUpstreamRequestsMade > 0
