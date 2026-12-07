@@ -113,6 +113,14 @@ function writeThemeCommit(userId,updatedAt,theme){
 function sameThemeSnapshot(left,right){
  return Boolean(left&&right&&JSON.stringify(cleanTheme(left))===JSON.stringify(cleanTheme(right)));
 }
+function isRemoteThemeRowNewerThanCommit(commit,remoteUpdatedAt){
+ const committedAt=Number(commit?.updatedAt);
+ const remoteAt=Date.parse(String(remoteUpdatedAt||""));
+ // Compare the database timestamps only; committedAt is a local wall-clock
+ // timestamp and must never decide which device's theme is newer.
+ return Boolean(commit?.theme&&Number.isFinite(committedAt)&&committedAt>0&&
+  Number.isFinite(remoteAt)&&remoteAt>committedAt);
+}
 function validHex(value){return /^#[0-9a-f]{6}$/i.test(String(value||""));}
 
 function isMissingCommunitySchema(error){
@@ -876,12 +884,22 @@ async function loadThemeForSession(){
    });
    const remoteUpdatedAt=Date.parse(String(result.data.updated_at||""));
    if(commit?.theme){
-    // This browser's last independently verified Save is authoritative.
-    // A later read may be cached, reordered, or associated with an older session;
-    // never replace the committed snapshot merely because its timestamp looks newer.
+    themeRemoteAvailable=true;
+    // A different account row is accepted only when its database timestamp is
+    // strictly newer than this browser's last independently verified save.
+    // This lets another device sync a later change without allowing cached or
+    // reordered older reads to roll the local theme backwards.
+    if(isRemoteThemeRowNewerThanCommit(commit,result.data.updated_at)){
+     writeThemeCommit(userId,result.data.updated_at,remoteTheme);
+     savedTheme=remoteTheme;
+     writeLocal(scopedKey(THEME_KEY,userId),JSON.stringify(savedTheme));
+     applyTheme(livePreview||savedTheme);
+     return;
+    }
     if(!sameThemeSnapshot(remoteTheme,commit.theme)){
-     console.warn("Ignoring a Custom Theme read that differs from this browser's last confirmed save.",{
+     console.warn("Ignoring a stale Custom Theme read that differs from this browser's last confirmed save.",{
       committedAt:commit.committedAt,
+      committedUpdatedAt:commit.updatedAt||null,
       remoteUpdatedAt:result.data.updated_at||null
      });
     }
