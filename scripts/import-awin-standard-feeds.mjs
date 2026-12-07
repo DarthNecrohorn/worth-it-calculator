@@ -935,6 +935,13 @@ const indexProducts = finalProducts.map(product => {
     category: product.category,
     productUpdatedAt: product.productUpdatedAt,
     isOnDiscount: product.isOnDiscount === true,
+    shippingCountries: countries,
+    shippingCoverageType: product.shippingCoverageType || "unknown",
+    shippingCoverageLabel: product.shippingCoverageLabel || "",
+    shippingSourceLabel: product.shippingSourceLabel || "",
+    shippingSourceUrl: product.shippingSourceUrl || "",
+    shippingVerifiedAt: product.shippingVerifiedAt || "",
+    shippingNote: product.shippingNote || "",
     availability
   };
 });
