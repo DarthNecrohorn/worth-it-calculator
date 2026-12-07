@@ -401,6 +401,13 @@ const FEEDS = [
     category: "education-online-courses",
     env: "AWIN_ALISON_US_CA_FEED_URL",
     shippingCountries: []
+  },
+  {
+    partnerId: "cloud-of-goods",
+    name: "Cloud of Goods",
+    category: "travel-mobility",
+    env: "AWIN_CLOUD_OF_GOODS_FEED_URL",
+    shippingCountries: []
   }
 ]
 
@@ -680,6 +687,15 @@ function toProduct(row, feed, importedAt) {
     store: feed.name,
     partnerId: feed.partnerId,
     category: categoryFor(feed, row),
+    ...(feed.partnerId === "cloud-of-goods"
+      ? {
+          availability: {
+            type: "service",
+            states: [],
+            note: "Cloud of Goods offers rental equipment delivered to supported destinations in the United States. Availability, product selection and delivery options vary by destination; confirm service availability before booking."
+          }
+        }
+      : {}),
     stockStatus:
       normalizeText(
         firstValue(row, [
