@@ -24689,3 +24689,81 @@ html[data-theme="light"] .auth-modal-overlay .auth-field input:is([type="passwor
         transform: translateY(10px) !important;
     }
 }
+
+/* MOBILE — LOGGED-OUT SIGN-IN LABEL AND HEADER SPACE
+   Search and AI Chat stay in the same order. Widening the rightmost sign-in
+   slot naturally moves both preceding controls left, while leaving desktop
+   and the signed-in profile control unchanged. The pseudo-label bypasses
+   the older phone rule that intentionally hides .auth-label spans. */
+@media (max-width: 700px) {
+    .nav-top-row .nav-actions {
+        gap: 3px !important;
+    }
+
+    .nav-top-row .nav-actions > .auth-wrap:has(> #authBtn[style*="display: inline-flex"]) {
+        width: 80px !important;
+        min-width: 80px !important;
+        max-width: 80px !important;
+        height: 40px !important;
+        flex: 0 0 80px !important;
+    }
+
+    .nav-top-row .nav-actions > .auth-wrap:has(> #authBtn[style*="display: inline-flex"]) > #authBtn {
+        position: relative !important;
+        top: auto !important;
+        right: auto !important;
+        transform: none !important;
+        width: 80px !important;
+        min-width: 80px !important;
+        max-width: 80px !important;
+        height: 32px !important;
+        min-height: 32px !important;
+        max-height: 32px !important;
+        padding: 4px 7px !important;
+        margin: 0 !important;
+        flex: 0 0 80px !important;
+        gap: 4px !important;
+        justify-content: center !important;
+        overflow: visible !important;
+        white-space: nowrap !important;
+        font-size: 13px !important;
+        line-height: 1 !important;
+    }
+
+    .nav-top-row .nav-actions > .auth-wrap:has(> #authBtn[style*="display: inline-flex"]) > #authBtn::after {
+        content: "Sign in" !important;
+        display: inline-block !important;
+        flex: 0 0 auto !important;
+        width: auto !important;
+        max-width: none !important;
+        margin-left: 2px !important;
+        color: inherit !important;
+        font: inherit !important;
+        line-height: 1 !important;
+        white-space: nowrap !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+    }
+}
+
+@media (max-width: 380px) {
+    .nav-top-row .nav-actions > .auth-wrap:has(> #authBtn[style*="display: inline-flex"]) {
+        width: 76px !important;
+        min-width: 76px !important;
+        max-width: 76px !important;
+        height: 36px !important;
+        flex-basis: 76px !important;
+    }
+
+    .nav-top-row .nav-actions > .auth-wrap:has(> #authBtn[style*="display: inline-flex"]) > #authBtn {
+        width: 76px !important;
+        min-width: 76px !important;
+        max-width: 76px !important;
+        height: 27px !important;
+        min-height: 27px !important;
+        max-height: 27px !important;
+        flex-basis: 76px !important;
+        padding: 2px 5px !important;
+        font-size: 12px !important;
+    }
+}
