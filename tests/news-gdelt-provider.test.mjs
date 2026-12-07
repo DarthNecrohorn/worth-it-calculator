@@ -196,3 +196,14 @@ test("the production endpoint shares one GDELT promise across categories and fal
     assert.doesNotMatch(api, /feed\.opennewswire\.org\/api\/articles/);
     assert.match(api, /provider:\s*"GDELT DOC 2\.0"/);
 });
+
+test("GDELT URL path terms are used as classification evidence without downloading page content", () => {
+    const api = readFileSync(new URL("../functions/api/news.js", import.meta.url), "utf8");
+    const helper = readFileSync(new URL("../functions/lib/news-gdelt.js", import.meta.url), "utf8");
+
+    assert.match(helper, /topicText: urlTopicText\.replace/);
+    assert.match(api, /const topicText = String\(article\?\.topicText \|\| ""\)\.toLowerCase\(\)/);
+    assert.match(api, /return bestScore >= 2 \? bestCategory : ""/);
+    assert.doesNotMatch(helper, /article\?\.socialimage/);
+    assert.doesNotMatch(helper, /article\?\.description/);
+});
