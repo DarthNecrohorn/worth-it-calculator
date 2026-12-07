@@ -3,6 +3,7 @@ name: Worth It JavaScript syntax check
 on:
   pull_request:
     paths:
+      - ".github/workflows/function-syntax-check.yml"
       - "functions/**/*.js"
       - "supabase/**/*.sql"
       - "tests/**/*.mjs"
