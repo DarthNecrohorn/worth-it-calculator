@@ -86,6 +86,56 @@ test("Shop maps Cloud of Goods' regional shipping profile to the standard produc
  assert.match(shopSource,/normalizeCountries\(deal\)/);
 });
 
+const shopApiHandlerSource = apiSource
+ .replace(/^import \{ recordAdminApiUsage \} from [^\\n]+;\\s*/,"const recordAdminApiUsage=()=>{};\\n")
+ .replaceAll("export async function ","async function ")
+ + "\\n;({onRequestGet,onRequestOptions})";
+const shopApiHandler = vm.runInNewContext(shopApiHandlerSource,{
+ Request,Response,Headers,URL,DecompressionStream
+});
+
+test("Shop API debug response reads compact metadata without decompressing the product catalogue",async()=>{
+ const metadata={ok:true,configured:true,source:"github-standard-feed-import",generatedAt:"2026-12-07T00:00:00.000Z",totalProducts:41646,feeds:[
+  {partnerId:"stylevana",status:"loaded",products:23876},
+  {partnerId:"cloud-of-goods",status:"loaded",products:432}
+ ]};
+ const calls=[];
+ const context={
+  request:new Request("https://worth-it.test/api/shop-products?debug=1"),
+  env:{ASSETS:{fetch:async url=>{
+   const path=new URL(url).pathname;
+   calls.push(path);
+   if(path.endsWith("shop-products-awin.json.gz"))return new Response(gzipSync(Buffer.from(JSON.stringify({...metadata,products:[{id:"must-not-be-read"}]}))));
+   if(path.endsWith("shop-products-awin-meta.json"))return new Response(JSON.stringify(metadata),{headers:{"Content-Type":"application/json"}});
+   return new Response("not found",{status:404});
+  }}}
+ };
+ const response=await shopApiHandler.onRequestGet(context);
+ assert.equal(response.status,200);
+ const payload=await response.json();
+ assert.equal(payload.debug.productCount,41646);
+ assert.equal(payload.debug.loadedFeedCount,2);
+ assert.equal(payload.debug.metadataAvailable,true);
+ assert.ok(calls.includes("/data/shop-products-awin-meta.json"));
+});
+
+test("Shop API streams the gzip catalogue without requiring the Cache API",async()=>{
+ const snapshot={ok:true,configured:true,totalProducts:1,feeds:[],products:[{id:"awin-test-1",title:"Test product"}]};
+ const compressed=gzipSync(Buffer.from(JSON.stringify(snapshot)));
+ const context={
+  request:new Request("https://worth-it.test/api/shop-products"),
+  env:{ASSETS:{fetch:async url=>new URL(url).pathname.endsWith(".json.gz")
+   ?new Response(compressed,{headers:{"Content-Type":"application/gzip"}})
+   :new Response("not found",{status:404})}}
+ };
+ const response=await shopApiHandler.onRequestGet(context);
+ assert.equal(response.status,200);
+ assert.equal(response.headers.get("Content-Encoding"),"gzip");
+ const decoded=JSON.parse(gunzipSync(Buffer.from(await response.arrayBuffer())).toString("utf8"));
+ assert.equal(decoded.totalProducts,1);
+ assert.equal(decoded.products[0].id,"awin-test-1");
+});
+
 test("Shop API diagnostics use the small feed metadata sidecar instead of decompressing the full catalogue",()=>{
  assert.ok(apiSource.includes("/data/shop-products-awin-meta.json"));
  assert.ok(apiSource.includes('typeof caches!=="undefined"?caches.default:null'));
