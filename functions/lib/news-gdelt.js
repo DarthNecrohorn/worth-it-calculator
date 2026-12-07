@@ -1,0 +1,193 @@
+const GDELT_DOC_ENDPOINT = "https://api.gdeltproject.org/api/v2/doc/doc";
+
+const NEWS_MAX_AGE_MS = 96 * 60 * 60 * 1000;
+const NEWS_MAX_FUTURE_SKEW_MS = 6 * 60 * 60 * 1000;
+
+/*
+ * One broad article-list request supplies all twelve Worth It categories.
+ * Keep this as a single request: GDELT asks clients to leave at least five
+ * seconds between DOC API requests.
+ */
+export const GDELT_NEWS_QUERY = [
+    "war",
+    "conflict",
+    "election",
+    "government",
+    "diplomacy",
+    "sanctions",
+    "technology",
+    "software",
+    '"artificial intelligence"',
+    "cybersecurity",
+    "business",
+    "economy",
+    "markets",
+    "finance",
+    "trade",
+    "science",
+    "research",
+    "discovery",
+    "space",
+    "sports",
+    "football",
+    "soccer",
+    "basketball",
+    "tennis",
+    "crime",
+    "police",
+    "murder",
+    "court",
+    "fraud",
+    "entertainment",
+    "movies",
+    "film",
+    "music",
+    "celebrity",
+    "culture",
+    "arts",
+    "museum",
+    "heritage",
+    "health",
+    "medical",
+    "medicine",
+    "disease",
+    "vaccine",
+    "environment",
+    "climate",
+    "wildlife",
+    "wildfire",
+    "pollution",
+    "food",
+    "restaurant",
+    "cooking",
+    "education",
+    "school",
+    "university",
+    "students"
+].join(" OR ");
+
+export function buildGdeltDocRequestUrl() {
+    const url = new URL(GDELT_DOC_ENDPOINT);
+    url.searchParams.set("query", `(${GDELT_NEWS_QUERY})`);
+    url.searchParams.set("mode", "artlist");
+    url.searchParams.set("maxrecords", "250");
+    url.searchParams.set("timespan", "24h");
+    url.searchParams.set("sort", "datedesc");
+    url.searchParams.set("format", "json");
+    return url.toString();
+}
+
+export function parseGdeltSeenDate(value) {
+    const raw = String(value || "").trim();
+    if (!raw) return null;
+
+    const compact = raw.match(/^(\\d{4})(\\d{2})(\\d{2})T(\\d{2})(\\d{2})(\\d{2})Z$/);
+    const normalized = compact
+        ? `${compact[1]}-${compact[2]}-${compact[3]}T${compact[4]}:${compact[5]}:${compact[6]}Z`
+        : raw;
+
+    const timestamp = Date.parse(normalized);
+    return Number.isFinite(timestamp) ? timestamp : null;
+}
+
+export function normalizeGdeltArticle(article, now = Date.now()) {
+    const title = String(article?.title || "").replace(/\\s+/g, " ").trim();
+    const rawUrl = String(article?.url || "").trim();
+    const timestamp = parseGdeltSeenDate(
+        article?.seendate || article?.publishedAt || article?.date
+    );
+
+    if (!title || !rawUrl || timestamp === null) return null;
+
+    let articleUrl;
+    try {
+        articleUrl = new URL(rawUrl);
+    } catch {
+        return null;
+    }
+
+    if (!["http:", "https:"].includes(articleUrl.protocol)) return null;
+
+    const age = now - timestamp;
+    if (age > NEWS_MAX_AGE_MS || age < -NEWS_MAX_FUTURE_SKEW_MS) return null;
+
+    const sourceName = String(
+        article?.domain || articleUrl.hostname || ""
+    ).trim().toLowerCase();
+
+    return {
+        title,
+        description: "",
+        link: articleUrl.toString(),
+        image_url: "",
+        pubDate: new Date(timestamp).toISOString(),
+        source_name: sourceName,
+        language: String(article?.language || "").trim(),
+        source_country: String(article?.sourcecountry || "").trim()
+    };
+}
+
+export function normalizeGdeltDocPayload(data, now = Date.now()) {
+    if (!data || !Array.isArray(data.articles)) {
+        throw new Error("GDELT returned an unexpected article-list response.");
+    }
+
+    const seenUrls = new Set();
+    const articles = [];
+
+    for (const record of data.articles) {
+        const article = normalizeGdeltArticle(record, now);
+        if (!article) continue;
+
+        const key = article.link.toLowerCase();
+        if (seenUrls.has(key)) continue;
+
+        seenUrls.add(key);
+        articles.push(article);
+    }
+
+    return articles;
+}
+
+export async function fetchGdeltDocArticles({
+    fetchImpl = fetch,
+    now = Date.now()
+} = {}) {
+    const url = buildGdeltDocRequestUrl();
+    const response = await fetchImpl(url, {
+        headers: {
+            Accept: "application/json",
+            "User-Agent": "Worth-It-News/2.0"
+        }
+    });
+
+    const body = await response.text();
+
+    if (response.status === 429) {
+        throw new Error(
+            "GDELT DOC API rate limit reached (HTTP 429). The previous cached News feed will be used when available."
+        );
+    }
+
+    if (!response.ok) {
+        throw new Error(`GDELT DOC API request failed (HTTP ${response.status}).`);
+    }
+
+    const contentType = String(response.headers?.get?.("content-type") || "").toLowerCase();
+    if (contentType && !contentType.includes("json")) {
+        throw new Error(
+            `GDELT DOC API returned a non-JSON response: ${body.slice(0, 240)}`
+        );
+    }
+
+    let data;
+    try {
+        data = JSON.parse(body);
+    } catch {
+        throw new Error(
+            `GDELT DOC API returned invalid JSON: ${body.slice(0, 240)}`
+        );
+    }
+
+    return normalizeGdeltDocPayload(data, now);
+}
