@@ -187,7 +187,7 @@ function pageResponse(index,metadata,filters){
         }
     }
 
-    const start=(page-1)*PAGE_SIZE;
+    const start=(page-1)*pageSize;
 
     return {
         ok:true,
