@@ -334,3 +334,20 @@ test("Cloud of Goods Awin products are retained and validated",t=>{
   }
  }
 });
+
+
+test("Shop shipping headers stay readable on narrow cards and keep the full source label available",()=>{
+ assert.ok(shopSource.includes('class="shop-availability-verified" title="${sourceLabel}"'));
+ assert.ok(styleSource.includes(".shop-availability-head{\n    display:flex;\n    flex-wrap:wrap;"));
+ assert.ok(styleSource.includes("flex:1 1 125px;"));
+ assert.ok(styleSource.includes("max-width:65%;\n    overflow:hidden;"));
+ assert.ok(styleSource.includes("text-overflow:ellipsis;\n    white-space:nowrap;"));
+});
+
+test("the affiliate-source directory opens by default on desktop and is collapsed by default on phones",()=>{
+ assert.ok(shopSource.includes('window.matchMedia("(max-width: 700px)").matches'));
+ assert.ok(shopSource.includes('partnerDirectoryOpenByDefault ? "open" : ""'));
+ assert.ok(shopSource.includes('<summary class="shop-partners-heading">'));
+ assert.ok(shopSource.includes('<div class="shop-partners-grid">'));
+ assert.ok(indexSource.includes("shop-affiliate-directory-toggle-20261207a"));
+});
