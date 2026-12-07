@@ -24948,3 +24948,11 @@ html[data-theme="light"] .auth-modal-overlay .auth-field input:is([type="passwor
  .shop-page-step{flex-basis:38px;width:38px;min-width:38px}
  .shop-page-input{flex-basis:60px;width:60px!important;min-width:60px!important}
 }
+
+/* Keep the Shop's two-column phone layout above legacy responsive scale rules. */
+@media(max-width:700px){
+ .shop-section .shop-grid{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:10px;
+ }
+}
