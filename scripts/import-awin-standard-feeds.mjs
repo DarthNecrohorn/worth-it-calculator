@@ -1,14 +1,16 @@
 import fs from "node:fs/promises";
-import { gunzipSync } from "node:zlib";
+import { gunzipSync, gzipSync } from "node:zlib";
 
 const OUTPUT =
+  "data/shop-products-awin.json.gz";
+
+const LEGACY_OUTPUT =
   "data/shop-products-awin.json";
 
 const OUTPUT_DIR =
   "data/shop-products-awin";
 
 const MAX_FEED_BYTES = 120 * 1024 * 1024;
-const MAX_PRODUCTS_PER_CATEGORY = 200;
 
 /*
  * Central merchant shipping profiles.
@@ -687,15 +689,6 @@ function toProduct(row, feed, importedAt) {
     store: feed.name,
     partnerId: feed.partnerId,
     category: categoryFor(feed, row),
-    ...(feed.partnerId === "cloud-of-goods"
-      ? {
-          availability: {
-            type: "service",
-            states: [],
-            note: "Cloud of Goods offers rental equipment delivered to supported destinations in the United States. Availability, product selection and delivery options vary by destination; confirm service availability before booking."
-          }
-        }
-      : {}),
     stockStatus:
       normalizeText(
         firstValue(row, [
@@ -878,105 +871,42 @@ for (const feed of FEEDS) {
   }
 }
 
-const rankedProducts =
+const finalProducts =
   dedupe(products)
-    .sort(
-      (a, b) =>
-        b.popularityScore -
-        a.popularityScore
-    );
+    .sort((a, b) => b.popularityScore - a.popularityScore);
 
 /*
- * Keep the catalogue broad across every connected programme while
- * preventing the browser from receiving tens of thousands of products.
- * The limit is per Shop category, not per programme.
+ * Keep every validated product from every connected affiliate programme.
+ * The Shop UI paginates at 50 cards per page. Compress the full catalogue
+ * so it remains a single Cloudflare Pages asset without a product cap.
  */
-const finalProducts = [
-  ...new Set(
-    rankedProducts.map(
-      product =>
-        product.category || "other"
-    )
-  )
-]
-  .sort()
-  .flatMap(
-    category =>
-      rankedProducts
-        .filter(
-          product =>
-            (product.category || "other") ===
-            category
-        )
-        .slice(
-          0,
-          MAX_PRODUCTS_PER_CATEGORY
-        )
-  );
-
-/*
- * With 200 products per category the complete Shop snapshot stays
- * comfortably below the Cloudflare Pages single-asset limit.
- *
- * A single ordinary JSON asset is deliberately used here instead of
- * compressed chunks. Cloudflare Pages and the browser can read it
- * directly with no content-encoding/decompression ambiguity.
- */
-await fs.rm(
-  OUTPUT_DIR,
-  {
-    recursive: true,
-    force: true
-  }
-);
-
-await fs.mkdir(
-  "data",
-  {
-    recursive: true
-  }
-);
+await fs.rm(OUTPUT_DIR, { recursive: true, force: true });
+await fs.mkdir("data", { recursive: true });
+await fs.rm(LEGACY_OUTPUT, { force: true });
 
 const output = {
-  version:
-    importedAt.replace(
-      /[^0-9]/g,
-      ""
-    ),
-  generatedAt:
-    importedAt,
-  totalProducts:
-    finalProducts.length,
-  feeds:
-    feedStatus,
-  products:
-    finalProducts
+  ok: true,
+  configured:
+    feedStatus.some(feed => feed.status === "loaded") ||
+    finalProducts.length > 0,
+  source: "github-standard-feed-import",
+  version: importedAt.replace(/[^0-9]/g, ""),
+  generatedAt: importedAt,
+  totalProducts: finalProducts.length,
+  feeds: feedStatus,
+  products: finalProducts
 };
 
-await fs.writeFile(
-  OUTPUT,
-  JSON.stringify(
-    output,
-    null,
-    2
-  ) + "\n",
-  "utf8"
+const outputJson = JSON.stringify(output);
+const compressedOutput = gzipSync(
+  Buffer.from(outputJson, "utf8"),
+  { level: 9 }
 );
+await fs.writeFile(OUTPUT, compressedOutput);
 
-const outputBytes =
-  (
-    await fs.stat(
-      OUTPUT
-    )
-  ).size;
-
-if (
-  outputBytes >=
-  25 * 1024 * 1024
-) {
-  throw new Error(
-    "Generated Shop snapshot exceeds the Cloudflare Pages 25 MiB asset limit."
-  );
+const outputBytes = (await fs.stat(OUTPUT)).size;
+if (outputBytes >= 25 * 1024 * 1024) {
+  throw new Error("Generated compressed Shop snapshot exceeds the Cloudflare Pages 25 MiB asset limit.");
 }
 
 console.log(
@@ -990,8 +920,10 @@ console.log(
         feedStatus,
       products:
         finalProducts.length,
-      bytes:
-        outputBytes
+      compressedBytes:
+        outputBytes,
+      uncompressedBytes:
+        Buffer.byteLength(outputJson, "utf8")
     },
     null,
     2

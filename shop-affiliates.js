@@ -197,10 +197,10 @@ const SHOP_PARTNERS = [
         name: "Cloud of Goods",
         categoryIds: ["travel-mobility"],
         icon: "🧳",
-        status: "ready-to-connect",
-        coverage: "United States — selected delivery destinations",
-        details: "Rental equipment including mobility scooters, wheelchairs, strollers and baby gear, delivered to supported destinations. Availability depends on the selected item and destination.",
-        note: "Cloud of Goods is being connected through its approved Awin product feed. Products will appear after the feed is configured and verified."
+        status: "products-connected",
+        coverage: "United States and selected international destinations",
+        details: "Rental equipment including mobility scooters, wheelchairs, strollers and baby gear in supported cities across the United States and selected international markets. Delivery and pickup options depend on the city, product, rental dates and local partner.",
+        note: "Cloud of Goods lists rental locations in 17 countries and territories. This directory is not a guarantee that every item is available in every city. Confirm the exact product, city and rental dates before booking."
     }
 ];
 

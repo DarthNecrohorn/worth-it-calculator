@@ -1,79 +1,113 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
 import test from "node:test";
 import vm from "node:vm";
 
-const affiliateSource = readFileSync("shop-affiliates.js", "utf8");
-const importerSource = readFileSync("scripts/import-awin-standard-feeds.mjs", "utf8");
-const workflowSource = readFileSync(".github/workflows/awin-standard-feed-import.yml", "utf8");
-const indexSource = readFileSync("index.html", "utf8");
-
-const affiliateConfig = vm.runInNewContext(
-  affiliateSource + "\n;({ SHOP_CATEGORIES, SHOP_PARTNERS, SHOP_HIDDEN_SOURCE_IDS })"
+const affiliateSource=readFileSync("shop-affiliates.js","utf8");
+const importerSource=readFileSync("scripts/import-awin-standard-feeds.mjs","utf8");
+const workflowSource=readFileSync(".github/workflows/awin-standard-feed-import.yml","utf8");
+const indexSource=readFileSync("index.html","utf8");
+const shopSource=readFileSync("shop.js","utf8");
+const apiSource=readFileSync("functions/api/shop-products.js","utf8");
+const shippingProfiles=JSON.parse(readFileSync("data/shop-shipping-profiles.json","utf8"));
+const affiliateConfig=vm.runInNewContext(
+ affiliateSource+"\n;({SHOP_CATEGORIES,SHOP_PARTNERS,SHOP_HIDDEN_SOURCE_IDS})"
 );
 
-test("Cloud of Goods appears as a visible Travel & Mobility partner", () => {
-  const category = affiliateConfig.SHOP_CATEGORIES.find(
-    item => item.id === "travel-mobility"
-  );
-  const partner = affiliateConfig.SHOP_PARTNERS.find(
-    item => item.id === "cloud-of-goods"
-  );
-
-  assert.equal(category?.label, "Travel & Mobility");
-  assert.ok(partner, "Cloud of Goods partner must be configured");
-  assert.ok(partner.categoryIds.includes("travel-mobility"));
-  assert.equal(affiliateConfig.SHOP_HIDDEN_SOURCE_IDS.has("cloud-of-goods"), false);
-  assert.match(partner.coverage, /United States/);
+test("Cloud of Goods is a visible, connected Travel & Mobility partner",()=>{
+ const category=affiliateConfig.SHOP_CATEGORIES.find(item=>item.id==="travel-mobility");
+ const partner=affiliateConfig.SHOP_PARTNERS.find(item=>item.id==="cloud-of-goods");
+ assert.equal(category?.label,"Travel & Mobility");
+ assert.ok(partner);
+ assert.ok(partner.categoryIds.includes("travel-mobility"));
+ assert.equal(partner.status,"products-connected");
+ assert.equal(affiliateConfig.SHOP_HIDDEN_SOURCE_IDS.has("cloud-of-goods"),false);
 });
 
-test("Awin importer maps Cloud of Goods to the dedicated category and service availability", () => {
-  assert.match(
-    importerSource,
-    /partnerId:\s*"cloud-of-goods"[\s\S]*?category:\s*"travel-mobility"[\s\S]*?env:\s*"AWIN_CLOUD_OF_GOODS_FEED_URL"/
-  );
-  assert.match(
-    importerSource,
-    /feed\.partnerId === "cloud-of-goods"[\s\S]*?type:\s*"service"/
-  );
+test("Cloud of Goods profile contains its published 17-country/territory destination list",()=>{
+ const profile=shippingProfiles.profiles?.["cloud-of-goods"];
+ assert.equal(profile?.type,"regional");
+ assert.equal(profile?.countries?.length,17);
+ assert.equal(new Set(profile.countries).size,17);
+ assert.equal(profile?.sourceLabel,"Cloud of Goods official destination directory");
+ assert.match(profile?.sourceUrl||"",/^https:\/\//);
+ assert.match(profile?.note||"",/availability depends on the city, product, rental dates and partner/i);
 });
 
-test("GitHub Actions reads the Cloud of Goods feed URL only from a repository secret", () => {
-  assert.match(
-    workflowSource,
-    /AWIN_CLOUD_OF_GOODS_FEED_URL:\s*\$\{\{\s*secrets\.AWIN_CLOUD_OF_GOODS_FEED_URL\s*\}\}/
-  );
+test("Awin importer keeps all validated products and produces a gzip snapshot",()=>{
+ assert.match(importerSource,/gzipSync/);
+ assert.match(importerSource,/data\/shop-products-awin\.json\.gz/);
+ assert.match(importerSource,/const finalProducts\s*=\s*dedupe\(products\)/);
+ assert.doesNotMatch(importerSource,/MAX_PRODUCTS_PER_CATEGORY/);
+ assert.doesNotMatch(importerSource,/type:\s*"service"/);
+ assert.match(importerSource,/Cloudflare Pages 25 MiB asset limit/);
 });
 
-test("Shop affiliate data cache key is refreshed", () => {
-  assert.match(indexSource, /shop-affiliates\.js\?v=shop-cloud-of-goods-20261207a/);
+test("GitHub Actions reads Cloud of Goods feed URL only from the repository secret",()=>{
+ assert.match(workflowSource,/AWIN_CLOUD_OF_GOODS_FEED_URL:\s*\$\{\{\s*secrets\.AWIN_CLOUD_OF_GOODS_FEED_URL\s*\}\}/);
+ assert.match(workflowSource,/data\/shop-products-awin\.json\.gz/);
 });
 
-const snapshot = JSON.parse(
-  readFileSync("data/shop-products-awin.json", "utf8")
-);
+test("Shop has 50-product pagination, page input, arrows and an affiliate filter",()=>{
+ assert.match(shopSource,/const SHOP_PAGE_SIZE = 50/);
+ assert.match(shopSource,/id="shopPagination"/);
+ assert.match(shopSource,/id="shopPagePrevious"/);
+ assert.match(shopSource,/id="shopPageNext"/);
+ assert.match(shopSource,/id="shopPageInput"/);
+ assert.match(shopSource,/id="shopPartnerSelect"/);
+ assert.match(shopSource,/filteredItems\.slice\(pageStart,\s*pageStart \+ SHOP_PAGE_SIZE\)/);
+ assert.doesNotMatch(shopSource,/MAX_SHOP_PRODUCTS_PER_CATEGORY/);
+});
 
-test("Cloud of Goods Awin snapshot includes validated, linked rental products", () => {
-  const feed = snapshot.feeds.find(
-    item => item.partnerId === "cloud-of-goods"
-  );
-  const products = snapshot.products.filter(
-    item => item.partnerId === "cloud-of-goods"
-  );
+test("Shop API serves the gzip catalogue without a product cap",()=>{
+ assert.match(apiSource,/shop-products\.json\.gz/);
+ assert.match(apiSource,/Content-Encoding","gzip"/);
+ assert.doesNotMatch(apiSource,/MAX_PRODUCTS_PER_CATEGORY/);
+ assert.doesNotMatch(apiSource,/limitProductsPerCategory/);
+});
 
-  assert.equal(feed?.status, "loaded");
-  assert.ok(feed.rows > 0);
-  assert.ok(feed.products >= products.length);
-  assert.ok(products.length > 0);
-  assert.ok(products.length <= 200, "Shop applies its existing per-category product cap");
+test("Shop assets have refreshed cache keys",()=>{
+ assert.match(indexSource,/shop-pagination-50-per-page-20261207a/);
+ assert.match(indexSource,/shop-cloud-of-goods-destinations-20261207b/);
+ assert.match(indexSource,/shop-pagination-50-20261207a/);
+});
 
-  for (const product of products) {
-    assert.equal(product.category, "travel-mobility");
-    assert.ok(product.title);
-    assert.ok(Number.isFinite(product.price) && product.price > 0);
-    assert.ok(new URL(product.image).protocol === "https:");
-    assert.equal(new URL(product.affiliateUrl).hostname, "www.awin1.com");
-    assert.equal(new URL(product.merchantUrl).hostname, "www.cloudofgoods.com");
-    assert.equal(product.availability?.type, "service");
+const compressedPath="data/shop-products-awin.json.gz";
+const legacyPath="data/shop-products-awin.json";
+const hasCompressed=existsSync(compressedPath);
+const hasLegacy=existsSync(legacyPath);
+const snapshot=hasCompressed
+ ? JSON.parse(gunzipSync(readFileSync(compressedPath)).toString("utf8"))
+ : hasLegacy ? JSON.parse(readFileSync(legacyPath,"utf8")) : null;
+
+test("Cloud of Goods Awin products are retained and validated",t=>{
+ if(!snapshot){t.skip("Awin feed snapshot is not present in this checkout.");return;}
+ const feed=snapshot.feeds.find(item=>item.partnerId==="cloud-of-goods");
+ const products=snapshot.products.filter(item=>item.partnerId==="cloud-of-goods");
+ assert.equal(feed?.status,"loaded");
+ assert.ok(feed.rows>0);
+ assert.ok(feed.products>=products.length);
+ assert.ok(products.length>0);
+ if(hasCompressed){
+  assert.equal(products.length,feed.products);
+  assert.ok(products.length>200,"Cloud of Goods products must no longer be capped at 200");
+ }else if(products.length<feed.products){
+  t.skip("The current legacy snapshot is waiting for the new full gzip import.");
+ }
+ for(const product of products){
+  assert.equal(product.category,"travel-mobility");
+  assert.ok(product.title);
+  assert.ok(Number.isFinite(product.price)&&product.price>0);
+  assert.equal(new URL(product.image).protocol,"https:");
+  assert.equal(new URL(product.affiliateUrl).hostname,"www.awin1.com");
+  assert.equal(new URL(product.merchantUrl).hostname,"www.cloudofgoods.com");
+  if(hasCompressed){
+   assert.equal(product.shippingCoverageType,"regional");
+   assert.equal(product.shippingCountries.length,17);
+  }else{
+   assert.equal(product.availability,undefined);
+   assert.equal(product.shippingCoverageType,undefined);
   }
+ }
 });

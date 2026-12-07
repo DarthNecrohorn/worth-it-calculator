@@ -151,6 +151,33 @@
       "sourceUrl": "https://helpcenter.alison.com/en/articles/8206757-how-does-the-alison-affiliate-programme-work",
       "verifiedAt": "2026-10-04",
       "note": "Alison courses are digital services rather than physical shipped products. Worth It therefore reports worldwide digital access instead of inventing physical shipping destinations."
+    },
+    "cloud-of-goods": {
+      "type": "regional",
+      "countries": [
+        "BS",
+        "PR",
+        "GR",
+        "PT",
+        "ES",
+        "GB",
+        "AU",
+        "US",
+        "CA",
+        "AE",
+        "MX",
+        "DO",
+        "FR",
+        "NZ",
+        "IT",
+        "IE",
+        "BE"
+      ],
+      "coverageLabel": "United States and selected international destinations",
+      "sourceLabel": "Cloud of Goods official destination directory",
+      "sourceUrl": "https://www.cloudofgoods.com/city-rental",
+      "verifiedAt": "2026-12-07",
+      "note": "Cloud of Goods lists rental destinations in these 17 countries and territories. Rentals are fulfilled by local partners in supported cities; availability depends on the city, product, rental dates and partner. Some items may be delivered to hotels, resorts, vacation rentals, attractions and cruise ports or offered for store pickup. Confirm your exact destination and rental dates on Cloud of Goods before booking."
     }
   }
 }
