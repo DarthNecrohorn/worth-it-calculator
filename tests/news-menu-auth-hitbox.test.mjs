@@ -120,7 +120,7 @@ test("responsive header stacks the economy controls under the logo and enlarges 
     const start = siteThemeCss.indexOf("The compact header has two predictable left-side rows");
     assert.ok(start >= 0, "the compact brand-stack layout exists");
     const block = siteThemeCss.slice(start);
-    assert.match(block, /\.nav-inner > \.menu-btn[\s\S]*?left: 16px/);
+    assert.match(block, /\.nav-inner > \.menu-btn[\s\S]*?left: 6px/);
     assert.match(block, /\.nav-inner > \.logo[\s\S]*?left: 64px/);
     assert.match(block, /\.nav-inner > \.calc-economy-nav[\s\S]*?left: 64px[\s\S]*?top: 48px/);
     assert.match(block, /\.nav-top-row \.nav-actions > \.auth-wrap > \.profile-nav-btn[\s\S]*?width: 44px/);
