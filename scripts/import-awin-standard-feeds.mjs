@@ -314,9 +314,9 @@ function resolveShipping(feed, row) {
 }
 
 /*
- * The importer keeps at most 200 products per Shop category. With the
- * current Shop category set, the resulting snapshot remains well below
- * Cloudflare Pages' 25 MiB single-asset limit.
+ * Products are not capped by partner or category. The Shop grid renders
+ * 50 items per page while the importer retains the complete validated feed.
+ * The compressed snapshot is checked against Cloudflare Pages' asset limit.
  */
 
 const FEEDS = [

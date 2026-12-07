@@ -88,7 +88,7 @@ const SHOP_PARTNERS = [
         status: "products-connected",
         coverage: "Most of Europe & North America",
         details: "Phone cases and related phone accessories. Worth It imports selected products from the approved Awin feed; shipping is described as regional and the merchant does not publish a complete destination list.",
-        note: "200 products are imported from the approved Awin feed. The merchant describes regional shipping coverage but does not publish a complete country list."
+        note: "Products are imported from the approved Awin feed. The merchant describes regional shipping coverage but does not publish a complete country list."
     },
     {
         id: "dowinx-eu",
@@ -128,7 +128,7 @@ const SHOP_PARTNERS = [
         status: "products-connected",
         coverage: "Worldwide — most countries",
         details: "Personalized gifts for different occasions. Worth It currently lists selected products from the approved Awin feed. Shipping coverage is regional, and the displayed destination list is not exhaustive.",
-        note: "200 personalized-gift products are live from the approved Awin feed. Shipping coverage is regional and the representative country list is not exhaustive."
+        note: "Personalized-gift products are live from the approved Awin feed. Shipping coverage is regional and the representative country list is not exhaustive."
     },
     {
         id: "personalhour",
@@ -138,7 +138,7 @@ const SHOP_PARTNERS = [
         status: "products-connected",
         coverage: "United States — all 50 states",
         details: "Fitness, Pilates and wellness products. Worth It currently lists selected products from the approved Awin feed. The stated US coverage is based on merchant policy; final delivery options may vary by item.",
-        note: "200 fitness, Pilates and wellness products are live from the approved Awin feed. Shipping coverage is based on the merchant's official policy; final delivery options can vary by product."
+        note: "Fitness, Pilates and wellness products are live from the approved Awin feed. Shipping coverage is based on the merchant's official policy; final delivery options can vary by product."
     },
 
     {
@@ -189,7 +189,7 @@ const SHOP_PARTNERS = [
         status: "products-connected",
         coverage: "Worldwide digital access",
         details: "Online learning and course products. Worth It currently lists selected products from the approved Awin feed. Access is digital, not physical shipping.",
-        note: "200 online-course products are live from the approved Awin feed. This is digital access, not physical shipping."
+        note: "Online-course products are live from the approved Awin feed. This is digital access, not physical shipping."
     },
 
     {

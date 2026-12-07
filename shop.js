@@ -2021,7 +2021,7 @@ function renderShop(container){
                     <span class="shop-dot">•</span>
                     <span>${connectedPartnerIds.size} live partner store${connectedPartnerIds.size === 1 ? "" : "s"}</span>
                     <span class="shop-dot">•</span>
-                    <span>${getUniqueProductCountries(allItems)} shipping destinations represented</span>
+                    <span>${getUniqueProductCountries(allItems)} destinations represented</span>
                 </div>
             </div>
 
@@ -2130,7 +2130,7 @@ function renderShop(container){
         <div class="shop-footer-note">
             <strong>Affiliate transparency:</strong>
             Worth It may earn a commission when you buy through an affiliate link.
-            Prices, stock, shipping costs and destination eligibility can change at the merchant.
+            Prices, availability, delivery terms and destination eligibility can change at the merchant checkout.
             Always confirm the final details at checkout.
         </div>
 
@@ -2773,7 +2773,9 @@ function renderShop(container){
                             </div>
 
                             <div class="shop-card-footer-note">
-                                Prices, stock and shipping can change at the merchant checkout.
+                                ${deal.partnerId==="cloud-of-goods"
+                                    ? "Rental prices, item availability, rental dates and delivery options can change when booking."
+                                    : "Prices, stock and shipping can change at the merchant checkout."}
                             </div>
                         `
                         : ""}

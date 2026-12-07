@@ -39,7 +39,7 @@ test("Awin importer keeps all validated products and produces a gzip snapshot",(
  assert.match(importerSource,/gzipSync/);
  assert.match(importerSource,/data\/shop-products-awin\.json\.gz/);
  assert.match(importerSource,/const finalProducts\s*=\s*dedupe\(products\)/);
- assert.doesNotMatch(importerSource,/MAX_PRODUCTS_PER_CATEGORY/);
+ assert.doesNotMatch(importerSource,/MAX_PRODUCTS_PER_CATEGORY|slice\(\s*0\s*,\s*200\s*\)/);
  assert.doesNotMatch(importerSource,/type:\s*"service"/);
  assert.match(importerSource,/Cloudflare Pages 25 MiB asset limit/);
 });
@@ -84,9 +84,35 @@ test("Shop API serves the gzip catalogue without a product cap",()=>{
 });
 
 test("Shop assets have refreshed cache keys",()=>{
- assert.match(indexSource,/shop-pagination-50-per-page-20261207a/);
- assert.match(indexSource,/shop-cloud-of-goods-destinations-20261207b/);
+ assert.match(indexSource,/shop-pagination-50-per-page-20261207b/);
+ assert.match(indexSource,/shop-cloud-of-goods-destinations-20261207c/);
  assert.match(indexSource,/shop-pagination-50-20261207a/);
+});
+
+test("Partner descriptions and importer documentation no longer promise a 200-product cap",()=>{
+ assert.doesNotMatch(affiliateSource,/\\b200\\b/);
+ assert.doesNotMatch(importerSource,/keeps at most 200 products/i);
+});
+
+test("The 50-product pagination is applied after the selected partner and other filters",()=>{
+ const filterStart=shopSource.indexOf("function getFilteredShopItems(allItems){");
+ const filterEnd=shopSource.indexOf("function getAvailabilityHTML",filterStart);
+ const filters=shopSource.slice(filterStart,filterEnd);
+ assert.ok(filterStart>=0&&filterEnd>filterStart);
+ assert.ok(filters.includes('if(shopViewState.partner !== "all" && deal.partnerId !== shopViewState.partner)return false;'));
+ const renderStart=shopSource.indexOf("function renderShopGrid(){");
+ const renderEnd=shopSource.indexOf("function goToShopPage",renderStart);
+ const render=shopSource.slice(renderStart,renderEnd);
+ assert.ok(renderStart>=0&&renderEnd>renderStart);
+ assert.ok(render.indexOf("getFilteredShopItems(getAllShopItems())")<render.indexOf("filteredItems.slice(pageStart,pageStart+SHOP_PAGE_SIZE)"));
+ assert.ok(shopSource.includes("requested>shopPaginationTotalPages"));
+});
+
+test("Mixed Shop products use destination-neutral wording and Cloud of Goods rental wording",()=>{
+ assert.ok(shopSource.includes("destinations represented"));
+ assert.ok(!shopSource.includes("shipping destinations represented"));
+ assert.ok(shopSource.includes('deal.partnerId==="cloud-of-goods"?"📍 Rental destinations":"🌍 Ships to"'));
+ assert.ok(shopSource.includes("Rental prices, item availability, rental dates and delivery options can change when booking."));
 });
 
 const compressedPath="data/shop-products-awin.json.gz";
