@@ -1,0 +1,82 @@
+{
+  "ok": true,
+  "configured": true,
+  "source": "github-standard-feed-import",
+  "version": "20261207144129307",
+  "generatedAt": "2026-12-07T14:41:29.307Z",
+  "totalProducts": 41646,
+  "feeds": [
+    {
+      "partnerId": "stylevana",
+      "status": "loaded",
+      "rows": 23876,
+      "products": 23876
+    },
+    {
+      "partnerId": "fntcase",
+      "status": "loaded",
+      "rows": 1755,
+      "products": 1755
+    },
+    {
+      "partnerId": "dowinx-eu",
+      "status": "loaded",
+      "rows": 183,
+      "products": 183
+    },
+    {
+      "partnerId": "king-koil",
+      "status": "not-configured",
+      "products": 0
+    },
+    {
+      "partnerId": "simple-project",
+      "status": "not-configured",
+      "products": 0
+    },
+    {
+      "partnerId": "giftlab",
+      "status": "loaded",
+      "rows": 2426,
+      "products": 2426
+    },
+    {
+      "partnerId": "personalhour",
+      "status": "loaded",
+      "rows": 7383,
+      "products": 7380
+    },
+    {
+      "partnerId": "everblog-us",
+      "status": "not-configured",
+      "products": 0
+    },
+    {
+      "partnerId": "getout",
+      "status": "not-configured",
+      "products": 0
+    },
+    {
+      "partnerId": "lunzo-hu",
+      "status": "not-configured",
+      "products": 0
+    },
+    {
+      "partnerId": "lunzo-pl",
+      "status": "not-configured",
+      "products": 0
+    },
+    {
+      "partnerId": "alison-us-ca",
+      "status": "loaded",
+      "rows": 5594,
+      "products": 5594
+    },
+    {
+      "partnerId": "cloud-of-goods",
+      "status": "loaded",
+      "rows": 432,
+      "products": 432
+    }
+  ]
+}
