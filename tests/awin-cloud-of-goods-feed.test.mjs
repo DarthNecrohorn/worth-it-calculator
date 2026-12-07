@@ -49,6 +49,16 @@ test("GitHub Actions reads Cloud of Goods feed URL only from the repository secr
  assert.match(workflowSource,/data\/shop-products-awin\.json\.gz/);
 });
 
+test("Shop releases raw Awin feed records after normalizing the cards",()=>{
+ const start=shopSource.indexOf("function getAutomaticShopItems(){");
+ const end=shopSource.indexOf("async function getShopAccessToken(){",start);
+ assert.ok(start>=0&&end>start,"automatic product normalizer exists");
+ const normalizer=shopSource.slice(start,end);
+ assert.ok(normalizer.includes("const normalizedProducts = automaticShopProducts"));
+ assert.ok(normalizer.includes("automaticShopProducts = [];"));
+ assert.ok(normalizer.includes("return normalizedProducts;"));
+});
+
 test("Shop has 50-product pagination, page input, arrows and an affiliate filter",()=>{
  assert.match(shopSource,/const SHOP_PAGE_SIZE = 50/);
  assert.match(shopSource,/id="shopPagination"/);
