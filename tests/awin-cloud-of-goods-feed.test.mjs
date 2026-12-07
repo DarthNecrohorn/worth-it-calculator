@@ -68,7 +68,8 @@ test("Shop has 50-product pagination, page input, arrows and an affiliate filter
  assert.match(shopSource,/id="shopPartnerSelect"/);
  assert.ok(shopSource.includes("const data=await fetchShopPageProducts();"));
  assert.ok(shopSource.includes("const pageItems=getAllShopItems();"));
- assert.ok(apiSource.includes("products.slice(start,start+PAGE_SIZE)"));
+ assert.ok(apiSource.includes("selected.push(publicProduct)"));
+ assert.ok(apiSource.includes("totalCount>=requestedStart&&totalCount<requestedStart+PAGE_SIZE"));
  assert.doesNotMatch(shopSource,/MAX_SHOP_PRODUCTS_PER_CATEGORY/);
 });
 
@@ -216,8 +217,13 @@ test("The browser requests one 50-product page and sends all Shop filters to the
  assert.ok(shopSource.includes("const data=await fetchShopPageProducts();"));
  assert.ok(shopSource.includes("automaticShopProducts=data.products;"));
  assert.doesNotMatch(shopSource,/response\.json\(\)[\s\S]{0,180}data\.products\.length/);
- assert.ok(apiSource.includes("filterAndSortProducts(index.products,filters)"));
- assert.ok(apiSource.includes("products.slice(start,start+PAGE_SIZE)"));
+ assert.ok(apiSource.includes("index.sortOrders?.price"));
+ assert.ok(apiSource.includes("index.sortOrders?.az"));
+ assert.ok(apiSource.includes("productMatchesFilters(product,filters)"));
+ assert.ok(apiSource.includes("selected.push(publicProduct)"));
+ assert.ok(importerSource.includes("sortOrders:{"));
+ assert.ok(importerSource.includes("price:indexProducts.map"));
+ assert.ok(importerSource.includes("az:indexProducts.map"));
  assert.ok(shopSource.includes("requested>shopPaginationTotalPages"));
 });
 
