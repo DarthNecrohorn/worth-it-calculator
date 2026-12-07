@@ -92,7 +92,7 @@ test("Shop chooses the matching server page size for phone and desktop viewports
  assert.ok(start>=0&&end>start,"responsive page-size helper exists");
  const helper=shopSource.slice(start,end);
  const evaluate=matches=>vm.runInNewContext(
-  "const SHOP_DESKTOP_PAGE_SIZE=20;const SHOP_MOBILE_PAGE_SIZE=10;\\n"+helper+"\\ngetShopResponsivePageSize();",
+  "const SHOP_DESKTOP_PAGE_SIZE=20;const SHOP_MOBILE_PAGE_SIZE=10;\n"+helper+"\ngetShopResponsivePageSize();",
   {window:{matchMedia:()=>({matches}),innerWidth:matches?375:1280}}
  );
  assert.equal(evaluate(true),10);
