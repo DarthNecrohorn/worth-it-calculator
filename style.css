@@ -4979,11 +4979,9 @@ html[data-theme="light"] .shop-verdict{
 .shop-availability-head strong{
     display:block;
     max-width:100%;
-    overflow:hidden;
     color:var(--text);
     font-size:12px;
-    text-overflow:ellipsis;
-    white-space:nowrap;
+    white-space:normal;
     overflow-wrap:normal;
     word-break:normal;
 }
