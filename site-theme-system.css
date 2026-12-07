@@ -1583,3 +1583,13 @@ html[data-worth-it-custom-theme][data-worth-it-hover-effect="none"] body button:
 .worth-it-member-badge .worth-it-owner-emblem{width:1.35em;height:1.35em}
 .worth-it-member-badge .worth-it-owner-emblem-svg{width:100%;height:100%}
 html[data-worth-it-custom-theme] .worth-it-owner-emblem,html[data-worth-it-custom-theme] .worth-it-owner-emblem-svg{color:var(--primary)}
+
+
+/* Keep the hamburger trigger anchored in place across standard and Custom Themes.
+   Generic button hover/press rules must not translate or scale this navigation control. */
+body .nav-inner > .menu-btn,
+body .nav-inner > .menu-btn:hover,
+body .nav-inner > .menu-btn:focus-visible,
+body .nav-inner > .menu-btn:active {
+    transform: none !important;
+}
