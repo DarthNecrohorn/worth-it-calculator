@@ -238,42 +238,6 @@ function getFilters(url){
     };
 }
 
-function pageResponse(index,metadata,filters){
-    const products=filterAndSortProducts(index.products,filters);
-    const totalCount=products.length;
-    const totalPages=Math.max(1,Math.ceil(totalCount/PAGE_SIZE));
-    const page=Math.min(filters.page,totalPages);
-    const start=(page-1)*PAGE_SIZE;
-
-    return {
-        ok:true,
-        configured:true,
-        source:"github-standard-feed-import",
-        version:index.version||metadata.version||null,
-        generatedAt:index.generatedAt||metadata.generatedAt||null,
-        totalProducts:Number(metadata.totalProducts)||index.products.length,
-        totalCount,
-        page,
-        pageSize:PAGE_SIZE,
-        totalPages,
-        filters:{
-            partner:filters.partner,
-            category:filters.category,
-            country:filters.country,
-            query:filters.query,
-            sort:filters.sort
-        },
-        facets:{
-            loadedPartnerCount:Number(metadata.loadedPartnerCount)||0,
-            uniqueDestinationCount:Number(metadata.uniqueDestinationCount)||0,
-            categoryCounts:metadata.categoryCounts||{},
-            partnerCounts:metadata.partnerCounts||{},
-            countryCodes:Array.isArray(metadata.countryCodes)?metadata.countryCodes:[],
-            partnerSummaries:metadata.partnerSummaries||{}
-        },
-        products:products.slice(start,start+PAGE_SIZE)
-    };
-}
 
 export async function onRequestGet(context){
     const requestUrl=new URL(context.request.url);
