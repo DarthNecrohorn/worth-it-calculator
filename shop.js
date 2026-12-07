@@ -146,9 +146,52 @@
     let automaticShopFeedLoading = false;
     let automaticShopFeedPromise = null;
 
+    let shopCatalogMeta = null;
+    let shopCatalogMetaPromise = null;
+    let shopPageRequestSequence = 0;
+    let shopSearchDebounceTimer = null;
+
     let shopShippingProfiles = {};
     let shopShippingProfilesLoaded = false;
     let shopShippingProfilesPromise = null;
+
+    async function loadShopCatalogMeta(){
+
+        if(shopCatalogMeta){
+            return true;
+        }
+
+        if(shopCatalogMetaPromise){
+            return shopCatalogMetaPromise;
+        }
+
+        shopCatalogMetaPromise=(async function(){
+            try{
+                const response=await fetch("/api/shop-products?meta=1",{
+                    method:"GET",
+                    cache:"default",
+                    headers:{"Accept":"application/json"}
+                });
+
+                if(!response.ok)return false;
+
+                const data=await response.json();
+                if(!data||!data.ok||!Number.isFinite(Number(data.totalProducts))){
+                    return false;
+                }
+
+                shopCatalogMeta=data;
+                return true;
+            }catch(error){
+                console.warn("Shop catalogue metadata unavailable:",error);
+                return false;
+            }finally{
+                shopCatalogMetaPromise=null;
+            }
+        })();
+
+        return shopCatalogMetaPromise;
+    }
 
     async function loadShopShippingProfiles(){
 
@@ -1447,93 +1490,48 @@
         }
     }
 
-    async function loadAutomaticShopProducts(){
+    async function fetchShopPageProducts(){
 
-        if(
-            automaticShopFeedLoaded ||
-            automaticShopFeedLoading
-        ){
-            return automaticShopFeedPromise;
+        await loadShopShippingProfiles();
+
+        const params=new URLSearchParams({
+            page:String(shopViewState.page||1),
+            partner:shopViewState.partner||"all",
+            category:shopViewState.category||"all",
+            country:shopViewState.country||"all",
+            q:shopViewState.query||"",
+            sort:shopViewState.sort||"featured"
+        });
+
+        const response=await fetch(
+            "/api/shop-products?"+params.toString(),
+            {
+                method:"GET",
+                cache:"default",
+                headers:{"Accept":"application/json"}
+            }
+        );
+
+        if(!response.ok){
+            throw new Error("Shop page request failed with HTTP "+response.status);
         }
 
-        automaticShopFeedLoading = true;
+        const data=await response.json();
+        if(
+            !data ||
+            !data.ok ||
+            !Array.isArray(data.products) ||
+            !Number.isFinite(Number(data.totalCount)) ||
+            !Number.isFinite(Number(data.totalPages))
+        ){
+            throw new Error("Shop API returned an invalid product page.");
+        }
 
-        automaticShopFeedPromise =
-            (async function(){
+        automaticShopProducts=data.products;
+        cachedAllShopItems=null;
+        automaticShopFeedLoaded=true;
 
-                try{
-
-                    await loadShopShippingProfiles();
-
-                    const accessToken =
-                        await getShopAccessToken();
-
-                    const headers = {
-                        "Accept": "application/json"
-                    };
-
-                    if(accessToken){
-                        headers.Authorization =
-                            "Bearer " + accessToken;
-                    }
-
-                    const response =
-                        await fetch(
-                            "/api/shop-products",
-                            {
-                                method: "GET",
-                                cache: "default",
-                                headers:
-                                    headers
-                            }
-                        );
-
-                    if(!response.ok){
-                        return false;
-                    }
-
-                    const data =
-                        await response.json();
-
-                    if(
-                        !data ||
-                        !Array.isArray(data.products) ||
-                        !data.products.length
-                    ){
-                        return false;
-                    }
-
-                    automaticShopProducts =
-                        data.products;
-
-                    cachedAllShopItems = null;
-
-                    automaticShopFeedLoaded =
-                        true;
-
-                    return true;
-
-                }
-                catch(error){
-
-                    console.warn(
-                        "Automatic Awin Shop feed unavailable:",
-                        error
-                    );
-
-                    return false;
-
-                }
-                finally{
-
-                    automaticShopFeedLoading =
-                        false;
-
-                }
-
-            })();
-
-        return automaticShopFeedPromise;
+        return data;
     }
 
 
