@@ -1064,9 +1064,47 @@ let newsData = {};
 let newsLoadInProgress = false;
 let newsLastSuccessfulLoadAt = 0;
 const NEWS_MIN_REFRESH_INTERVAL_MS = 5 * 60 * 1000;
+const NEWS_MAX_AGE_MS = 96 * 60 * 60 * 1000;
+const NEWS_MAX_FUTURE_SKEW_MS = 6 * 60 * 60 * 1000;
+
+function newsPublishedAtTimestamp(article) {
+    const raw =
+        article?.publishedAt ||
+        article?.pubDate ||
+        article?.date ||
+        "";
+    const timestamp = Date.parse(String(raw).trim());
+    return Number.isFinite(timestamp) ? timestamp : null;
+}
+
+function isRecentNewsArticle(article, now = Date.now()) {
+    const timestamp = newsPublishedAtTimestamp(article);
+    if (timestamp === null) return false;
+
+    const age = now - timestamp;
+    return age <= NEWS_MAX_AGE_MS &&
+        age >= -NEWS_MAX_FUTURE_SKEW_MS;
+}
+
+function filterRecentNewsArticles(articles, now = Date.now()) {
+    return (Array.isArray(articles) ? articles : [])
+        .filter(article => isRecentNewsArticle(article, now));
+}
+
+function filterRecentNewsData(data, now = Date.now()) {
+    const filtered = { ...(data || {}) };
+
+    Object.entries(filtered).forEach(([category, articles]) => {
+        if (Array.isArray(articles)) {
+            filtered[category] = filterRecentNewsArticles(articles, now);
+        }
+    });
+
+    return filtered;
+}
 
 const NEWS_FEED_CACHE_PREFIX =
-    "worth-it-news-feed-v3:";
+    "worth-it-news-feed-v4:";
 
 const NEWS_IMAGE_POLICY_VERSION =
     "v3";
@@ -1147,6 +1185,20 @@ function readNewsFeedSnapshot(
             return null;
         }
 
+        parsed.data = filterRecentNewsData(parsed.data);
+
+        const hasRecentStories = Object.values(parsed.data)
+            .some(categoryArticles =>
+                Array.isArray(categoryArticles) && categoryArticles.length > 0
+            );
+
+        if (!hasRecentStories) {
+            localStorage.removeItem(
+                getNewsFeedStorageKey(scope)
+            );
+            return null;
+        }
+
         if (
             parsed.imagePolicyVersion !==
             NEWS_IMAGE_POLICY_VERSION
@@ -1204,7 +1256,7 @@ function writeNewsFeedSnapshot(
                 imagePolicyVersion:
                     NEWS_IMAGE_POLICY_VERSION,
                 data:
-                    newsData
+                    filterRecentNewsData(newsData)
             })
         );
     } catch (error) {
@@ -1805,12 +1857,8 @@ function mergeRollingNewsCategory(
     const merged = new Map();
 
     [
-        ...(Array.isArray(freshArticles)
-            ? freshArticles
-            : []),
-        ...(Array.isArray(previousArticles)
-            ? previousArticles
-            : [])
+        ...filterRecentNewsArticles(freshArticles),
+        ...filterRecentNewsArticles(previousArticles)
     ].forEach(
         article => {
             const key =
@@ -2014,12 +2062,10 @@ async function loadNews() {
         }
 
         newsData =
-            snapshot?.data
-                ? mergeRollingNewsData(
-                    snapshot.data,
-                    data
-                )
-                : data;
+            mergeRollingNewsData(
+                snapshot?.data || {},
+                data
+            );
 
         seedNewsImageUsageFromSnapshot();
 
