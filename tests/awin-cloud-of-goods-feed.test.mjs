@@ -66,7 +66,7 @@ test("Shop maps Cloud of Goods' regional shipping profile to the standard produc
  assert.ok(start>=0&&end>start,"shared shipping profile resolver exists");
  const resolver=shopSource.slice(start,end);
 
- assert.match(resolver,/profile\[product\.partnerId\]/);
+ assert.ok(resolver.includes("shopShippingProfiles[product.partnerId]"));
  assert.match(resolver,/coverageType:\s*profile\.type/);
  assert.match(resolver,/countries:\s*Array\.isArray\(profile\.countries\)/);
  assert.match(shopSource,/await loadShopShippingProfiles\(\);/);
