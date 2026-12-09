@@ -2,11 +2,11 @@
   "ok": true,
   "configured": true,
   "source": "github-standard-feed-import",
-  "version": "20261209031129166",
-  "generatedAt": "2026-12-09T03:11:29.166Z",
-  "totalProducts": 41464,
-  "loadedPartnerCount": 7,
-  "uniqueDestinationCount": 55,
+  "version": "20261209195542174",
+  "generatedAt": "2026-12-09T19:55:42.174Z",
+  "totalProducts": 41014,
+  "loadedPartnerCount": 6,
+  "uniqueDestinationCount": 52,
   "countryCodes": [
     "AE",
     "AT",
@@ -15,7 +15,6 @@
     "BG",
     "BN",
     "BR",
-    "BS",
     "CA",
     "CH",
     "CL",
@@ -24,7 +23,6 @@
     "CZ",
     "DE",
     "DK",
-    "DO",
     "EE",
     "ES",
     "FI",
@@ -52,7 +50,6 @@
     "PE",
     "PH",
     "PL",
-    "PR",
     "PT",
     "RO",
     "SE",
@@ -65,23 +62,21 @@
     "ZA"
   ],
   "categoryCounts": {
-    "beauty-skincare": 23622,
+    "beauty-skincare": 23607,
     "personalized-gifts": 2426,
     "fashion-accessories": 69,
     "phone-accessories": 1755,
     "gaming-office": 183,
     "fitness-wellness": 7380,
-    "education-online-courses": 5594,
-    "travel-mobility": 435
+    "education-online-courses": 5594
   },
   "partnerCounts": {
-    "stylevana": 23691,
+    "stylevana": 23676,
     "giftlab": 2426,
     "fntcase": 1755,
     "dowinx-eu": 183,
     "personalhour": 7380,
-    "alison-us-ca": 5594,
-    "cloud-of-goods": 435
+    "alison-us-ca": 5594
   },
   "partnerSummaries": {
     "stylevana": {
@@ -240,35 +235,6 @@
         "Worldwide digital access"
       ],
       "countryCount": 0
-    },
-    "cloud-of-goods": {
-      "countryCodes": [
-        "BS",
-        "PR",
-        "GR",
-        "PT",
-        "ES",
-        "GB",
-        "AU",
-        "US",
-        "CA",
-        "AE",
-        "MX",
-        "DO",
-        "FR",
-        "NZ",
-        "IT",
-        "IE",
-        "BE"
-      ],
-      "regionalLabels": [
-        "United States and selected international destinations"
-      ],
-      "digitalLabels": [],
-      "coverageLabels": [
-        "United States and selected international destinations"
-      ],
-      "countryCount": 17
     }
   },
   "feeds": [
@@ -276,8 +242,8 @@
       "partnerId": "stylevana",
       "name": "Stylevana",
       "status": "loaded",
-      "rows": 23691,
-      "products": 23691
+      "rows": 23676,
+      "products": 23676
     },
     {
       "partnerId": "fntcase",
@@ -352,10 +318,9 @@
     },
     {
       "partnerId": "cloud-of-goods",
-      "name": "Cloud of Goods",
-      "status": "loaded",
-      "rows": 435,
-      "products": 435
+      "status": "error",
+      "error": "HTTP 404: {\"path\":\"/datafeed/download/apikey/8aebaa74c32269187be5b8014891a1b8/language/en/fid/119585/rid/0/hasEnhancedFeeds/0/columns/aw_deep_link,product_name,aw_product_id,merchant_product_id,merchant_image_url,description,merchant_category,search_price,merchant_name,merchant_id,category_name,category_id,aw",
+      "products": 0
     }
   ]
 }
