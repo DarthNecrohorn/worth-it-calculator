@@ -277,10 +277,7 @@ export async function seedGlobalNewsFeedIfMissing(
     requireD1(db);
     const generatedAt = Number(lastSuccessAtMs);
     if (
-        !payload ||
-        typeof payload !== "object" ||
-        Array.isArray(payload) ||
-        !payload.__meta ||
+        !isNewsFeedPayloadUsable(payload, now) ||
         !Number.isFinite(generatedAt) ||
         generatedAt <= 0 ||
         now - generatedAt > NEWS_MAX_STALE_MS ||
@@ -314,6 +311,9 @@ export async function seedGlobalNewsFeedIfMissing(
 export async function saveGlobalNewsFeed(db, token, payload, now = Date.now(), cacheKey = NEWS_CACHE_KEY) {
     requireD1(db);
     if (!token) throw new Error("A News refresh lock token is required to save the shared feed.");
+    if (!isNewsFeedPayloadUsable(payload, now)) {
+        throw new Error("Cannot save an empty, undated, or stale News feed.");
+    }
     const serialized = JSON.stringify(payload);
     const generatedAt = Date.parse(String(payload?.__meta?.generatedAt || "")) || now;
     const result = await db.prepare(
@@ -414,8 +414,10 @@ export function isNewsFeedPayloadUsable(payload, now = Date.now()) {
 
 export function isGlobalNewsPayloadUsable(row, now = Date.now()) {
     const lastSuccess = Number(row?.last_success_at_ms || 0);
+    const payload = parseGlobalNewsPayload(row);
     return Boolean(
-        parseGlobalNewsPayload(row) &&
+        payload &&
+        isNewsFeedPayloadUsable(payload, now) &&
         Number.isFinite(lastSuccess) &&
         lastSuccess > 0 &&
         now - lastSuccess <= NEWS_MAX_STALE_MS
