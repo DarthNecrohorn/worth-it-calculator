@@ -308,7 +308,15 @@ test("the production endpoint shares one GDELT promise across categories and fal
     const api = readFileSync(new URL("../functions/api/news.js", import.meta.url), "utf8");
 
     assert.match(api, /let gdeltArticlePromise = null/);
-    assert.match(api, /gdeltArticlePromise = fetchGdeltDocArticles\(\)/);
+    assert.match(api, /let gdeltProviderError = null/);
+    assert.match(
+        api,
+        /gdeltArticlePromise = fetchGdeltDocArticles\(\)\.catch\(error => \{\s*gdeltProviderError = error;\s*throw error;/
+    );
+    assert.match(
+        api,
+        /if \(gdeltProviderError\) \{\s*throw gdeltProviderError;/
+    );
     assert.match(api, /article => getPrimaryNewsCategory\(article\) === category/);
     assert.match(api, /news-cache-stale=v27/);
     assert.match(api, /seedGlobalNewsFeedIfMissing/);
