@@ -1073,6 +1073,8 @@ let newsLoadInProgress = false;
 let newsLastSuccessfulLoadAt = 0;
 const NEWS_MIN_REFRESH_INTERVAL_MS = 5 * 60 * 1000;
 const NEWS_MAX_AGE_MS = 96 * 60 * 60 * 1000;
+const NEWS_UNDERFILLED_CATEGORY_RETENTION_MS = 48 * 60 * 60 * 1000;
+const NEWS_MAX_CATEGORY_ARTICLES = 12;
 const NEWS_MAX_FUTURE_SKEW_MS = 6 * 60 * 60 * 1000;
 
 function newsPublishedAtTimestamp(article) {
@@ -1094,18 +1096,47 @@ function isRecentNewsArticle(article, now = Date.now()) {
         age >= -NEWS_MAX_FUTURE_SKEW_MS;
 }
 
+function isWithinUnderfilledNewsRetention(article, now = Date.now()) {
+    const timestamp = newsPublishedAtTimestamp(article);
+    if (timestamp === null) return false;
+
+    const age = now - timestamp;
+    return age <= NEWS_UNDERFILLED_CATEGORY_RETENTION_MS &&
+        age >= -NEWS_MAX_FUTURE_SKEW_MS;
+}
+
 function filterRecentNewsArticles(articles, now = Date.now()) {
     return (Array.isArray(articles) ? articles : [])
         .filter(article => isRecentNewsArticle(article, now));
+}
+
+function filterUnderfilledNewsArticles(articles, now = Date.now()) {
+    return (Array.isArray(articles) ? articles : [])
+        .filter(article => isWithinUnderfilledNewsRetention(article, now));
 }
 
 function filterRecentNewsData(data, now = Date.now()) {
     const filtered = { ...(data || {}) };
 
     Object.entries(filtered).forEach(([category, articles]) => {
-        if (Array.isArray(articles)) {
-            filtered[category] = filterRecentNewsArticles(articles, now);
+        if (!Array.isArray(articles) || category === "all") {
+            return;
         }
+
+        const recentArticles = removeNewsDuplicates(
+            filterRecentNewsArticles(articles, now)
+        );
+        const hasFullCategory = recentArticles.length >= NEWS_MAX_CATEGORY_ARTICLES;
+        const retainedArticles = hasFullCategory
+            ? recentArticles
+            : removeNewsDuplicates(
+                filterUnderfilledNewsArticles(articles, now)
+            );
+
+        filtered[category] = retainedArticles.slice(
+            0,
+            NEWS_MAX_CATEGORY_ARTICLES
+        );
     });
 
     return filtered;
@@ -1864,13 +1895,45 @@ function sortNewsByPublishedAt(articles) {
 function mergeRollingNewsCategory(
     previousArticles,
     freshArticles,
-    limit = 12
+    limit = NEWS_MAX_CATEGORY_ARTICLES,
+    now = Date.now()
 ) {
+    const freshRecentArticles = removeNewsDuplicates(
+        filterRecentNewsArticles(freshArticles, now)
+    );
+    const freshArticleKeys = new Set(
+        freshRecentArticles
+            .map(newsArticleMergeKey)
+            .filter(Boolean)
+    );
+    const hasFullFreshCategory =
+        freshRecentArticles.length >= limit;
+
+    /*
+     * A category with a full fresh set rolls forward using only that
+     * set. Previously saved articles may enrich matching stories with
+     * their verified image decision, but cannot occupy a slot.
+     *
+     * An underfilled category may borrow older stories from the saved
+     * snapshot, but only until each story reaches 48 hours of age.
+     */
+    const freshForMerge = hasFullFreshCategory
+        ? freshRecentArticles
+        : removeNewsDuplicates(
+            filterUnderfilledNewsArticles(freshArticles, now)
+        );
+    const previousForMerge = hasFullFreshCategory
+        ? filterRecentNewsArticles(previousArticles, now)
+            .filter(article =>
+                freshArticleKeys.has(newsArticleMergeKey(article))
+            )
+        : filterUnderfilledNewsArticles(previousArticles, now);
+
     const merged = new Map();
 
     [
-        ...filterRecentNewsArticles(freshArticles),
-        ...filterRecentNewsArticles(previousArticles)
+        ...freshForMerge,
+        ...previousForMerge
     ].forEach(
         article => {
             const key =
