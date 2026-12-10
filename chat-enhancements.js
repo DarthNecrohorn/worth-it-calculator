@@ -1237,6 +1237,7 @@ async function endCall() {
 async function pollIncomingCall() {
     // The call alert stays active while the signed-in user browses any section of the site.
     if (document.hidden || incomingPollBusy || activeCall || callSetupInProgress) return;
+    if (Number(window.worthItAuthRetryAfter || 0) > Date.now()) return;
     const client = $client();
     if (!client?.auth?.getSession) return;
     incomingPollBusy = true;
