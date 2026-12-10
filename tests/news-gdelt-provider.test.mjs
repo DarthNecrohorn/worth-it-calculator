@@ -192,7 +192,10 @@ test("the production endpoint shares one GDELT promise across categories and fal
     assert.match(api, /let gdeltArticlePromise = null/);
     assert.match(api, /gdeltArticlePromise = fetchGdeltDocArticles\(\)/);
     assert.match(api, /article => getPrimaryNewsCategory\(article\) === category/);
-    assert.match(api, /const staleResponse =\s*await cache\.match\(\s*staleCacheKey\s*\)/);
+    assert.match(api, /news-cache-stale=v27/);
+    assert.match(api, /seedGlobalNewsFeedIfMissing/);
+    assert.match(api, /const staleResponse =\s*await cache\.match\(staleCacheKey\)\s*\|\|\s*await cache\.match\(legacyStaleCacheKey\)/);
+    assert.match(api, /PREVIEW_STALE_COOLDOWN/);
     assert.match(api, /ensureGlobalNewsCache\(newsDb, sharedNewsCacheKey\)/);
     assert.match(api, /claimGlobalNewsRefresh\(newsDb, now, sharedNewsCacheKey\)/);
     assert.match(api, /saveGlobalNewsFeed\(newsDb, newsRefreshLockToken/);
