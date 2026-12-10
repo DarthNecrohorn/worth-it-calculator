@@ -23,10 +23,11 @@ function article(overrides = {}) {
 }
 
 function story(overrides = {}) {
+    const id = overrides.id ?? 123;
     return {
-        id: 123,
+        id,
         title: "Technology policy announcement",
-        permalink: "https://checknews.org/historia.php?id=123",
+        permalink: `https://checknews.org/historia.php?id=${id}`,
         category: "technology",
         country: "GB",
         language: "en",
