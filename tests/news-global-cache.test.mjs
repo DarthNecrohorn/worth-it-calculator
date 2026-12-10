@@ -335,6 +335,31 @@ test("legacy limiter migration conservatively fills the full rolling 25-attempt 
     assert.equal(quota.remaining, 0);
 });
 
+test("cache reads repair the latest attempt if a Worker stopped before writing its ledger row", async () => {
+    const db = new FakeD1();
+    const now = Date.parse("2026-12-10T12:00:00.000Z");
+    const latestAttempt = now - 30_000;
+    db.row = {
+        cache_key: "production",
+        payload_json: null,
+        generated_at_ms: 0,
+        last_success_at_ms: 0,
+        last_attempt_at_ms: latestAttempt,
+        next_refresh_at_ms: latestAttempt + NEWS_REFRESH_INTERVAL_MS,
+        refresh_lock_until_ms: 0,
+        refresh_lock_token: null,
+        last_error: "Worker terminated before recording attempt"
+    };
+    db.attempts.push({ cache_key: "production", attempted_at_ms: -1 });
+
+    await ensureGlobalNewsCache(db, "production", now);
+
+    assert.ok(db.attempts.some(item =>
+        item.cache_key === "production" &&
+        item.attempted_at_ms === latestAttempt
+    ), "the missing attempt is repaired despite an existing migration marker");
+});
+
 test("legacy quota migration tolerates small positive clock skew without dropping attempts", async () => {
     const db = new FakeD1();
     const now = Date.parse("2026-12-10T12:00:00.000Z");
