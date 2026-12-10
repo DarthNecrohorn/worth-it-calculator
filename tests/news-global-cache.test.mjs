@@ -18,7 +18,7 @@ import {
     parseGlobalNewsPayload,
     isGlobalNewsPayloadUsable
 } from "../functions/lib/news-cache.js";
-import { onRequestGet as onRequestNewsGet, hasExpiredGlobalNewsRefreshLock, shouldServeSharedNewsPayloadFromD1 } from "../functions/api/news.js";
+import { onRequestGet as onRequestNewsGet, hasExpiredGlobalNewsRefreshLock, shouldServeSharedNewsPayloadFromD1, buildSharedNewsResponse } from "../functions/api/news.js";
 
 class FakeD1 {
     constructor() {
@@ -401,6 +401,48 @@ test("expired global News refresh locks are reclaimed instead of being hidden by
     assert.equal(hasExpiredGlobalNewsRefreshLock(unlockedRow, now), false);
     assert.equal(shouldServeSharedNewsPayloadFromD1(unlockedRow, true, now), true);
     assert.equal(shouldServeSharedNewsPayloadFromD1(expiredLockRow, false, now), false);
+});
+
+test("stale D1 fallback exposes safe refresh diagnostics without leaking raw provider errors", async () => {
+    const generatedAt = "2026-12-10T18:46:39.669Z";
+    const rawError = "GDELT DOC API rate limit reached (HTTP 429); private upstream detail";
+    const response = buildSharedNewsResponse(
+        {
+            world: [{ title: "Previously saved article", publishedAt: generatedAt }],
+            __meta: { generatedAt, provider: "GDELT DOC 2.0" }
+        },
+        "D1_STALE_AFTER_ERROR",
+        {
+            cacheRow: {
+                last_attempt_at_ms: Date.parse("2026-12-10T20:48:42.000Z"),
+                last_success_at_ms: Date.parse(generatedAt),
+                next_refresh_at_ms: Date.now() + 5 * 60 * 1000,
+                last_error: rawError
+            },
+            quota: {
+                attempts: 7,
+                remaining: NEWS_REFRESHES_PER_DAY - 7,
+                oldestAttemptAtMs: Date.parse("2026-12-10T01:00:00.000Z"),
+                newestAttemptAtMs: Date.parse("2026-12-10T20:48:42.000Z"),
+                nextAvailableAtMs: 0
+            },
+            lastError: rawError
+        }
+    );
+
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("X-News-Cache"), "D1_STALE_AFTER_ERROR");
+    assert.equal(response.headers.get("X-News-Generated-At"), generatedAt);
+    assert.equal(response.headers.get("X-News-Last-Error-Code"), "GDELT_RATE_LIMIT");
+    assert.equal(response.headers.get("X-News-Last-Attempt-At"), "2026-12-10T20:48:42.000Z");
+    assert.equal(response.headers.get("X-News-Last-Success-At"), generatedAt);
+    assert.ok(response.headers.get("X-News-Next-Attempt-At"));
+    assert.equal(response.headers.get("X-News-Quota-Attempts"), "7");
+    assert.equal(response.headers.get("X-News-Quota-Remaining"), String(NEWS_REFRESHES_PER_DAY - 7));
+
+    const bodyText = await response.text();
+    assert.equal(bodyText.includes("private upstream detail"), false);
+    assert.equal(bodyText.includes(rawError), false);
 });
 
 test("the shared News cadence allows at most 25 attempts in a rolling day", () => {

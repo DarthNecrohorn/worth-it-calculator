@@ -32,7 +32,7 @@ export function shouldServeSharedNewsPayloadFromD1(cacheRow, hasUsableSharedPayl
     );
 }
 
-function buildSharedNewsResponse(payload, cacheState) {
+export function buildSharedNewsResponse(payload, cacheState, diagnostics = {}) {
     const generatedAt = String(payload?.__meta?.generatedAt || "");
     const headers = {
         "Cache-Control": "public, max-age=60, s-maxage=300",
@@ -40,7 +40,76 @@ function buildSharedNewsResponse(payload, cacheState) {
         "X-News-Provider": String(payload?.__meta?.provider || "GDELT DOC 2.0"),
         "X-News-Refresh-Interval-Seconds": String(NEWS_REFRESH_INTERVAL_MS / 1000)
     };
+
     if (generatedAt) headers["X-News-Generated-At"] = generatedAt;
+
+    const cacheRow = diagnostics.cacheRow || null;
+    const quota = diagnostics.quota || null;
+
+    if (cacheRow || quota || diagnostics.lastError) {
+        const now = Date.now();
+        const lastAttemptAtMs = Number(
+            cacheRow?.last_attempt_at_ms || quota?.newestAttemptAtMs || 0
+        );
+        const lastSuccessAtMs = Number(cacheRow?.last_success_at_ms || 0);
+        const nextAttemptAtMs = Number(
+            diagnostics.nextAttemptAtMs ||
+            cacheRow?.next_refresh_at_ms ||
+            quota?.nextAvailableAtMs ||
+            0
+        );
+        const lastErrorCode = classifyNewsRefreshError(
+            diagnostics.lastError ?? cacheRow?.last_error,
+            cacheState
+        );
+
+        const lastAttemptAt = toNewsDiagnosticTimestamp(lastAttemptAtMs);
+        const lastSuccessAt = toNewsDiagnosticTimestamp(lastSuccessAtMs);
+        const nextAttemptAt = toNewsDiagnosticTimestamp(nextAttemptAtMs);
+
+        if (lastAttemptAt) headers["X-News-Last-Attempt-At"] = lastAttemptAt;
+        if (lastSuccessAt) headers["X-News-Last-Success-At"] = lastSuccessAt;
+        if (nextAttemptAt) headers["X-News-Next-Attempt-At"] = nextAttemptAt;
+        if (lastErrorCode) headers["X-News-Last-Error-Code"] = lastErrorCode;
+
+        if (nextAttemptAtMs > now) {
+            headers["Retry-After"] = String(
+                Math.max(1, Math.ceil((nextAttemptAtMs - now) / 1000))
+            );
+        }
+
+        if (quota) {
+            headers["X-News-Quota-Attempts"] = String(Number(quota.attempts || 0));
+            headers["X-News-Quota-Remaining"] = String(Number(quota.remaining || 0));
+            if (quota.oldestAttemptAtMs) {
+                headers["X-News-Quota-Oldest-Attempt"] =
+                    toNewsDiagnosticTimestamp(quota.oldestAttemptAtMs);
+            }
+            if (quota.newestAttemptAtMs) {
+                headers["X-News-Quota-Newest-Attempt"] =
+                    toNewsDiagnosticTimestamp(quota.newestAttemptAtMs);
+            }
+        }
+
+        const articleProcessing = parseNewsArticlePipelineDiagnostics(
+            diagnostics.lastError ?? cacheRow?.last_error
+        );
+        if (articleProcessing) {
+            if (articleProcessing.sourceRecords !== null) {
+                headers["X-News-GDELT-Source-Records"] = String(articleProcessing.sourceRecords);
+            }
+            if (articleProcessing.normalizedArticles !== null) {
+                headers["X-News-GDELT-Normalized-Articles"] = String(articleProcessing.normalizedArticles);
+            }
+            if (articleProcessing.categorizedArticles !== null) {
+                headers["X-News-GDELT-Categorized-Articles"] = String(articleProcessing.categorizedArticles);
+            }
+            if (articleProcessing.finalArticles !== null) {
+                headers["X-News-GDELT-Final-Articles"] = String(articleProcessing.finalArticles);
+            }
+        }
+    }
+
     return Response.json(payload, { headers });
 }
 
@@ -335,25 +404,29 @@ export async function onRequestGet(context) {
     };
 
     const sharedNewsCacheKey = isPagesPreview ? "preview" : "production";
-    const cacheKeyUrl = `${requestUrl.origin}${requestUrl.pathname}/?news-cache=v32`;
+    const cacheKeyUrl = `${requestUrl.origin}${requestUrl.pathname}/?news-cache=v33`;
     const cacheKey = new Request(cacheKeyUrl, { method: "GET" });
     const staleCacheKey = new Request(
-        `${requestUrl.origin}${requestUrl.pathname}/?news-cache-stale=v32`,
+        `${requestUrl.origin}${requestUrl.pathname}/?news-cache-stale=v33`,
         { method: "GET" }
     );
     const previousStaleCacheKey = new Request(
-        `${requestUrl.origin}${requestUrl.pathname}/?news-cache-stale=v31`,
+        `${requestUrl.origin}${requestUrl.pathname}/?news-cache-stale=v32`,
         { method: "GET" }
     );
     const olderStaleCacheKey = new Request(
-        `${requestUrl.origin}${requestUrl.pathname}/?news-cache-stale=v30`,
+        `${requestUrl.origin}${requestUrl.pathname}/?news-cache-stale=v31`,
         { method: "GET" }
     );
     const previousGenerationStaleCacheKey = new Request(
-        `${requestUrl.origin}${requestUrl.pathname}/?news-cache-stale=v29`,
+        `${requestUrl.origin}${requestUrl.pathname}/?news-cache-stale=v30`,
         { method: "GET" }
     );
     const olderGenerationStaleCacheKey = new Request(
+        `${requestUrl.origin}${requestUrl.pathname}/?news-cache-stale=v29`,
+        { method: "GET" }
+    );
+    const previousLegacyStaleCacheKey = new Request(
         `${requestUrl.origin}${requestUrl.pathname}/?news-cache-stale=v28`,
         { method: "GET" }
     );
@@ -362,7 +435,7 @@ export async function onRequestGet(context) {
         { method: "GET" }
     );
     const refreshCooldownKey = new Request(
-        `${requestUrl.origin}${requestUrl.pathname}/?news-refresh-cooldown=v32`,
+        `${requestUrl.origin}${requestUrl.pathname}/?news-refresh-cooldown=v33`,
         { method: "GET" }
     );
 
@@ -380,7 +453,7 @@ export async function onRequestGet(context) {
         if (cooldownMarker) {
             const staleBackup = await findUsableEdgeNewsBackup(
                 cache,
-                [staleCacheKey, previousStaleCacheKey, olderStaleCacheKey, previousGenerationStaleCacheKey, olderGenerationStaleCacheKey, legacyStaleCacheKey],
+                [staleCacheKey, previousStaleCacheKey, olderStaleCacheKey, previousGenerationStaleCacheKey, olderGenerationStaleCacheKey, previousLegacyStaleCacheKey, legacyStaleCacheKey],
                 now
             );
             if (staleBackup) {
@@ -402,7 +475,7 @@ export async function onRequestGet(context) {
     if (!newsDb && !isPagesPreview) {
         const staleBackup = await findUsableEdgeNewsBackup(
             cache,
-            [staleCacheKey, previousStaleCacheKey, olderStaleCacheKey, previousGenerationStaleCacheKey, olderGenerationStaleCacheKey, legacyStaleCacheKey],
+            [staleCacheKey, previousStaleCacheKey, olderStaleCacheKey, previousGenerationStaleCacheKey, olderGenerationStaleCacheKey, previousLegacyStaleCacheKey, legacyStaleCacheKey],
             now
         );
         if (staleBackup) {
@@ -499,7 +572,7 @@ export async function onRequestGet(context) {
             // may still be available in this POP's 96-hour edge backup.
             const staleBackup = await findUsableEdgeNewsBackup(
                 cache,
-                [staleCacheKey, previousStaleCacheKey, olderStaleCacheKey, previousGenerationStaleCacheKey, olderGenerationStaleCacheKey, legacyStaleCacheKey],
+                [staleCacheKey, previousStaleCacheKey, olderStaleCacheKey, previousGenerationStaleCacheKey, olderGenerationStaleCacheKey, previousLegacyStaleCacheKey, legacyStaleCacheKey],
                 now
             );
             if (staleBackup) {
@@ -527,7 +600,7 @@ export async function onRequestGet(context) {
         console.error("Could not read or claim the shared D1 News cache:", error);
         const staleBackup = await findUsableEdgeNewsBackup(
             cache,
-            [staleCacheKey, previousStaleCacheKey, olderStaleCacheKey, previousGenerationStaleCacheKey, olderGenerationStaleCacheKey, legacyStaleCacheKey],
+            [staleCacheKey, previousStaleCacheKey, olderStaleCacheKey, previousGenerationStaleCacheKey, olderGenerationStaleCacheKey, previousLegacyStaleCacheKey, legacyStaleCacheKey],
             now
         );
         if (staleBackup) {
@@ -2605,16 +2678,30 @@ export async function onRequestGet(context) {
         // Prefer the globally shared feed first. This path also handles HTTP
         // 429: the D1 next-refresh timestamp is already advanced, so no other
         // Cloudflare location can hammer GDELT during the cooldown.
-        if (isGlobalNewsPayloadUsable(newsCacheRow, Date.now())) {
+        const refreshDiagnosticNow = Date.now();
+        const refreshQuota = newsDb
+            ? await getGlobalNewsRefreshQuota(newsDb, refreshDiagnosticNow, sharedNewsCacheKey).catch(() => null)
+            : null;
+
+        if (isGlobalNewsPayloadUsable(newsCacheRow, refreshDiagnosticNow)) {
             const sharedPayload = parseGlobalNewsPayload(newsCacheRow);
-            const response = buildSharedNewsResponse(sharedPayload, "D1_STALE_AFTER_ERROR");
+            const response = buildSharedNewsResponse(
+                sharedPayload,
+                "D1_STALE_AFTER_ERROR",
+                {
+                    cacheRow: newsCacheRow,
+                    quota: refreshQuota,
+                    lastError: error?.message,
+                    nextAttemptAtMs: Number(newsCacheRow?.next_refresh_at_ms || 0)
+                }
+            );
             putLocalNewsCache(context, cache, cacheKey, response);
             return response;
         }
 
         const staleBackup = await findUsableEdgeNewsBackup(
             cache,
-            [staleCacheKey, previousStaleCacheKey, olderStaleCacheKey, previousGenerationStaleCacheKey, olderGenerationStaleCacheKey, legacyStaleCacheKey],
+            [staleCacheKey, previousStaleCacheKey, olderStaleCacheKey, previousGenerationStaleCacheKey, olderGenerationStaleCacheKey, previousLegacyStaleCacheKey, legacyStaleCacheKey],
             Date.now()
         );
         if (staleBackup) {
@@ -2623,9 +2710,9 @@ export async function onRequestGet(context) {
         }
 
         const diagnosticNow = Date.now();
-        const quota = newsDb
+        const quota = refreshQuota || (newsDb
             ? await getGlobalNewsRefreshQuota(newsDb, diagnosticNow, sharedNewsCacheKey).catch(() => null)
-            : null;
+            : null);
         const retrySeconds = Math.max(
             60,
             quota?.remaining > 0 ? NEWS_FAILED_RETRY_INTERVAL_MS / 1000 : NEWS_REFRESH_INTERVAL_MS / 1000,
