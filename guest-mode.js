@@ -232,6 +232,9 @@
 
     function resolveAuthState() {
         if (authStateKnown) return Promise.resolve(isAuthenticated);
+        if (Number(window.worthItAuthRetryAfter || 0) > Date.now()) {
+            return Promise.resolve(null);
+        }
         if (window.worthItGuestAuthResolution) return window.worthItGuestAuthResolution;
 
         window.worthItGuestAuthResolution = (async function () {
@@ -307,6 +310,15 @@
 
     }
 
+    function showAuthUnavailableNotice() {
+        const message = "Worth It account services are temporarily unavailable. Please try again shortly.";
+        if (typeof window.showToast === "function") {
+            window.showToast(message);
+        } else {
+            console.info(message);
+        }
+    }
+
     function denyGuestAction(reason) {
         return showSignupForRestrictedFeature(reason || "This feature is available to Worth It account holders.");
     }
@@ -321,8 +333,9 @@
             return resolveAuthState().then(user => {
                 if (user === true) return original.apply(this, args);
                 if (user === false) return denyGuestAction(reason);
-                // Session status is temporarily unknown; do not redirect a
-                // signed-in user into an unnecessary signup challenge.
+                // A temporary Auth/SSL outage is not a guest sign-out. Keep
+                // account-only navigation responsive and explain the retry.
+                showAuthUnavailableNotice();
                 return undefined;
             });
         };
@@ -352,7 +365,11 @@
         const wrapped = function (type, ...args) {
             const key = String(type == null ? "" : type).toLowerCase();
             const run = user => {
-                if (user) {
+                if (user === null) {
+                    showAuthUnavailableNotice();
+                    return undefined;
+                }
+                if (user === true) {
                     activeCalculatorKey = key;
                     return original.apply(this, [type, ...args]);
                 }
@@ -377,7 +394,11 @@
             return original.call(context, type, ...args);
         }
         return resolveAuthState().then(user => {
-            if (!user) return denyGuestAction(reason);
+            if (user === null) {
+                showAuthUnavailableNotice();
+                return undefined;
+            }
+            if (user === false) return denyGuestAction(reason);
             activeCalculatorKey = String(type == null ? "" : type).toLowerCase();
             return original.call(context, type, ...args);
         });
@@ -534,6 +555,7 @@
                 if (authStateKnown) return isAuthenticated ? false : showSignupModal(false);
                 resolveAuthState().then(user => {
                     if (user === false) showSignupModal(false);
+                    else if (user === null) showAuthUnavailableNotice();
                 });
                 return false;
             },
