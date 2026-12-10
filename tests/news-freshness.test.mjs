@@ -22,7 +22,7 @@ function getClientFreshnessHelpers() {
         newsUi.slice(start, end) +
         newsUi.slice(duplicateStart, duplicateEnd) +
         "; ({ isRecentNewsArticle, filterRecentNewsArticles, filterUnderfilledNewsArticles, filterRecentNewsData, NEWS_MAX_AGE_MS, NEWS_UNDERFILLED_CATEGORY_RETENTION_MS, NEWS_MAX_CATEGORY_ARTICLES });",
-        { Date }
+        { Date, URL }
     );
 }
 
@@ -164,7 +164,7 @@ test("rolling merge fills underfilled categories from the previous snapshot for 
         newsUi.slice(duplicateStart, duplicateEnd) +
         newsUi.slice(rollingStart, rollingEnd) +
         "; ({ mergeRollingNewsCategory });",
-        { Date }
+        { Date, URL }
     );
 
     const fresh = [
@@ -228,7 +228,7 @@ test("a category filled by a previous underfilled merge rolls forward as full on
         newsUi.slice(duplicateStart, duplicateEnd) +
         newsUi.slice(rollingStart, rollingEnd) +
         "; ({ mergeRollingNewsCategory });",
-        { Date }
+        { Date, URL }
     );
 
     const previousUnderfilled = Array.from({ length: 10 }, (_, index) => ({
@@ -275,7 +275,7 @@ test("a full fresh category replaces prior stories and is still capped at 12", (
         newsUi.slice(duplicateStart, duplicateEnd) +
         newsUi.slice(rollingStart, rollingEnd) +
         "; ({ mergeRollingNewsCategory });",
-        { Date }
+        { Date, URL }
     );
 
     const previous = Array.from({ length: 12 }, (_, index) => ({
@@ -315,6 +315,7 @@ test("All News stays outside individual category retention and rolling merges", 
         "; ({ mergeRollingNewsData });",
         {
             Date: FixedDate,
+            URL,
             NEWS_CATEGORY_LABELS: { all: "All", world: "World" }
         }
     );
@@ -560,7 +561,7 @@ test("News duplicate removal catches lightly reworded syndicated headlines close
             source: "Publisher Two"
         },
         {
-            title: "Government approves major clean energy plan after months of debate",
+            title: "Government approves major clean energy plan after weeks of debate",
             url: "https://publisher-three.example/follow-up",
             publishedAt: new Date(firstTime + 72 * 60 * 60 * 1000).toISOString(),
             source: "Publisher Three"
