@@ -279,8 +279,11 @@ function renderNewsCategory(
 
             </a>
 
-        `;
+            ${article.storyUrl
+                ? `<div class="news-card-attribution"><a href="${escapeNewsHtml(article.storyUrl)}" target="_blank" rel="noopener noreferrer">Coverage via CheckNews</a></div>`
+                : ""}
 
+        `;
 
         container.appendChild(card);
 
