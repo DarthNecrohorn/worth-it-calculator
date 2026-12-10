@@ -24994,3 +24994,64 @@ html[data-theme="light"] .auth-modal-overlay .auth-field input:is([type="passwor
   gap:10px;
  }
 }
+
+
+/* Keep News cards in a readable two-column grid on phones. This final,
+   section-scoped rule wins over older global mobile rules that used one column. */
+@media(max-width:700px){
+    #newsSection .news-grid{
+        display:grid;
+        grid-template-columns:repeat(2,minmax(0,1fr))!important;
+        gap:10px;
+    }
+
+    #newsSection .news-card{
+        min-width:0;
+    }
+
+    #newsSection .news-card-image,
+    #newsSection .news-card-placeholder,
+    #newsSection .news-card-image-loaded{
+        height:122px;
+        min-height:122px;
+    }
+
+    #newsSection .news-card-source,
+    #newsSection .news-card-title,
+    #newsSection .news-card-description,
+    #newsSection .news-card-time{
+        margin-left:11px;
+        margin-right:11px;
+    }
+
+    #newsSection .news-card-source{
+        margin-top:12px;
+        font-size:10px;
+    }
+
+    #newsSection .news-card-title{
+        min-height:55px;
+        font-size:14px;
+        line-height:1.3;
+        -webkit-line-clamp:3;
+    }
+
+    #newsSection .news-card-description{
+        min-height:50px;
+        font-size:11px;
+        line-height:1.4;
+        -webkit-line-clamp:3;
+    }
+
+    #newsSection .news-card-time{
+        margin-bottom:12px;
+        padding-top:12px;
+        font-size:9px;
+    }
+
+    #newsSection .news-card-attribution{
+        margin-left:11px;
+        margin-right:11px;
+        font-size:10px;
+    }
+}

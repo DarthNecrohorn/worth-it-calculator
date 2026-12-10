@@ -166,6 +166,33 @@ function makeLockToken(now) {
     return "news-" + String(now) + "-" + Math.random().toString(36).slice(2);
 }
 
+export async function expireGlobalNewsFeedForPolicyChange(
+    db,
+    cacheKey,
+    expectedGeneratedAtMs,
+    now = Date.now()
+) {
+    requireD1(db);
+
+    const generatedAt = Number(expectedGeneratedAtMs);
+    if (!Number.isSafeInteger(generatedAt) || generatedAt <= 0) return false;
+
+    // Make only the exact old provider-policy generation due for refresh.
+    // The attempt ledger, daily quota and existing payload remain untouched.
+    const result = await db.prepare(
+        `UPDATE ${NEWS_CACHE_TABLE}
+         SET next_refresh_at_ms = ?
+         WHERE cache_key = ?
+           AND generated_at_ms = ?
+           AND payload_json IS NOT NULL
+           AND refresh_lock_token IS NULL
+           AND last_error IS NULL
+           AND next_refresh_at_ms > ?`
+    ).bind(now, cacheKey, generatedAt, now).run();
+
+    return Number(result?.meta?.changes ?? result?.changes ?? 0) > 0;
+}
+
 export async function claimGlobalNewsRefresh(db, now = Date.now(), cacheKey = NEWS_CACHE_KEY) {
     requireD1(db);
 
@@ -391,6 +418,13 @@ export function isNewsFeedPayloadUsable(payload, now = Date.now()) {
 
     const generatedAt = Date.parse(String(payload.__meta.generatedAt || ""));
     if (!Number.isFinite(generatedAt)) return false;
+
+    if (
+        payload.__meta.provider === "CheckNews API" &&
+        payload.__meta.checkNewsLanguage !== "en"
+    ) {
+        return false;
+    }
 
     const age = now - generatedAt;
     if (age > NEWS_MAX_STALE_MS || age < -6 * 60 * 60 * 1000) return false;

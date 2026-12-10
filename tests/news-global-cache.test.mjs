@@ -8,6 +8,7 @@ import {
     NEWS_ATTEMPT_WINDOW_MS,
     NEWS_MAX_STALE_MS,
     ensureGlobalNewsCache,
+    expireGlobalNewsFeedForPolicyChange,
     claimGlobalNewsRefresh,
     getGlobalNewsRefreshQuota,
     isNewsFeedPayloadUsable,
@@ -91,6 +92,21 @@ class FakeD1 {
                         };
                     }
                     return { meta: { changes: 1 } };
+                }
+                if (sql.startsWith("UPDATE") && sql.includes("SET next_refresh_at_ms = ?") && sql.includes("generated_at_ms = ?")) {
+                    const [nextRefresh, key, generatedAt, now] = values;
+                    if (
+                        db.row?.cache_key === key &&
+                        db.row.generated_at_ms === generatedAt &&
+                        db.row.payload_json !== null &&
+                        db.row.refresh_lock_token === null &&
+                        db.row.last_error === null &&
+                        db.row.next_refresh_at_ms > now
+                    ) {
+                        db.row.next_refresh_at_ms = nextRefresh;
+                        return { meta: { changes: 1 } };
+                    }
+                    return { meta: { changes: 0 } };
                 }
                 if (sql.startsWith("UPDATE") && sql.includes("SET last_attempt_at_ms")) {
                     const [attempt, next, lockUntil, token, key, due, reclaimAfter, lockExpired, quotaKey, cutoff, limit] = values;
@@ -202,6 +218,80 @@ class FakeD1 {
         };
     }
 }
+
+test("CheckNews cache is invalid until it records the English-only policy", () => {
+    const now = Date.parse("2026-12-10T18:00:00.000Z");
+    const oldPayload = {
+        world: [{
+            title: "Old non-English story",
+            publishedAt: new Date(now - 60_000).toISOString()
+        }],
+        __meta: {
+            provider: "CheckNews API",
+            generatedAt: new Date(now - 60_000).toISOString()
+        }
+    };
+    const currentPayload = {
+        world: [{
+            title: "New English story",
+            publishedAt: new Date(now - 60_000).toISOString()
+        }],
+        __meta: {
+            provider: "CheckNews API",
+            checkNewsLanguage: "en",
+            generatedAt: new Date(now - 60_000).toISOString()
+        }
+    };
+
+    assert.equal(isNewsFeedPayloadUsable(oldPayload, now), false);
+    assert.equal(isNewsFeedPayloadUsable(currentPayload, now), true);
+});
+
+test("policy upgrades make the exact old CheckNews generation due without resetting quota", async () => {
+    const db = new FakeD1();
+    const now = Date.parse("2026-12-10T18:00:00.000Z");
+    const generatedAt = now - 60_000;
+    db.row = {
+        cache_key: "production",
+        payload_json: JSON.stringify({
+            world: [{ title: "Old CheckNews feed", publishedAt: new Date(generatedAt).toISOString() }],
+            __meta: {
+                provider: "CheckNews API",
+                generatedAt: new Date(generatedAt).toISOString()
+            }
+        }),
+        generated_at_ms: generatedAt,
+        last_success_at_ms: generatedAt,
+        last_attempt_at_ms: generatedAt,
+        next_refresh_at_ms: now + NEWS_REFRESH_INTERVAL_MS,
+        refresh_lock_until_ms: 0,
+        refresh_lock_token: null,
+        last_error: null
+    };
+    db.attempts = [
+        { cache_key: "production", attempted_at_ms: generatedAt },
+        { cache_key: "production", attempted_at_ms: -1 }
+    ];
+
+    assert.equal(
+        await expireGlobalNewsFeedForPolicyChange(db, "production", generatedAt, now),
+        true
+    );
+    assert.equal(db.row.next_refresh_at_ms, now);
+    assert.equal(db.attempts.filter(item => item.attempted_at_ms >= 0).length, 1);
+
+    const token = await claimGlobalNewsRefresh(db, now, "production");
+    assert.ok(token);
+    const quota = await getGlobalNewsRefreshQuota(db, now, "production");
+    assert.equal(quota.attempts, 2);
+    assert.equal(quota.remaining, NEWS_REFRESHES_PER_DAY - 2);
+
+    assert.equal(
+        await expireGlobalNewsFeedForPolicyChange(db, "production", generatedAt, now + 1),
+        false,
+        "the old generation cannot change cadence while a refresh is in progress"
+    );
+});
 
 test("News API serves a renderable edge backup when the shared D1 feed is empty and cooling down", async () => {
     const now = Date.now();

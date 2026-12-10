@@ -6,6 +6,7 @@ import {
     NEWS_FAILED_RETRY_INTERVAL_MS,
     NEWS_REFRESHES_PER_DAY,
     ensureGlobalNewsCache,
+    expireGlobalNewsFeedForPolicyChange,
     getGlobalNewsRefreshQuota,
     isNewsFeedPayloadUsable,
     claimGlobalNewsRefresh,
@@ -319,9 +320,13 @@ export async function onRequestGet(context) {
     };
 
     const sharedNewsCacheKey = isPagesPreview ? "preview" : "production";
-    const cacheKeyUrl = `${requestUrl.origin}${requestUrl.pathname}/?news-cache=v28`;
+    const cacheKeyUrl = `${requestUrl.origin}${requestUrl.pathname}/?news-cache=v29`;
     const cacheKey = new Request(cacheKeyUrl, { method: "GET" });
     const staleCacheKey = new Request(
+        `${requestUrl.origin}${requestUrl.pathname}/?news-cache-stale=v29`,
+        { method: "GET" }
+    );
+    const previousStaleCacheKey = new Request(
         `${requestUrl.origin}${requestUrl.pathname}/?news-cache-stale=v28`,
         { method: "GET" }
     );
@@ -330,7 +335,7 @@ export async function onRequestGet(context) {
         { method: "GET" }
     );
     const refreshCooldownKey = new Request(
-        `${requestUrl.origin}${requestUrl.pathname}/?news-refresh-cooldown=v28`,
+        `${requestUrl.origin}${requestUrl.pathname}/?news-refresh-cooldown=v29`,
         { method: "GET" }
     );
 
@@ -348,7 +353,7 @@ export async function onRequestGet(context) {
         if (cooldownMarker) {
             const staleBackup = await findUsableEdgeNewsBackup(
                 cache,
-                [staleCacheKey, legacyStaleCacheKey],
+                [staleCacheKey, previousStaleCacheKey, legacyStaleCacheKey],
                 now
             );
             if (staleBackup) {
@@ -370,7 +375,7 @@ export async function onRequestGet(context) {
     if (!newsDb && !isPagesPreview) {
         const staleBackup = await findUsableEdgeNewsBackup(
             cache,
-            [staleCacheKey, legacyStaleCacheKey],
+            [staleCacheKey, previousStaleCacheKey, legacyStaleCacheKey],
             now
         );
         if (staleBackup) {
@@ -392,6 +397,21 @@ export async function onRequestGet(context) {
     } else try {
         newsCacheRow = await ensureGlobalNewsCache(newsDb, sharedNewsCacheKey);
         let sharedPayload = parseGlobalNewsPayload(newsCacheRow);
+
+        if (
+            sharedPayload?.__meta?.provider === "CheckNews API" &&
+            sharedPayload?.__meta?.checkNewsLanguage !== "en"
+        ) {
+            await expireGlobalNewsFeedForPolicyChange(
+                newsDb,
+                sharedNewsCacheKey,
+                Number(newsCacheRow.generated_at_ms || 0),
+                now
+            );
+            newsCacheRow = await ensureGlobalNewsCache(newsDb, sharedNewsCacheKey, now);
+            sharedPayload = parseGlobalNewsPayload(newsCacheRow);
+        }
+
         let hasUsableSharedPayload = isGlobalNewsPayloadUsable(newsCacheRow, now);
 
         // One-time migration: the previous v27 API retained a successful
@@ -454,7 +474,7 @@ export async function onRequestGet(context) {
             // may still be available in this POP's 96-hour edge backup.
             const staleBackup = await findUsableEdgeNewsBackup(
                 cache,
-                [staleCacheKey, legacyStaleCacheKey],
+                [staleCacheKey, previousStaleCacheKey, legacyStaleCacheKey],
                 now
             );
             if (staleBackup) {
@@ -482,7 +502,7 @@ export async function onRequestGet(context) {
         console.error("Could not read or claim the shared D1 News cache:", error);
         const staleBackup = await findUsableEdgeNewsBackup(
             cache,
-            [staleCacheKey, legacyStaleCacheKey],
+            [staleCacheKey, previousStaleCacheKey, legacyStaleCacheKey],
             now
         );
         if (staleBackup) {
@@ -2439,6 +2459,7 @@ export async function onRequestGet(context) {
                 generatedAt,
                 provider: activeNewsProvider.name,
                 attributionUrl: activeNewsProvider.attributionUrl,
+                ...(activeNewsProvider.id === "checknews" ? { checkNewsLanguage: "en" } : {}),
                 refreshesPerDay: 25,
                 refreshIntervalSeconds: NEWS_REFRESH_INTERVAL_MS / 1000,
                 cacheTtlSeconds: CACHE_TTL
@@ -2550,7 +2571,7 @@ export async function onRequestGet(context) {
 
         const staleBackup = await findUsableEdgeNewsBackup(
             cache,
-            [staleCacheKey, legacyStaleCacheKey],
+            [staleCacheKey, previousStaleCacheKey, legacyStaleCacheKey],
             Date.now()
         );
         if (staleBackup) {
