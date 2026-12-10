@@ -5,6 +5,7 @@ import {
     ensureGlobalNewsCache,
     claimGlobalNewsRefresh,
     saveGlobalNewsFeed,
+    seedGlobalNewsFeedIfMissing,
     releaseGlobalNewsRefresh,
     parseGlobalNewsPayload,
     isGlobalNewsPayloadUsable
@@ -110,6 +111,10 @@ export async function onRequestGet(context) {
         `${requestUrl.origin}${requestUrl.pathname}/?news-cache-stale=v28`,
         { method: "GET" }
     );
+    const legacyStaleCacheKey = new Request(
+        `${requestUrl.origin}${requestUrl.pathname}/?news-cache-stale=v27`,
+        { method: "GET" }
+    );
     const refreshCooldownKey = new Request(
         `${requestUrl.origin}${requestUrl.pathname}/?news-refresh-cooldown=v28`,
         { method: "GET" }
@@ -127,6 +132,15 @@ export async function onRequestGet(context) {
     if (isPagesPreview) {
         const cooldownMarker = await cache.match(refreshCooldownKey);
         if (cooldownMarker) {
+            const staleResponse =
+                await cache.match(staleCacheKey) ||
+                await cache.match(legacyStaleCacheKey);
+            if (staleResponse) {
+                const response = new Response(staleResponse.body, staleResponse);
+                response.headers.set("X-News-Cache", "PREVIEW_STALE_COOLDOWN");
+                return response;
+            }
+
             const marker = await cooldownMarker.json().catch(() => ({}));
             const retrySeconds = Math.max(
                 5,
@@ -157,8 +171,40 @@ export async function onRequestGet(context) {
         console.warn("News Preview is using its isolated edge cache because the D1 Preview binding is not configured.");
     } else try {
         newsCacheRow = await ensureGlobalNewsCache(newsDb, sharedNewsCacheKey);
-        const sharedPayload = parseGlobalNewsPayload(newsCacheRow);
-        const hasUsableSharedPayload = isGlobalNewsPayloadUsable(newsCacheRow, now);
+        let sharedPayload = parseGlobalNewsPayload(newsCacheRow);
+        let hasUsableSharedPayload = isGlobalNewsPayloadUsable(newsCacheRow, now);
+
+        // One-time migration: the previous v27 API retained a successful
+        // 96-hour edge backup. Seed it into D1 before the first new refresh so
+        // a first-request GDELT 429 can still serve the previous successful feed.
+        if (!hasUsableSharedPayload) {
+            const legacyStaleResponse = await cache.match(legacyStaleCacheKey);
+            if (legacyStaleResponse) {
+                const legacyPayload = await legacyStaleResponse.json().catch(() => null);
+                const legacyGeneratedAt = Date.parse(String(legacyPayload?.__meta?.generatedAt || ""));
+                const legacyHasStories = legacyPayload && Object.entries(legacyPayload).some(
+                    ([key, value]) => key !== "__meta" && Array.isArray(value) && value.length > 0
+                );
+                const legacyRow = {
+                    payload_json: legacyHasStories ? JSON.stringify(legacyPayload) : null,
+                    last_success_at_ms: legacyGeneratedAt
+                };
+
+                if (legacyHasStories && isGlobalNewsPayloadUsable(legacyRow, now)) {
+                    await seedGlobalNewsFeedIfMissing(
+                        newsDb,
+                        legacyPayload,
+                        legacyGeneratedAt,
+                        sharedNewsCacheKey,
+                        now
+                    );
+                    newsCacheRow = await ensureGlobalNewsCache(newsDb, sharedNewsCacheKey);
+                    sharedPayload = parseGlobalNewsPayload(newsCacheRow);
+                    hasUsableSharedPayload = isGlobalNewsPayloadUsable(newsCacheRow, now);
+                }
+            }
+        }
+
         const nextRefreshAt = Number(newsCacheRow.next_refresh_at_ms || 0);
 
         if (hasUsableSharedPayload && nextRefreshAt > now) {
@@ -2186,7 +2232,9 @@ export async function onRequestGet(context) {
             return response;
         }
 
-        const staleResponse = await cache.match(staleCacheKey);
+        const staleResponse =
+            await cache.match(staleCacheKey) ||
+            await cache.match(legacyStaleCacheKey);
         if (staleResponse) {
             const response = new Response(staleResponse.body, staleResponse);
             response.headers.set("X-News-Cache", "EDGE_STALE_AFTER_ERROR");
