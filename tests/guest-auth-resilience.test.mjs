@@ -26,9 +26,9 @@ test("the Auth guard is loaded after supabase-js but before app initialization",
     const guard = html.indexOf("auth-network-guard.js");
     const appScript = html.indexOf("app.js?v=");
     assert.ok(sdk >= 0 && guard > sdk && appScript > guard);
-    assert.match(html, /app\\.js\\?[^"]*auth-refresh-circuit-breaker=20261210a/);
-    assert.match(html, /guest-mode\\.js\\?[^"]*auth-resilience=20261210a/);
-    assert.match(html, /chat-enhancements\\.js\\?[^"]*auth-poll-cooldown=20261210a/);
+    assert.match(html, /app\.js\?[^"]*auth-refresh-circuit-breaker=20261210a/);
+    assert.match(html, /guest-mode\.js\?[^"]*auth-resilience=20261210a/);
+    assert.match(html, /chat-enhancements\.js\?[^"]*auth-poll-cooldown=20261210a/);
 });
 
 test("incoming call polling pauses while the shared Auth refresh cooldown is active", () => {
