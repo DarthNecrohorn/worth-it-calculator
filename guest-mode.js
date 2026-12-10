@@ -240,6 +240,10 @@
         window.worthItGuestAuthResolution = (async function () {
             try {
                 if (window.worthItAuthReady) await Promise.resolve(window.worthItAuthReady).catch(() => {});
+                if (Number(window.worthItAuthRetryAfter || 0) > Date.now()) {
+                    setAuthState(null, "AUTH_UNAVAILABLE");
+                    return null;
+                }
                 // A SIGNED_IN / SIGNED_OUT event may have arrived while the
                 // initial app auth promise was resolving. Trust that newer
                 // shared state rather than overwriting it with a stale read.
@@ -406,6 +410,13 @@
 
     function guardUGCButtons(event) {
         if (isAuthenticated) return;
+        if (!authStateKnown && Number(window.worthItAuthRetryAfter || 0) > Date.now()) {
+            event.preventDefault();
+            event.stopPropagation();
+            if (typeof event.stopImmediatePropagation === "function") event.stopImmediatePropagation();
+            showAuthUnavailableNotice();
+            return;
+        }
         const target = event.target instanceof Element ? event.target : null;
         if (!target) return;
         const selector = [
@@ -530,6 +541,13 @@
         const auth = window.supabaseClient?.auth;
         if (!auth?.onAuthStateChange || authSubscription) return;
         const result = auth.onAuthStateChange((event, session) => {
+            if (
+                !session?.user &&
+                event !== "SIGNED_OUT" &&
+                Number(window.worthItAuthRetryAfter || 0) > Date.now()
+            ) {
+                return;
+            }
             setAuthState(session?.user || null, event);
         });
         authSubscription = result?.data?.subscription || result?.subscription || true;
