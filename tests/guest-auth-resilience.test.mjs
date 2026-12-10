@@ -6,6 +6,7 @@ const guest = readFileSync(new URL("../guest-mode.js", import.meta.url), "utf8")
 const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const calls = readFileSync(new URL("../chat-enhancements.js", import.meta.url), "utf8");
+const community = readFileSync(new URL("../community-features.js", import.meta.url), "utf8");
 
 test("primary and isolated MFA Supabase clients both use the same retry-aware Auth fetch", () => {
     assert.match(app, /const worthItSupabaseFetch =/);
@@ -33,4 +34,26 @@ test("the Auth guard is loaded after supabase-js but before app initialization",
 
 test("incoming call polling pauses while the shared Auth refresh cooldown is active", () => {
     assert.match(calls, /if \(Number\(window\.worthItAuthRetryAfter \|\| 0\) > Date\.now\(\)\) return/);
+});
+
+test("the page becomes visible within 12 seconds if Supabase Auth cannot finish theme hydration", () => {
+    const start = community.indexOf("async function hydrateInitialThemeBeforePaint()");
+    const end = community.indexOf("async function saveCustomTheme()", start);
+    const hydrate = community.slice(start, end);
+    assert.ok(start >= 0 && end > start, "initial theme hydration is present");
+    assert.match(hydrate, /initialThemeHydrationFailsafe=window\.setTimeout\(/);
+    assert.match(hydrate, /themeRequest\+=1/);
+    assert.match(hydrate, /applyTheme\(resetPending\?DEFAULT_THEME:\(bootstrapTheme\|\|DEFAULT_THEME\)\)/);
+    assert.match(hydrate, /releaseInitialThemeCover\(\)/);
+    assert.match(hydrate, /\},12000\)/);
+});
+
+test("the main navigation toggle remains usable without Supabase Auth", () => {
+    const start = app.indexOf("function toggleMenu()");
+    const end = app.indexOf("window.toggleMenu = toggleMenu;", start);
+    const toggle = app.slice(start, end);
+    assert.ok(start >= 0 && end > start, "navigation toggle function exists");
+    assert.match(toggle, /navLinks\.classList\.toggle\("open"\)/);
+    assert.doesNotMatch(toggle, /supabaseClient|worthItAuthReady|\.auth\b/);
+    assert.doesNotMatch(guest, /guardFunction\(["']toggleMenu["']/);
 });
