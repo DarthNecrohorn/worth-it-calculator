@@ -33,21 +33,19 @@ function response(status) {
 
 test("auth refresh requests are coalesced while unrelated Supabase requests remain independent", async () => {
     let calls = 0;
-    let resolveFetch;
-    const baseFetch = () => {
+    const guard = loadGuard(async () => {
         calls += 1;
-        return new Promise(resolve => { resolveFetch = resolve; });
-    };
-    const guard = loadGuard(baseFetch);
+        return response(200);
+    });
     const refreshUrl = "https://diutcnylnubljvpezhmq.supabase.co/auth/v1/token?grant_type=refresh_token";
-    const first = guard.fetch(refreshUrl, { method: "POST" });
-    const second = guard.fetch(refreshUrl, { method: "POST" });
-    await Promise.resolve();
-    assert.equal(calls, 1);
-    resolveFetch(response(200));
-    const [one, two] = await Promise.all([first, second]);
+
+    const [one, two] = await Promise.all([
+        guard.fetch(refreshUrl, { method: "POST" }),
+        guard.fetch(refreshUrl, { method: "POST" })
+    ]);
     assert.equal(one.status, 200);
     assert.equal(two.status, 200);
+    assert.equal(calls, 1);
 
     await guard.fetch("https://diutcnylnubljvpezhmq.supabase.co/rest/v1/profiles", { method: "GET" });
     assert.equal(calls, 2);
