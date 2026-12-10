@@ -1,5 +1,7 @@
 const CHECKNEWS_ENDPOINT = "https://www.checknews.org/api/v1/search.php";
 const CHECKNEWS_MAX_ARTICLES = 150;
+const CHECKNEWS_MAX_SOURCE_ARTICLES_PER_STORY = 8;
+const CHECKNEWS_MIN_SOURCES_PER_STORY = 2;
 const CHECKNEWS_LOOKBACK_DAYS = 3;
 const CHECKNEWS_MAX_AGE_MS = 96 * 60 * 60 * 1000;
 const CHECKNEWS_MAX_FUTURE_SKEW_MS = 6 * 60 * 60 * 1000;
@@ -26,6 +28,78 @@ const CHECKNEWS_CATEGORY_MAP = Object.freeze({
     climate: "environment",
     education: "education"
 });
+
+const NON_ENGLISH_HEADLINE_TERMS = new Set([
+    // Spanish
+    "de", "del", "mas", "una", "uno", "unos", "unas", "esta", "este",
+    "estas", "estos", "semana", "columna", "decomisan", "libras", "droga",
+    "segun", "desde", "hacia", "entre", "como", "las", "los", "para",
+    "con", "por", "pero", "tras", "tambien", "sobre", "durante", "hoy",
+    "ayer", "noticias", "gobierno", "seguridad",
+    // Portuguese
+    "uma", "umas", "uns", "dos", "das", "nao", "tambem", "hoje",
+    "amanha", "apos", "depois", "novo", "nova", "brasileiro", "brasileira",
+    // French
+    "les", "des", "une", "aux", "dans", "avec", "sont", "apres",
+    "cette", "pour", "sur", "qui", "selon", "plusieurs", "contre",
+    // German
+    "der", "die", "das", "den", "dem", "eine", "einer", "einem",
+    "und", "mit", "von", "zum", "zur", "fur", "nicht", "ist",
+    "sind", "nach", "uber", "bei", "aus", "heute",
+    // Italian
+    "della", "delle", "degli", "dell", "che", "sul", "sulla",
+    "nella", "sono", "dopo", "oggi", "nuovo", "nuova", "anche"
+]);
+
+const ENGLISH_HEADLINE_TERMS = new Set([
+    "the", "a", "an", "and", "or", "to", "in", "on", "for", "as",
+    "with", "from", "after", "before", "over", "under", "says", "said",
+    "has", "have", "is", "are", "was", "were", "new", "how", "what",
+    "why", "who", "when", "where", "while", "amid", "will", "by",
+    "at", "its", "their", "your", "his", "her", "they", "this",
+    "that", "than", "into", "against", "near", "during", "among",
+    "across", "could", "would", "should", "may", "might", "must",
+    "can", "not", "no", "more", "most", "less", "between", "all",
+    "some", "many", "each", "one", "two", "three", "first", "last",
+    "today", "latest", "reports", "reported", "confirms", "confirmed",
+    "reveals", "revealed", "officials", "government", "court",
+    "company", "market", "announces", "announced", "concludes",
+    "conclude", "talks", "fast", "tracks", "launches", "launched"
+]);
+
+const NON_LATIN_HEADLINE_SCRIPT =
+    /[\\p{Script=Cyrillic}\\p{Script=Arabic}\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Hangul}\\p{Script=Devanagari}\\p{Script=Thai}]/u;
+
+export function isLikelyEnglishHeadline(value) {
+    const title = String(value || "").trim();
+    if (!title || NON_LATIN_HEADLINE_SCRIPT.test(title)) return false;
+
+    const normalized = title
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/\\p{M}/gu, "");
+    const words = normalized.match(/[a-z]+/g) || [];
+    if (words.length < 2) return false;
+
+    const foreignHits = words.filter(word =>
+        NON_ENGLISH_HEADLINE_TERMS.has(word)
+    ).length;
+    const englishHits = words.filter(word =>
+        ENGLISH_HEADLINE_TERMS.has(word)
+    ).length;
+
+    // Reject clear foreign-language syntax while keeping English headlines
+    // containing non-English names and place names.
+    if (foreignHits >= 2 && foreignHits / words.length >= 0.18) {
+        return englishHits >= Math.max(2, foreignHits + 1);
+    }
+
+    if (foreignHits > 0 && englishHits === 0 && words.length <= 5) {
+        return false;
+    }
+
+    return true;
+}
 
 const FOOD_HEADLINE_TERMS = [
     "food", "restaurant", "cooking", "recipe", "chef", "cuisine", "meal",
@@ -76,7 +150,8 @@ export function buildCheckNewsRequestUrl() {
     url.searchParams.set("days", String(CHECKNEWS_LOOKBACK_DAYS));
     url.searchParams.set("language", "en");
     url.searchParams.set("limit", "100");
-    url.searchParams.set("max_articles", "1");
+    url.searchParams.set("max_articles", String(CHECKNEWS_MAX_SOURCE_ARTICLES_PER_STORY));
+    url.searchParams.set("min_sources", String(CHECKNEWS_MIN_SOURCES_PER_STORY));
     url.searchParams.set("coverage", "0");
     url.searchParams.set("sort", "recent");
     url.searchParams.set("agent", "WorthItCalculator");
@@ -90,6 +165,8 @@ export function normalizeCheckNewsPayload(payload, now = Date.now()) {
 
     const articles = [];
     const seenUrls = new Set();
+    const selectedPublisherCounts = new Map();
+    const selectedCountryCounts = new Map();
     let validRecordCount = 0;
 
     for (const story of payload.results) {
@@ -102,6 +179,7 @@ export function normalizeCheckNewsPayload(payload, now = Date.now()) {
         // keep those international sources while displaying its English title.
         if (!storyTitle || !isEnglishLanguage(story?.language)) continue;
 
+        const hasEnglishStoryTitle = isLikelyEnglishHeadline(storyTitle);
         const storyUrl = safeUrl(story?.permalink, { checkNewsOnly: true });
         if (!storyUrl) continue;
 
@@ -118,7 +196,37 @@ export function normalizeCheckNewsPayload(payload, now = Date.now()) {
             })
             .sort((a, b) => usageRank(b) - usageRank(a));
 
-        const sourceArticle = candidates[0];
+        const englishSourceCandidates = hasEnglishStoryTitle
+            ? candidates
+            : candidates.filter(article =>
+                isEnglishLanguage(article?.language) &&
+                isLikelyEnglishHeadline(article?.title)
+            );
+        if (!englishSourceCandidates.length) continue;
+
+        // Choose a permitted source from a less represented country/outlet
+        // where possible, then prefer the strongest headline-use permission.
+        englishSourceCandidates.sort((a, b) => {
+            const countryA = String(a?.country || story?.country || "").trim().toUpperCase();
+            const countryB = String(b?.country || story?.country || "").trim().toUpperCase();
+            const publisherA = String(a?.publisher || "").trim().toLowerCase();
+            const publisherB = String(b?.publisher || "").trim().toLowerCase();
+            const countryCountA = /^[A-Z]{2}$/.test(countryA) ? (selectedCountryCounts.get(countryA) || 0) : 0;
+            const countryCountB = /^[A-Z]{2}$/.test(countryB) ? (selectedCountryCounts.get(countryB) || 0) : 0;
+            if (countryCountA !== countryCountB) return countryCountA - countryCountB;
+
+            const publisherCountA = selectedPublisherCounts.get(publisherA) || 0;
+            const publisherCountB = selectedPublisherCounts.get(publisherB) || 0;
+            if (publisherCountA !== publisherCountB) return publisherCountA - publisherCountB;
+
+            const rightsDifference = usageRank(b) - usageRank(a);
+            if (rightsDifference) return rightsDifference;
+
+            return (Date.parse(b?.published_at || "") || 0) -
+                (Date.parse(a?.published_at || "") || 0);
+        });
+
+        const sourceArticle = englishSourceCandidates[0];
         if (!sourceArticle) continue;
         validRecordCount++;
 
@@ -144,19 +252,50 @@ export function normalizeCheckNewsPayload(payload, now = Date.now()) {
             }
         }
 
+        const displayTitle = hasEnglishStoryTitle
+            ? storyTitle
+            : String(sourceArticle.title || "").replace(/\\s+/g, " ").trim();
+        if (!isLikelyEnglishHeadline(displayTitle)) continue;
+
+        const sourceCountry = String(
+            sourceArticle.country || story?.country || ""
+        ).trim().toUpperCase();
+        const sourcePublisherKey = sourceName.toLowerCase();
+
         seenUrls.add(dedupeKey);
+        if (/^[A-Z]{2}$/.test(sourceCountry)) {
+            selectedCountryCounts.set(
+                sourceCountry,
+                (selectedCountryCounts.get(sourceCountry) || 0) + 1
+            );
+        }
+        selectedPublisherCounts.set(
+            sourcePublisherKey,
+            (selectedPublisherCounts.get(sourcePublisherKey) || 0) + 1
+        );
+
+        const rawCoverageCount = Number(
+            story?.source_count ||
+            story?.article_count ||
+            (Array.isArray(story?.articles) ? story.articles.length : 1)
+        );
+        const coverageSourceCount = Number.isFinite(rawCoverageCount) && rawCoverageCount > 0
+            ? Math.min(100, Math.floor(rawCoverageCount))
+            : 1;
+
         articles.push({
-            title,
+            title: displayTitle,
             description: "",
             topicText: "",
             link,
             image_url: "",
             pubDate: new Date(publishedAt).toISOString(),
             source_name: sourceName,
-            language: String(story.language || "").trim(),
+            language: "en",
             source_language: String(sourceArticle.language || "").trim(),
-            source_country: String(sourceArticle.country || story?.country || "").trim(),
-            newsCategory: normalizeCategory(story?.category, title),
+            source_country: sourceCountry,
+            coverage_source_count: coverageSourceCount,
+            newsCategory: normalizeCategory(story?.category, displayTitle),
             storyUrl,
             dateLabel: "Published"
         });
