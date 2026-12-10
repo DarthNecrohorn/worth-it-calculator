@@ -25011,3 +25011,93 @@ html[data-theme="light"] .auth-modal-overlay .auth-field input:is([type="passwor
         border-radius: 9px;
     }
 }
+
+
+/* =========================================================
+   PHONE HEADER — OWNER SHORTCUT + CLEAR SIGN OUT LABEL
+   Desktop and tablet header placement remains unchanged.
+========================================================= */
+.admin-panel-nav-btn-mobile{
+    display:none !important;
+}
+
+@media (max-width:700px){
+    /* Move the owner-only shortcut beside Search on phones. The original
+       lower-row Admin Panel button remains the desktop/tablet control. */
+    .nav-secondary-row > #adminPanelButton{
+        display:none !important;
+    }
+
+    .nav-top-row .nav-actions > #adminPanelMobileButton.is-admin-visible{
+        display:inline-flex !important;
+        order:-2 !important;
+        flex:0 0 32px !important;
+        width:32px !important;
+        min-width:32px !important;
+        max-width:32px !important;
+        height:32px !important;
+        min-height:32px !important;
+        max-height:32px !important;
+        margin:0 !important;
+        padding:3px !important;
+        align-items:center;
+        justify-content:center;
+        border-radius:10px;
+        line-height:1;
+        font-size:15px;
+        position:static;
+        top:auto;
+    }
+
+    .nav-top-row .nav-actions > .worth-it-user-search-btn{
+        order:-1 !important;
+    }
+
+    /* Keep the existing ↪ glyph intact while allowing its Sign out label
+       to occupy a natural-width pill to the left of Settings. */
+    .nav-secondary-row > .signout-nav-btn{
+        width:auto !important;
+        min-width:82px !important;
+        max-width:none !important;
+        height:32px !important;
+        min-height:32px !important;
+        max-height:32px !important;
+        flex:0 0 auto !important;
+        padding:0 9px !important;
+        gap:6px !important;
+        justify-content:center !important;
+        white-space:nowrap !important;
+        font-size:15px !important;
+        line-height:1 !important;
+    }
+
+    .nav-secondary-row > .signout-nav-btn span{
+        display:inline !important;
+        width:auto !important;
+        min-width:0 !important;
+        max-width:none !important;
+        overflow:visible !important;
+        font-size:12px !important;
+        font-weight:700 !important;
+        line-height:1 !important;
+    }
+}
+
+@media (max-width:380px){
+    .nav-top-row .nav-actions > #adminPanelMobileButton.is-admin-visible{
+        flex-basis:27px !important;
+        width:27px !important;
+        min-width:27px !important;
+        max-width:27px !important;
+        height:27px !important;
+        min-height:27px !important;
+        max-height:27px !important;
+        padding:2px !important;
+    }
+
+    .nav-secondary-row > .signout-nav-btn{
+        min-width:78px !important;
+        padding:0 7px !important;
+        gap:5px !important;
+    }
+}

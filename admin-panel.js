@@ -821,6 +821,15 @@
             button.style.display = admin ? '' : 'none';
         }
 
+        // The compact phone header has its own shortcut. Keep it tied to the
+        // same owner-only authorization result as the desktop Admin Panel.
+        const mobileButton = $('adminPanelMobileButton');
+        if(mobileButton){
+            mobileButton.classList.toggle('is-admin-visible', admin);
+            mobileButton.setAttribute('aria-hidden', admin ? 'false' : 'true');
+            mobileButton.tabIndex = admin ? 0 : -1;
+        }
+
         /*
          * Bugs & Suggestions is a public entry point. Everyone can open the
          * feedback form; sending still requires a valid signed-in session.
