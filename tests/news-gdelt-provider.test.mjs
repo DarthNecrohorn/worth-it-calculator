@@ -330,7 +330,7 @@ test("the production endpoint falls back to CheckNews when GDELT fails and still
         "isNewsFeedPayloadUsable(payload, now)",
         "D1_EMPTY_RETRY_COOLDOWN",
         "getGlobalNewsRefreshQuota(",
-        "CheckNews returned no recent"
+        "CheckNews API returned no recent stories"
     ]) {
         assert.ok(api.includes(required), "missing News fallback contract: " + required);
     }
