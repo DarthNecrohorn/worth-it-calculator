@@ -1112,7 +1112,7 @@ function filterRecentNewsData(data, now = Date.now()) {
 }
 
 const NEWS_FEED_CACHE_PREFIX =
-    "worth-it-news-feed-v7:";
+    "worth-it-news-feed-v8:";
 
 const NEWS_IMAGE_POLICY_VERSION =
     "v3";
@@ -1505,41 +1505,44 @@ function newsSourceKey(article) {
     }
 }
 
+function newsCountryKey(article) {
+    const country = String(
+        article?.sourceCountry ||
+        article?.source_country ||
+        ""
+    ).trim().toUpperCase();
+
+    return /^[A-Z]{2}$/.test(country) ? country : "";
+}
+
 function balanceAllNewsSources(
     articles,
-    maxPerSource = 5
+    maxPerSource = 3,
+    maxPerCountry = 8
 ) {
     const selected = [];
-    const counts = new Map();
+    const publisherCounts = new Map();
+    const countryCounts = new Map();
 
-    for (
-        const article
-        of articles
-    ) {
-        const key =
-            newsSourceKey(
-                article
-            );
-
-        const count =
-            counts.get(
-                key
-            ) || 0;
+    for (const article of articles) {
+        const publisher = newsSourceKey(article);
+        const country = newsCountryKey(article);
+        const publisherCount = publisherCounts.get(publisher) || 0;
+        const countryCount = country ? (countryCounts.get(country) || 0) : 0;
 
         if (
-            count >= maxPerSource
+            publisherCount >= maxPerSource ||
+            (country && countryCount >= maxPerCountry)
         ) {
             continue;
         }
 
-        selected.push(
-            article
-        );
+        selected.push(article);
+        publisherCounts.set(publisher, publisherCount + 1);
 
-        counts.set(
-            key,
-            count + 1
-        );
+        if (country) {
+            countryCounts.set(country, countryCount + 1);
+        }
     }
 
     return selected;
@@ -1682,8 +1685,9 @@ function showNewsCategory(
     if (categoryName === "all") {
         articles =
             balanceAllNewsSources(
-                articles,
-                5
+                sortNewsByPublishedAt(articles),
+                3,
+                8
             );
     } else {
         articles =

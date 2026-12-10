@@ -421,7 +421,7 @@ export function isNewsFeedPayloadUsable(payload, now = Date.now()) {
 
     if (
         payload.__meta.provider === "CheckNews API" &&
-        payload.__meta.checkNewsLanguage !== "en"
+        payload.__meta.checkNewsLanguage !== "en-v2"
     ) {
         return false;
     }

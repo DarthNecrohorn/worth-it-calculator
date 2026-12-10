@@ -219,7 +219,7 @@ class FakeD1 {
     }
 }
 
-test("CheckNews cache is invalid until it records the English-only policy", () => {
+test("CheckNews cache is invalid until it records the international English-title policy v2", () => {
     const now = Date.parse("2026-12-10T18:00:00.000Z");
     const oldPayload = {
         world: [{
@@ -238,12 +238,13 @@ test("CheckNews cache is invalid until it records the English-only policy", () =
         }],
         __meta: {
             provider: "CheckNews API",
-            checkNewsLanguage: "en",
+            checkNewsLanguage: "en-v2",
             generatedAt: new Date(now - 60_000).toISOString()
         }
     };
 
     assert.equal(isNewsFeedPayloadUsable(oldPayload, now), false);
+    assert.equal(isNewsFeedPayloadUsable({ ...currentPayload, __meta: { ...currentPayload.__meta, checkNewsLanguage: "en" } }, now), false);
     assert.equal(isNewsFeedPayloadUsable(currentPayload, now), true);
 });
 
