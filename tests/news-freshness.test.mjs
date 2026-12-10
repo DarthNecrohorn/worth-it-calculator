@@ -384,6 +384,69 @@ test("News cards omit empty description blocks and use compact footer spacing", 
     assert.match(style, /height:112px;\s*min-height:112px;/);
 });
 
+test("News cards use permanent category visuals without publisher image verification or fallback messages", () => {
+    assert.match(newsUi, /function newsCategoryVisualHtml\(/);
+    assert.doesNotMatch(newsUi, /\/api\/news-images|hydrateNewsImages|requestNewsSourceImages|NEWS_IMAGE_BATCH_ENDPOINT/);
+    assert.doesNotMatch(newsUi, /newsImagePlaceholderHtml|newsImagePolicyVersion|bindNewsImageError/);
+    assert.doesNotMatch(newsUi, /Publisher image license could not be verified|Publisher page took too long to respond|Automatic fallback visual|Not the article image/);
+
+    const visualStart = newsUi.indexOf("function newsCategoryVisualHtml(");
+    const visualEnd = newsUi.indexOf("/* =========================================================", visualStart);
+    assert.ok(visualStart >= 0 && visualEnd > visualStart);
+
+    const { newsCategoryVisualHtml } = vm.runInNewContext(
+        newsUi.slice(visualStart, visualEnd) +
+        "; ({ newsCategoryVisualHtml });",
+        {
+            NEWS_CATEGORY_LABELS: { world: "🌍 World", technology: "💻 Technology" },
+            escapeNewsHtml: value => String(value)
+                .replaceAll("&", "&amp;")
+                .replaceAll("<", "&lt;")
+                .replaceAll(">", "&gt;")
+                .replaceAll('"', "&quot;")
+                .replaceAll("'", "&#039;")
+        }
+    );
+
+    const worldVisual = newsCategoryVisualHtml("world");
+    const techVisual = newsCategoryVisualHtml("technology");
+    assert.match(worldVisual, /news-fallback-category-world/);
+    assert.match(worldVisual, /news-fallback-icon">🌍</);
+    assert.match(techVisual, /news-fallback-category-technology/);
+    assert.match(techVisual, /news-fallback-icon">💻</);
+    assert.doesNotMatch(worldVisual, /<small>|<strong>|license|publisher|article image/i);
+
+    const visualCssStart = style.indexOf(".news-card-placeholder{");
+    const visualCssEnd = style.indexOf("/* =========================================================\n   NEWS LINK / CONTENT", visualCssStart);
+    assert.ok(visualCssStart >= 0 && visualCssEnd > visualCssStart);
+    const visualCss = style.slice(visualCssStart, visualCssEnd);
+    assert.match(visualCss, /\.news-fallback-category-world/);
+    assert.match(visualCss, /\.news-fallback-category-technology/);
+    assert.doesNotMatch(visualCss, /news-fallback-caption|news-card-image-credit|news-image-pending/);
+});
+
+test("legacy News snapshots discard source-image metadata without changing All News retention", () => {
+    const { filterRecentNewsData } = getClientFreshnessHelpers();
+    const cleaned = filterRecentNewsData({
+        world: [{
+            title: "Recent World",
+            url: "https://world.example/story",
+            publishedAt: "2026-12-07T08:00:00.000Z",
+            newsImage: { status: "allowed", image: "https://publisher.example/image.jpg" }
+        }],
+        all: [{
+            title: "Legacy All story",
+            publishedAt: "2026-10-12T11:00:00.000Z",
+            newsImage: { status: "allowed", image: "https://publisher.example/old.jpg" }
+        }]
+    }, NOW);
+
+    assert.equal(cleaned.world.length, 1);
+    assert.equal(cleaned.all.length, 1, "All News is not age-filtered by the individual-category retention rule");
+    assert.equal(cleaned.world[0].newsImage, undefined);
+    assert.equal(cleaned.all[0].newsImage, undefined);
+});
+
 test("the production News API rejects missing dates rather than treating them as new", () => {
     const articleAgeMs = getApiArticleAgeHelper();
 
