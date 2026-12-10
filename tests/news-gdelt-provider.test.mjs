@@ -20,12 +20,12 @@ test("one broad GDELT DOC request covers the twelve Worth It News topics", () =>
     assert.equal(url.pathname, "/api/v2/doc/doc");
     assert.equal(url.searchParams.get("mode"), "artlist");
     assert.equal(url.searchParams.get("format"), "json");
-    assert.equal(url.searchParams.get("maxrecords"), "250");
+    assert.equal(url.searchParams.get("maxrecords"), "150");
     assert.equal(url.searchParams.get("timespan"), "24h");
     assert.equal(url.searchParams.get("sort"), "datedesc");
 
     for (const keyword of [
-        "war",
+        "world",
         "technology",
         "business",
         "science",
@@ -153,7 +153,7 @@ test("GDELT fetch sends exactly one JSON article-list request and normalizes its
     });
 
     assert.equal(calls, 1);
-    assert.equal(new URL(requestedUrl).searchParams.get("maxrecords"), "250");
+    assert.equal(new URL(requestedUrl).searchParams.get("maxrecords"), "150");
     assert.equal(articles.length, 1);
     assert.equal(articles[0].source_name, "news.example");
 });
