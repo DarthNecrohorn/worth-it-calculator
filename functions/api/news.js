@@ -1997,7 +1997,9 @@ export async function onRequestGet(context) {
                 /\bscoreboard\b/, /\bhigh school .* (wins|upsets|defeats)\b/,
                 /\bunder 21 world championship\b/, /\bcar auction\b/,
                 /\bat no reserve\b/, /\bdeferred share units\b/,
-                /\bstatic gradient survey\b/,\n                /\b(equity action reminder|securities class action|investor alert)\b/,\n                /\b(names? .* to lead|appointed .* as .* chief|joins? .* as .* director)\b/
+                /\bstatic gradient survey\b/,
+                /\b(equity action reminder|securities class action|investor alert)\b/,
+                /\b(names? .* to lead|appointed .* as .* chief|joins? .* as .* director)\b/
             ];
             if (lowValuePatterns.some(pattern => pattern.test(text))) score -= 45;
 
