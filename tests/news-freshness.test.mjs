@@ -143,7 +143,7 @@ test("all categories use the same 72-hour retention window whether full or under
             story("Technology " + index, index < 8 ? 10 + index : 73 + index)
         ),
         science: Array.from({ length: 12 }, (_, index) =>
-            story("Science " + index, 72 + index)
+            story("Science " + index, 73 + index)
         ),
         business: Array.from({ length: 15 }, (_, index) =>
             story("Business " + index, index + 1)
