@@ -1112,7 +1112,7 @@ function filterRecentNewsData(data, now = Date.now()) {
 }
 
 const NEWS_FEED_CACHE_PREFIX =
-    "worth-it-news-feed-v6:";
+    "worth-it-news-feed-v7:";
 
 const NEWS_IMAGE_POLICY_VERSION =
     "v3";
