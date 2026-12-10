@@ -78,6 +78,9 @@ export async function onRequestGet(context) {
     let newsUpstreamRequestsMade = 0;
 
     const requestUrl = new URL(context.request.url);
+    const isPagesPreview = requestUrl.hostname.endsWith(".worth-it-calculator.pages.dev") &&
+        requestUrl.hostname !== "worth-it-calculator.pages.dev";
+    const sharedNewsCacheKey = isPagesPreview ? "preview" : "production";
     const cacheKeyUrl = `${requestUrl.origin}${requestUrl.pathname}/?news-cache=v28`;
     const cacheKey = new Request(cacheKeyUrl, { method: "GET" });
     const staleCacheKey = new Request(
@@ -106,7 +109,7 @@ export async function onRequestGet(context) {
     }
 
     try {
-        newsCacheRow = await ensureGlobalNewsCache(newsDb);
+        newsCacheRow = await ensureGlobalNewsCache(newsDb, sharedNewsCacheKey);
         const sharedPayload = parseGlobalNewsPayload(newsCacheRow);
         const hasUsableSharedPayload = isGlobalNewsPayloadUsable(newsCacheRow, now);
         const nextRefreshAt = Number(newsCacheRow.next_refresh_at_ms || 0);
@@ -117,7 +120,7 @@ export async function onRequestGet(context) {
             return response;
         }
 
-        newsRefreshLockToken = await claimGlobalNewsRefresh(newsDb, now);
+        newsRefreshLockToken = await claimGlobalNewsRefresh(newsDb, now, sharedNewsCacheKey);
 
         if (!newsRefreshLockToken) {
             if (hasUsableSharedPayload) {
@@ -2046,11 +2049,11 @@ export async function onRequestGet(context) {
         // Persist the successful feed centrally before serving it. If the D1
         // write fails, keep the valid response and release the lock safely.
         try {
-            await saveGlobalNewsFeed(newsDb, newsRefreshLockToken, newsPayload, Date.now());
+            await saveGlobalNewsFeed(newsDb, newsRefreshLockToken, newsPayload, Date.now(), sharedNewsCacheKey);
             newsRefreshLockToken = null;
         } catch (error) {
             console.error("Could not persist the successful global News feed:", error);
-            await releaseGlobalNewsRefresh(newsDb, newsRefreshLockToken, error?.message);
+            await releaseGlobalNewsRefresh(newsDb, newsRefreshLockToken, error?.message, sharedNewsCacheKey);
             newsRefreshLockToken = null;
         }
 
@@ -2124,7 +2127,7 @@ export async function onRequestGet(context) {
 
     } finally {
         if (newsRefreshLockToken) {
-            await releaseGlobalNewsRefresh(newsDb, newsRefreshLockToken, "News refresh ended before completing.");
+            await releaseGlobalNewsRefresh(newsDb, newsRefreshLockToken, "News refresh ended before completing.", sharedNewsCacheKey);
         }
         if (newsUpstreamRequestsMade > 0) {
             recordAdminApiUsage(context, {
