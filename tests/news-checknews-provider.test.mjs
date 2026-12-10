@@ -67,6 +67,7 @@ test("CheckNews normalization preserves original publisher and story links while
         pubDate: "2026-12-10T17:00:00.000Z",
         source_name: "Example News",
         language: "en",
+        source_language: "en",
         source_country: "GB",
         newsCategory: "technology",
         storyUrl: "https://checknews.org/historia.php?id=123",
@@ -105,7 +106,11 @@ test("CheckNews category mapping covers Worth It topics and keeps lifestyle head
     }
 
     const food = normalizeCheckNewsPayload({
-        results: [story({ category: "lifestyle", articles: [article({ title: "New restaurant menu unveiled" })] })]
+        results: [story({
+            title: "New restaurant menu unveiled",
+            category: "lifestyle",
+            articles: [article({ title: "New restaurant menu unveiled" })]
+        })]
     }, NOW)[0];
     assert.equal(food.newsCategory, "food");
 
@@ -115,45 +120,44 @@ test("CheckNews category mapping covers Worth It topics and keeps lifestyle head
     assert.equal(otherLifestyle.newsCategory, "");
 });
 
-test("CheckNews normalization keeps English source headlines and rejects non-English articles", () => {
+test("CheckNews keeps international source articles while displaying the English grouped-story title", () => {
     const articles = normalizeCheckNewsPayload({
         results: [
             story({
                 id: 130,
+                title: "Una noticia tecnológica",
                 category: "technology",
                 language: "es",
                 articles: [article({
-                    title: "Nueva política tecnológica anunciada",
+                    title: "Noticia tecnológica en español",
                     language: "es",
+                    country: "ES",
                     url: "https://example.org/es/noticia"
                 })]
             }),
             story({
-                id: 131,
+                id: 132,
+                title: "English title for an international technology story",
                 category: "technology",
                 language: "en",
                 articles: [article({
-                    title: "New English technology story",
-                    language: "en",
-                    url: "https://example.org/en/story"
-                })]
-            }),
-            story({
-                id: 132,
-                category: "business",
-                language: "en",
-                articles: [article({
-                    title: "Spanish publisher article",
+                    title: "Noticia tecnológica original en español",
                     language: "es",
-                    url: "https://example.org/mixed-language"
+                    country: "ES",
+                    publisher: "León 24 Horas",
+                    url: "https://example.org/international/story"
                 })]
             })
         ]
     }, NOW);
 
     assert.equal(articles.length, 1);
-    assert.equal(articles[0].title, "New English technology story");
+    assert.equal(articles[0].title, "English title for an international technology story");
     assert.equal(articles[0].language, "en");
+    assert.equal(articles[0].source_language, "es");
+    assert.equal(articles[0].source_country, "ES");
+    assert.equal(articles[0].source_name, "León 24 Horas");
+    assert.equal(articles[0].link, "https://example.org/international/story");
 });
 
 test("CheckNews rejects non-headline rights, unsafe URLs, stale stories and duplicate publisher links", () => {
