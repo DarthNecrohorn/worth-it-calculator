@@ -107,3 +107,22 @@ test("phone Sign out shows its label while retaining the existing arrow glyph", 
     assert.match(css, /@media \(max-width:700px\)[\s\S]*?\.nav-secondary-row > \.signout-nav-btn\s*\{[\s\S]*?width:auto !important;[\s\S]*?flex:0 0 auto !important;/);
     assert.match(css, /\.nav-secondary-row > \.signout-nav-btn span\s*\{[\s\S]*?display:inline !important;[\s\S]*?font-size:12px !important;/);
 });
+
+
+test("desktop keeps only the original Admin Panel beside Sign out", () => {
+    assert.match(html, /id="adminPanelButton"/);
+    assert.match(html, /id="adminPanelMobileButton"/);
+    assert.match(css, /@media \(min-width:701px\)[\s\S]*?#adminPanelMobileButton\s*\{[\s\S]*?display:none !important;/);
+    assert.match(css, /@media \(max-width:700px\)[\s\S]*?#adminPanelMobileButton\.is-admin-visible\s*\{[\s\S]*?display:inline-flex !important;/);
+});
+
+test("phone Sign out label is forced visible and header controls do not lift on touch", () => {
+    assert.match(css, /#signOutNavBtn\s*\{\s*min-width:88px !important;/);
+    assert.match(css, /#signOutNavBtn > span\s*\{[\s\S]*?display:inline !important;[\s\S]*?visibility:visible !important;/);
+    assert.match(css, /#signOutNavBtn:active[\s\S]*?\.nav-secondary-row > \.settings-btn:active[\s\S]*?transform:none !important;/);
+});
+
+test("phone Settings and Notifications popovers use lower, viewport-safe positions", () => {
+    assert.match(css, /\.settings-panel\s*\{[\s\S]*?max-height:min\(360px, calc\(100dvh - 48px\)\) !important;[\s\S]*?overflow-y:auto !important;/);
+    assert.match(css, /\.worth-it-notification-panel\s*\{[\s\S]*?top:calc\(100% \+ 22px\) !important;/);
+});
