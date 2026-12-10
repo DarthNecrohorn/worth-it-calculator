@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 const newsUi = readFileSync(new URL("../news-ui.js", import.meta.url), "utf8");
 const newsApi = readFileSync(new URL("../functions/api/news.js", import.meta.url), "utf8");
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const style = readFileSync(new URL("../style.css", import.meta.url), "utf8");
 const themeCss = readFileSync(new URL("../site-theme-system.css", import.meta.url), "utf8");
 
 const NOW = Date.parse("2026-12-07T12:00:00.000Z");
@@ -14,9 +15,13 @@ function getClientFreshnessHelpers() {
     const start = newsUi.indexOf("const NEWS_MIN_REFRESH_INTERVAL_MS");
     const end = newsUi.indexOf("const NEWS_FEED_CACHE_PREFIX", start);
     assert.ok(start >= 0 && end > start, "client freshness helpers exist");
+    const duplicateStart = newsUi.indexOf("function removeNewsDuplicates(");
+    const duplicateEnd = newsUi.indexOf("/* =========================================================", duplicateStart);
+    assert.ok(duplicateStart >= 0 && duplicateEnd > duplicateStart, "duplicate-removal helper exists");
     return vm.runInNewContext(
         newsUi.slice(start, end) +
-        "; ({ isRecentNewsArticle, filterRecentNewsArticles, filterRecentNewsData, NEWS_MAX_AGE_MS });",
+        newsUi.slice(duplicateStart, duplicateEnd) +
+        "; ({ isRecentNewsArticle, filterRecentNewsArticles, filterUnderfilledNewsArticles, filterRecentNewsData, NEWS_MAX_AGE_MS, NEWS_UNDERFILLED_CATEGORY_RETENTION_MS, NEWS_MAX_CATEGORY_ARTICLES });",
         { Date }
     );
 }
@@ -105,16 +110,277 @@ test("the saved News snapshot is sanitized before it can be rendered", () => {
     assert.match(newsUi, /worth-it-news-feed-v9:/);
 });
 
-test("both fresh and previously cached stories are freshness-filtered before rolling merge", () => {
+test("underfilled categories retain stories for 48 hours while full categories keep the normal 96-hour window", () => {
+    const {
+        filterRecentNewsData,
+        NEWS_UNDERFILLED_CATEGORY_RETENTION_MS,
+        NEWS_MAX_CATEGORY_ARTICLES
+    } = getClientFreshnessHelpers();
+
+    assert.equal(NEWS_UNDERFILLED_CATEGORY_RETENTION_MS, 48 * 60 * 60 * 1000);
+    assert.equal(NEWS_MAX_CATEGORY_ARTICLES, 12);
+
+    const story = (title, ageHours) => ({
+        title,
+        publishedAt: new Date(NOW - ageHours * 60 * 60 * 1000).toISOString()
+    });
+
+    const filtered = filterRecentNewsData({
+        world: [
+            story("World at 47h", 47),
+            story("World at exactly 48h", 48),
+            story("World older than 48h", 48 + 1 / 60)
+        ],
+        technology: Array.from({ length: 12 }, (_, index) =>
+            story("Technology " + index, 72)
+        ),
+        all: [
+            story("All remains independently sourced", 72),
+            story("All older story", 120)
+        ]
+    }, NOW);
+
+    assert.deepEqual(
+        Array.from(filtered.world).map(article => article.title),
+        ["World at 47h", "World at exactly 48h"]
+    );
+    assert.equal(filtered.technology.length, 12);
+    assert.equal(filtered.all.length, 2, "All News is not subject to category retention filtering");
+});
+
+test("rolling merge fills underfilled categories from the previous snapshot for at most 48 hours", () => {
+    const duplicateStart = newsUi.indexOf("function removeNewsDuplicates(");
+    const duplicateEnd = newsUi.indexOf("/* =========================================================", duplicateStart);
+    const freshnessStart = newsUi.indexOf("const NEWS_MIN_REFRESH_INTERVAL_MS");
+    const freshnessEnd = newsUi.indexOf("const NEWS_FEED_CACHE_PREFIX", freshnessStart);
+    const rollingStart = newsUi.indexOf("function newsArticleMergeKey(");
+    const rollingEnd = newsUi.indexOf("function mergeRollingNewsData(", rollingStart);
+    assert.ok(duplicateStart >= 0 && duplicateEnd > duplicateStart);
+    assert.ok(freshnessStart >= 0 && freshnessEnd > freshnessStart);
+    assert.ok(rollingStart >= 0 && rollingEnd > rollingStart);
+
+    const { mergeRollingNewsCategory } = vm.runInNewContext(
+        newsUi.slice(freshnessStart, freshnessEnd) +
+        newsUi.slice(duplicateStart, duplicateEnd) +
+        newsUi.slice(rollingStart, rollingEnd) +
+        "; ({ mergeRollingNewsCategory });",
+        { Date }
+    );
+
+    const fresh = [
+        {
+            title: "Fresh one",
+            url: "https://fresh.example/1",
+            publishedAt: new Date(NOW - 10 * 60 * 1000).toISOString()
+        },
+        {
+            title: "Fresh two",
+            url: "https://fresh.example/2",
+            publishedAt: new Date(NOW - 20 * 60 * 1000).toISOString()
+        }
+    ];
+
+    const boundaryPrevious = [
+        {
+            title: "Previous still within 48h",
+            url: "https://previous.example/47h",
+            publishedAt: new Date(NOW - 47 * 60 * 60 * 1000).toISOString()
+        },
+        {
+            title: "Previous beyond 48h",
+            url: "https://previous.example/49h",
+            publishedAt: new Date(NOW - 49 * 60 * 60 * 1000).toISOString()
+        }
+    ];
+    const retained = mergeRollingNewsCategory(boundaryPrevious, fresh, 12, NOW);
+    const retainedTitles = Array.from(retained).map(article => article.title);
+
+    assert.ok(retainedTitles.includes("Fresh one"));
+    assert.ok(retainedTitles.includes("Fresh two"));
+    assert.ok(retainedTitles.includes("Previous still within 48h"));
+    assert.ok(!retainedTitles.includes("Previous beyond 48h"));
+
+    const previous = Array.from({ length: 12 }, (_, index) => ({
+        title: "Previous " + index,
+        url: "https://previous.example/" + index,
+        publishedAt: new Date(NOW - (index + 1) * 60 * 60 * 1000).toISOString()
+    }));
+    const rolling = mergeRollingNewsCategory(previous, fresh, 12, NOW);
+    const rollingTitles = Array.from(rolling).map(article => article.title);
+
+    assert.equal(rolling.length, 12, "the category never exceeds 12 stories");
+    assert.ok(rollingTitles.includes("Fresh one"));
+    assert.ok(rollingTitles.includes("Fresh two"));
+    assert.ok(!rollingTitles.includes("Previous 10"));
+    assert.ok(!rollingTitles.includes("Previous 11"), "the oldest entries roll off when newer stories arrive");
+});
+
+test("a category filled by a previous underfilled merge rolls forward as full on the next refresh", () => {
+    const duplicateStart = newsUi.indexOf("function removeNewsDuplicates(");
+    const duplicateEnd = newsUi.indexOf("/* =========================================================", duplicateStart);
+    const freshnessStart = newsUi.indexOf("const NEWS_MIN_REFRESH_INTERVAL_MS");
+    const freshnessEnd = newsUi.indexOf("const NEWS_FEED_CACHE_PREFIX", freshnessStart);
+    const rollingStart = newsUi.indexOf("function newsArticleMergeKey(");
+    const rollingEnd = newsUi.indexOf("function mergeRollingNewsData(", rollingStart);
+
+    const { mergeRollingNewsCategory } = vm.runInNewContext(
+        newsUi.slice(freshnessStart, freshnessEnd) +
+        newsUi.slice(duplicateStart, duplicateEnd) +
+        newsUi.slice(rollingStart, rollingEnd) +
+        "; ({ mergeRollingNewsCategory });",
+        { Date }
+    );
+
+    const previousUnderfilled = Array.from({ length: 10 }, (_, index) => ({
+        title: "Retained " + index,
+        url: "https://retained.example/" + index,
+        publishedAt: new Date(NOW - (39 + index) * 60 * 60 * 1000).toISOString()
+    }));
+    const firstFresh = Array.from({ length: 2 }, (_, index) => ({
+        title: "First fresh " + index,
+        url: "https://first-fresh.example/" + index,
+        publishedAt: new Date(NOW - (index + 1) * 60 * 1000).toISOString()
+    }));
+
+    const firstMerge = mergeRollingNewsCategory(previousUnderfilled, firstFresh, 12, NOW);
+    assert.equal(firstMerge.length, 12, "the category reaches its 12-story target");
+
+    const nextRefreshAt = NOW + 2 * 60 * 60 * 1000;
+    const secondFresh = Array.from({ length: 2 }, (_, index) => ({
+        title: "Second fresh " + index,
+        url: "https://second-fresh.example/" + index,
+        publishedAt: new Date(nextRefreshAt - (index + 1) * 60 * 1000).toISOString()
+    }));
+    const secondMerge = mergeRollingNewsCategory(firstMerge, secondFresh, 12, nextRefreshAt);
+    const secondTitles = Array.from(secondMerge).map(article => article.title);
+
+    assert.equal(secondMerge.length, 12);
+    assert.ok(secondTitles.includes("Second fresh 0"));
+    assert.ok(secondTitles.includes("Second fresh 1"));
+    assert.ok(!secondTitles.includes("Retained 9"), "the oldest saved story rolls off once the category is full");
+    assert.ok(!secondTitles.includes("Retained 8"), "the second oldest saved story also rolls off");
+    assert.ok(secondTitles.includes("Retained 0"), "newer saved stories remain in the rolling set");
+});
+
+test("a full fresh category replaces prior stories and is still capped at 12", () => {
+    const duplicateStart = newsUi.indexOf("function removeNewsDuplicates(");
+    const duplicateEnd = newsUi.indexOf("/* =========================================================", duplicateStart);
+    const freshnessStart = newsUi.indexOf("const NEWS_MIN_REFRESH_INTERVAL_MS");
+    const freshnessEnd = newsUi.indexOf("const NEWS_FEED_CACHE_PREFIX", freshnessStart);
+    const rollingStart = newsUi.indexOf("function newsArticleMergeKey(");
+    const rollingEnd = newsUi.indexOf("function mergeRollingNewsData(", rollingStart);
+
+    const { mergeRollingNewsCategory } = vm.runInNewContext(
+        newsUi.slice(freshnessStart, freshnessEnd) +
+        newsUi.slice(duplicateStart, duplicateEnd) +
+        newsUi.slice(rollingStart, rollingEnd) +
+        "; ({ mergeRollingNewsCategory });",
+        { Date }
+    );
+
+    const previous = Array.from({ length: 12 }, (_, index) => ({
+        title: "Old " + index,
+        url: "https://old.example/" + index,
+        publishedAt: new Date(NOW - (index + 1) * 60 * 60 * 1000).toISOString()
+    }));
+    const fresh = Array.from({ length: 15 }, (_, index) => ({
+        title: "New " + index,
+        url: "https://new.example/" + index,
+        publishedAt: new Date(NOW - (index + 1) * 60 * 1000).toISOString()
+    }));
+
+    const merged = mergeRollingNewsCategory(previous, fresh, 12, NOW);
+    const titles = Array.from(merged).map(article => article.title);
+
+    assert.equal(merged.length, 12);
+    assert.ok(titles.every(title => title.startsWith("New ")));
+    assert.ok(!titles.some(title => title.startsWith("Old ")));
+});
+
+test("All News stays outside individual category retention and rolling merges", () => {
+    const duplicateStart = newsUi.indexOf("function removeNewsDuplicates(");
+    const duplicateEnd = newsUi.indexOf("/* =========================================================", duplicateStart);
+    const freshnessStart = newsUi.indexOf("const NEWS_MIN_REFRESH_INTERVAL_MS");
+    const freshnessEnd = newsUi.indexOf("const NEWS_FEED_CACHE_PREFIX", freshnessStart);
+    const rollingStart = newsUi.indexOf("function newsArticleMergeKey(");
+    const rollingEnd = newsUi.indexOf("function updateNewsDataAttribution(", rollingStart);
+
+    const FixedDate = class extends Date {
+        static now() { return NOW; }
+    };
+    const { mergeRollingNewsData } = vm.runInNewContext(
+        newsUi.slice(freshnessStart, freshnessEnd) +
+        newsUi.slice(duplicateStart, duplicateEnd) +
+        newsUi.slice(rollingStart, rollingEnd) +
+        "; ({ mergeRollingNewsData });",
+        {
+            Date: FixedDate,
+            NEWS_CATEGORY_LABELS: { all: "All", world: "World" }
+        }
+    );
+
+    const previousData = {
+        all: [
+            { title: "Previous All story", publishedAt: new Date(NOW - 120 * 60 * 60 * 1000).toISOString() }
+        ],
+        world: [
+            { title: "Previous World within 48h", publishedAt: new Date(NOW - 47 * 60 * 60 * 1000).toISOString() },
+            { title: "Previous World beyond 48h", publishedAt: new Date(NOW - 49 * 60 * 60 * 1000).toISOString() }
+        ]
+    };
+    const freshData = {
+        all: [
+            { title: "Fresh All story", publishedAt: new Date(NOW - 72 * 60 * 60 * 1000).toISOString() }
+        ],
+        world: [
+            { title: "Fresh World story", publishedAt: new Date(NOW - 10 * 60 * 1000).toISOString() }
+        ],
+        __meta: { generatedAt: new Date(NOW).toISOString() }
+    };
+
+    const merged = mergeRollingNewsData(previousData, freshData);
+    assert.deepEqual(
+        Array.from(merged.all).map(article => article.title),
+        ["Fresh All story"],
+        "All News is copied from the fresh payload and is not independently rolled or age-filtered"
+    );
+    assert.deepEqual(
+        Array.from(merged.world).map(article => article.title),
+        ["Fresh World story", "Previous World within 48h"]
+    );
+});
+
+test("fresh articles and underfilled-category snapshots use their separate age windows", () => {
     const mergeStart = newsUi.indexOf("function mergeRollingNewsCategory(");
     const mergeEnd = newsUi.indexOf("function mergeRollingNewsData(", mergeStart);
     assert.ok(mergeStart >= 0 && mergeEnd > mergeStart);
     const mergeBody = newsUi.slice(mergeStart, mergeEnd);
 
-    assert.match(mergeBody, /filterRecentNewsArticles\(freshArticles\)/);
-    assert.match(mergeBody, /filterRecentNewsArticles\(previousArticles\)/);
+    assert.match(mergeBody, /filterRecentNewsArticles\(freshArticles, now\)/);
+    assert.match(mergeBody, /previousRecentArticles\.length >= limit/);
+    assert.match(mergeBody, /wasCategoryAlreadyFull \|\| hasFullFreshCategory/);
+    assert.match(mergeBody, /filterUnderfilledNewsArticles\(previousArticles, now\)/);
     assert.match(newsUi, /newsData =\s*mergeRollingNewsData\(\s*snapshot\?\.data \|\| \{\},\s*data\s*\)/);
     assert.match(newsUi, /data:\s*filterRecentNewsData\(newsData\)/);
+});
+
+test("News cards omit empty description blocks and use compact footer spacing", () => {
+    assert.match(newsUi, /description\s*\?\s*\x60<div class="news-card-description">/);
+    const sourceStart = newsUi.indexOf('const description =');
+    const templateStart = newsUi.indexOf('card.innerHTML =', sourceStart);
+    const templateEnd = newsUi.indexOf('container.appendChild(card)', templateStart);
+    assert.ok(templateStart >= 0 && templateEnd > templateStart);
+    const cardTemplate = newsUi.slice(templateStart, templateEnd);
+    assert.match(cardTemplate, /description[\s\S]*?news-card-description[\s\S]*?: ""/);
+
+    const cardStart = style.indexOf(".news-card-description{");
+    const footerStart = style.indexOf(".news-card-time{", cardStart);
+    assert.ok(cardStart >= 0 && footerStart > cardStart);
+    const descriptionCss = style.slice(cardStart, footerStart);
+    assert.doesNotMatch(descriptionCss, /min-height\s*:/);
+    assert.match(style.slice(footerStart), /margin-top:8px/);
+    assert.match(style.slice(footerStart), /padding-top:0/);
+    assert.match(style, /height:112px;\s*min-height:112px;/);
 });
 
 test("the production News API rejects missing dates rather than treating them as new", () => {

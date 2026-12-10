@@ -269,9 +269,9 @@ function renderNewsCategory(
                     ${escapeNewsHtml(title)}
                 </div>
 
-                <div class="news-card-description">
-                    ${escapeNewsHtml(description)}
-                </div>
+                ${description
+                    ? `<div class="news-card-description">${escapeNewsHtml(description)}</div>`
+                    : ""}
 
                 <div class="news-card-time">
                     ${escapeNewsHtml(timeLabel)}
@@ -1073,6 +1073,8 @@ let newsLoadInProgress = false;
 let newsLastSuccessfulLoadAt = 0;
 const NEWS_MIN_REFRESH_INTERVAL_MS = 5 * 60 * 1000;
 const NEWS_MAX_AGE_MS = 96 * 60 * 60 * 1000;
+const NEWS_UNDERFILLED_CATEGORY_RETENTION_MS = 48 * 60 * 60 * 1000;
+const NEWS_MAX_CATEGORY_ARTICLES = 12;
 const NEWS_MAX_FUTURE_SKEW_MS = 6 * 60 * 60 * 1000;
 
 function newsPublishedAtTimestamp(article) {
@@ -1094,18 +1096,47 @@ function isRecentNewsArticle(article, now = Date.now()) {
         age >= -NEWS_MAX_FUTURE_SKEW_MS;
 }
 
+function isWithinUnderfilledNewsRetention(article, now = Date.now()) {
+    const timestamp = newsPublishedAtTimestamp(article);
+    if (timestamp === null) return false;
+
+    const age = now - timestamp;
+    return age <= NEWS_UNDERFILLED_CATEGORY_RETENTION_MS &&
+        age >= -NEWS_MAX_FUTURE_SKEW_MS;
+}
+
 function filterRecentNewsArticles(articles, now = Date.now()) {
     return (Array.isArray(articles) ? articles : [])
         .filter(article => isRecentNewsArticle(article, now));
+}
+
+function filterUnderfilledNewsArticles(articles, now = Date.now()) {
+    return (Array.isArray(articles) ? articles : [])
+        .filter(article => isWithinUnderfilledNewsRetention(article, now));
 }
 
 function filterRecentNewsData(data, now = Date.now()) {
     const filtered = { ...(data || {}) };
 
     Object.entries(filtered).forEach(([category, articles]) => {
-        if (Array.isArray(articles)) {
-            filtered[category] = filterRecentNewsArticles(articles, now);
+        if (!Array.isArray(articles) || category === "all") {
+            return;
         }
+
+        const recentArticles = removeNewsDuplicates(
+            filterRecentNewsArticles(articles, now)
+        );
+        const hasFullCategory = recentArticles.length >= NEWS_MAX_CATEGORY_ARTICLES;
+        const retainedArticles = hasFullCategory
+            ? recentArticles
+            : removeNewsDuplicates(
+                filterUnderfilledNewsArticles(articles, now)
+            );
+
+        filtered[category] = retainedArticles.slice(
+            0,
+            NEWS_MAX_CATEGORY_ARTICLES
+        );
     });
 
     return filtered;
@@ -1864,13 +1895,44 @@ function sortNewsByPublishedAt(articles) {
 function mergeRollingNewsCategory(
     previousArticles,
     freshArticles,
-    limit = 12
+    limit = NEWS_MAX_CATEGORY_ARTICLES,
+    now = Date.now()
 ) {
+    const freshRecentArticles = removeNewsDuplicates(
+        filterRecentNewsArticles(freshArticles, now)
+    );
+    const previousRecentArticles = removeNewsDuplicates(
+        filterRecentNewsArticles(previousArticles, now)
+    );
+    const wasCategoryAlreadyFull =
+        previousRecentArticles.length >= limit;
+    const hasFullFreshCategory =
+        freshRecentArticles.length >= limit;
+    const shouldUseFullCategoryWindow =
+        wasCategoryAlreadyFull || hasFullFreshCategory;
+
+    /*
+     * Full categories keep rolling on the normal 96-hour News window:
+     * combine fresh and saved stories, sort newest-first, and keep 12.
+     * This also recognizes a category that reached 12 by combining
+     * fresh stories with retained stories during the previous refresh.
+     *
+     * Only underfilled categories use the stricter 48-hour window.
+     */
+    const freshForMerge = shouldUseFullCategoryWindow
+        ? freshRecentArticles
+        : removeNewsDuplicates(
+            filterUnderfilledNewsArticles(freshArticles, now)
+        );
+    const previousForMerge = shouldUseFullCategoryWindow
+        ? previousRecentArticles
+        : filterUnderfilledNewsArticles(previousArticles, now);
+
     const merged = new Map();
 
     [
-        ...filterRecentNewsArticles(freshArticles),
-        ...filterRecentNewsArticles(previousArticles)
+        ...freshForMerge,
+        ...previousForMerge
     ].forEach(
         article => {
             const key =
