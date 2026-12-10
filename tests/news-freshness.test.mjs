@@ -152,6 +152,7 @@ test("the News provider uses one global 25-per-day GDELT feed and keeps a 96-hou
     assert.match(newsApi, /news-cache-stale=v30/);
     assert.match(newsApi, /news-cache-stale=v29/);
     assert.match(newsApi, /news-cache-stale=v28/);
+    assert.match(newsApi, /news-cache-stale=v27/);
     assert.match(newsApi, /news-refresh-cooldown=v32/);
     assert.match(newsApi, /s-maxage=\$\{CACHE_TTL\}/);
     assert.match(newsApi, /provider: "GDELT DOC 2\.0"/);
