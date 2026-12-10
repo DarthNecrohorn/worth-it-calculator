@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { classifyNewsRefreshError } from "../functions/api/news.js";
 import {
     buildCheckNewsRequestUrl,
+    isLikelyEnglishHeadline,
     normalizeCheckNewsPayload,
     fetchCheckNewsArticles
 } from "../functions/lib/news-checknews.js";
@@ -46,7 +47,8 @@ test("CheckNews request is one bounded recent search with an integration identif
     assert.equal(url.searchParams.get("days"), "3");
     assert.equal(url.searchParams.get("language"), "en");
     assert.equal(url.searchParams.get("limit"), "100");
-    assert.equal(url.searchParams.get("max_articles"), "1");
+    assert.equal(url.searchParams.get("max_articles"), "8");
+    assert.equal(url.searchParams.get("min_sources"), "2");
     assert.equal(url.searchParams.get("coverage"), "0");
     assert.equal(url.searchParams.get("sort"), "recent");
     assert.equal(url.searchParams.get("agent"), "WorthItCalculator");
@@ -69,6 +71,7 @@ test("CheckNews normalization preserves original publisher and story links while
         language: "en",
         source_language: "en",
         source_country: "GB",
+        coverage_source_count: 1,
         newsCategory: "technology",
         storyUrl: "https://checknews.org/historia.php?id=123",
         dateLabel: "Published"
@@ -118,6 +121,111 @@ test("CheckNews category mapping covers Worth It topics and keeps lifestyle head
         results: [story({ category: "lifestyle", articles: [article({ title: "A family celebrates a milestone" })] })]
     }, NOW)[0];
     assert.equal(otherLifestyle.newsCategory, "");
+});
+
+test("English display-title guard rejects mislabeled Spanish headlines and keeps English titles with foreign names", () => {
+    assert.equal(isLikelyEnglishHeadline("Decomisan más de 791 libras de droga"), false);
+    assert.equal(isLikelyEnglishHeadline("Columna: Esta Semana en San Diego Super Liga"), false);
+    assert.equal(isLikelyEnglishHeadline("Việt Nam Concludes U.S. Tariff Talks as Hà Nội Fast-Tracks a Major Project"), true);
+    assert.equal(isLikelyEnglishHeadline("Congress approves new technology funding after debate"), true);
+});
+
+test("a non-English grouped title can use an existing English publisher headline, but is never machine-translated", () => {
+    const articles = normalizeCheckNewsPayload({
+        results: [
+            story({
+                id: 140,
+                title: "Columna: Esta Semana en San Diego Super Liga",
+                category: "sports",
+                articles: [
+                    article({
+                        title: "Esta Semana en San Diego Super Liga",
+                        language: "es",
+                        country: "US",
+                        url: "https://example.org/es/sports"
+                    }),
+                    article({
+                        title: "San Diego community soccer league announces new season",
+                        language: "en",
+                        country: "US",
+                        publisher: "English Sports Desk",
+                        url: "https://example.org/en/sports"
+                    })
+                ]
+            }),
+            story({
+                id: 141,
+                title: "Decomisan más de 791 libras de droga",
+                category: "crime",
+                articles: [
+                    article({
+                        title: "Decomisan más de 791 libras de droga",
+                        language: "es",
+                        country: "MX",
+                        url: "https://example.org/es/crime"
+                    })
+                ]
+            })
+        ]
+    }, NOW);
+
+    assert.equal(articles.length, 1);
+    assert.equal(articles[0].title, "San Diego community soccer league announces new season");
+    assert.equal(articles[0].source_name, "English Sports Desk");
+    assert.equal(articles[0].source_language, "en");
+});
+
+test("CheckNews selects underrepresented source countries before repeating outlets", () => {
+    const articles = normalizeCheckNewsPayload({
+        results: [
+            story({
+                id: 150,
+                title: "An international trade agreement moves forward",
+                category: "business",
+                source_count: 3,
+                articles: [
+                    article({
+                        publisher: "US Business Desk",
+                        country: "US",
+                        url: "https://example.org/us/first"
+                    })
+                ]
+            }),
+            story({
+                id: 151,
+                title: "A new international trade agreement is announced",
+                category: "business",
+                source_count: 5,
+                articles: [
+                    article({
+                        publisher: "Another US Outlet",
+                        country: "US",
+                        url: "https://example.org/us/second"
+                    }),
+                    article({
+                        publisher: "European Business News",
+                        country: "DE",
+                        language: "de",
+                        url: "https://example.org/de/second"
+                    }),
+                    article({
+                        publisher: "European English Desk",
+                        country: "DE",
+                        language: "en",
+                        title: "A new international trade agreement is announced",
+                        url: "https://example.org/de/english"
+                    })
+                ]
+            })
+        ]
+    }, NOW);
+
+    assert.equal(articles.length, 2);
+    assert.equal(articles[0].source_country, "US");
+    assert.equal(articles[0].coverage_source_count, 3);
+    assert.equal(articles[1].source_country, "DE");
+    assert.equal(articles[1].source_name, "European English Desk");
+    assert.equal(articles[1].coverage_source_count, 5);
 });
 
 test("CheckNews keeps international source articles while displaying the English grouped-story title", () => {
@@ -185,6 +293,8 @@ test("CheckNews fetch sends one JSON request with the integration header", async
         fetchImpl: async (url, options) => {
             calls++;
             assert.equal(new URL(url).searchParams.get("limit"), "100");
+            assert.equal(new URL(url).searchParams.get("max_articles"), "8");
+            assert.equal(new URL(url).searchParams.get("min_sources"), "2");
             assert.equal(new URL(url).searchParams.get("language"), "en");
             assert.equal(options.headers.Accept, "application/json");
             assert.equal(options.headers["X-Agent-Name"], "Worth-It-Calculator-News/1.0");
