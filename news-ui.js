@@ -2002,6 +2002,32 @@ function updateNewsDataAttribution(meta = {}) {
 
 
 /* =========================================================
+   LAST SUCCESSFUL NEWS FEED UPDATE
+========================================================= */
+
+function updateNewsLastUpdated(timestamp) {
+    const element = document.getElementById("newsLastUpdated");
+    if (!element) return;
+
+    const value = Date.parse(String(timestamp || ""));
+    if (!Number.isFinite(value) || value <= 0) {
+        element.textContent = "Last updated: unavailable";
+        element.removeAttribute("datetime");
+        element.removeAttribute("title");
+        return;
+    }
+
+    const date = new Date(value);
+    element.textContent = "Last updated: " + date.toLocaleString(undefined, {
+        dateStyle: "medium",
+        timeStyle: "short"
+    });
+    element.setAttribute("datetime", date.toISOString());
+    element.title = "Time when the shared News feed was last successfully generated, shown in your local time zone.";
+}
+
+
+/* =========================================================
    LOAD NEWS
 ========================================================= */
 
@@ -2060,6 +2086,7 @@ async function loadNews() {
             snapshot.data;
 
         updateNewsDataAttribution(newsData?.__meta);
+        updateNewsLastUpdated(snapshot.generatedAt || newsData?.__meta?.generatedAt);
         seedNewsImageUsageFromSnapshot();
 
         showNewsCategory(
@@ -2096,6 +2123,10 @@ async function loadNews() {
                 "X-News-Generated-At"
             );
 
+        if (generatedAt) {
+            updateNewsLastUpdated(generatedAt);
+        }
+
         if (
             snapshot?.generatedAt &&
             generatedAt &&
@@ -2122,6 +2153,7 @@ async function loadNews() {
             );
 
         updateNewsDataAttribution(newsData?.__meta);
+        updateNewsLastUpdated(newsData?.__meta?.generatedAt || generatedAt);
         seedNewsImageUsageFromSnapshot();
 
         writeNewsFeedSnapshot(
