@@ -164,3 +164,63 @@ test("the hamburger trigger is 10px further left in compact and scaled desktop l
     assert.match(compact, /html\[data-ui-scale="large"\] \.nav-inner > \.menu-btn,[\s\S]*?left: 6px !important/);
     assert.match(html, /nav-menu-stable-trigger=20261207b/);
 });
+
+
+test("All News source balancing limits repeated publishers and country concentration", () => {
+    const sourceStart = newsUi.indexOf("function newsSourceKey(");
+    const sourceEnd = newsUi.indexOf("function showNewsCategory(", sourceStart);
+    assert.ok(sourceStart >= 0 && sourceEnd > sourceStart, "source-balance helpers exist");
+
+    const { balanceAllNewsSources } = vm.runInNewContext(
+        newsUi.slice(sourceStart, sourceEnd) +
+        "; ({ balanceAllNewsSources });",
+        { URL }
+    );
+
+    const articles = [];
+    for (let index = 0; index < 12; index += 1) {
+        articles.push({
+            source: "Publisher " + (index % 4),
+            sourceCountry: "US",
+            url: "https://publisher-" + (index % 4) + ".example/story/" + index
+        });
+    }
+    for (let index = 0; index < 6; index += 1) {
+        articles.push({
+            source: "UK Publisher " + (index % 2),
+            sourceCountry: "GB",
+            url: "https://uk-" + (index % 2) + ".example/story/" + index
+        });
+    }
+
+    const selected = balanceAllNewsSources(articles, 3, 8);
+    const publisherCounts = new Map();
+    const countryCounts = new Map();
+
+    for (const article of selected) {
+        publisherCounts.set(article.source, (publisherCounts.get(article.source) || 0) + 1);
+        countryCounts.set(article.sourceCountry, (countryCounts.get(article.sourceCountry) || 0) + 1);
+    }
+
+    assert.ok(selected.length > 0);
+    assert.ok([...publisherCounts.values()].every(count => count <= 3));
+    assert.equal(countryCounts.get("US"), 8);
+    assert.equal(countryCounts.get("GB"), 6);
+});
+
+test("All News source balancing retains stories with no country metadata", () => {
+    const sourceStart = newsUi.indexOf("function newsSourceKey(");
+    const sourceEnd = newsUi.indexOf("function showNewsCategory(", sourceStart);
+    const { balanceAllNewsSources } = vm.runInNewContext(
+        newsUi.slice(sourceStart, sourceEnd) +
+        "; ({ balanceAllNewsSources });",
+        { URL }
+    );
+
+    const selected = balanceAllNewsSources([
+        { source: "Unknown one", sourceCountry: "", url: "https://unknown.example/1" },
+        { source: "Unknown two", sourceCountry: "", url: "https://unknown.example/2" }
+    ], 3, 1);
+
+    assert.equal(selected.length, 2);
+});
