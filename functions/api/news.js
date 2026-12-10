@@ -23,6 +23,15 @@ export function hasExpiredGlobalNewsRefreshLock(cacheRow, now = Date.now()) {
     return Boolean(lockToken) && lockUntil <= now;
 }
 
+export function shouldServeSharedNewsPayloadFromD1(cacheRow, hasUsableSharedPayload, now = Date.now()) {
+    const nextRefreshAt = Number(cacheRow?.next_refresh_at_ms || 0);
+    return Boolean(
+        hasUsableSharedPayload &&
+        nextRefreshAt > now &&
+        !hasExpiredGlobalNewsRefreshLock(cacheRow, now)
+    );
+}
+
 function buildSharedNewsResponse(payload, cacheState) {
     const generatedAt = String(payload?.__meta?.generatedAt || "");
     const headers = {
@@ -457,13 +466,7 @@ export async function onRequestGet(context) {
             }
         }
 
-        const nextRefreshAt = Number(newsCacheRow.next_refresh_at_ms || 0);
-
-        if (
-            hasUsableSharedPayload &&
-            nextRefreshAt > now &&
-            !hasExpiredGlobalNewsRefreshLock(newsCacheRow, now)
-        ) {
+        if (shouldServeSharedNewsPayloadFromD1(newsCacheRow, hasUsableSharedPayload, now)) {
             const response = buildSharedNewsResponse(sharedPayload, "D1_SHARED");
             putLocalNewsCache(context, cache, cacheKey, response);
             return response;
