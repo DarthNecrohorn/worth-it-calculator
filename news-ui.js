@@ -1001,8 +1001,8 @@ function showNewsCategory(categoryName) {
             sortNewsByPublishedAt(
                 articles.filter(article => !isLowQualityNewsArticle(article))
             ),
-            3,
-            12
+            5,
+            15
         );
     } else {
         articles = Array.isArray(newsData[newsCurrentCategory])
