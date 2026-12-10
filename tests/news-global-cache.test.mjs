@@ -26,7 +26,7 @@ class FakeD1 {
                 return this;
             },
             async run() {
-                if (sql.startsWith("CREATE TABLE")) return { meta: { changes: 0 } };
+                if (sql.trimStart().startsWith("CREATE TABLE")) return { meta: { changes: 0 } };
                 if (sql.includes("INSERT OR IGNORE")) {
                     if (!db.row) {
                         db.row = {
