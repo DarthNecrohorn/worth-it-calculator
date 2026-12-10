@@ -38,7 +38,7 @@ class FakeD1 {
                 if (sql.trimStart().startsWith("CREATE TABLE") || sql.trimStart().startsWith("CREATE INDEX")) {
                     return { meta: { changes: 0 } };
                 }
-                if (sql.startsWith("DELETE FROM worth_it_news_refresh_attempts_v1")) {
+                if (sql.startsWith("DELETE FROM worth_it_news_refresh_attempts_v2")) {
                     const [key, cutoff] = values;
                     const previousLength = db.attempts.length;
                     db.attempts = db.attempts.filter(
@@ -48,7 +48,7 @@ class FakeD1 {
                     );
                     return { meta: { changes: previousLength - db.attempts.length } };
                 }
-                if (sql.includes("INSERT OR IGNORE INTO worth_it_news_refresh_attempts_v1")) {
+                if (sql.includes("INSERT OR IGNORE INTO worth_it_news_refresh_attempts_v2")) {
                     const pairs = [];
                     for (let index = 0; index < values.length; index += (sql.includes("VALUES (?, -1)") ? 1 : 2)) {
                         const key = values[index];
@@ -286,7 +286,7 @@ test("the shared News cadence allows at most 25 attempts in a rolling day", () =
     assert.equal(NEWS_REFRESH_INTERVAL_MS * NEWS_REFRESHES_PER_DAY, 24 * 60 * 60 * 1000);
 });
 
-test("legacy limiter migration conservatively fills the full rolling 25-attempt window", async () => {
+test("legacy limiter migration carries forward only the latest known attempt", async () => {
     const db = new FakeD1();
     const lastAttempt = Date.parse("2026-12-10T12:00:00.000Z");
     db.row = {
@@ -305,15 +305,13 @@ test("legacy limiter migration conservatively fills the full rolling 25-attempt 
 
     const migratedAttempts = db.attempts
         .filter(item => item.cache_key === "production" && item.attempted_at_ms >= 0)
-        .map(item => item.attempted_at_ms)
-        .sort((a, b) => a - b);
+        .map(item => item.attempted_at_ms);
 
-    assert.equal(migratedAttempts.length, NEWS_REFRESHES_PER_DAY);
-    for (let index = 0; index < NEWS_REFRESHES_PER_DAY; index += 1) {
-        assert.ok(migratedAttempts.includes(
-            lastAttempt - index * NEWS_REFRESH_INTERVAL_MS
-        ));
-    }
+    assert.deepEqual(
+        migratedAttempts,
+        [lastAttempt],
+        "the legacy row proves only its latest attempt; older timestamps must not be fabricated"
+    );
     assert.ok(db.attempts.some(item =>
         item.cache_key === "production" && item.attempted_at_ms === -1
     ), "migration marker prevents repeating the one-time backfill");
@@ -326,14 +324,14 @@ test("legacy limiter migration conservatively fills the full rolling 25-attempt 
         db,
         lastAttempt + NEWS_REFRESH_INTERVAL_MS
     );
-    assert.ok(nextSlot, "the next slot opens at the old limiter's scheduled refresh time");
+    assert.ok(nextSlot, "the legacy refresh cadence is preserved for the first post-migration attempt");
 
     const quota = await getGlobalNewsRefreshQuota(
         db,
         lastAttempt + NEWS_REFRESH_INTERVAL_MS
     );
-    assert.equal(quota.attempts, NEWS_REFRESHES_PER_DAY);
-    assert.equal(quota.remaining, 0);
+    assert.equal(quota.attempts, 2);
+    assert.equal(quota.remaining, NEWS_REFRESHES_PER_DAY - 2);
 });
 
 test("cache reads repair the latest attempt if a Worker stopped before writing its ledger row", async () => {
@@ -361,7 +359,7 @@ test("cache reads repair the latest attempt if a Worker stopped before writing i
     ), "the missing attempt is repaired despite an existing migration marker");
 });
 
-test("legacy quota migration tolerates small positive clock skew without dropping attempts", async () => {
+test("legacy quota migration preserves the latest attempt with small positive clock skew", async () => {
     const db = new FakeD1();
     const now = Date.parse("2026-12-10T12:00:00.000Z");
     const futureLastAttempt = now + 2 * 60 * 1000;
@@ -384,7 +382,7 @@ test("legacy quota migration tolerates small positive clock skew without droppin
             item.attempted_at_ms >= 0 &&
             item.attempted_at_ms > now - NEWS_ATTEMPT_WINDOW_MS
     );
-    assert.equal(recentAttempts.length, NEWS_REFRESHES_PER_DAY);
+    assert.deepEqual(recentAttempts.map(item => item.attempted_at_ms), [futureLastAttempt]);
 });
 
 test("only one request across isolates can claim a due global refresh", async () => {

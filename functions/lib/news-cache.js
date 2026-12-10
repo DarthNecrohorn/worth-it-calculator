@@ -6,7 +6,7 @@ export const NEWS_ATTEMPT_WINDOW_MS = 24 * 60 * 60 * 1000;
 export const NEWS_MAX_STALE_MS = 96 * 60 * 60 * 1000;
 export const NEWS_CACHE_KEY = "production";
 export const NEWS_CACHE_TABLE = "worth_it_news_feed_cache_v1";
-export const NEWS_ATTEMPTS_TABLE = "worth_it_news_refresh_attempts_v1";
+export const NEWS_ATTEMPTS_TABLE = "worth_it_news_refresh_attempts_v2";
 
 const CREATE_TABLE_SQL = `
 CREATE TABLE IF NOT EXISTS ${NEWS_CACHE_TABLE} (
@@ -81,12 +81,12 @@ export async function ensureGlobalNewsCache(db, cacheKey = NEWS_CACHE_KEY, now =
 
     if (!row) throw new Error("The shared News cache row could not be initialized.");
 
-    // The previous limiter enforced one attempt every 57m36s, but did not
-    // retain a complete history. On first migration, conservatively reconstruct
-    // the maximum possible legacy usage: 25 timestamps spaced by that old
-    // interval, ending at the last recorded attempt. This preserves the strict
-    // rolling 24-hour cap without delaying the next eligible slot beyond the
-    // old limiter's already-scheduled next_refresh_at_ms.
+    // The previous limiter stored only the latest attempt timestamp, not a
+    // complete history. Reconstructing 25 evenly spaced attempts therefore
+    // invents quota usage that may never have happened and can block News for
+    // almost a full day after deployment. Start a new versioned ledger and
+    // carry forward only the one historical attempt that the old row proves.
+    // All attempts made after this migration are recorded individually below.
     const legacyAttemptAtMs = Number(row.last_attempt_at_ms || 0);
     const migrationMarker = await db.prepare(
         `SELECT 1 AS migrated
@@ -98,33 +98,17 @@ export async function ensureGlobalNewsCache(db, cacheKey = NEWS_CACHE_KEY, now =
     if (!migrationMarker) {
         if (
             Number.isFinite(legacyAttemptAtMs) &&
+            legacyAttemptAtMs > now - NEWS_ATTEMPT_WINDOW_MS &&
             legacyAttemptAtMs > 0 &&
             legacyAttemptAtMs <= now + 6 * 60 * 60 * 1000
         ) {
-            const legacyAttemptValues = [];
-            for (let index = 0; index < NEWS_REFRESHES_PER_DAY; index += 1) {
-                const attemptedAt = legacyAttemptAtMs - index * NEWS_REFRESH_INTERVAL_MS;
-                if (
-                    attemptedAt > now - NEWS_ATTEMPT_WINDOW_MS &&
-                    attemptedAt <= now + 6 * 60 * 60 * 1000
-                ) {
-                    legacyAttemptValues.push(attemptedAt);
-                }
-            }
-
-            if (legacyAttemptValues.length) {
-                const placeholders = legacyAttemptValues.map(() => "(?, ?)").join(", ");
-                const bindings = legacyAttemptValues.flatMap(attemptedAt => [cacheKey, attemptedAt]);
-                await db.prepare(
-                    `INSERT OR IGNORE INTO ${NEWS_ATTEMPTS_TABLE} (cache_key, attempted_at_ms)
-                     VALUES ${placeholders}`
-                ).bind(...bindings).run();
-            }
+            await db.prepare(
+                `INSERT OR IGNORE INTO ${NEWS_ATTEMPTS_TABLE} (cache_key, attempted_at_ms)
+                 VALUES (?, ?)`
+            ).bind(cacheKey, legacyAttemptAtMs).run();
         }
 
-        // Write the migration marker last. If the history insert fails, the
-        // next request retries the backfill; concurrent requests are safe
-        // because the attempt rows have a unique (cache_key, attempted_at_ms).
+        // The marker is written last so an interrupted migration can retry.
         await db.prepare(
             `INSERT OR IGNORE INTO ${NEWS_ATTEMPTS_TABLE} (cache_key, attempted_at_ms)
              VALUES (?, -1)`
