@@ -102,7 +102,7 @@ test("the saved News snapshot is sanitized before it can be rendered", () => {
     assert.match(readBody, /parsed\.data = filterRecentNewsData\(parsed\.data\)/);
     assert.match(readBody, /if \(!hasRecentStories\)/);
     assert.match(readBody, /localStorage\.removeItem\(/);
-    assert.match(newsUi, /worth-it-news-feed-v6:/);
+    assert.match(newsUi, /worth-it-news-feed-v7:/);
 });
 
 test("both fresh and previously cached stories are freshness-filtered before rolling merge", () => {
