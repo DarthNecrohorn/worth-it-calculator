@@ -404,7 +404,7 @@ export async function onRequestGet(context) {
 
         if (
             sharedPayload?.__meta?.provider === "CheckNews API" &&
-            sharedPayload?.__meta?.checkNewsLanguage !== "en"
+            sharedPayload?.__meta?.checkNewsLanguage !== "en-v2"
         ) {
             await expireGlobalNewsFeedForPolicyChange(
                 newsDb,
