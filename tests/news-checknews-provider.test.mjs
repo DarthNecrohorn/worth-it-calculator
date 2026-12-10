@@ -59,7 +59,7 @@ test("CheckNews normalization preserves original publisher and story links while
 
     assert.equal(articles.length, 1);
     assert.deepEqual(articles[0], {
-        title: "New technology policy announced",
+        title: "Technology policy announcement",
         description: "",
         topicText: "",
         link: "https://example.org/news/technology-policy",
