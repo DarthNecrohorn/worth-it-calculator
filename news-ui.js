@@ -159,71 +159,14 @@ function renderNewsCategory(
             "news-card";
 
 
-        const articleUrl =
-            String(
-                article?.url || ""
-            ).trim();
-
-
-        card.dataset.newsUrl =
-            articleUrl;
-
         card.dataset.newsCategory =
             String(
                 article?.newsCategory ||
                 ""
             ).trim().toLowerCase();
 
-        const imageDecision =
-            article?.newsImage &&
-            typeof article.newsImage === "object"
-                ? article.newsImage
-                : null;
-
         const image =
-            imageDecision?.status === "allowed" &&
-            isUsableDirectNewsImage(
-                imageDecision.image
-            )
-                ? 
-                    '<div class="news-card-image-loaded">' +
-                        '<img class="news-card-image-inner" src="' +
-                            escapeNewsHtml(
-                                imageDecision.image
-                            ) +
-                            '" alt="' +
-                            escapeNewsHtml(
-                                imageDecision.alt ||
-                                article.title ||
-                                "News image"
-                            ) +
-                            '" loading="lazy" decoding="async" fetchpriority="high" referrerpolicy="no-referrer">' +
-                        '<span class="news-card-image-credit" title="' +
-                            escapeNewsHtml(
-                                [
-                                    imageDecision.license,
-                                    imageDecision.credit
-                                ]
-                                    .filter(Boolean)
-                                    .join(" · ") ||
-                                "Commercially permitted source image"
-                            ) +
-                            '">Source · ' +
-                            escapeNewsHtml(
-                                [
-                                    imageDecision.license,
-                                    imageDecision.credit
-                                ]
-                                    .filter(Boolean)
-                                    .join(" · ") ||
-                                "Commercially permitted"
-                            ) +
-                        '</span>' +
-                    '</div>'
-                : newsImagePlaceholderHtml(
-                    imageDecision,
-                    card.dataset.newsCategory
-                );
+            newsCategoryVisualHtml(card.dataset.newsCategory);
 
 
         const source =
@@ -287,726 +230,36 @@ function renderNewsCategory(
 
         container.appendChild(card);
 
-        bindNewsImageError(
-            card,
-            article
-        );
-
     });
 
 }
 
 
 /* =========================================================
-   NEWS IMAGE RESOLVER
+   NEWS CATEGORY VISUALS
 ========================================================= */
 
-const NEWS_IMAGE_BATCH_ENDPOINT =
-    "/api/news-images";
-
-const NEWS_IMAGE_BATCH_SIZE =
-    12;
-
-const NEWS_IMAGE_REQUEST_CONCURRENCY =
-    4;
-
-const newsImageRequestsInFlight =
-    new Set();
-
-const newsImageUsedUrls =
-    new Set();
-
-const newsImageReservedKeys =
-    new Set();
-
-function isUsableDirectNewsImage(
-    value
-) {
-    return /^https:\/\//i.test(
-        String(value || "").trim()
-    );
-}
-
-function getNewsImageUsageKey(
-    imageUrl
-) {
-    return String(
-        imageUrl || ""
-    )
+function newsCategoryVisualHtml(categoryName = "") {
+    const category = String(categoryName || "world")
         .trim()
         .toLowerCase();
-}
-
-function resetNewsImageUsage() {
-    newsImageUsedUrls.clear();
-    newsImageReservedKeys.clear();
-
-    Object.values(
-        newsData || {}
-    ).forEach(
-        categoryArticles => {
-
-            if (!Array.isArray(categoryArticles)) {
-                return;
-            }
-
-            categoryArticles.forEach(
-                article => {
-
-                    const image =
-                        article?.newsImage;
-
-                    if (
-                        image?.status === "allowed" &&
-                        isUsableDirectNewsImage(
-                            image.image
-                        )
-                    ) {
-
-                        newsImageUsedUrls.add(
-                            image.image
-                        );
-
-                        newsImageReservedKeys.add(
-                            getNewsImageUsageKey(
-                                image.image
-                            )
-                        );
-
-                    }
-
-                }
-            );
-
-        }
-    );
-}
-
-function getNewsFallbackReason(
-    decision
-) {
-    const reason =
-        String(
-            decision?.reason || ""
-        ).trim();
-
-    if (
-        /commercial-use copyright permission/i.test(
-            reason
-        )
-    ) {
-        return "Publisher image license could not be verified.";
-    }
-
-    if (
-        /no public lead image/i.test(
-            reason
-        )
-    ) {
-        return "No public lead image was found.";
-    }
-
-    if (
-        /source website could not be checked/i.test(
-            reason
-        )
-    ) {
-        return "Publisher page could not be checked.";
-    }
-
-    if (
-        /took too long to respond/i.test(
-            reason
-        )
-    ) {
-        return "Publisher page took too long to respond.";
-    }
-
-    if (
-        /non-commercial/i.test(
-            reason
-        )
-    ) {
-        return "The source image is marked non-commercial.";
-    }
-
-    if (
-        /could not be loaded/i.test(
-            reason
-        )
-    ) {
-        return "The licensed source image could not be loaded.";
-    }
+    const icon = String(
+        NEWS_CATEGORY_LABELS?.[category] || "📰"
+    ).split(/\s+/)[0] || "📰";
 
     return (
-        reason ||
-        "Source image cannot be safely reused."
-    );
-}
-
-function newsImagePlaceholderHtml(
-    decision,
-    categoryName = ""
-) {
-    const status =
-        String(
-            decision?.status ||
-            "pending"
-        );
-
-    const category =
-        String(
-            categoryName ||
-            "world"
-        )
-            .trim()
-            .toLowerCase();
-
-    const reason =
-        getNewsFallbackReason(
-            decision
-        );
-
-    return (
-        '<div class="news-card-image news-card-placeholder news-image-status news-card-fallback-visual news-fallback-category-' +
+        '<div class="news-card-image news-card-placeholder news-card-fallback-visual news-fallback-category-' +
         escapeNewsHtml(category) +
-        '"' +
-        ' data-news-image-state="' +
-        escapeNewsHtml(status) +
-        '"' +
-        ' data-news-fallback-category="' +
-        escapeNewsHtml(category) +
-        '">' +
-        '<div class="news-fallback-art" aria-hidden="true">' +
-            '<div class="news-fallback-orbit news-fallback-orbit-one"></div>' +
-            '<div class="news-fallback-orbit news-fallback-orbit-two"></div>' +
-            '<div class="news-fallback-icon">' +
-                escapeNewsHtml(
-                    NEWS_CATEGORY_LABELS?.[category]
-                        ?.split(" ")[0] ||
-                    "📰"
-                ) +
+        '" aria-hidden="true">' +
+            '<div class="news-fallback-art">' +
+                '<div class="news-fallback-orbit news-fallback-orbit-one"></div>' +
+                '<div class="news-fallback-orbit news-fallback-orbit-two"></div>' +
+                '<div class="news-fallback-icon">' +
+                    escapeNewsHtml(icon) +
+                '</div>' +
+                '<div class="news-fallback-accent"></div>' +
             '</div>' +
-            '<div class="news-fallback-accent"></div>' +
-        '</div>' +
-        '<div class="news-fallback-caption">' +
-            '<strong>Automatic fallback visual</strong>' +
-            '<span>Not the article image</span>' +
-            '<small>' +
-                escapeNewsHtml(reason) +
-            '</small>' +
-        '</div>' +
         '</div>'
-    );
-}
-
-function bindNewsImageError(
-    card,
-    article
-) {
-    const image =
-        card?.querySelector(
-            ".news-card-image-inner"
-        );
-
-    if (!image) {
-        return;
-    }
-
-    image.addEventListener(
-        "error",
-        () => {
-
-            const decision = {
-                status:
-                    "unavailable",
-                image: "",
-                reason:
-                    "The licensed source image could not be loaded from the publisher website."
-            };
-
-            if (article) {
-                article.newsImage =
-                    decision;
-            }
-
-            const imageBox =
-                card.querySelector(
-                    ".news-card-image-loaded"
-                );
-
-            if (imageBox) {
-                imageBox.outerHTML =
-                    newsImagePlaceholderHtml(
-                        decision
-                    );
-            }
-
-            writeNewsFeedSnapshot(
-                newsFeedAccountScope,
-                newsData?.__meta?.generatedAt
-            );
-
-        },
-        {
-            once: true
-        }
-    );
-}
-
-
-function applyNewsImageDecisionToCard(
-    card,
-    article,
-    decision
-) {
-    if (!card) {
-        return;
-    }
-
-    const imageBox =
-        card.querySelector(
-            '[data-news-image-state]'
-        );
-
-    if (!imageBox) {
-        return;
-    }
-
-    const image =
-        String(
-            decision?.image || ""
-        ).trim();
-
-    if (
-        decision?.status === "allowed" &&
-        isUsableDirectNewsImage(image)
-    ) {
-
-        const imageKey =
-            getNewsImageUsageKey(
-                image
-            );
-
-        if (
-            newsImageReservedKeys.has(
-                imageKey
-            )
-        ) {
-
-            const duplicateDecision = {
-                status:
-                    "blocked",
-                image: "",
-                reason:
-                    "The same source image is already used by another News card in this update."
-            };
-
-            article.newsImage =
-                duplicateDecision;
-
-            imageBox.outerHTML =
-                newsImagePlaceholderHtml(
-                    duplicateDecision
-                );
-
-
-        bindNewsImageError(
-            card,
-            article
-        );
-
-            return;
-
-        }
-
-        newsImageUsedUrls.add(
-            image
-        );
-
-        newsImageReservedKeys.add(
-            imageKey
-        );
-
-        article.newsImage = {
-            ...decision,
-            image
-        };
-
-        imageBox.outerHTML =
-            '<div class="news-card-image-loaded">' +
-                '<img ' +
-                    'class="news-card-image-inner" ' +
-                    'src="' +
-                        escapeNewsHtml(image) +
-                    '" ' +
-                    'alt="' +
-                        escapeNewsHtml(
-                            article?.title ||
-                            "News image"
-                        ) +
-                    '" ' +
-                    'loading="lazy" ' +
-                    'decoding="async" ' +
-                    'referrerpolicy="no-referrer"' +
-                '>' +
-                '<span ' +
-                    'class="news-card-image-credit" ' +
-                    'title="' +
-                        escapeNewsHtml(
-                            decision?.license ||
-                            "Commercially permitted source image"
-                        ) +
-                    '"' +
-                '>' +
-                    'Source · ' +
-                    escapeNewsHtml(
-                        decision?.license ||
-                        "Commercially permitted"
-                    ) +
-                '</span>' +
-            '</div>';
-
-        return;
-    }
-
-    article.newsImage = {
-        ...decision
-    };
-
-    imageBox.outerHTML =
-        newsImagePlaceholderHtml(
-            decision,
-            card?.dataset?.newsCategory || ""
-        );
-}
-
-async function requestNewsSourceImages(
-    articles
-) {
-    const urls =
-        [
-            ...new Set(
-                (
-                    Array.isArray(articles)
-                        ? articles
-                        : []
-                )
-                    .map(
-                        article =>
-                            String(
-                                article?.url || ""
-                            ).trim()
-                    )
-                    .filter(Boolean)
-            )
-        ].slice(
-            0,
-            NEWS_IMAGE_BATCH_SIZE
-        );
-
-    const pendingUrls =
-        urls.filter(
-            url =>
-                !newsImageRequestsInFlight.has(
-                    url.toLowerCase()
-                )
-        );
-
-    if (!pendingUrls.length) {
-        return;
-    }
-
-    pendingUrls.forEach(
-        url =>
-            newsImageRequestsInFlight.add(
-                url.toLowerCase()
-            )
-    );
-
-    try {
-
-        const response =
-            await fetch(
-                NEWS_IMAGE_BATCH_ENDPOINT,
-                {
-                    method: "POST",
-                    headers: {
-                        "Content-Type":
-                            "application/json",
-                        "Accept":
-                            "application/json"
-                    },
-                    body:
-                        JSON.stringify({
-                            articles:
-                                pendingUrls.map(
-                                    url => ({
-                                        url
-                                    })
-                                )
-                        })
-                }
-            );
-
-        if (!response.ok) {
-            throw new Error(
-                "News image resolver error: " +
-                response.status
-            );
-        }
-
-        const payload =
-            await response.json();
-
-        const results =
-            payload?.results || {};
-
-        const cards =
-            new Map();
-
-        document
-            .querySelectorAll(
-                ".news-card[data-news-url]"
-            )
-            .forEach(
-                card => {
-
-                    const url =
-                        String(
-                            card.dataset.newsUrl ||
-                            ""
-                        )
-                            .trim()
-                            .toLowerCase();
-
-                    if (url) {
-                        cards.set(
-                            url,
-                            card
-                        );
-                    }
-
-                }
-            );
-
-        const articleMap =
-            new Map();
-
-        Object.values(
-            newsData || {}
-        ).forEach(
-            categoryArticles => {
-
-                if (!Array.isArray(categoryArticles)) {
-                    return;
-                }
-
-                categoryArticles.forEach(
-                    article => {
-
-                        const url =
-                            String(
-                                article?.url || ""
-                            )
-                                .trim()
-                                .toLowerCase();
-
-                        if (url) {
-                            articleMap.set(
-                                url,
-                                article
-                            );
-                        }
-
-                    }
-                );
-
-            }
-        );
-
-        Object.entries(
-            results
-        ).forEach(
-            ([url, decision]) => {
-
-                const key =
-                    String(url)
-                        .trim()
-                        .toLowerCase();
-
-                const article =
-                    articleMap.get(
-                        key
-                    );
-
-                if (!article) {
-                    return;
-                }
-
-                applyNewsImageDecisionToCard(
-                    cards.get(key),
-                    article,
-                    decision
-                );
-
-            }
-        );
-
-        writeNewsFeedSnapshot(
-            newsFeedAccountScope,
-            newsData?.__meta?.generatedAt
-        );
-
-    } catch (error) {
-
-        console.debug(
-            "News source image batch skipped:",
-            error
-        );
-
-    } finally {
-
-        pendingUrls.forEach(
-            url =>
-                newsImageRequestsInFlight.delete(
-                    url.toLowerCase()
-                )
-        );
-
-    }
-}
-
-function hydrateNewsImages(
-    articles
-) {
-    if (
-        !Array.isArray(articles) ||
-        !articles.length
-    ) {
-        return;
-    }
-
-    const cards =
-        [
-            ...document.querySelectorAll(
-                ".news-card[data-news-url]"
-            )
-        ];
-
-    const byUrl =
-        new Map(
-            articles.map(
-                article => [
-                    String(
-                        article?.url || ""
-                    )
-                        .trim()
-                        .toLowerCase(),
-                    article
-                ]
-            )
-        );
-
-    const initialCards =
-        cards.slice(
-            0,
-            NEWS_IMAGE_BATCH_SIZE
-        );
-
-    const initialArticles =
-        initialCards
-            .map(
-                card =>
-                    byUrl.get(
-                        String(
-                            card.dataset.newsUrl ||
-                            ""
-                        )
-                            .trim()
-                            .toLowerCase()
-                    )
-            )
-            .filter(
-                article =>
-                    article &&
-                    !article.newsImage
-            );
-
-    if (initialArticles.length) {
-        void requestNewsSourceImages(
-            initialArticles
-        );
-    }
-
-    if (
-        cards.length <= NEWS_IMAGE_BATCH_SIZE ||
-        !("IntersectionObserver" in window)
-    ) {
-        return;
-    }
-
-    const observer =
-        new IntersectionObserver(
-            entries => {
-
-                const visibleArticles = [];
-
-                entries.forEach(
-                    entry => {
-
-                        if (
-                            !entry.isIntersecting
-                        ) {
-                            return;
-                        }
-
-                        observer.unobserve(
-                            entry.target
-                        );
-
-                        const article =
-                            byUrl.get(
-                                String(
-                                    entry.target.dataset.newsUrl ||
-                                    ""
-                                )
-                                    .trim()
-                                    .toLowerCase()
-                            );
-
-                        if (
-                            article &&
-                            !article.newsImage
-                        ) {
-                            visibleArticles.push(
-                                article
-                            );
-                        }
-
-                    }
-                );
-
-                if (visibleArticles.length) {
-                    void requestNewsSourceImages(
-                        visibleArticles
-                    );
-                }
-
-            },
-            {
-                rootMargin:
-                    "1200px 0px"
-            }
-        );
-
-    cards.slice(
-        NEWS_IMAGE_BATCH_SIZE
-    ).forEach(
-        card =>
-            observer.observe(
-                card
-            )
     );
 }
 
@@ -1119,18 +372,33 @@ function filterRecentNewsData(data, now = Date.now()) {
     const filtered = { ...(data || {}) };
 
     Object.entries(filtered).forEach(([category, articles]) => {
-        if (!Array.isArray(articles) || category === "all") {
+        if (!Array.isArray(articles)) {
+            return;
+        }
+
+        const articlesWithoutSourceImages = articles.map(article => {
+            if (!article || typeof article !== "object") {
+                return article;
+            }
+
+            const { newsImage, ...cleanArticle } = article;
+            return cleanArticle;
+        });
+
+        // All News is not age-filtered, but legacy image metadata is discarded.
+        if (category === "all") {
+            filtered[category] = articlesWithoutSourceImages;
             return;
         }
 
         const recentArticles = removeNewsDuplicates(
-            filterRecentNewsArticles(articles, now)
+            filterRecentNewsArticles(articlesWithoutSourceImages, now)
         );
         const hasFullCategory = recentArticles.length >= NEWS_MAX_CATEGORY_ARTICLES;
         const retainedArticles = hasFullCategory
             ? recentArticles
             : removeNewsDuplicates(
-                filterUnderfilledNewsArticles(articles, now)
+                filterUnderfilledNewsArticles(articlesWithoutSourceImages, now)
             );
 
         filtered[category] = retainedArticles.slice(
@@ -1145,8 +413,6 @@ function filterRecentNewsData(data, now = Date.now()) {
 const NEWS_FEED_CACHE_PREFIX =
     "worth-it-news-feed-v9:";
 
-const NEWS_IMAGE_POLICY_VERSION =
-    "v3";
 
 let newsFeedAccountScope =
     "guest";
@@ -1238,33 +504,6 @@ function readNewsFeedSnapshot(
             return null;
         }
 
-        if (
-            parsed.imagePolicyVersion !==
-            NEWS_IMAGE_POLICY_VERSION
-        ) {
-            /*
-             * Keep the News cards themselves locked, but re-evaluate
-             * image permissions once after an image-policy update.
-             */
-            Object.values(
-                parsed.data || {}
-            ).forEach(
-                categoryArticles => {
-                    if (!Array.isArray(categoryArticles)) {
-                        return;
-                    }
-
-                    categoryArticles.forEach(
-                        article => {
-                            delete article.newsImage;
-                        }
-                    );
-                }
-            );
-
-            parsed.imagePolicyVersion =
-                NEWS_IMAGE_POLICY_VERSION;
-        }
 
         return parsed;
 
@@ -1291,10 +530,7 @@ function writeNewsFeedSnapshot(
                     generatedAt ||
                     new Date().toISOString(),
                 savedAt:
-                    Date.now(),
-                imagePolicyVersion:
-                    NEWS_IMAGE_POLICY_VERSION,
-                data:
+                    Date.now(),                data:
                     filterRecentNewsData(newsData)
             })
         );
@@ -1304,48 +540,6 @@ function writeNewsFeedSnapshot(
             error
         );
     }
-}
-
-function seedNewsImageUsageFromSnapshot() {
-    newsImageUsedUrls.clear();
-    newsImageReservedKeys.clear();
-
-    Object.values(
-        newsData || {}
-    ).forEach(
-        categoryArticles => {
-
-            if (!Array.isArray(categoryArticles)) {
-                return;
-            }
-
-            categoryArticles.forEach(
-                article => {
-                    const image =
-                        article?.newsImage;
-
-                    if (
-                        image?.status === "allowed" &&
-                        isUsableDirectNewsImage(
-                            image.image
-                        )
-                    ) {
-                        const key =
-                            getNewsImageUsageKey(
-                                image.image
-                            );
-
-                        newsImageUsedUrls.add(
-                            image.image
-                        );
-                        newsImageReservedKeys.add(
-                            key
-                        );
-                    }
-                }
-            );
-        }
-    );
 }
 
 
@@ -1878,11 +1072,6 @@ function showNewsCategory(
         categoryName
     );
 
-    hydrateNewsImages(
-        articles,
-        categoryName
-    );
-
 
     /* =====================================================
        ACTIVE BUTTON
@@ -2065,10 +1254,7 @@ function mergeRollingNewsCategory(
                 key,
                 {
                     ...existing,
-                    ...article,
-                    newsImage:
-                        article?.newsImage ||
-                        existing?.newsImage
+                    ...article
                 }
             );
         }
@@ -2250,7 +1436,6 @@ async function loadNews() {
 
         updateNewsDataAttribution(newsData?.__meta);
         updateNewsLastUpdated(snapshot.generatedAt || newsData?.__meta?.generatedAt);
-        seedNewsImageUsageFromSnapshot();
 
         showNewsCategory(
             "all"
@@ -2317,7 +1502,6 @@ async function loadNews() {
 
         updateNewsDataAttribution(newsData?.__meta);
         updateNewsLastUpdated(newsData?.__meta?.generatedAt || generatedAt);
-        seedNewsImageUsageFromSnapshot();
 
         writeNewsFeedSnapshot(
             newsFeedAccountScope,
