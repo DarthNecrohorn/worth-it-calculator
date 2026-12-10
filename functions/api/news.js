@@ -89,6 +89,10 @@ export async function onRequestGet(context) {
         `${requestUrl.origin}${requestUrl.pathname}/?news-cache-stale=v28`,
         { method: "GET" }
     );
+    const refreshCooldownKey = new Request(
+        `${requestUrl.origin}${requestUrl.pathname}/?news-refresh-cooldown=v28`,
+        { method: "GET" }
+    );
 
     // A short POP-local cache prevents routine requests from reaching D1.
     // D1 remains authoritative and coordinates refreshes globally.
@@ -97,6 +101,20 @@ export async function onRequestGet(context) {
         const response = new Response(cachedResponse.body, cachedResponse);
         response.headers.set("X-News-Cache", "EDGE_HIT");
         return response;
+    }
+
+    if (isPagesPreview) {
+        const cooldownMarker = await cache.match(refreshCooldownKey);
+        if (cooldownMarker) {
+            const marker = await cooldownMarker.json().catch(() => ({}));
+            const retrySeconds = Math.max(
+                5,
+                Math.ceil((Number(marker?.retryAt) - Date.now()) / 1000)
+            );
+            const response = buildNewsUnavailableResponse(retrySeconds);
+            response.headers.set("X-News-Cache", "PREVIEW_COOLDOWN");
+            return response;
+        }
     }
 
     if (!newsDb && !isPagesPreview) {
@@ -2081,6 +2099,13 @@ export async function onRequestGet(context) {
         ===================================================== */
 
         putLocalNewsCache(context, cache, cacheKey, response);
+        if (isPagesPreview) {
+            const clearCooldown = cache.delete(refreshCooldownKey).catch(error => {
+                console.warn("Could not clear the Preview News cooldown:", error);
+            });
+            if (typeof context?.waitUntil === "function") context.waitUntil(clearCooldown);
+            else void clearCooldown;
+        }
 
         /*
          * Retain the latest successful non-empty result as a 96-hour
@@ -2143,6 +2168,18 @@ export async function onRequestGet(context) {
         }
 
         const retrySeconds = Math.max(60, NEWS_REFRESH_INTERVAL_MS / 1000);
+        if (isPagesPreview) {
+            const retryAt = Date.now() + NEWS_REFRESH_INTERVAL_MS;
+            const marker = Response.json(
+                { retryAt, reason: String(error?.message || "GDELT refresh failed").slice(0, 120) },
+                { headers: { "Cache-Control": `public, max-age=${NEWS_REFRESH_INTERVAL_MS / 1000}` } }
+            );
+            const writeCooldown = cache.put(refreshCooldownKey, marker).catch(cacheError => {
+                console.warn("Could not persist the Preview News cooldown:", cacheError);
+            });
+            if (typeof context?.waitUntil === "function") context.waitUntil(writeCooldown);
+            else void writeCooldown;
+        }
         return buildNewsUnavailableResponse(retrySeconds);
 
     } finally {
