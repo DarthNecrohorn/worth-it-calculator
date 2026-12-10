@@ -145,7 +145,7 @@ test("a non-English grouped title can use an existing English publisher headline
                         url: "https://example.org/es/sports"
                     }),
                     article({
-                        title: "San Diego community soccer league announces new season",
+                        title: "San Diego   community soccer league announces new season",
                         language: "en",
                         country: "US",
                         publisher: "English Sports Desk",
