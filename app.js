@@ -105,11 +105,19 @@ function setAuthRememberMe(enabled) {
     }
 }
 
+const worthItSupabaseFetch =
+    typeof window.worthItCreateSupabaseFetch === "function"
+        ? window.worthItCreateSupabaseFetch(window.fetch.bind(window))
+        : window.fetch.bind(window);
+
 window.supabaseClient =
     window.supabase.createClient(
         SUPABASE_URL,
         SUPABASE_PUBLISHABLE_KEY,
         {
+            global: {
+                fetch: worthItSupabaseFetch
+            },
             auth: {
                 persistSession: true,
                 autoRefreshToken: true,
@@ -137,6 +145,9 @@ function getAuthMfaLoginClient() {
             SUPABASE_URL,
             SUPABASE_PUBLISHABLE_KEY,
             {
+                global: {
+                    fetch: worthItSupabaseFetch
+                },
                 auth: {
                     persistSession: false,
                     autoRefreshToken: false,
