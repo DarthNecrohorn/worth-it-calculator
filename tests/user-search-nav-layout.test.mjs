@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const css = readFileSync(new URL("../style.css", import.meta.url), "utf8");
 const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+const admin = readFileSync(new URL("../admin-panel.js", import.meta.url), "utf8");
 
 test("user search sits directly before Notifications in the upper-right utility row", () => {
     const navStart = html.indexOf('<nav class="nav">');
