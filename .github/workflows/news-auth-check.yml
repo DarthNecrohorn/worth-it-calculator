@@ -11,6 +11,7 @@ on:
       - "app.js"
       - "guest-mode.js"
       - "chat-enhancements.js"
+      - "community-features.js"
       - "index.html"
       - "tests/news-gdelt-provider.test.mjs"
       - "tests/news-global-cache.test.mjs"
