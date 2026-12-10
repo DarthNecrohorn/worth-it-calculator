@@ -2022,9 +2022,9 @@ export async function onRequestGet(context) {
            NEWS QUALITY + FRESHNESS
         ===================================================== */
 
-        // Only stories from the last 48 hours are eligible for any category.
+        // Only stories from the last 72 hours are eligible for any category.
         const NEWS_MAX_AGE_MS =
-            48 * 60 * 60 * 1000;
+            72 * 60 * 60 * 1000;
 
         function articleAgeMs(article) {
             const rawPublishedAt =
