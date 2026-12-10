@@ -934,8 +934,8 @@ function balanceCategoryNewsSources(
 
 function balanceAllNewsSources(
     articles,
-    maxPerSource = 3,
-    maxPerCountry = 8
+    maxPerSource = 5,
+    maxPerCountry = 15
 ) {
     const selected = [];
     const publisherCounts = new Map();
