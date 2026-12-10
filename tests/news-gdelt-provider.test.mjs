@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { classifyNewsRefreshError } from "../functions/api/news.js";
 
 import {
     GDELT_NEWS_QUERY,
@@ -183,6 +184,70 @@ test("GDELT HTTP 429 responses and HTML error bodies fail safely", async () => {
             })
         }),
         /non-JSON response/
+    );
+});
+
+test("GDELT fetch and response-body failures retain safe stage diagnostics", async () => {
+    await assert.rejects(
+        fetchGdeltDocArticles({
+            now: NOW,
+            fetchImpl: async () => {
+                throw new TypeError("private transport detail must not be exposed");
+            }
+        }),
+        error => {
+            assert.equal(error.message, "GDELT DOC API network fetch failed (TypeError).");
+            assert.equal(
+                error.message.includes("private transport detail"),
+                false,
+                "the persisted diagnostic must not expose raw transport messages"
+            );
+            return true;
+        }
+    );
+
+    await assert.rejects(
+        fetchGdeltDocArticles({
+            now: NOW,
+            fetchImpl: async () => ({
+                ok: true,
+                status: 200,
+                headers: new Headers({ "content-type": "application/json" }),
+                text: async () => {
+                    throw new TypeError("private body stream detail");
+                }
+            })
+        }),
+        /GDELT DOC API response body read failed \(TypeError\)/
+    );
+});
+
+test("News diagnostics distinguish GDELT network, response and classification failures", () => {
+    assert.equal(
+        classifyNewsRefreshError("GDELT DOC API network fetch failed (TypeError)."),
+        "GDELT_NETWORK_ERROR"
+    );
+    assert.equal(
+        classifyNewsRefreshError("GDELT DOC API response body read failed (TypeError)."),
+        "GDELT_RESPONSE_READ_ERROR"
+    );
+    assert.equal(
+        classifyNewsRefreshError("GDELT DOC API network fetch failed (AbortError)."),
+        "GDELT_TIMEOUT",
+        "aborted fetches must remain classified as timeouts"
+    );
+    assert.equal(
+        classifyNewsRefreshError("GDELT DOC API response body read failed (AbortError)."),
+        "GDELT_TIMEOUT",
+        "aborted body reads must remain classified as timeouts"
+    );
+    assert.equal(
+        classifyNewsRefreshError("GDELT returned no recent articles that could be classified into Worth It News categories."),
+        "GDELT_NO_CLASSIFIABLE_ARTICLES"
+    );
+    assert.equal(
+        classifyNewsRefreshError("GDELT DOC API rate limit reached (HTTP 429)."),
+        "GDELT_RATE_LIMIT"
     );
 });
 

@@ -126,14 +126,31 @@ export async function fetchGdeltDocArticles({
     now = Date.now()
 } = {}) {
     const url = buildGdeltDocRequestUrl();
-    const response = await fetchImpl(url, {
-        headers: {
-            Accept: "application/json",
-            "User-Agent": "Worth-It-News/2.0"
-        }
-    });
+    let response;
 
-    const body = await response.text();
+    try {
+        response = await fetchImpl(url, {
+            headers: {
+                Accept: "application/json",
+                "User-Agent": "Worth-It-News/2.0"
+            }
+        });
+    } catch (error) {
+        const errorName = String(error?.name || "Error")
+            .replace(/[^A-Za-z0-9_-]/g, "")
+            .slice(0, 40) || "Error";
+        throw new Error("GDELT DOC API network fetch failed (" + errorName + ").");
+    }
+
+    let body;
+    try {
+        body = await response.text();
+    } catch (error) {
+        const errorName = String(error?.name || "Error")
+            .replace(/[^A-Za-z0-9_-]/g, "")
+            .slice(0, 40) || "Error";
+        throw new Error("GDELT DOC API response body read failed (" + errorName + ").");
+    }
 
     if (response.status === 429) {
         throw new Error(
