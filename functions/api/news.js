@@ -71,8 +71,8 @@ export async function onRequestGet(context) {
     const isPagesPreview = requestUrl.hostname.endsWith(".worth-it-calculator.pages.dev") &&
         requestUrl.hostname !== "worth-it-calculator.pages.dev";
     const newsDb = context?.env?.DB || null;
-    const previewLocalFallback = isPagesPreview && !newsDb;
-    const CACHE_TTL = previewLocalFallback
+    let previewLocalFallback = isPagesPreview && !newsDb;
+    let CACHE_TTL = previewLocalFallback
         ? NEWS_REFRESH_INTERVAL_MS / 1000
         : 5 * 60;
     const STALE_CACHE_TTL = 96 * 60 * 60;
@@ -156,6 +156,8 @@ export async function onRequestGet(context) {
         if (!isPagesPreview) {
             return buildNewsUnavailableResponse(NEWS_REFRESH_INTERVAL_MS / 1000);
         }
+        previewLocalFallback = true;
+        CACHE_TTL = NEWS_REFRESH_INTERVAL_MS / 1000;
         console.warn("News Preview is switching to its isolated edge cache after a D1 error.");
     }
 
