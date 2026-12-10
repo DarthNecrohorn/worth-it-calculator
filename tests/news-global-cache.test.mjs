@@ -91,12 +91,15 @@ class FakeD1 {
                     return { meta: { changes: 1 } };
                 }
                 if (sql.startsWith("UPDATE") && sql.includes("SET last_attempt_at_ms")) {
-                    const [attempt, next, lockUntil, token, key, due, lockExpired, quotaKey, cutoff, limit] = values;
+                    const [attempt, next, lockUntil, token, key, due, reclaimAfter, lockExpired, quotaKey, cutoff, limit] = values;
                     const recentAttempts = db.attempts.filter(
                         item => item.cache_key === quotaKey && item.attempted_at_ms > cutoff
                     ).length;
+                    const cadenceIsDue = db.row?.next_refresh_at_ms <= due;
+                    const previousLockExpired = db.row?.refresh_lock_token != null &&
+                        db.row.refresh_lock_until_ms <= reclaimAfter;
                     if (db.row?.cache_key === key &&
-                        db.row.next_refresh_at_ms <= due &&
+                        (cadenceIsDue || previousLockExpired) &&
                         db.row.refresh_lock_until_ms <= lockExpired &&
                         recentAttempts < limit) {
                         Object.assign(db.row, {
@@ -262,6 +265,27 @@ test("only one request across isolates can claim a due global refresh", async ()
     assert.equal(second, null);
     assert.equal(db.row.last_attempt_at_ms, 1000);
     assert.equal(db.row.next_refresh_at_ms, 1000 + NEWS_REFRESH_INTERVAL_MS);
+});
+
+test("an abandoned News refresh can be reclaimed after its lock expires", async () => {
+    const db = new FakeD1();
+    const now = Date.parse("2026-12-10T12:00:00.000Z");
+    await ensureGlobalNewsCache(db, "production", now);
+
+    const firstToken = await claimGlobalNewsRefresh(db, now);
+    assert.ok(firstToken);
+    assert.ok(await claimGlobalNewsRefresh(db, now + NEWS_REFRESH_LOCK_MS - 1) === null);
+
+    // Simulate a Worker ending before its finally block could release the lock.
+    const recoveryTime = now + NEWS_REFRESH_LOCK_MS;
+    const recoveryToken = await claimGlobalNewsRefresh(db, recoveryTime);
+
+    assert.ok(recoveryToken, "expired refresh lock is reclaimable even though next_refresh_at_ms is still in the future");
+    assert.notEqual(recoveryToken, firstToken);
+    assert.equal(db.row.refresh_lock_token, recoveryToken);
+
+    const quota = await getGlobalNewsRefreshQuota(db, recoveryTime);
+    assert.equal(quota.attempts, 2, "the reclaimed refresh consumes another daily attempt");
 });
 
 test("a saved global feed is reused by all requests until the shared interval expires", async () => {
