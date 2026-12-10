@@ -1422,78 +1422,144 @@ const NEWS_CATEGORY_LABELS = {
    REMOVE DUPLICATE NEWS
 ========================================================= */
 
-function removeNewsDuplicates(
-    articles
-) {
+function canonicalNewsUrl(value) {
+    const raw = String(value || "").trim();
+    if (!raw) return "";
 
-    const seenUrls =
-        new Set();
-
-
-    const seenTitles =
-        new Set();
-
-
-    return articles.filter(article => {
-
-        const url =
-            String(article?.url || "")
-                .trim()
-                .toLowerCase();
-
-
-        const title =
-            String(article?.title || "")
-                .trim()
-                .toLowerCase();
-
-
-        /*
-         * Remove duplicate URL.
-         */
-
-        if (
-            url &&
-            seenUrls.has(url)
-        ) {
-
-            return false;
-
+    try {
+        const parsed = new URL(raw);
+        if (!/^https?:$/i.test(parsed.protocol)) {
+            return raw.toLowerCase().split("#")[0];
         }
 
+        const hostname = parsed.hostname
+            .toLowerCase()
+            .replace(/^www\./, "");
+        const port = parsed.port && !["80", "443"].includes(parsed.port)
+            ? ":" + parsed.port
+            : "";
+        const pathname = (parsed.pathname || "/")
+            .replace(/\/{2,}/g, "/")
+            .replace(/\/+$/, "") || "/";
+        const trackingParameter = /^(?:utm_[a-z0-9_]+|fbclid|gclid|dclid|gbraid|wbraid|msclkid|mc_cid|mc_eid|igshid|mkt_tok|_hsenc|_hsmi|vero_id|oly_anon_id|oly_enc_id|s_cid|yclid)$/i;
 
-        /*
-         * Remove exact duplicate title.
-         */
-
-        if (
-            title &&
-            seenTitles.has(title)
-        ) {
-
-            return false;
-
+        for (const key of Array.from(parsed.searchParams.keys())) {
+            if (trackingParameter.test(key)) {
+                parsed.searchParams.delete(key);
+            }
         }
 
+        parsed.searchParams.sort();
 
-        if (url) {
+        return hostname + port + pathname + parsed.search;
+    } catch {
+        return raw.toLowerCase().split("#")[0];
+    }
+}
 
-            seenUrls.add(url);
+function normalizeNewsTitleKey(value) {
+    return String(value || "")
+        .replace(/&amp;/gi, " and ")
+        .replace(/&#39;|&apos;/gi, " ")
+        .normalize("NFKD")
+        .replace(/\p{M}/gu, "")
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N}]+/gu, " ")
+        .trim()
+        .replace(/\s+/g, " ");
+}
 
-        }
+function newsTitleTokens(value) {
+    const commonHeadlineWords = new Set([
+        "a", "an", "and", "are", "as", "at", "be", "been", "before",
+        "but", "by", "for", "from", "had", "has", "have", "how", "in",
+        "into", "is", "it", "its", "of", "on", "or", "our", "said",
+        "says", "the", "their", "this", "to", "was", "were", "what",
+        "when", "where", "which", "who", "why", "with", " after ",
+        "will", "would", "could", "should", "live", "latest", "update",
+        "updates"
+    ]);
+    return normalizeNewsTitleKey(value)
+        .split(" ")
+        .filter(token => token.length > 1 && !commonHeadlineWords.has(token));
+}
 
+function areNewsTitlesNearDuplicates(firstTitle, secondTitle) {
+    const firstTokens = newsTitleTokens(firstTitle);
+    const secondTokens = newsTitleTokens(secondTitle);
 
-        if (title) {
+    if (firstTokens.length < 6 || secondTokens.length < 6) {
+        return false;
+    }
 
-            seenTitles.add(title);
+    const firstSet = new Set(firstTokens);
+    const secondSet = new Set(secondTokens);
+    let shared = 0;
 
-        }
-
-
-        return true;
-
+    firstSet.forEach(token => {
+        if (secondSet.has(token)) shared += 1;
     });
 
+    const smallestSet = Math.min(firstSet.size, secondSet.size);
+    const diceSimilarity =
+        (2 * shared) / (firstSet.size + secondSet.size);
+
+    return shared >= Math.max(5, Math.ceil(smallestSet * 0.8)) &&
+        diceSimilarity >= 0.82;
+}
+
+function isNearDuplicateNewsArticle(article, retainedArticles) {
+    const title = String(article?.title || "").trim();
+    if (newsTitleTokens(title).length < 6) return false;
+
+    const publishedAt = Date.parse(String(article?.publishedAt || ""));
+    if (!Number.isFinite(publishedAt)) return false;
+
+    const MAX_NEAR_DUPLICATE_AGE_GAP_MS = 36 * 60 * 60 * 1000;
+
+    return retainedArticles.some(existing => {
+        const existingPublishedAt = Date.parse(
+            String(existing?.publishedAt || "")
+        );
+
+        if (
+            !Number.isFinite(existingPublishedAt) ||
+            Math.abs(publishedAt - existingPublishedAt) > MAX_NEAR_DUPLICATE_AGE_GAP_MS
+        ) {
+            return false;
+        }
+
+        return areNewsTitlesNearDuplicates(title, existing?.title);
+    });
+}
+
+function removeNewsDuplicates(articles) {
+    if (!Array.isArray(articles)) return [];
+
+    const seenUrls = new Set();
+    const seenTitles = new Set();
+    const retained = [];
+
+    for (const article of articles) {
+        if (!article || typeof article !== "object") continue;
+
+        const url = canonicalNewsUrl(article.url);
+        const rawTitle = String(article.title || "")
+            .trim()
+            .toLowerCase()
+            .replace(/\s+/g, " ");
+        const title = normalizeNewsTitleKey(article.title) || rawTitle;
+
+        if (url && seenUrls.has(url)) continue;
+        if (title && seenTitles.has(title)) continue;
+        if (isNearDuplicateNewsArticle(article, retained)) continue;
+
+        if (url) seenUrls.add(url);
+        if (title) seenTitles.add(title);
+        retained.push(article);
+    }
+
+    return retained;
 }
 
 
@@ -1544,6 +1610,49 @@ function newsCountryKey(article) {
     ).trim().toUpperCase();
 
     return /^[A-Z]{2}$/.test(country) ? country : "";
+}
+
+function balanceCategoryNewsSources(
+    articles,
+    limit = 12,
+    repeatPublisherPenaltyMs = 45 * 60 * 1000
+) {
+    const remaining = [...(Array.isArray(articles) ? articles : [])].sort(
+        (a, b) => {
+            const aTime = Date.parse(a?.publishedAt || "") || 0;
+            const bTime = Date.parse(b?.publishedAt || "") || 0;
+            return bTime - aTime;
+        }
+    );
+    const selected = [];
+    const publisherCounts = new Map();
+
+    while (remaining.length && selected.length < limit) {
+        let bestIndex = 0;
+        let bestScore = -Infinity;
+
+        remaining.forEach((article, index) => {
+            const publisher = newsSourceKey(article);
+            const publisherCount = publisherCounts.get(publisher) || 0;
+            const publishedAt = Date.parse(article?.publishedAt || "") || 0;
+            const score = publishedAt - publisherCount * repeatPublisherPenaltyMs;
+
+            if (score > bestScore) {
+                bestScore = score;
+                bestIndex = index;
+            }
+        });
+
+        const [article] = remaining.splice(bestIndex, 1);
+        const publisher = newsSourceKey(article);
+        publisherCounts.set(
+            publisher,
+            (publisherCounts.get(publisher) || 0) + 1
+        );
+        selected.push(article);
+    }
+
+    return selected;
 }
 
 function balanceAllNewsSources(
@@ -1694,8 +1803,7 @@ function showNewsCategory(
         articles =
             removeNewsDuplicates(
                 articles
-            )
-            .slice(0, 12);
+            );
 
     }
 
@@ -1709,9 +1817,10 @@ function showNewsCategory(
     );
 
     /*
-     * All News keeps its full feed, but prevents one
-     * publisher from occupying most of the page.
-     * Individual categories remain unchanged.
+     * All News keeps its existing publisher and country balance.
+     * Individual categories receive only a soft publisher-repeat
+     * penalty, so fresh stories stay prominent and no publisher
+     * is hard-capped when the category has fewer alternatives.
      */
     if (categoryName === "all") {
         articles =
@@ -1722,7 +1831,10 @@ function showNewsCategory(
             );
     } else {
         articles =
-            articles.slice(0, 12);
+            balanceCategoryNewsSources(
+                articles,
+                12
+            );
     }
 
 
@@ -1850,24 +1962,13 @@ function initNewsCategoryButtons() {
 ========================================================= */
 
 function newsArticleMergeKey(article) {
-    const url =
-        String(
-            article?.url || ""
-        )
-            .trim()
-            .toLowerCase();
+    const url = canonicalNewsUrl(article?.url);
 
     if (url) {
         return "url:" + url;
     }
 
-    const title =
-        String(
-            article?.title || ""
-        )
-            .trim()
-            .toLowerCase()
-            .replace(/\\s+/g, " ");
+    const title = normalizeNewsTitleKey(article?.title);
 
     return title
         ? "title:" + title
