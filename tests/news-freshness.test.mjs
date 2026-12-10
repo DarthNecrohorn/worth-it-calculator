@@ -286,7 +286,7 @@ test("a full fresh category replaces prior stories and is still capped at 12", (
     const fresh = Array.from({ length: 15 }, (_, index) => ({
         title: "New " + index,
         url: "https://new.example/" + index,
-        publishedAt: new Date(NOW - (60 + index) * 60 * 60 * 1000).toISOString()
+        publishedAt: new Date(NOW - (index + 1) * 60 * 1000).toISOString()
     }));
 
     const merged = mergeRollingNewsCategory(previous, fresh, 12, NOW);
