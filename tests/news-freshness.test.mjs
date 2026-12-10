@@ -566,6 +566,11 @@ test("All News source balancing limits repeated publishers and country concentra
     const sourceStart = newsUi.indexOf("function newsSourceKey(");
     const sourceEnd = newsUi.indexOf("function showNewsCategory(", sourceStart);
     assert.ok(sourceStart >= 0 && sourceEnd > sourceStart, "source-balance helpers exist");
+    assert.match(
+        newsUi.slice(sourceEnd),
+        /balanceAllNewsSources\([\s\S]*?\),\s*5,\s*15\s*\)/,
+        "All News rendering uses the five-per-publisher and fifteen-per-country limits"
+    );
 
     const { balanceAllNewsSources } = vm.runInNewContext(
         newsUi.slice(sourceStart, sourceEnd) +
