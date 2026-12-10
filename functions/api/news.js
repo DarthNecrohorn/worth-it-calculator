@@ -3,6 +3,7 @@ import { fetchGdeltDocArticles } from "../lib/news-gdelt.js";
 import {
     NEWS_REFRESH_INTERVAL_MS,
     NEWS_FAILED_RETRY_INTERVAL_MS,
+    NEWS_REFRESHES_PER_DAY,
     ensureGlobalNewsCache,
     getGlobalNewsRefreshQuota,
     isNewsFeedPayloadUsable,
