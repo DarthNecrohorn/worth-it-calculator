@@ -43,7 +43,7 @@ function buildNewsUnavailableResponse(retrySeconds = 60) {
     );
 }
 
-function cachePreviewNewsCooldown(context, cache, key, error) {
+async function cachePreviewNewsCooldown(cache, key, error) {
     const retrySeconds = Math.ceil(NEWS_REFRESH_INTERVAL_MS / 1000);
     const retryAt = Date.now() + NEWS_REFRESH_INTERVAL_MS;
     const marker = Response.json(
@@ -57,7 +57,11 @@ function cachePreviewNewsCooldown(context, cache, key, error) {
             }
         }
     );
-    putLocalNewsCache(context, cache, key, marker);
+    try {
+        await cache.put(key, marker);
+    } catch (cacheError) {
+        console.warn("Could not persist the Preview News cooldown:", cacheError);
+    }
 }
 
 function normalizeNewsImageUrl(value) {
@@ -2169,7 +2173,7 @@ export async function onRequestGet(context) {
         // Even when we can serve the last successful Preview backup, prevent
         // another request to GDELT from the same edge location during cooldown.
         if (isPagesPreview) {
-            cachePreviewNewsCooldown(context, cache, refreshCooldownKey, error);
+            await cachePreviewNewsCooldown(cache, refreshCooldownKey, error);
         }
 
         // Prefer the globally shared feed first. This path also handles HTTP
