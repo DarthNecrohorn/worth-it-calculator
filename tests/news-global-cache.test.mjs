@@ -257,6 +257,32 @@ test("legacy limiter migration conservatively fills the full rolling 25-attempt 
     assert.equal(quota.remaining, 0);
 });
 
+test("legacy quota migration tolerates small positive clock skew without dropping attempts", async () => {
+    const db = new FakeD1();
+    const now = Date.parse("2026-12-10T12:00:00.000Z");
+    const futureLastAttempt = now + 2 * 60 * 1000;
+    db.row = {
+        cache_key: "production",
+        payload_json: null,
+        generated_at_ms: 0,
+        last_success_at_ms: 0,
+        last_attempt_at_ms: futureLastAttempt,
+        next_refresh_at_ms: futureLastAttempt + NEWS_REFRESH_INTERVAL_MS,
+        refresh_lock_until_ms: 0,
+        refresh_lock_token: null,
+        last_error: null
+    };
+
+    await ensureGlobalNewsCache(db, "production", now);
+
+    const recentAttempts = db.attempts.filter(
+        item => item.cache_key === "production" &&
+            item.attempted_at_ms >= 0 &&
+            item.attempted_at_ms > now - NEWS_ATTEMPT_WINDOW_MS
+    );
+    assert.equal(recentAttempts.length, NEWS_REFRESHES_PER_DAY);
+});
+
 test("only one request across isolates can claim a due global refresh", async () => {
     const db = new FakeD1();
     await ensureGlobalNewsCache(db);
