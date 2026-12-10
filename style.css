@@ -25189,3 +25189,41 @@ html[data-theme="light"] .auth-modal-overlay .auth-field input:is([type="passwor
         scroll-margin-top:16px;
     }
 }
+
+
+/* =========================================================
+   PHONE TOUCH STATE + FINAL VERTICAL OFFSETS
+   Neutralize the individual CSS translate/scale properties too:
+   transform:none alone does not cancel those properties.
+   All rules in this block are phone-only.
+========================================================= */
+@media (max-width:700px){
+    .nav-secondary-row > #signOutNavBtn,
+    .nav-secondary-row > #signOutNavBtn:hover,
+    .nav-secondary-row > #signOutNavBtn:focus,
+    .nav-secondary-row > #signOutNavBtn:focus-visible,
+    .nav-secondary-row > #signOutNavBtn:active,
+    .nav-secondary-row > .settings-btn,
+    .nav-secondary-row > .settings-btn:hover,
+    .nav-secondary-row > .settings-btn:focus,
+    .nav-secondary-row > .settings-btn:focus-visible,
+    .nav-secondary-row > .settings-btn:active{
+        transform:none !important;
+        translate:none !important;
+        rotate:none !important;
+        scale:none !important;
+        transition-property:background-color,border-color,color,box-shadow !important;
+        -webkit-tap-highlight-color:transparent;
+    }
+
+    /* The requested 10px downward adjustment applies only to phone Sign out. */
+    .nav-secondary-row > #signOutNavBtn{
+        position:relative !important;
+        top:10px !important;
+    }
+
+    /* Move Notifications another 10px lower than the previous phone position. */
+    .worth-it-notification-panel{
+        top:calc(100% + 32px) !important;
+    }
+}
