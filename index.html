@@ -2457,6 +2457,40 @@ html.worth-it-initial-paint::before {
 
 </section>
 
+<style>
+.news-category-header-updated {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:10px 16px;
+}
+.news-category-header-meta {
+    display:flex;
+    align-items:center;
+    justify-content:flex-end;
+    flex-wrap:wrap;
+    gap:4px 14px;
+    min-width:0;
+}
+.news-last-updated {
+    display:block;
+    color:var(--muted, #64748b);
+    font-size:.78rem;
+    line-height:1.4;
+    font-variant-numeric:tabular-nums;
+}
+@media (max-width:640px) {
+    .news-category-header-updated {
+        align-items:flex-start;
+    }
+    .news-category-header-meta {
+        flex-basis:100%;
+        justify-content:flex-start;
+    }
+}
+</style>
+
 <!-- =========================================================
      NEWS
 ========================================================= -->
@@ -2586,9 +2620,17 @@ html.worth-it-initial-paint::before {
 
         <div class="news-category">
 
-            <div class="news-category-header">
+            <div class="news-category-header news-category-header-updated">
                 <h3 id="newsCategoryTitle">📰 All News</h3>
-                <span id="newsCategoryCount">12 stories</span>
+                <div class="news-category-header-meta">
+                    <span id="newsCategoryCount">12 stories</span>
+                    <time
+                        id="newsLastUpdated"
+                        class="news-last-updated"
+                        aria-live="polite"
+                        title="Time when the shared News feed was last successfully generated."
+                    >Last updated: loading…</time>
+                </div>
             </div>
 
             <div class="news-grid" id="newsGrid">
