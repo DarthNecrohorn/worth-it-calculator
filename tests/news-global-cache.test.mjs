@@ -18,7 +18,7 @@ import {
     parseGlobalNewsPayload,
     isGlobalNewsPayloadUsable
 } from "../functions/lib/news-cache.js";
-import { onRequestGet as onRequestNewsGet } from "../functions/api/news.js";
+import { onRequestGet as onRequestNewsGet, hasExpiredGlobalNewsRefreshLock } from "../functions/api/news.js";
 
 class FakeD1 {
     constructor() {
@@ -368,6 +368,31 @@ test("News API serves a renderable edge backup when the shared D1 feed is empty 
     assert.equal(
         body.world[0].title,
         "A recent story retained in the edge backup"
+    );
+});
+
+test("expired global News refresh locks are reclaimed instead of being hidden by the future cadence timestamp", () => {
+    const now = Date.parse("2026-12-10T20:00:00.000Z");
+
+    assert.equal(hasExpiredGlobalNewsRefreshLock({
+        refresh_lock_token: "active-refresh",
+        refresh_lock_until_ms: now - 1
+    }, now), true);
+
+    assert.equal(hasExpiredGlobalNewsRefreshLock({
+        refresh_lock_token: "active-refresh",
+        refresh_lock_until_ms: now + 1
+    }, now), false);
+
+    assert.equal(hasExpiredGlobalNewsRefreshLock({
+        refresh_lock_token: null,
+        refresh_lock_until_ms: now - 1
+    }, now), false);
+
+    const apiSource = readFileSync(new URL("../functions/api/news.js", import.meta.url), "utf8");
+    assert.match(
+        apiSource,
+        /nextRefreshAt > now[\\s\\S]*?!hasExpiredGlobalNewsRefreshLock\\(newsCacheRow, now\\)/
     );
 });
 
