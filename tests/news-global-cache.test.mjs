@@ -392,7 +392,7 @@ test("expired global News refresh locks are reclaimed instead of being hidden by
     const apiSource = readFileSync(new URL("../functions/api/news.js", import.meta.url), "utf8");
     assert.match(
         apiSource,
-        /nextRefreshAt > now[\\s\\S]*?!hasExpiredGlobalNewsRefreshLock\\(newsCacheRow, now\\)/
+        /nextRefreshAt > now[\s\S]*?!hasExpiredGlobalNewsRefreshLock\(newsCacheRow, now\)/
     );
 });
 
