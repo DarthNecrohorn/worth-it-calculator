@@ -359,7 +359,7 @@ test("GDELT seen timestamps are labelled as observations rather than publisher p
     const api = readFileSync(new URL("../functions/api/news.js", import.meta.url), "utf8");
     const ui = readFileSync(new URL("../news-ui.js", import.meta.url), "utf8");
 
-    assert.match(api, /dateLabel:\s*"Seen by GDELT"/);
+    assert.match(api, /dateLabel:\s*article.dateLabel\s*\|\|\s*"Seen by GDELT"/);
     assert.match(ui, /article\.dateLabel/);
     assert.match(ui, /escapeNewsHtml\(timeLabel\)/);
 });
