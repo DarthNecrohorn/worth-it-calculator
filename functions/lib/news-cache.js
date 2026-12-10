@@ -99,12 +99,15 @@ export async function ensureGlobalNewsCache(db, cacheKey = NEWS_CACHE_KEY, now =
         if (
             Number.isFinite(legacyAttemptAtMs) &&
             legacyAttemptAtMs > 0 &&
-            legacyAttemptAtMs <= now
+            legacyAttemptAtMs <= now + 6 * 60 * 60 * 1000
         ) {
             const legacyAttemptValues = [];
             for (let index = 0; index < NEWS_REFRESHES_PER_DAY; index += 1) {
                 const attemptedAt = legacyAttemptAtMs - index * NEWS_REFRESH_INTERVAL_MS;
-                if (attemptedAt > now - NEWS_ATTEMPT_WINDOW_MS && attemptedAt <= now) {
+                if (
+                    attemptedAt > now - NEWS_ATTEMPT_WINDOW_MS &&
+                    attemptedAt <= now + 6 * 60 * 60 * 1000
+                ) {
                     legacyAttemptValues.push(attemptedAt);
                 }
             }
