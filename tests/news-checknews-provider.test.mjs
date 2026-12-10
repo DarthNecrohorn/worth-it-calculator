@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { classifyNewsRefreshError } from "../functions/api/news.js";
 import {
     buildCheckNewsRequestUrl,
     normalizeCheckNewsPayload,
@@ -185,4 +186,21 @@ test("News endpoint uses CheckNews when GDELT rejects the shared request and exp
     assert.match(api, /storyUrl:\s*article\.storyUrl/);
     assert.match(api, /dateLabel:\s*article\.dateLabel\s*\|\|\s*"Seen by GDELT"/);
     assert.match(api, /CheckNews API/);
+});
+
+test("News classifies CheckNews fallback failures separately from GDELT failures", () => {
+    assert.equal(
+        classifyNewsRefreshError("CHECKNEWS_RATE_LIMIT: CheckNews API returned HTTP 429."),
+        "CHECKNEWS_RATE_LIMIT"
+    );
+    assert.equal(
+        classifyNewsRefreshError("CHECKNEWS_NETWORK_ERROR: CheckNews fetch failed (TypeError)."),
+        "CHECKNEWS_NETWORK_ERROR"
+    );
+    assert.equal(
+        classifyNewsRefreshError(
+            "GDELT primary source failed (GDELT_RATE_LIMIT); CheckNews fallback failed (CHECKNEWS_RATE_LIMIT)."
+        ),
+        "CHECKNEWS_RATE_LIMIT"
+    );
 });
