@@ -214,6 +214,53 @@ test("rolling merge fills underfilled categories from the previous snapshot for 
     assert.ok(!rollingTitles.includes("Previous 11"), "the oldest entries roll off when newer stories arrive");
 });
 
+test("a category filled by a previous underfilled merge rolls forward as full on the next refresh", () => {
+    const duplicateStart = newsUi.indexOf("function removeNewsDuplicates(");
+    const duplicateEnd = newsUi.indexOf("/* =========================================================", duplicateStart);
+    const freshnessStart = newsUi.indexOf("const NEWS_MIN_REFRESH_INTERVAL_MS");
+    const freshnessEnd = newsUi.indexOf("const NEWS_FEED_CACHE_PREFIX", freshnessStart);
+    const rollingStart = newsUi.indexOf("function newsArticleMergeKey(");
+    const rollingEnd = newsUi.indexOf("function mergeRollingNewsData(", rollingStart);
+
+    const { mergeRollingNewsCategory } = vm.runInNewContext(
+        newsUi.slice(freshnessStart, freshnessEnd) +
+        newsUi.slice(duplicateStart, duplicateEnd) +
+        newsUi.slice(rollingStart, rollingEnd) +
+        "; ({ mergeRollingNewsCategory });",
+        { Date }
+    );
+
+    const previousUnderfilled = Array.from({ length: 10 }, (_, index) => ({
+        title: "Retained " + index,
+        url: "https://retained.example/" + index,
+        publishedAt: new Date(NOW - (39 + index) * 60 * 60 * 1000).toISOString()
+    }));
+    const firstFresh = Array.from({ length: 2 }, (_, index) => ({
+        title: "First fresh " + index,
+        url: "https://first-fresh.example/" + index,
+        publishedAt: new Date(NOW - (index + 1) * 60 * 1000).toISOString()
+    }));
+
+    const firstMerge = mergeRollingNewsCategory(previousUnderfilled, firstFresh, 12, NOW);
+    assert.equal(firstMerge.length, 12, "the category reaches its 12-story target");
+
+    const nextRefreshAt = NOW + 2 * 60 * 60 * 1000;
+    const secondFresh = Array.from({ length: 2 }, (_, index) => ({
+        title: "Second fresh " + index,
+        url: "https://second-fresh.example/" + index,
+        publishedAt: new Date(nextRefreshAt - (index + 1) * 60 * 1000).toISOString()
+    }));
+    const secondMerge = mergeRollingNewsCategory(firstMerge, secondFresh, 12, nextRefreshAt);
+    const secondTitles = Array.from(secondMerge).map(article => article.title);
+
+    assert.equal(secondMerge.length, 12);
+    assert.ok(secondTitles.includes("Second fresh 0"));
+    assert.ok(secondTitles.includes("Second fresh 1"));
+    assert.ok(!secondTitles.includes("Retained 0"), "the oldest saved story rolls off once the category is full");
+    assert.ok(!secondTitles.includes("Retained 1"), "the second oldest saved story also rolls off");
+    assert.ok(secondTitles.includes("Retained 9"), "newer saved stories remain in the rolling set");
+});
+
 test("a full fresh category replaces prior stories and is still capped at 12", () => {
     const duplicateStart = newsUi.indexOf("function removeNewsDuplicates(");
     const duplicateEnd = newsUi.indexOf("/* =========================================================", duplicateStart);
@@ -308,7 +355,7 @@ test("fresh articles and underfilled-category snapshots use their separate age w
     assert.ok(mergeStart >= 0 && mergeEnd > mergeStart);
     const mergeBody = newsUi.slice(mergeStart, mergeEnd);
 
-    assert.match(mergeBody, /filterRecentNewsArticles\(freshArticles, now\)/);
+    assert.match(mergeBody, /filterRecentNewsArticles\(freshArticles, now\)/);\n    assert.match(mergeBody, /previousRecentArticles\\.length >= limit/);\n    assert.match(mergeBody, /wasCategoryAlreadyFull \\|\\| hasFullFreshCategory/);
     assert.match(mergeBody, /filterUnderfilledNewsArticles\(previousArticles, now\)/);
     assert.match(newsUi, /newsData =\s*mergeRollingNewsData\(\s*snapshot\?\.data \|\| \{\},\s*data\s*\)/);
     assert.match(newsUi, /data:\s*filterRecentNewsData\(newsData\)/);
