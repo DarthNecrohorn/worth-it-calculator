@@ -152,7 +152,7 @@ function renderNewsCategory(
         const timeLabel = [
             article.dateLabel || "",
             relativeTime || absoluteTime
-        ].filter(Boolean).join(" · ");
+        ].filter(Boolean).join(" · ") || "Date unavailable";
         const isoTime = publishedAt && !Number.isNaN(new Date(publishedAt).getTime())
             ? new Date(publishedAt).toISOString()
             : "";
@@ -178,7 +178,7 @@ function renderNewsCategory(
                     class="news-card-time"
                     ${isoTime ? `datetime="${escapeNewsHtml(isoTime)}"` : ""}
                     ${absoluteTime ? `title="${escapeNewsHtml(absoluteTime)}"` : ""}
-                >${escapeNewsHtml(timeLabel || "Date unavailable")}</time>
+                >${escapeNewsHtml(timeLabel)}</time>
             </a>
 
             <button
