@@ -82,12 +82,13 @@ const NEWS_DIAGNOSTIC_CATEGORIES = [
 ];
 
 export function parseNewsArticlePipelineDiagnostics(value) {
-    const match = String(value || "").match(/GDELT_ARTICLE_PIPELINE=(\\{[^}\\r\\n]*\\})/);
+    const match = String(value || "").match(/GDELT_ARTICLE_PIPELINE=(\{[^}\r\n]*\})/);
     if (!match) return null;
 
     try {
         const parsed = JSON.parse(match[1]);
         const safeCount = value => {
+            if (value === null || value === undefined || value === "") return null;
             const count = Number(value);
             return Number.isSafeInteger(count) && count >= 0 && count <= 10000
                 ? count
