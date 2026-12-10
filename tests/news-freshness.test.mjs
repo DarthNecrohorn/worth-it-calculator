@@ -102,7 +102,7 @@ test("the saved News snapshot is sanitized before it can be rendered", () => {
     assert.match(readBody, /parsed\.data = filterRecentNewsData\(parsed\.data\)/);
     assert.match(readBody, /if \(!hasRecentStories\)/);
     assert.match(readBody, /localStorage\.removeItem\(/);
-    assert.match(newsUi, /worth-it-news-feed-v8:/);
+    assert.match(newsUi, /worth-it-news-feed-v9:/);
 });
 
 test("both fresh and previously cached stories are freshness-filtered before rolling merge", () => {
@@ -146,8 +146,8 @@ test("the News provider uses one global 25-per-day GDELT feed and keeps a 96-hou
     assert.match(newsApi, /refreshesPerDay: 25/);
     assert.match(newsApi, /claimGlobalNewsRefresh\(newsDb, now, sharedNewsCacheKey\)/);
     assert.match(newsApi, /const STALE_CACHE_TTL = 96 \* 60 \* 60/);
-    assert.match(newsApi, /news-cache=v30/);
-    assert.match(newsApi, /news-cache-stale=v30/);
+    assert.match(newsApi, /news-cache=v31/);
+    assert.match(newsApi, /news-cache-stale=v31/);
     assert.match(newsApi, /s-maxage=\$\{CACHE_TTL\}/);
     assert.match(newsApi, /provider: "GDELT DOC 2\.0"/);
     assert.match(newsApi, /findUsableEdgeNewsBackup\(/);
@@ -228,4 +228,33 @@ test("All News source balancing retains stories with no country metadata", () =>
     ], 3, 1);
 
     assert.equal(selected.length, 2);
+});
+
+
+test("GDELT News requests a larger English-language window without adding upstream calls", async () => {
+    const gdelt = readFileSync(new URL("../functions/lib/news-gdelt.js", import.meta.url), "utf8");
+    assert.match(gdelt, /\(\s*"\s*\+\s*GDELT_NEWS_QUERY\s*\+\s*"\s*\) sourcelang:English/);
+    assert.match(gdelt, /maxrecords", "250"/);
+    assert.match(gdelt, /timespan", "48h"/);
+    assert.match(gdelt, /One broad article-list request/);
+});
+
+test("All News allows a larger country share while retaining publisher diversity", () => {
+    const sourceStart = newsUi.indexOf("function newsSourceKey(");
+    const sourceEnd = newsUi.indexOf("function showNewsCategory(", sourceStart);
+    const { balanceAllNewsSources } = vm.runInNewContext(
+        newsUi.slice(sourceStart, sourceEnd) + "; ({ balanceAllNewsSources });",
+        { URL }
+    );
+    const selected = balanceAllNewsSources(
+        Array.from({ length: 15 }, (_, index) => ({
+            source: "Publisher " + (index % 5),
+            sourceCountry: "US",
+            url: "https://publisher-" + (index % 5) + ".example/" + index
+        })),
+        3,
+        12
+    );
+    assert.equal(selected.length, 12);
+    assert.ok(selected.every(article => article.sourceCountry === "US"));
 });

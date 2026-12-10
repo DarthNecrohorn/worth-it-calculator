@@ -320,17 +320,21 @@ export async function onRequestGet(context) {
     };
 
     const sharedNewsCacheKey = isPagesPreview ? "preview" : "production";
-    const cacheKeyUrl = `${requestUrl.origin}${requestUrl.pathname}/?news-cache=v30`;
+    const cacheKeyUrl = `${requestUrl.origin}${requestUrl.pathname}/?news-cache=v31`;
     const cacheKey = new Request(cacheKeyUrl, { method: "GET" });
     const staleCacheKey = new Request(
-        `${requestUrl.origin}${requestUrl.pathname}/?news-cache-stale=v30`,
+        `${requestUrl.origin}${requestUrl.pathname}/?news-cache-stale=v31`,
         { method: "GET" }
     );
     const previousStaleCacheKey = new Request(
-        `${requestUrl.origin}${requestUrl.pathname}/?news-cache-stale=v29`,
+        `${requestUrl.origin}${requestUrl.pathname}/?news-cache-stale=v30`,
         { method: "GET" }
     );
     const olderStaleCacheKey = new Request(
+        `${requestUrl.origin}${requestUrl.pathname}/?news-cache-stale=v29`,
+        { method: "GET" }
+    );
+    const previousGenerationStaleCacheKey = new Request(
         `${requestUrl.origin}${requestUrl.pathname}/?news-cache-stale=v28`,
         { method: "GET" }
     );
@@ -339,7 +343,7 @@ export async function onRequestGet(context) {
         { method: "GET" }
     );
     const refreshCooldownKey = new Request(
-        `${requestUrl.origin}${requestUrl.pathname}/?news-refresh-cooldown=v30`,
+        `${requestUrl.origin}${requestUrl.pathname}/?news-refresh-cooldown=v31`,
         { method: "GET" }
     );
 
@@ -357,7 +361,7 @@ export async function onRequestGet(context) {
         if (cooldownMarker) {
             const staleBackup = await findUsableEdgeNewsBackup(
                 cache,
-                [staleCacheKey, previousStaleCacheKey, olderStaleCacheKey, legacyStaleCacheKey],
+                [staleCacheKey, previousStaleCacheKey, olderStaleCacheKey, previousGenerationStaleCacheKey, legacyStaleCacheKey],
                 now
             );
             if (staleBackup) {
@@ -379,7 +383,7 @@ export async function onRequestGet(context) {
     if (!newsDb && !isPagesPreview) {
         const staleBackup = await findUsableEdgeNewsBackup(
             cache,
-            [staleCacheKey, previousStaleCacheKey, olderStaleCacheKey, legacyStaleCacheKey],
+            [staleCacheKey, previousStaleCacheKey, olderStaleCacheKey, previousGenerationStaleCacheKey, legacyStaleCacheKey],
             now
         );
         if (staleBackup) {
@@ -478,7 +482,7 @@ export async function onRequestGet(context) {
             // may still be available in this POP's 96-hour edge backup.
             const staleBackup = await findUsableEdgeNewsBackup(
                 cache,
-                [staleCacheKey, previousStaleCacheKey, olderStaleCacheKey, legacyStaleCacheKey],
+                [staleCacheKey, previousStaleCacheKey, olderStaleCacheKey, previousGenerationStaleCacheKey, legacyStaleCacheKey],
                 now
             );
             if (staleBackup) {
@@ -506,7 +510,7 @@ export async function onRequestGet(context) {
         console.error("Could not read or claim the shared D1 News cache:", error);
         const staleBackup = await findUsableEdgeNewsBackup(
             cache,
-            [staleCacheKey, previousStaleCacheKey, olderStaleCacheKey, legacyStaleCacheKey],
+            [staleCacheKey, previousStaleCacheKey, olderStaleCacheKey, previousGenerationStaleCacheKey, legacyStaleCacheKey],
             now
         );
         if (staleBackup) {
@@ -1911,7 +1915,7 @@ export async function onRequestGet(context) {
                         article.source_country || "",
 
                     sourceLanguage:
-                        article.source_language || "",
+                        article.source_language || article.language || "",
 
                     coverageSources:
                         Number.isFinite(Number(article.coverage_source_count))
@@ -1997,7 +2001,9 @@ export async function onRequestGet(context) {
                 /\bscoreboard\b/, /\bhigh school .* (wins|upsets|defeats)\b/,
                 /\bunder 21 world championship\b/, /\bcar auction\b/,
                 /\bat no reserve\b/, /\bdeferred share units\b/,
-                /\bstatic gradient survey\b/
+                /\bstatic gradient survey\b/,
+                /\b(equity action reminder|securities class action|investor alert)\b/,
+                /\b(names? .* to lead|appointed .* as .* chief|joins? .* as .* director)\b/
             ];
             if (lowValuePatterns.some(pattern => pattern.test(text))) score -= 45;
 
@@ -2591,7 +2597,7 @@ export async function onRequestGet(context) {
 
         const staleBackup = await findUsableEdgeNewsBackup(
             cache,
-            [staleCacheKey, previousStaleCacheKey, olderStaleCacheKey, legacyStaleCacheKey],
+            [staleCacheKey, previousStaleCacheKey, olderStaleCacheKey, previousGenerationStaleCacheKey, legacyStaleCacheKey],
             Date.now()
         );
         if (staleBackup) {

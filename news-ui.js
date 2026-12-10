@@ -1112,7 +1112,7 @@ function filterRecentNewsData(data, now = Date.now()) {
 }
 
 const NEWS_FEED_CACHE_PREFIX =
-    "worth-it-news-feed-v8:";
+    "worth-it-news-feed-v9:";
 
 const NEWS_IMAGE_POLICY_VERSION =
     "v3";
@@ -1687,7 +1687,7 @@ function showNewsCategory(
             balanceAllNewsSources(
                 sortNewsByPublishedAt(articles),
                 3,
-                8
+                12
             );
     } else {
         articles =
