@@ -140,7 +140,7 @@ test("all categories use the same 72-hour retention window whether full or under
             story("World older than 72h", 72 + 1 / 60)
         ],
         technology: Array.from({ length: 12 }, (_, index) =>
-            story("Technology " + index, index < 8 ? 10 + index : 49 + index)
+            story("Technology " + index, index < 8 ? 10 + index : 73 + index)
         ),
         science: Array.from({ length: 12 }, (_, index) =>
             story("Science " + index, 72 + index)
@@ -231,7 +231,7 @@ test("rolling merges add fresh stories and expire old stories after 72 hours for
     const fullPrevious = Array.from({ length: 12 }, (_, index) => ({
         title: "Full category " + index,
         url: "https://full.example/" + index,
-        publishedAt: new Date(NOW - (index === 11 ? 49 : index + 1) * 60 * 60 * 1000).toISOString()
+        publishedAt: new Date(NOW - (index === 11 ? 73 : index + 1) * 60 * 60 * 1000).toISOString()
     }));
     const cleanedFullCategory = mergeRollingNewsCategory(fullPrevious, [], 12, NOW);
     assert.equal(cleanedFullCategory.length, 11);
@@ -400,10 +400,10 @@ test("fresh and saved category articles use one shared 72-hour window", () => {
     assert.match(mergeBody, /filterRecentNewsArticles\(freshArticles, now\)/);
     assert.match(mergeBody, /filterRecentNewsArticles\(previousArticles, now\)/);
     assert.doesNotMatch(mergeBody, /filterUnderfilledNewsArticles|NEWS_UNDERFILLED_CATEGORY_RETENTION_MS/);
-    assert.match(newsUi, /const NEWS_MAX_AGE_MS = 48 \* 60 \* 60 \* 1000/);
+    assert.match(newsUi, /const NEWS_MAX_AGE_MS = 72 \* 60 \* 60 \* 1000/);
     assert.match(newsUi, /newsData =\s*mergeRollingNewsData\(\s*snapshot\?\.data \|\| \{\},\s*data\s*\)/);
     assert.match(newsUi, /data:\s*filterRecentNewsData\(newsData\)/);
-    assert.match(newsApi, /const NEWS_MAX_AGE_MS =\s*48 \* 60 \* 60 \* 1000/);
+    assert.match(newsApi, /const NEWS_MAX_AGE_MS =\s*72 \* 60 \* 60 \* 1000/);
 });
 
 test("News cards omit empty description blocks and use compact footer spacing", () => {
@@ -516,7 +516,7 @@ test("the production News API rejects stories older than 72 hours and missing da
     const rankEnd = newsApi.indexOf("/* =========================================================", rankStart);
     const rankBody = newsApi.slice(rankStart, rankEnd < 0 ? undefined : rankEnd);
     assert.match(rankBody, /return age !== null && age <= NEWS_MAX_AGE_MS/);
-    assert.match(newsApi, /const NEWS_MAX_AGE_MS =\s*48 \* 60 \* 60 \* 1000/);
+    assert.match(newsApi, /const NEWS_MAX_AGE_MS =\s*72 \* 60 \* 60 \* 1000/);
 });
 
 test("the News API expires old CheckNews D1 snapshots when the international English-title policy changes", () => {
