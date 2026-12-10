@@ -42,7 +42,7 @@ function toNewsDiagnosticTimestamp(value) {
         : null;
 }
 
-function classifyNewsRefreshError(value, cacheState) {
+export function classifyNewsRefreshError(value, cacheState) {
     if (cacheState === "D1_UNAVAILABLE" || cacheState === "D1_READ_ERROR") {
         return "D1_STORAGE_ERROR";
     }
