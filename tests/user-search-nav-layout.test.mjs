@@ -79,3 +79,30 @@ test("profile dropdown opens below the secondary header row and stays in the vie
     assert.match(css, /\.nav-top-row \.nav-actions \.auth-wrap \.account-panel\s*\{[\s\S]*?left: auto !important;[\s\S]*?right: 0 !important;[\s\S]*?top: var\(--account-panel-top,[\s\S]*?width: min\(290px, calc\(\(100vw - 20px\) \/ var\(--ui-scale, 1\)\)\) !important;[\s\S]*?max-height: var\(--account-panel-available-height,[\s\S]*?overflow: auto !important;/);
     assert.match(html, /style\.css\?v=[^"']+/);
 });
+
+
+test("the owner-only Admin Panel shortcut sits to the left of Search on phones", () => {
+    const navStart = html.indexOf('<nav class="nav">');
+    const navEnd = html.indexOf("</nav>", navStart);
+    const nav = html.slice(navStart, navEnd);
+    const navActionsStart = nav.indexOf('<div class="nav-actions">');
+    const mobileAdminStart = nav.indexOf('id="adminPanelMobileButton"');
+    const searchStart = nav.indexOf('id="worthItUserSearchBtn"');
+    const secondaryRowStart = nav.indexOf('<div class="nav-secondary-row">');
+
+    assert.ok(mobileAdminStart > navActionsStart && mobileAdminStart < searchStart,
+        "mobile Admin Panel is authored immediately before Search in the top utility row");
+    assert.ok(secondaryRowStart > searchStart, "the original lower header row remains in place");
+    assert.ok(nav.includes('id="adminPanelButton"'), "the desktop Admin Panel control is preserved");
+    assert.match(admin, /const mobileButton = \$\('adminPanelMobileButton'\)[\s\S]*?classList\.toggle\('is-admin-visible', admin\)/);
+    assert.match(admin, /mobileButton\.setAttribute\('aria-hidden', admin \? 'false' : 'true'\)/);
+    assert.match(css, /\.admin-panel-nav-btn-mobile\s*\{\s*display:none !important;/);
+    assert.match(css, /@media \(max-width:700px\)[\s\S]*?\.nav-secondary-row > #adminPanelButton\s*\{\s*display:none !important;/);
+    assert.match(css, /#adminPanelMobileButton\.is-admin-visible\s*\{\s*display:inline-flex !important;[\s\S]*?order:-2 !important;/);
+});
+
+test("phone Sign out shows its label while retaining the existing arrow glyph", () => {
+    assert.match(html, /<button class="signout-nav-btn" id="signOutNavBtn"[^>]*>\s*↪\s*<span>Sign out<\/span>/);
+    assert.match(css, /@media \(max-width:700px\)[\s\S]*?\.nav-secondary-row > \.signout-nav-btn\s*\{[\s\S]*?width:auto !important;[\s\S]*?flex:0 0 auto !important;/);
+    assert.match(css, /\.nav-secondary-row > \.signout-nav-btn span\s*\{[\s\S]*?display:inline !important;[\s\S]*?font-size:12px !important;/);
+});
