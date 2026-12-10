@@ -126,3 +126,10 @@ test("phone Settings and Notifications popovers use lower, viewport-safe positio
     assert.match(css, /\.settings-panel\s*\{[\s\S]*?max-height:min\(360px, calc\(100dvh - 48px\)\) !important;[\s\S]*?overflow-y:auto !important;/);
     assert.match(css, /\.worth-it-notification-panel\s*\{[\s\S]*?top:calc\(100% \+ 22px\) !important;/);
 });
+
+
+test("phone touch states neutralize transform and individual translate properties", () => {
+    assert.match(css, /@media \\(max-width:700px\\)[\\s\\S]*?translate:none !important;[\\s\\S]*?rotate:none !important;[\\s\\S]*?scale:none !important;/);
+    assert.match(css, /#signOutNavBtn\\s*\\{[\\s\\S]*?position:relative !important;[\\s\\S]*?top:10px !important;/);
+    assert.match(css, /\\.worth-it-notification-panel\\s*\\{[\\s\\S]*?top:calc\\(100% \\+ 32px\\) !important;/);
+});
