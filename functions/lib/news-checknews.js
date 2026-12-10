@@ -1,5 +1,6 @@
 const CHECKNEWS_ENDPOINT = "https://www.checknews.org/api/v1/search.php";
 const CHECKNEWS_MAX_ARTICLES = 150;
+const CHECKNEWS_LOOKBACK_DAYS = 3;
 const CHECKNEWS_MAX_AGE_MS = 96 * 60 * 60 * 1000;
 const CHECKNEWS_MAX_FUTURE_SKEW_MS = 6 * 60 * 60 * 1000;
 
@@ -65,9 +66,15 @@ function usageRank(article) {
     })[use] || 0;
 }
 
+function isEnglishLanguage(value) {
+    const language = String(value || "").trim().toLowerCase();
+    return language === "en" || language.startsWith("en-");
+}
+
 export function buildCheckNewsRequestUrl() {
     const url = new URL(CHECKNEWS_ENDPOINT);
-    url.searchParams.set("days", "1");
+    url.searchParams.set("days", String(CHECKNEWS_LOOKBACK_DAYS));
+    url.searchParams.set("language", "en");
     url.searchParams.set("limit", "100");
     url.searchParams.set("max_articles", "1");
     url.searchParams.set("coverage", "0");
@@ -96,7 +103,13 @@ export function normalizeCheckNewsPayload(payload, now = Date.now()) {
                 const title = String(article?.title || "").replace(/\s+/g, " ").trim();
                 const link = safeUrl(article?.url);
                 const use = String(article?.rights?.ai_use || "unknown").toLowerCase();
-                return Boolean(title && link && ALLOWED_HEADLINE_USES.has(use));
+                const language = article?.language || story?.language || "";
+                return Boolean(
+                    title &&
+                    link &&
+                    ALLOWED_HEADLINE_USES.has(use) &&
+                    isEnglishLanguage(language)
+                );
             })
             .sort((a, b) => usageRank(b) - usageRank(a));
 
