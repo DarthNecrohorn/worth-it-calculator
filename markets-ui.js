@@ -1504,7 +1504,7 @@ body.worth-it-market-detail-modal-open {
    LAST SUCCESSFUL DATA UPDATE
 ================================= */
 
-.markets-block-header {
+.markets-block-header-updated {
     display:flex !important;
     align-items:center !important;
     justify-content:space-between !important;
@@ -1524,7 +1524,7 @@ body.worth-it-market-detail-modal-open {
 }
 
 @media (max-width:640px) {
-    .markets-block-header {
+    .markets-block-header-updated {
         align-items:flex-start !important;
         flex-wrap:wrap !important;
         gap:7px !important;
