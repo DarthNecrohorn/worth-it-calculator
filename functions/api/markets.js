@@ -198,13 +198,19 @@ async function refreshMarketsResultCache(context, cache, resultCacheKey) {
                 RESULT_CACHE_TTL
             );
 
+            // Return the same timestamped response that is stored in Cache API.
+            // This also makes the first cold-cache request report its real
+            // successful refresh time instead of waiting for the next cache hit.
+            const timestampedResponse = responseWithCacheTimestamp(
+                response,
+                RESULT_CACHE_TTL
+            );
+
             if (cache) {
                 try {
-                    await putTimestampedCache(
-                        cache,
+                    await cache.put(
                         resultCacheKey,
-                        response,
-                        RESULT_CACHE_TTL
+                        timestampedResponse.clone()
                     );
                 } catch (error) {
                     // A cache-write failure must not discard successfully loaded market data.
@@ -212,7 +218,7 @@ async function refreshMarketsResultCache(context, cache, resultCacheKey) {
                 }
             }
 
-            return response;
+            return timestampedResponse;
         } catch (error) {
             console.error("Markets dataset refresh failed:", error);
             return null;
