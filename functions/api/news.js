@@ -82,11 +82,16 @@ const NEWS_DIAGNOSTIC_CATEGORIES = [
 ];
 
 export function parseNewsArticlePipelineDiagnostics(value) {
-    const match = String(value || "").match(/GDELT_ARTICLE_PIPELINE=(\{[^}\r\n]*\})/);
-    if (!match) return null;
+    const message = String(value || "");
+    const marker = "GDELT_ARTICLE_PIPELINE=";
+    const markerIndex = message.lastIndexOf(marker);
+    if (markerIndex < 0) return null;
+
+    const serialized = message.slice(markerIndex + marker.length).trim();
+    if (!serialized.startsWith("{") || serialized.length > 2048) return null;
 
     try {
-        const parsed = JSON.parse(match[1]);
+        const parsed = JSON.parse(serialized);
         const safeCount = value => {
             if (value === null || value === undefined || value === "") return null;
             const count = Number(value);
