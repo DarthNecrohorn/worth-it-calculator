@@ -504,6 +504,118 @@ test("All News source balancing retains stories with no country metadata", () =>
 });
 
 
+test("News duplicate removal normalizes tracking URL parameters without dropping content identifiers", () => {
+    const duplicateStart = newsUi.indexOf("function canonicalNewsUrl(");
+    const duplicateEnd = newsUi.indexOf("/* =========================================================", duplicateStart);
+    assert.ok(duplicateStart >= 0 && duplicateEnd > duplicateStart);
+
+    const { canonicalNewsUrl, removeNewsDuplicates } = vm.runInNewContext(
+        newsUi.slice(duplicateStart, duplicateEnd) +
+        "; ({ canonicalNewsUrl, removeNewsDuplicates });",
+        { URL, Date }
+    );
+
+    const firstUrl = "https://www.example.com/story/alpha?id=12&utm_source=mail&fbclid=abc#top";
+    const trackingVariant = "http://example.com/story/alpha?utm_campaign=push&gclid=xyz&id=12";
+    assert.equal(canonicalNewsUrl(firstUrl), canonicalNewsUrl(trackingVariant));
+    assert.notEqual(
+        canonicalNewsUrl(firstUrl),
+        canonicalNewsUrl("https://example.com/story/alpha?id=13"),
+        "real content identifiers remain part of the canonical URL"
+    );
+
+    const retained = removeNewsDuplicates([
+        { title: "First independent headline", url: firstUrl },
+        { title: "Second independent headline", url: trackingVariant },
+        { title: "Third independent headline", url: "https://example.com/story/alpha?id=13" }
+    ]);
+
+    assert.deepEqual(
+        Array.from(retained).map(article => article.title),
+        ["First independent headline", "Third independent headline"]
+    );
+});
+
+test("News duplicate removal catches lightly reworded syndicated headlines close in time", () => {
+    const duplicateStart = newsUi.indexOf("function canonicalNewsUrl(");
+    const duplicateEnd = newsUi.indexOf("/* =========================================================", duplicateStart);
+    const { removeNewsDuplicates } = vm.runInNewContext(
+        newsUi.slice(duplicateStart, duplicateEnd) +
+        "; ({ removeNewsDuplicates });",
+        { URL, Date }
+    );
+
+    const firstTime = Date.parse("2026-12-10T10:00:00.000Z");
+    const retained = removeNewsDuplicates([
+        {
+            title: "Government approves major clean energy plan after months of debate",
+            url: "https://publisher-one.example/story",
+            publishedAt: new Date(firstTime).toISOString(),
+            source: "Publisher One"
+        },
+        {
+            title: "After months of debate, government approves major clean-energy plan",
+            url: "https://publisher-two.example/news",
+            publishedAt: new Date(firstTime + 45 * 60 * 1000).toISOString(),
+            source: "Publisher Two"
+        },
+        {
+            title: "Government approves major clean energy plan after months of debate",
+            url: "https://publisher-three.example/follow-up",
+            publishedAt: new Date(firstTime + 72 * 60 * 60 * 1000).toISOString(),
+            source: "Publisher Three"
+        }
+    ]);
+
+    assert.equal(retained.length, 2);
+    assert.equal(retained[0].source, "Publisher One");
+    assert.equal(retained[1].source, "Publisher Three",
+        "a similar headline outside the 36-hour duplicate window remains a separate update");
+});
+
+test("individual News categories softly favor publisher variety without a hard source cap", () => {
+    const sourceStart = newsUi.indexOf("function newsSourceKey(");
+    const sourceEnd = newsUi.indexOf("function showNewsCategory(", sourceStart);
+    assert.ok(sourceStart >= 0 && sourceEnd > sourceStart);
+
+    const { balanceCategoryNewsSources } = vm.runInNewContext(
+        newsUi.slice(sourceStart, sourceEnd) +
+        "; ({ balanceCategoryNewsSources });",
+        { URL, Date }
+    );
+
+    const baseTime = Date.parse("2026-12-10T12:00:00.000Z");
+    const candidates = [
+        ...Array.from({ length: 8 }, (_, index) => ({
+            source: "Frequent Publisher",
+            url: "https://frequent.example/" + index,
+            publishedAt: new Date(baseTime - index * 5 * 60 * 1000).toISOString()
+        })),
+        {
+            source: "Other Publisher",
+            url: "https://other.example/story",
+            publishedAt: new Date(baseTime - 30 * 60 * 1000).toISOString()
+        }
+    ];
+
+    const selected = balanceCategoryNewsSources(candidates, 9);
+    assert.equal(selected.length, 9);
+    assert.equal(selected[0].source, "Frequent Publisher");
+    assert.equal(selected[1].source, "Other Publisher",
+        "a slightly older alternative can move ahead of a repeated publisher");
+
+    const singlePublisher = balanceCategoryNewsSources(
+        Array.from({ length: 15 }, (_, index) => ({
+            source: "Only Publisher",
+            url: "https://only.example/" + index,
+            publishedAt: new Date(baseTime - index * 60 * 1000).toISOString()
+        })),
+        12
+    );
+    assert.equal(singlePublisher.length, 12);
+    assert.ok(singlePublisher.every(article => article.source === "Only Publisher"));
+});
+
 test("GDELT News requests a larger English-language window without adding upstream calls", async () => {
     const gdelt = readFileSync(new URL("../functions/lib/news-gdelt.js", import.meta.url), "utf8");
     assert.match(gdelt, /\(\s*"\s*\+\s*GDELT_NEWS_QUERY\s*\+\s*"\s*\) sourcelang:English/);
