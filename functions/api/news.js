@@ -67,18 +67,21 @@ export async function onRequestGet(context) {
      * 57 minutes and 36 seconds. Failed attempts count toward the same limit.
      */
 
-    const CACHE_TTL = 5 * 60;
+    const requestUrl = new URL(context.request.url);
+    const isPagesPreview = requestUrl.hostname.endsWith(".worth-it-calculator.pages.dev") &&
+        requestUrl.hostname !== "worth-it-calculator.pages.dev";
+    const newsDb = context?.env?.DB || null;
+    const previewLocalFallback = isPagesPreview && !newsDb;
+    const CACHE_TTL = previewLocalFallback
+        ? NEWS_REFRESH_INTERVAL_MS / 1000
+        : 5 * 60;
     const STALE_CACHE_TTL = 96 * 60 * 60;
     const cache = caches.default;
-    const newsDb = context?.env?.DB || null;
     const now = Date.now();
     let newsCacheRow = null;
     let newsRefreshLockToken = null;
     let newsUpstreamRequestsMade = 0;
 
-    const requestUrl = new URL(context.request.url);
-    const isPagesPreview = requestUrl.hostname.endsWith(".worth-it-calculator.pages.dev") &&
-        requestUrl.hostname !== "worth-it-calculator.pages.dev";
     const sharedNewsCacheKey = isPagesPreview ? "preview" : "production";
     const cacheKeyUrl = `${requestUrl.origin}${requestUrl.pathname}/?news-cache=v28`;
     const cacheKey = new Request(cacheKeyUrl, { method: "GET" });
@@ -96,18 +99,24 @@ export async function onRequestGet(context) {
         return response;
     }
 
-    if (!newsDb) {
+    if (!newsDb && !isPagesPreview) {
         const staleResponse = await cache.match(staleCacheKey);
         if (staleResponse) {
             const response = new Response(staleResponse.body, staleResponse);
             response.headers.set("X-News-Cache", "EDGE_STALE_NO_D1");
             return response;
         }
-        console.error("News refresh disabled because the shared Cloudflare D1 binding DB is unavailable.");
+        console.error("News refresh disabled because the production shared Cloudflare D1 binding DB is unavailable.");
         return buildNewsUnavailableResponse(NEWS_REFRESH_INTERVAL_MS / 1000);
     }
 
-    try {
+    if (previewLocalFallback) {
+        // Pages Preview environments may not have a D1 Preview binding.
+        // Keep testing isolated to this preview hostname and throttle its
+        // POP-local cache for the same 25/day interval. Production never
+        // falls back to per-POP refreshes.
+        console.warn("News Preview is using its isolated edge cache because the D1 Preview binding is not configured.");
+    } else try {
         newsCacheRow = await ensureGlobalNewsCache(newsDb, sharedNewsCacheKey);
         const sharedPayload = parseGlobalNewsPayload(newsCacheRow);
         const hasUsableSharedPayload = isGlobalNewsPayloadUsable(newsCacheRow, now);
@@ -144,7 +153,10 @@ export async function onRequestGet(context) {
             response.headers.set("X-News-Cache", "EDGE_STALE_D1_ERROR");
             return response;
         }
-        return buildNewsUnavailableResponse(NEWS_REFRESH_INTERVAL_MS / 1000);
+        if (!isPagesPreview) {
+            return buildNewsUnavailableResponse(NEWS_REFRESH_INTERVAL_MS / 1000);
+        }
+        console.warn("News Preview is switching to its isolated edge cache after a D1 error.");
     }
 
     /* =========================================================
@@ -2038,7 +2050,7 @@ export async function onRequestGet(context) {
         const response = Response.json(newsPayload, {
             headers: {
                 "Cache-Control": `public, max-age=60, s-maxage=${CACHE_TTL}`,
-                "X-News-Cache": "D1_REFRESHED",
+                "X-News-Cache": previewLocalFallback || !newsDb ? "PREVIEW_LOCAL_ONLY" : "D1_REFRESHED",
                 "X-News-Provider": "GDELT DOC 2.0",
                 "X-News-Generated-At": generatedAt,
                 "X-News-Refresh-Interval-Seconds": String(NEWS_REFRESH_INTERVAL_MS / 1000)
@@ -2047,12 +2059,18 @@ export async function onRequestGet(context) {
 
         // Persist the successful feed centrally before serving it. If the D1
         // write fails, keep the valid response and release the lock safely.
-        try {
-            await saveGlobalNewsFeed(newsDb, newsRefreshLockToken, newsPayload, Date.now(), sharedNewsCacheKey);
-            newsRefreshLockToken = null;
-        } catch (error) {
-            console.error("Could not persist the successful global News feed:", error);
-            await releaseGlobalNewsRefresh(newsDb, newsRefreshLockToken, error?.message, sharedNewsCacheKey);
+        if (newsDb && newsRefreshLockToken) {
+            try {
+                await saveGlobalNewsFeed(newsDb, newsRefreshLockToken, newsPayload, Date.now(), sharedNewsCacheKey);
+                newsRefreshLockToken = null;
+            } catch (error) {
+                console.error("Could not persist the successful global News feed:", error);
+                await releaseGlobalNewsRefresh(newsDb, newsRefreshLockToken, error?.message, sharedNewsCacheKey);
+                newsRefreshLockToken = null;
+            }
+        } else {
+            // Preview-only fallback: the successful payload is retained by the
+            // hostname-specific Cloudflare cache below, never in production.
             newsRefreshLockToken = null;
         }
 
@@ -2094,11 +2112,12 @@ export async function onRequestGet(context) {
 
         console.error("GDELT DOC News API error:", error);
 
-        if (newsRefreshLockToken) {
+        if (newsRefreshLockToken && newsDb) {
             await releaseGlobalNewsRefresh(
                 newsDb,
                 newsRefreshLockToken,
-                error?.message || "GDELT refresh failed"
+                error?.message || "GDELT refresh failed",
+                sharedNewsCacheKey
             );
             newsRefreshLockToken = null;
         }
@@ -2125,7 +2144,7 @@ export async function onRequestGet(context) {
         return buildNewsUnavailableResponse(retrySeconds);
 
     } finally {
-        if (newsRefreshLockToken) {
+        if (newsRefreshLockToken && newsDb) {
             await releaseGlobalNewsRefresh(newsDb, newsRefreshLockToken, "News refresh ended before completing.", sharedNewsCacheKey);
         }
         if (newsUpstreamRequestsMade > 0) {
