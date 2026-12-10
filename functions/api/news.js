@@ -338,6 +338,10 @@ export async function onRequestGet(context) {
         `${requestUrl.origin}${requestUrl.pathname}/?news-cache-stale=v28`,
         { method: "GET" }
     );
+    const oldestLegacyStaleCacheKey = new Request(
+        `${requestUrl.origin}${requestUrl.pathname}/?news-cache-stale=v27`,
+        { method: "GET" }
+    );
     const refreshCooldownKey = new Request(
         `${requestUrl.origin}${requestUrl.pathname}/?news-refresh-cooldown=v31`,
         { method: "GET" }
@@ -357,7 +361,7 @@ export async function onRequestGet(context) {
         if (cooldownMarker) {
             const staleBackup = await findUsableEdgeNewsBackup(
                 cache,
-                [staleCacheKey, previousStaleCacheKey, olderStaleCacheKey, legacyStaleCacheKey],
+                [staleCacheKey, previousStaleCacheKey, olderStaleCacheKey, legacyStaleCacheKey, oldestLegacyStaleCacheKey],
                 now
             );
             if (staleBackup) {
@@ -379,7 +383,7 @@ export async function onRequestGet(context) {
     if (!newsDb && !isPagesPreview) {
         const staleBackup = await findUsableEdgeNewsBackup(
             cache,
-            [staleCacheKey, previousStaleCacheKey, olderStaleCacheKey, legacyStaleCacheKey],
+            [staleCacheKey, previousStaleCacheKey, olderStaleCacheKey, legacyStaleCacheKey, oldestLegacyStaleCacheKey],
             now
         );
         if (staleBackup) {
@@ -478,7 +482,7 @@ export async function onRequestGet(context) {
             // may still be available in this POP's 96-hour edge backup.
             const staleBackup = await findUsableEdgeNewsBackup(
                 cache,
-                [staleCacheKey, previousStaleCacheKey, olderStaleCacheKey, legacyStaleCacheKey],
+                [staleCacheKey, previousStaleCacheKey, olderStaleCacheKey, legacyStaleCacheKey, oldestLegacyStaleCacheKey],
                 now
             );
             if (staleBackup) {
@@ -506,7 +510,7 @@ export async function onRequestGet(context) {
         console.error("Could not read or claim the shared D1 News cache:", error);
         const staleBackup = await findUsableEdgeNewsBackup(
             cache,
-            [staleCacheKey, previousStaleCacheKey, olderStaleCacheKey, legacyStaleCacheKey],
+            [staleCacheKey, previousStaleCacheKey, olderStaleCacheKey, legacyStaleCacheKey, oldestLegacyStaleCacheKey],
             now
         );
         if (staleBackup) {
@@ -2593,7 +2597,7 @@ export async function onRequestGet(context) {
 
         const staleBackup = await findUsableEdgeNewsBackup(
             cache,
-            [staleCacheKey, previousStaleCacheKey, olderStaleCacheKey, legacyStaleCacheKey],
+            [staleCacheKey, previousStaleCacheKey, olderStaleCacheKey, legacyStaleCacheKey, oldestLegacyStaleCacheKey],
             Date.now()
         );
         if (staleBackup) {
