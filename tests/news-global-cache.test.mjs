@@ -21,6 +21,7 @@ class FakeD1 {
     constructor() {
         this.row = null;
         this.attempts = [];
+        this.recordAttemptBeforeNextInsert = false;
     }
 
     prepare(sql) {
@@ -48,6 +49,11 @@ class FakeD1 {
                     const exists = db.attempts.some(
                         item => item.cache_key === key && item.attempted_at_ms === attemptedAt
                     );
+                    if (db.recordAttemptBeforeNextInsert && !exists) {
+                        db.attempts.push({ cache_key: key, attempted_at_ms: attemptedAt });
+                        db.recordAttemptBeforeNextInsert = false;
+                        return { meta: { changes: 0 } };
+                    }
                     if (!exists) db.attempts.push({ cache_key: key, attempted_at_ms: attemptedAt });
                     return { meta: { changes: exists ? 0 : 1 } };
                 }
@@ -146,6 +152,12 @@ class FakeD1 {
                 throw new Error("Unexpected SQL in FakeD1: " + sql);
             },
             async first() {
+                if (sql.includes("SELECT 1 AS recorded")) {
+                    const [key, attemptedAt] = values;
+                    return db.attempts.some(
+                        item => item.cache_key === key && item.attempted_at_ms === attemptedAt
+                    ) ? { recorded: 1 } : null;
+                }
                 if (sql.includes("COUNT(*) AS attempt_count")) {
                     const [key, cutoff] = values;
                     const recent = db.attempts
@@ -208,6 +220,21 @@ test("a failed 429 attempt releases the lock and can retry after five minutes", 
     assert.equal(db.row.next_refresh_at_ms, now + NEWS_FAILED_RETRY_INTERVAL_MS);
     assert.equal(await claimGlobalNewsRefresh(db, now + 60_000), null);
     assert.ok(await claimGlobalNewsRefresh(db, now + NEWS_FAILED_RETRY_INTERVAL_MS));
+});
+
+test("a concurrent legacy backfill of the claimed timestamp does not cancel the refresh", async () => {
+    const db = new FakeD1();
+    const now = Date.parse("2026-12-10T12:00:00.000Z");
+    await ensureGlobalNewsCache(db, "production", now);
+
+    // Simulate another POP inserting the last_attempt_at_ms backfill first.
+    db.recordAttemptBeforeNextInsert = true;
+    const token = await claimGlobalNewsRefresh(db, now);
+
+    assert.ok(token, "the existing unique ledger entry is accepted as the attempt record");
+    assert.equal(db.row.refresh_lock_token, token);
+    assert.equal(db.attempts.length, 1);
+    assert.equal(db.attempts[0].attempted_at_ms, now);
 });
 
 test("the attempt ledger enforces a strict rolling maximum of 25 refresh attempts per day", async () => {
