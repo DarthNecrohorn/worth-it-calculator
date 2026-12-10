@@ -131,6 +131,24 @@ export async function ensureGlobalNewsCache(db, cacheKey = NEWS_CACHE_KEY, now =
         ).bind(cacheKey).run();
     }
 
+    // Repair an interrupted claim that updated last_attempt_at_ms but whose
+    // worker stopped before writing the separate attempt-ledger row. This is
+    // idempotent and also handles a concurrent POP that performs this backfill
+    // just before the original claimant logs its own attempt.
+    if (
+        Number.isFinite(legacyAttemptAtMs) &&
+        legacyAttemptAtMs > now - NEWS_ATTEMPT_WINDOW_MS &&
+        legacyAttemptAtMs <= now + 6 * 60 * 60 * 1000
+    ) {
+        await db.prepare(
+            `INSERT OR IGNORE INTO ${NEWS_ATTEMPTS_TABLE} (cache_key, attempted_at_ms)
+             SELECT ?, ? WHERE NOT EXISTS (
+                 SELECT 1 FROM ${NEWS_ATTEMPTS_TABLE}
+                 WHERE cache_key = ? AND attempted_at_ms = ?
+             )`
+        ).bind(cacheKey, legacyAttemptAtMs, cacheKey, legacyAttemptAtMs).run();
+    }
+
     // Rows created by the previous release kept a failed attempt in the full
     // 57m36s success interval. Migrate those failures to the short retry
     // window; the attempt ledger still enforces the strict 25-per-24h cap.
