@@ -165,6 +165,9 @@ export async function claimGlobalNewsRefresh(db, now = Date.now(), cacheKey = NE
     requireD1(db);
 
     // Keep the ledger compact. Only attempts in the last rolling 24 hours count.
+    // An expired non-null lock is a crashed/stalled refresh: allow it to be
+    // reclaimed even though its original next_refresh_at_ms was scheduled
+    // much later. Successful saves clear the lock and retain their full cadence.
     await db.prepare(
         `DELETE FROM ${NEWS_ATTEMPTS_TABLE}
          WHERE cache_key = ? AND attempted_at_ms >= 0 AND attempted_at_ms <= ?`
@@ -179,7 +182,10 @@ export async function claimGlobalNewsRefresh(db, now = Date.now(), cacheKey = NE
              refresh_lock_token = ?,
              last_error = NULL
          WHERE cache_key = ?
-           AND next_refresh_at_ms <= ?
+           AND (
+               next_refresh_at_ms <= ?
+               OR (refresh_lock_token IS NOT NULL AND refresh_lock_until_ms <= ?)
+           )
            AND refresh_lock_until_ms <= ?
            AND (
                SELECT COUNT(*) FROM ${NEWS_ATTEMPTS_TABLE}
@@ -191,6 +197,7 @@ export async function claimGlobalNewsRefresh(db, now = Date.now(), cacheKey = NE
         now + NEWS_REFRESH_LOCK_MS,
         token,
         cacheKey,
+        now,
         now,
         now,
         cacheKey,
