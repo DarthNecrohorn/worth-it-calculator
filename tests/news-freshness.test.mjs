@@ -136,7 +136,7 @@ test("the production News API rejects missing dates rather than treating them as
 });
 
 test("the News provider uses one global 25-per-day GDELT feed and keeps a 96-hour fallback", () => {
-    assert.match(newsApi, /const CACHE_TTL = 5 \* 60/);
+    assert.match(newsApi, /let CACHE_TTL = previewLocalFallback\s*\?\s*NEWS_REFRESH_INTERVAL_MS \/ 1000\s*:\s*5 \* 60/);
     assert.match(newsApi, /NEWS_REFRESH_INTERVAL_MS/);
     assert.match(newsApi, /refreshesPerDay: 25/);
     assert.match(newsApi, /claimGlobalNewsRefresh\(newsDb, now, sharedNewsCacheKey\)/);
