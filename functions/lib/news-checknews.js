@@ -264,7 +264,7 @@ export function normalizeCheckNewsPayload(payload, now = Date.now()) {
 
         const displayTitle = hasEnglishStoryTitle
             ? storyTitle
-            : String(sourceArticle.title || "").replace(/\\s+/g, " ").trim();
+            : String(sourceArticle.title || "").replace(/\s+/g, " ").trim();
         if (!isLikelyEnglishHeadline(displayTitle)) continue;
 
         const sourceCountry = String(
