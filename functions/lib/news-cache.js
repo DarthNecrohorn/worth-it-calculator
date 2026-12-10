@@ -81,22 +81,51 @@ export async function ensureGlobalNewsCache(db, cacheKey = NEWS_CACHE_KEY, now =
 
     if (!row) throw new Error("The shared News cache row could not be initialized.");
 
-    // Backfill the latest attempt made by the previous fixed-interval limiter.
-    // Earlier attempts could not be reconstructed, but this prevents the most
-    // recent pre-migration attempt from escaping the rolling 24-hour quota.
+    // The previous limiter enforced one attempt every 57m36s, but did not
+    // retain a complete history. On first migration, conservatively reconstruct
+    // the maximum possible legacy usage: 25 timestamps spaced by that old
+    // interval, ending at the last recorded attempt. This preserves the strict
+    // rolling 24-hour cap without delaying the next eligible slot beyond the
+    // old limiter's already-scheduled next_refresh_at_ms.
     const legacyAttemptAtMs = Number(row.last_attempt_at_ms || 0);
-    if (
-        Number.isFinite(legacyAttemptAtMs) &&
-        legacyAttemptAtMs > now - NEWS_ATTEMPT_WINDOW_MS &&
-        legacyAttemptAtMs <= now
-    ) {
+    const migrationMarker = await db.prepare(
+        `SELECT 1 AS migrated
+         FROM ${NEWS_ATTEMPTS_TABLE}
+         WHERE cache_key = ? AND attempted_at_ms = -1
+         LIMIT 1`
+    ).bind(cacheKey).first();
+
+    if (!migrationMarker) {
+        if (
+            Number.isFinite(legacyAttemptAtMs) &&
+            legacyAttemptAtMs > 0 &&
+            legacyAttemptAtMs <= now
+        ) {
+            const legacyAttemptValues = [];
+            for (let index = 0; index < NEWS_REFRESHES_PER_DAY; index += 1) {
+                const attemptedAt = legacyAttemptAtMs - index * NEWS_REFRESH_INTERVAL_MS;
+                if (attemptedAt > now - NEWS_ATTEMPT_WINDOW_MS && attemptedAt <= now) {
+                    legacyAttemptValues.push(attemptedAt);
+                }
+            }
+
+            if (legacyAttemptValues.length) {
+                const placeholders = legacyAttemptValues.map(() => "(?, ?)").join(", ");
+                const bindings = legacyAttemptValues.flatMap(attemptedAt => [cacheKey, attemptedAt]);
+                await db.prepare(
+                    `INSERT OR IGNORE INTO ${NEWS_ATTEMPTS_TABLE} (cache_key, attempted_at_ms)
+                     VALUES ${placeholders}`
+                ).bind(...bindings).run();
+            }
+        }
+
+        // Write the migration marker last. If the history insert fails, the
+        // next request retries the backfill; concurrent requests are safe
+        // because the attempt rows have a unique (cache_key, attempted_at_ms).
         await db.prepare(
             `INSERT OR IGNORE INTO ${NEWS_ATTEMPTS_TABLE} (cache_key, attempted_at_ms)
-             SELECT ?, ? WHERE NOT EXISTS (
-                 SELECT 1 FROM ${NEWS_ATTEMPTS_TABLE}
-                 WHERE cache_key = ? AND attempted_at_ms = ?
-             )`
-        ).bind(cacheKey, legacyAttemptAtMs, cacheKey, legacyAttemptAtMs).run();
+             VALUES (?, -1)`
+        ).bind(cacheKey).run();
     }
 
     // Rows created by the previous release kept a failed attempt in the full
@@ -138,7 +167,7 @@ export async function claimGlobalNewsRefresh(db, now = Date.now(), cacheKey = NE
     // Keep the ledger compact. Only attempts in the last rolling 24 hours count.
     await db.prepare(
         `DELETE FROM ${NEWS_ATTEMPTS_TABLE}
-         WHERE cache_key = ? AND attempted_at_ms <= ?`
+         WHERE cache_key = ? AND attempted_at_ms >= 0 AND attempted_at_ms <= ?`
     ).bind(cacheKey, now - NEWS_ATTEMPT_WINDOW_MS).run();
 
     const token = makeLockToken(now);
