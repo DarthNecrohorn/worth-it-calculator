@@ -68,7 +68,7 @@ const ENGLISH_HEADLINE_TERMS = new Set([
 ]);
 
 const NON_LATIN_HEADLINE_SCRIPT =
-    /[\\p{Script=Cyrillic}\\p{Script=Arabic}\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Hangul}\\p{Script=Devanagari}\\p{Script=Thai}]/u;
+    /[\p{Script=Cyrillic}\p{Script=Arabic}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Devanagari}\p{Script=Thai}]/u;
 
 export function isLikelyEnglishHeadline(value) {
     const title = String(value || "").trim();
@@ -77,7 +77,7 @@ export function isLikelyEnglishHeadline(value) {
     const normalized = title
         .toLowerCase()
         .normalize("NFD")
-        .replace(/\\p{M}/gu, "");
+        .replace(/\p{M}/gu, "");
     const words = normalized.match(/[a-z]+/g) || [];
     if (words.length < 2) return false;
 
@@ -191,6 +191,7 @@ export function normalizeCheckNewsPayload(payload, now = Date.now()) {
                 return Boolean(
                     title &&
                     link &&
+                    !seenUrls.has(link.toLowerCase()) &&
                     ALLOWED_HEADLINE_USES.has(use)
                 );
             })
@@ -211,13 +212,22 @@ export function normalizeCheckNewsPayload(payload, now = Date.now()) {
             const countryB = String(b?.country || story?.country || "").trim().toUpperCase();
             const publisherA = String(a?.publisher || "").trim().toLowerCase();
             const publisherB = String(b?.publisher || "").trim().toLowerCase();
-            const countryCountA = /^[A-Z]{2}$/.test(countryA) ? (selectedCountryCounts.get(countryA) || 0) : 0;
-            const countryCountB = /^[A-Z]{2}$/.test(countryB) ? (selectedCountryCounts.get(countryB) || 0) : 0;
+            const countryCountA = /^[A-Z]{2}$/.test(countryA)
+                ? (selectedCountryCounts.get(countryA) || 0)
+                : Number.MAX_SAFE_INTEGER;
+            const countryCountB = /^[A-Z]{2}$/.test(countryB)
+                ? (selectedCountryCounts.get(countryB) || 0)
+                : Number.MAX_SAFE_INTEGER;
             if (countryCountA !== countryCountB) return countryCountA - countryCountB;
 
             const publisherCountA = selectedPublisherCounts.get(publisherA) || 0;
             const publisherCountB = selectedPublisherCounts.get(publisherB) || 0;
             if (publisherCountA !== publisherCountB) return publisherCountA - publisherCountB;
+
+            const englishLanguageDifference =
+                Number(isEnglishLanguage(b?.language)) -
+                Number(isEnglishLanguage(a?.language));
+            if (englishLanguageDifference) return englishLanguageDifference;
 
             const rightsDifference = usageRank(b) - usageRank(a);
             if (rightsDifference) return rightsDifference;
