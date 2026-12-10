@@ -434,8 +434,7 @@ const NEWS_SAVED_ARTICLES_MAX = 200;
 let newsLoadInProgress = false;
 let newsLastSuccessfulLoadAt = 0;
 const NEWS_MIN_REFRESH_INTERVAL_MS = 5 * 60 * 1000;
-const NEWS_MAX_AGE_MS = 96 * 60 * 60 * 1000;
-const NEWS_UNDERFILLED_CATEGORY_RETENTION_MS = 48 * 60 * 60 * 1000;
+const NEWS_MAX_AGE_MS = 48 * 60 * 60 * 1000;
 const NEWS_MAX_CATEGORY_ARTICLES = 12;
 const NEWS_MAX_FUTURE_SKEW_MS = 6 * 60 * 60 * 1000;
 
@@ -458,25 +457,6 @@ function isRecentNewsArticle(article, now = Date.now()) {
         age >= -NEWS_MAX_FUTURE_SKEW_MS;
 }
 
-function isWithinUnderfilledNewsRetention(article, now = Date.now()) {
-    const timestamp = newsPublishedAtTimestamp(article);
-    if (timestamp === null) return false;
-
-    const age = now - timestamp;
-    return age <= NEWS_UNDERFILLED_CATEGORY_RETENTION_MS &&
-        age >= -NEWS_MAX_FUTURE_SKEW_MS;
-}
-
-function filterRecentNewsArticles(articles, now = Date.now()) {
-    return (Array.isArray(articles) ? articles : [])
-        .filter(article => isRecentNewsArticle(article, now));
-}
-
-function filterUnderfilledNewsArticles(articles, now = Date.now()) {
-    return (Array.isArray(articles) ? articles : [])
-        .filter(article => isWithinUnderfilledNewsRetention(article, now));
-}
-
 function filterRecentNewsData(data, now = Date.now()) {
     const filtered = { ...(data || {}) };
 
@@ -494,26 +474,15 @@ function filterRecentNewsData(data, now = Date.now()) {
             return cleanArticle;
         });
 
-        // All News is not age-filtered, but legacy image metadata is discarded.
-        if (category === "all") {
-            filtered[category] = articlesWithoutSourceImages;
-            return;
-        }
-
         const recentArticles = removeNewsDuplicates(
             filterRecentNewsArticles(articlesWithoutSourceImages, now)
         );
-        const hasFullCategory = recentArticles.length >= NEWS_MAX_CATEGORY_ARTICLES;
-        const retainedArticles = hasFullCategory
-            ? recentArticles
-            : removeNewsDuplicates(
-                filterUnderfilledNewsArticles(articlesWithoutSourceImages, now)
-            );
 
-        filtered[category] = retainedArticles.slice(
-            0,
-            NEWS_MAX_CATEGORY_ARTICLES
-        );
+        // All News is an aggregate, so keep all eligible stories; individual
+        // categories retain only their newest twelve within the same 48h window.
+        filtered[category] = category === "all"
+            ? recentArticles
+            : recentArticles.slice(0, NEWS_MAX_CATEGORY_ARTICLES);
     });
 
     return filtered;
@@ -1199,86 +1168,45 @@ function mergeRollingNewsCategory(
     limit = NEWS_MAX_CATEGORY_ARTICLES,
     now = Date.now()
 ) {
-    const freshRecentArticles = removeNewsDuplicates(
-        filterRecentNewsArticles(freshArticles, now)
-    );
     const previousRecentArticles = removeNewsDuplicates(
         filterRecentNewsArticles(previousArticles, now)
     );
-    const wasCategoryAlreadyFull =
-        previousRecentArticles.length >= limit;
-    const hasFullFreshCategory =
-        freshRecentArticles.length >= limit;
-    const shouldUseFullCategoryWindow =
-        wasCategoryAlreadyFull || hasFullFreshCategory;
+    const freshRecentArticles = removeNewsDuplicates(
+        filterRecentNewsArticles(freshArticles, now)
+    );
 
     /*
-     * Full categories keep rolling on the normal 96-hour News window:
-     * combine fresh and saved stories, sort newest-first, and keep 12.
-     * This also recognizes a category that reached 12 by combining
-     * fresh stories with retained stories during the previous refresh.
+     * Every category follows the same rolling rule, whether it currently has
+     * fewer than twelve stories or is full:
+     * - accept only stories published within the last 48 hours;
+     * - add fresh stories to the saved category;
+     * - sort newest-first and keep at most twelve.
      *
-     * Only underfilled categories use the stricter 48-hour window.
+     * New stories naturally replace the oldest entries when the category is
+     * full. When no new stories arrive, existing entries remain until they
+     * pass 48 hours, then disappear on the next snapshot cleanup/refresh.
      */
-    const freshForMerge = shouldUseFullCategoryWindow
-        ? freshRecentArticles
-        : removeNewsDuplicates(
-            filterUnderfilledNewsArticles(freshArticles, now)
-        );
-    const previousForMerge = shouldUseFullCategoryWindow
-        ? previousRecentArticles
-        : filterUnderfilledNewsArticles(previousArticles, now);
-
     const merged = new Map();
 
     [
-        ...freshForMerge,
-        ...previousForMerge
-    ].forEach(
-        article => {
-            const key =
-                newsArticleMergeKey(
-                    article
-                );
+        ...previousRecentArticles,
+        ...freshRecentArticles
+    ].forEach(article => {
+        const key = newsArticleMergeKey(article);
+        if (!key) return;
 
-            if (!key) {
-                return;
-            }
-
-            const existing =
-                merged.get(key);
-
-            if (!existing) {
-                merged.set(
-                    key,
-                    article
-                );
-                return;
-            }
-
-            /*
-             * Prefer the fresh article metadata, but retain a
-             * previously verified image decision when the article
-             * itself is the same story.
-             */
-            merged.set(
-                key,
-                {
-                    ...existing,
-                    ...article
-                }
-            );
-        }
-    );
+        const existing = merged.get(key);
+        merged.set(
+            key,
+            existing
+                ? { ...existing, ...article }
+                : article
+        );
+    });
 
     return removeNewsDuplicates(
-        sortNewsByPublishedAt(
-            [...merged.values()]
-        )
-    ).slice(
-        0,
-        limit
-    );
+        sortNewsByPublishedAt([...merged.values()])
+    ).slice(0, limit);
 }
 
 function mergeRollingNewsData(
