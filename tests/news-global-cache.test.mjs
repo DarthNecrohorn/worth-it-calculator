@@ -193,7 +193,8 @@ class FakeD1 {
                         .sort((a, b) => a.attempted_at_ms - b.attempted_at_ms);
                     return {
                         attempt_count: recent.length,
-                        oldest_attempt_at_ms: recent[0]?.attempted_at_ms || null
+                        oldest_attempt_at_ms: recent[0]?.attempted_at_ms || null,
+                        newest_attempt_at_ms: recent[recent.length - 1]?.attempted_at_ms || null
                     };
                 }
                 return db.row ? { ...db.row } : null;
@@ -462,6 +463,90 @@ test("a concurrent legacy backfill of the claimed timestamp does not cancel the 
     assert.equal(db.row.refresh_lock_token, token);
     assert.equal(db.attempts.filter(item => item.attempted_at_ms >= 0).length, 1);
     assert.ok(db.attempts.some(item => item.attempted_at_ms === now));
+});
+
+
+test("quota exhaustion includes safe diagnostics for the rolling ledger and last failed refresh", async () => {
+    const now = Date.now();
+    const lastAttempt = now - NEWS_FAILED_RETRY_INTERVAL_MS;
+    const oldestAttempt = now - 23 * 60 * 60 * 1000;
+    const db = new FakeD1();
+    db.row = {
+        cache_key: "production",
+        payload_json: null,
+        generated_at_ms: 0,
+        last_success_at_ms: 0,
+        last_attempt_at_ms: lastAttempt,
+        next_refresh_at_ms: lastAttempt + NEWS_FAILED_RETRY_INTERVAL_MS,
+        refresh_lock_until_ms: 0,
+        refresh_lock_token: null,
+        last_error: "GDELT DOC API rate limit reached (HTTP 429). This raw message must not be exposed."
+    };
+    db.attempts = [{ cache_key: "production", attempted_at_ms: -1 }];
+    const attemptSpan = lastAttempt - oldestAttempt;
+    for (let index = 0; index < NEWS_REFRESHES_PER_DAY; index += 1) {
+        db.attempts.push({
+            cache_key: "production",
+            attempted_at_ms: oldestAttempt + Math.floor(attemptSpan * index / (NEWS_REFRESHES_PER_DAY - 1))
+        });
+    }
+
+    const entries = new Map();
+    const cache = {
+        async match(request) {
+            const response = entries.get(request.url);
+            return response ? response.clone() : null;
+        },
+        async put(request, response) {
+            entries.set(request.url, response.clone());
+        },
+        async delete(request) {
+            return entries.delete(request.url);
+        }
+    };
+
+    const previousCaches = globalThis.caches;
+    globalThis.caches = { default: cache };
+
+    let response;
+    try {
+        response = await onRequestNewsGet({
+            request: new Request("https://worth-it-calculator.pages.dev/api/news"),
+            env: { DB: db },
+            waitUntil() {}
+        });
+    } finally {
+        if (previousCaches === undefined) delete globalThis.caches;
+        else globalThis.caches = previousCaches;
+    }
+
+    assert.equal(response.status, 503);
+    assert.equal(response.headers.get("X-News-Cache"), "D1_DAILY_QUOTA_EXHAUSTED");
+    assert.equal(response.headers.get("X-News-Quota-Attempts"), "25");
+    assert.equal(response.headers.get("X-News-Quota-Remaining"), "0");
+    assert.equal(response.headers.get("X-News-Quota-Window-Seconds"), "86400");
+    assert.equal(response.headers.get("X-News-Last-Error-Code"), "GDELT_RATE_LIMIT");
+    assert.ok(response.headers.get("X-News-Quota-Oldest-Attempt"));
+    assert.ok(response.headers.get("X-News-Quota-Newest-Attempt"));
+    assert.ok(response.headers.get("X-News-Last-Attempt-At"));
+    assert.ok(response.headers.get("X-News-Next-Attempt-At"));
+
+    const body = await response.json();
+    assert.equal(body.code, "NEWS_DAILY_QUOTA_EXHAUSTED");
+    assert.equal(body.cacheState, "D1_DAILY_QUOTA_EXHAUSTED");
+    assert.equal(body.diagnostics.quota.maximumAttempts, 25);
+    assert.equal(body.diagnostics.quota.attemptsInWindow, 25);
+    assert.equal(body.diagnostics.quota.remainingAttempts, 0);
+    assert.equal(body.diagnostics.refresh.lastErrorCode, "GDELT_RATE_LIMIT");
+    assert.equal(body.diagnostics.refresh.lastAttemptAt, new Date(lastAttempt).toISOString());
+    assert.ok(body.diagnostics.quota.oldestAttemptAt);
+    assert.ok(body.diagnostics.quota.newestAttemptAt);
+    assert.ok(body.diagnostics.refresh.nextAttemptAt);
+    assert.equal(
+        JSON.stringify(body).includes("This raw message must not be exposed"),
+        false,
+        "public diagnostics expose only a safe error category"
+    );
 });
 
 test("the attempt ledger enforces a strict rolling maximum of 25 refresh attempts per day", async () => {
