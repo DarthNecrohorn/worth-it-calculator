@@ -206,8 +206,8 @@ test("the production endpoint shares one GDELT promise across categories and fal
     assert.match(api, /refreshCooldownKey/);
     assert.match(api, /PREVIEW_COOLDOWN/);
     assert.match(api, /function cachePreviewNewsCooldown\(/);
-    assert.match(api, /putLocalNewsCache\(context, cache, key, marker\)/);
-    assert.match(api, /if \(isPagesPreview\) \{\s*cachePreviewNewsCooldown\(context, cache, refreshCooldownKey, error\);[\s\S]*?const staleResponse/);
+    assert.match(api, /await cache\.put\(key, marker\)/);
+    assert.match(api, /if \(isPagesPreview\) \{\s*await cachePreviewNewsCooldown\(cache, refreshCooldownKey, error\);[\s\S]*?const staleResponse/);
     assert.match(api, /const retryAt = Date\.now\(\) \+ NEWS_REFRESH_INTERVAL_MS/);
     assert.match(api, /isGlobalNewsPayloadUsable\(newsCacheRow, Date\.now\(\)\)/);
     assert.doesNotMatch(api, /feed\.opennewswire\.org\/api\/articles/);
