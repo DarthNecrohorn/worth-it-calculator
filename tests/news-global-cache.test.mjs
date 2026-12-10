@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
     NEWS_REFRESHES_PER_DAY,
     NEWS_REFRESH_INTERVAL_MS,
+    NEWS_REFRESH_LOCK_MS,
     NEWS_FAILED_RETRY_INTERVAL_MS,
     NEWS_ATTEMPT_WINDOW_MS,
     NEWS_MAX_STALE_MS,
