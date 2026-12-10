@@ -256,6 +256,16 @@ export async function onRequestGet(context) {
                 return response;
             }
 
+            // Another POP may have completed and saved the feed after this
+            // request's initial D1 read but before its refresh claim failed.
+            newsCacheRow = await ensureGlobalNewsCache(newsDb, sharedNewsCacheKey, now);
+            const racedSharedPayload = parseGlobalNewsPayload(newsCacheRow);
+            if (isGlobalNewsPayloadUsable(newsCacheRow, now)) {
+                const response = buildSharedNewsResponse(racedSharedPayload, "D1_SHARED_AFTER_CLAIM_RACE");
+                putLocalNewsCache(context, cache, cacheKey, response);
+                return response;
+            }
+
             // If the shared row is empty/expired, a previous successful feed
             // may still be available in this POP's 96-hour edge backup.
             const staleBackup = await findUsableEdgeNewsBackup(
