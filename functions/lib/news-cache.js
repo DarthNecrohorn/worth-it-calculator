@@ -99,6 +99,50 @@ export async function claimGlobalNewsRefresh(db, now = Date.now(), cacheKey = NE
     return changes > 0 ? token : null;
 }
 
+export async function seedGlobalNewsFeedIfMissing(
+    db,
+    payload,
+    lastSuccessAtMs,
+    cacheKey = NEWS_CACHE_KEY,
+    now = Date.now()
+) {
+    requireD1(db);
+    const generatedAt = Number(lastSuccessAtMs);
+    if (
+        !payload ||
+        typeof payload !== "object" ||
+        Array.isArray(payload) ||
+        !payload.__meta ||
+        !Number.isFinite(generatedAt) ||
+        generatedAt <= 0 ||
+        now - generatedAt > NEWS_MAX_STALE_MS ||
+        generatedAt - now > 6 * 60 * 60 * 1000
+    ) {
+        return false;
+    }
+
+    const result = await db.prepare(
+        `UPDATE ${NEWS_CACHE_TABLE}
+         SET payload_json = ?,
+             generated_at_ms = ?,
+             last_success_at_ms = ?,
+             last_error = NULL
+         WHERE cache_key = ?
+           AND (payload_json IS NULL OR last_success_at_ms <= ?)
+           AND refresh_lock_token IS NULL
+           AND refresh_lock_until_ms <= ?`
+    ).bind(
+        JSON.stringify(payload),
+        generatedAt,
+        generatedAt,
+        cacheKey,
+        now - NEWS_MAX_STALE_MS,
+        now
+    ).run();
+
+    return Number(result?.meta?.changes ?? result?.changes ?? 0) > 0;
+}
+
 export async function saveGlobalNewsFeed(db, token, payload, now = Date.now(), cacheKey = NEWS_CACHE_KEY) {
     requireD1(db);
     if (!token) throw new Error("A News refresh lock token is required to save the shared feed.");
