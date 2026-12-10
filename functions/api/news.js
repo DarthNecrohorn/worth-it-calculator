@@ -43,6 +43,23 @@ function buildNewsUnavailableResponse(retrySeconds = 60) {
     );
 }
 
+function cachePreviewNewsCooldown(context, cache, key, error) {
+    const retrySeconds = Math.ceil(NEWS_REFRESH_INTERVAL_MS / 1000);
+    const retryAt = Date.now() + NEWS_REFRESH_INTERVAL_MS;
+    const marker = Response.json(
+        {
+            retryAt,
+            reason: String(error?.message || "GDELT refresh failed").slice(0, 120)
+        },
+        {
+            headers: {
+                "Cache-Control": `public, max-age=${retrySeconds}, s-maxage=${retrySeconds}`
+            }
+        }
+    );
+    putLocalNewsCache(context, cache, key, marker);
+}
+
 function normalizeNewsImageUrl(value) {
 
     return String(
@@ -2149,6 +2166,12 @@ export async function onRequestGet(context) {
             newsRefreshLockToken = null;
         }
 
+        // Even when we can serve the last successful Preview backup, prevent
+        // another request to GDELT from the same edge location during cooldown.
+        if (isPagesPreview) {
+            cachePreviewNewsCooldown(context, cache, refreshCooldownKey, error);
+        }
+
         // Prefer the globally shared feed first. This path also handles HTTP
         // 429: the D1 next-refresh timestamp is already advanced, so no other
         // Cloudflare location can hammer GDELT during the cooldown.
@@ -2168,18 +2191,6 @@ export async function onRequestGet(context) {
         }
 
         const retrySeconds = Math.max(60, NEWS_REFRESH_INTERVAL_MS / 1000);
-        if (isPagesPreview) {
-            const retryAt = Date.now() + NEWS_REFRESH_INTERVAL_MS;
-            const marker = Response.json(
-                { retryAt, reason: String(error?.message || "GDELT refresh failed").slice(0, 120) },
-                { headers: { "Cache-Control": `public, max-age=${NEWS_REFRESH_INTERVAL_MS / 1000}` } }
-            );
-            const writeCooldown = cache.put(refreshCooldownKey, marker).catch(cacheError => {
-                console.warn("Could not persist the Preview News cooldown:", cacheError);
-            });
-            if (typeof context?.waitUntil === "function") context.waitUntil(writeCooldown);
-            else void writeCooldown;
-        }
         return buildNewsUnavailableResponse(retrySeconds);
 
     } finally {
