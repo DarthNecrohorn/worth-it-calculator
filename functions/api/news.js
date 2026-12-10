@@ -64,6 +64,7 @@ async function findUsableEdgeNewsBackup(cache, keys, now = Date.now()) {
 
 function buildEdgeNewsFallback(backup, cacheState) {
     const response = new Response(backup.response.body, backup.response);
+    response.headers.set("Cache-Control", "public, max-age=60, s-maxage=60");
     response.headers.set("X-News-Cache", cacheState);
     response.headers.set("X-News-Provider", "GDELT DOC 2.0");
 
@@ -169,7 +170,6 @@ export async function onRequestGet(context) {
             );
             if (staleBackup) {
                 const response = buildEdgeNewsFallback(staleBackup, "PREVIEW_STALE_COOLDOWN");
-                putLocalNewsCache(context, cache, cacheKey, response);
                 return response;
             }
 
@@ -192,7 +192,6 @@ export async function onRequestGet(context) {
         );
         if (staleBackup) {
             const response = buildEdgeNewsFallback(staleBackup, "EDGE_STALE_NO_D1");
-            putLocalNewsCache(context, cache, cacheKey, response);
             return response;
         }
         console.error("News refresh disabled because the production shared Cloudflare D1 binding DB is unavailable.");
@@ -275,7 +274,6 @@ export async function onRequestGet(context) {
             );
             if (staleBackup) {
                 const response = buildEdgeNewsFallback(staleBackup, "EDGE_STALE_D1_COOLDOWN");
-                putLocalNewsCache(context, cache, cacheKey, response);
                 return response;
             }
 
@@ -299,7 +297,6 @@ export async function onRequestGet(context) {
         );
         if (staleBackup) {
             const response = buildEdgeNewsFallback(staleBackup, "EDGE_STALE_D1_ERROR");
-            putLocalNewsCache(context, cache, cacheKey, response);
             return response;
         }
         if (!isPagesPreview) {
@@ -2303,7 +2300,6 @@ export async function onRequestGet(context) {
         );
         if (staleBackup) {
             const response = buildEdgeNewsFallback(staleBackup, "EDGE_STALE_AFTER_ERROR");
-            putLocalNewsCache(context, cache, cacheKey, response);
             return response;
         }
 
