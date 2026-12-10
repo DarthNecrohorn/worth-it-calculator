@@ -2,7 +2,7 @@ export const NEWS_REFRESHES_PER_DAY = 25;
 export const NEWS_REFRESH_INTERVAL_MS = Math.floor(24 * 60 * 60 * 1000 / NEWS_REFRESHES_PER_DAY);
 export const NEWS_REFRESH_LOCK_MS = 3 * 60 * 1000;
 export const NEWS_MAX_STALE_MS = 96 * 60 * 60 * 1000;
-export const NEWS_CACHE_KEY = "global";
+export const NEWS_CACHE_KEY = "production";
 export const NEWS_CACHE_TABLE = "worth_it_news_feed_cache_v1";
 
 const CREATE_TABLE_SQL = `
@@ -24,7 +24,7 @@ function requireD1(db) {
     }
 }
 
-export async function ensureGlobalNewsCache(db) {
+export async function ensureGlobalNewsCache(db, cacheKey = NEWS_CACHE_KEY) {
     requireD1(db);
     await db.prepare(CREATE_TABLE_SQL).run();
     await db.prepare(
@@ -32,14 +32,14 @@ export async function ensureGlobalNewsCache(db) {
             (cache_key, payload_json, generated_at_ms, last_success_at_ms,
              last_attempt_at_ms, next_refresh_at_ms, refresh_lock_until_ms)
          VALUES (?, NULL, 0, 0, 0, 0, 0)`
-    ).bind(NEWS_CACHE_KEY).run();
+    ).bind(cacheKey).run();
 
     const row = await db.prepare(
         `SELECT cache_key, payload_json, generated_at_ms, last_success_at_ms,
                 last_attempt_at_ms, next_refresh_at_ms, refresh_lock_until_ms,
                 refresh_lock_token, last_error
          FROM ${NEWS_CACHE_TABLE} WHERE cache_key = ? LIMIT 1`
-    ).bind(NEWS_CACHE_KEY).first();
+    ).bind(cacheKey).first();
 
     if (!row) throw new Error("The shared News cache row could not be initialized.");
     return row;
@@ -54,7 +54,7 @@ function makeLockToken(now) {
     return "news-" + String(now) + "-" + Math.random().toString(36).slice(2);
 }
 
-export async function claimGlobalNewsRefresh(db, now = Date.now()) {
+export async function claimGlobalNewsRefresh(db, now = Date.now(), cacheKey = NEWS_CACHE_KEY) {
     requireD1(db);
     const token = makeLockToken(now);
     const result = await db.prepare(
@@ -72,7 +72,7 @@ export async function claimGlobalNewsRefresh(db, now = Date.now()) {
         now + NEWS_REFRESH_INTERVAL_MS,
         now + NEWS_REFRESH_LOCK_MS,
         token,
-        NEWS_CACHE_KEY,
+        cacheKey,
         now,
         now
     ).run();
@@ -81,7 +81,7 @@ export async function claimGlobalNewsRefresh(db, now = Date.now()) {
     return changes > 0 ? token : null;
 }
 
-export async function saveGlobalNewsFeed(db, token, payload, now = Date.now()) {
+export async function saveGlobalNewsFeed(db, token, payload, now = Date.now(), cacheKey = NEWS_CACHE_KEY) {
     requireD1(db);
     if (!token) throw new Error("A News refresh lock token is required to save the shared feed.");
     const serialized = JSON.stringify(payload);
@@ -99,7 +99,7 @@ export async function saveGlobalNewsFeed(db, token, payload, now = Date.now()) {
         serialized,
         generatedAt,
         now,
-        NEWS_CACHE_KEY,
+        cacheKey,
         token
     ).run();
 
@@ -108,7 +108,7 @@ export async function saveGlobalNewsFeed(db, token, payload, now = Date.now()) {
     return { generatedAt, savedAt: now, nextRefreshAt: now + NEWS_REFRESH_INTERVAL_MS };
 }
 
-export async function releaseGlobalNewsRefresh(db, token, errorMessage = "News refresh failed.") {
+export async function releaseGlobalNewsRefresh(db, token, errorMessage = "News refresh failed.", cacheKey = NEWS_CACHE_KEY) {
     if (!db || !token) return false;
     const safeMessage = String(errorMessage || "News refresh failed.").slice(0, 500);
     try {
@@ -118,7 +118,7 @@ export async function releaseGlobalNewsRefresh(db, token, errorMessage = "News r
                  refresh_lock_token = NULL,
                  last_error = ?
              WHERE cache_key = ? AND refresh_lock_token = ?`
-        ).bind(safeMessage, NEWS_CACHE_KEY, token).run();
+        ).bind(safeMessage, cacheKey, token).run();
         return Number(result?.meta?.changes ?? result?.changes ?? 0) > 0;
     } catch (error) {
         console.error("Could not release the global News refresh lock:", error);
