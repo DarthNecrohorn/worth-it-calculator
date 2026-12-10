@@ -249,14 +249,14 @@ test("a full fresh category replaces prior stories and is still capped at 12", (
     assert.ok(!titles.some(title => title.startsWith("Old ")));
 });
 
-test("both fresh and previously cached stories are freshness-filtered before rolling merge", () => {
+test("fresh articles and underfilled-category snapshots use their separate age windows", () => {
     const mergeStart = newsUi.indexOf("function mergeRollingNewsCategory(");
     const mergeEnd = newsUi.indexOf("function mergeRollingNewsData(", mergeStart);
     assert.ok(mergeStart >= 0 && mergeEnd > mergeStart);
     const mergeBody = newsUi.slice(mergeStart, mergeEnd);
 
-    assert.match(mergeBody, /filterRecentNewsArticles\(freshArticles\)/);
-    assert.match(mergeBody, /filterRecentNewsArticles\(previousArticles\)/);
+    assert.match(mergeBody, /filterRecentNewsArticles\(freshArticles, now\)/);
+    assert.match(mergeBody, /filterUnderfilledNewsArticles\(previousArticles, now\)/);
     assert.match(newsUi, /newsData =\s*mergeRollingNewsData\(\s*snapshot\?\.data \|\| \{\},\s*data\s*\)/);
     assert.match(newsUi, /data:\s*filterRecentNewsData\(newsData\)/);
 });
