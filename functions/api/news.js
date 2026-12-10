@@ -320,26 +320,26 @@ export async function onRequestGet(context) {
     };
 
     const sharedNewsCacheKey = isPagesPreview ? "preview" : "production";
-    const cacheKeyUrl = `${requestUrl.origin}${requestUrl.pathname}/?news-cache=v30`;
+    const cacheKeyUrl = `${requestUrl.origin}${requestUrl.pathname}/?news-cache=v31`;
     const cacheKey = new Request(cacheKeyUrl, { method: "GET" });
     const staleCacheKey = new Request(
-        `${requestUrl.origin}${requestUrl.pathname}/?news-cache-stale=v30`,
+        `${requestUrl.origin}${requestUrl.pathname}/?news-cache-stale=v31`,
         { method: "GET" }
     );
     const previousStaleCacheKey = new Request(
-        `${requestUrl.origin}${requestUrl.pathname}/?news-cache-stale=v29`,
+        `${requestUrl.origin}${requestUrl.pathname}/?news-cache-stale=v30`,
         { method: "GET" }
     );
     const olderStaleCacheKey = new Request(
-        `${requestUrl.origin}${requestUrl.pathname}/?news-cache-stale=v28`,
+        `${requestUrl.origin}${requestUrl.pathname}/?news-cache-stale=v29`,
         { method: "GET" }
     );
     const legacyStaleCacheKey = new Request(
-        `${requestUrl.origin}${requestUrl.pathname}/?news-cache-stale=v27`,
+        `${requestUrl.origin}${requestUrl.pathname}/?news-cache-stale=v28`,
         { method: "GET" }
     );
     const refreshCooldownKey = new Request(
-        `${requestUrl.origin}${requestUrl.pathname}/?news-refresh-cooldown=v30`,
+        `${requestUrl.origin}${requestUrl.pathname}/?news-refresh-cooldown=v31`,
         { method: "GET" }
     );
 
@@ -1911,7 +1911,7 @@ export async function onRequestGet(context) {
                         article.source_country || "",
 
                     sourceLanguage:
-                        article.source_language || "",
+                        article.source_language || article.language || "",
 
                     coverageSources:
                         Number.isFinite(Number(article.coverage_source_count))
