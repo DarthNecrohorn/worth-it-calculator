@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { classifyNewsRefreshError } from "../functions/api/news.js";
+import { classifyNewsRefreshError, parseNewsArticlePipelineDiagnostics } from "../functions/api/news.js";
 
 import {
     GDELT_NEWS_QUERY,
@@ -125,6 +125,12 @@ test("GDELT payload normalization deduplicates URLs and ignores publisher images
     assert.equal(articles.length, 2);
     assert.equal(articles[0].description, "");
     assert.equal(articles[0].image_url, "");
+    assert.deepEqual(articles.diagnostics, {
+        sourceRecords: 3,
+        validRecords: 3,
+        normalizedArticles: 2,
+        duplicateRecords: 1
+    });
 });
 
 test("GDELT fetch sends exactly one JSON article-list request and normalizes its response", async () => {
@@ -248,6 +254,53 @@ test("News diagnostics distinguish GDELT network, response and classification fa
     assert.equal(
         classifyNewsRefreshError("GDELT DOC API rate limit reached (HTTP 429)."),
         "GDELT_RATE_LIMIT"
+    );
+});
+
+test("News article pipeline diagnostics expose bounded counts only", () => {
+    const sourceCounts = {
+        sourceRecords: 150,
+        validRecords: 25,
+        normalizedArticles: 20,
+        duplicateRecords: 5,
+        categorizedArticles: 0,
+        categoryMatches: { world: 0, technology: 0, business: 0, food: 0 },
+        finalArticles: 0,
+        unexpectedField: "must not be returned"
+    };
+    const parsed = parseNewsArticlePipelineDiagnostics(
+        "GDELT failed. GDELT_ARTICLE_PIPELINE=" + JSON.stringify(sourceCounts)
+    );
+
+    assert.deepEqual(parsed, {
+        sourceRecords: 150,
+        validRecords: 25,
+        normalizedArticles: 20,
+        duplicateRecords: 5,
+        categorizedArticles: 0,
+        categoryMatches: {
+            world: 0,
+            technology: 0,
+            business: 0,
+            science: 0,
+            sports: 0,
+            crime: 0,
+            entertainment: 0,
+            culture: 0,
+            health: 0,
+            environment: 0,
+            food: 0,
+            education: 0
+        },
+        finalArticles: 0
+    });
+    assert.equal(
+        parseNewsArticlePipelineDiagnostics("GDELT_ARTICLE_PIPELINE={not-json}"),
+        null
+    );
+    assert.equal(
+        parseNewsArticlePipelineDiagnostics("ordinary upstream failure"),
+        null
     );
 });
 
