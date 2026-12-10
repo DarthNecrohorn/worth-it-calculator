@@ -21,7 +21,7 @@ function getClientFreshnessHelpers() {
     return vm.runInNewContext(
         newsUi.slice(start, end) +
         newsUi.slice(duplicateStart, duplicateEnd) +
-        "; ({ isRecentNewsArticle, filterRecentNewsArticles, filterUnderfilledNewsArticles, filterRecentNewsData, NEWS_MAX_AGE_MS, NEWS_UNDERFILLED_CATEGORY_RETENTION_MS, NEWS_MAX_CATEGORY_ARTICLES });",
+        "; ({ isRecentNewsArticle, filterRecentNewsArticles, filterRecentNewsData, NEWS_MAX_AGE_MS, NEWS_MAX_CATEGORY_ARTICLES });",
         { Date, URL }
     );
 }
@@ -40,11 +40,11 @@ function getApiArticleAgeHelper() {
     );
 }
 
-test("News accepts only dated stories within the 96-hour freshness window", () => {
+test("News accepts only dated stories within the 48-hour freshness window", () => {
     const { isRecentNewsArticle, filterRecentNewsArticles, NEWS_MAX_AGE_MS } =
         getClientFreshnessHelpers();
 
-    assert.equal(NEWS_MAX_AGE_MS, 96 * 60 * 60 * 1000);
+    assert.equal(NEWS_MAX_AGE_MS, 48 * 60 * 60 * 1000);
     assert.equal(isRecentNewsArticle({
         title: "Recent story",
         publishedAt: "2026-12-06T10:00:00.000Z"
@@ -63,6 +63,14 @@ test("News accepts only dated stories within the 96-hour freshness window", () =
     assert.equal(isRecentNewsArticle({
         title: "Far future timestamp",
         publishedAt: "2026-12-08T12:01:00.000Z"
+    }, NOW), false);
+    assert.equal(isRecentNewsArticle({
+        title: "Just within two days",
+        publishedAt: new Date(NOW - 48 * 60 * 60 * 1000).toISOString()
+    }, NOW), true);
+    assert.equal(isRecentNewsArticle({
+        title: "Older than two days",
+        publishedAt: new Date(NOW - 49 * 60 * 60 * 1000).toISOString()
     }, NOW), false);
     assert.equal(isRecentNewsArticle({
         title: "Small publisher clock skew",
@@ -110,14 +118,14 @@ test("the saved News snapshot is sanitized before it can be rendered", () => {
     assert.match(newsUi, /worth-it-news-feed-v9:/);
 });
 
-test("underfilled categories retain stories for 48 hours while full categories keep the normal 96-hour window", () => {
+test("all categories use the same 48-hour retention window whether full or underfilled", () => {
     const {
         filterRecentNewsData,
-        NEWS_UNDERFILLED_CATEGORY_RETENTION_MS,
+        NEWS_MAX_AGE_MS,
         NEWS_MAX_CATEGORY_ARTICLES
     } = getClientFreshnessHelpers();
 
-    assert.equal(NEWS_UNDERFILLED_CATEGORY_RETENTION_MS, 48 * 60 * 60 * 1000);
+    assert.equal(NEWS_MAX_AGE_MS, 48 * 60 * 60 * 1000);
     assert.equal(NEWS_MAX_CATEGORY_ARTICLES, 12);
 
     const story = (title, ageHours) => ({
@@ -132,11 +140,18 @@ test("underfilled categories retain stories for 48 hours while full categories k
             story("World older than 48h", 48 + 1 / 60)
         ],
         technology: Array.from({ length: 12 }, (_, index) =>
-            story("Technology " + index, 72)
+            story("Technology " + index, index < 8 ? 10 + index : 49 + index)
+        ),
+        science: Array.from({ length: 12 }, (_, index) =>
+            story("Science " + index, 72 + index)
+        ),
+        business: Array.from({ length: 15 }, (_, index) =>
+            story("Business " + index, index + 1)
         ),
         all: [
-            story("All remains independently sourced", 72),
-            story("All older story", 120)
+            story("All at 47h", 47),
+            story("All at exactly 48h", 48),
+            story("All older than 48h", 49)
         ]
     }, NOW);
 
@@ -144,11 +159,17 @@ test("underfilled categories retain stories for 48 hours while full categories k
         Array.from(filtered.world).map(article => article.title),
         ["World at 47h", "World at exactly 48h"]
     );
-    assert.equal(filtered.technology.length, 12);
-    assert.equal(filtered.all.length, 2, "All News is not subject to category retention filtering");
+    assert.equal(filtered.technology.length, 8,
+        "even a previously full category drops its entries once they pass 48 hours");
+    assert.equal(filtered.science.length, 0,
+        "a full category is not allowed to keep stale 72-hour stories");
+    assert.equal(filtered.business.length, 12,
+        "individual categories remain capped at twelve");
+    assert.equal(filtered.all.length, 2,
+        "the All News aggregate also excludes stories older than 48 hours");
 });
 
-test("rolling merge fills underfilled categories from the previous snapshot for at most 48 hours", () => {
+test("rolling merges add fresh stories and expire old stories after 48 hours for every category", () => {
     const duplicateStart = newsUi.indexOf("function canonicalNewsUrl(");
     const duplicateEnd = newsUi.indexOf("/* =========================================================", duplicateStart);
     const freshnessStart = newsUi.indexOf("const NEWS_MIN_REFRESH_INTERVAL_MS");
@@ -200,6 +221,25 @@ test("rolling merge fills underfilled categories from the previous snapshot for 
     assert.ok(retainedTitles.includes("Previous still within 48h"));
     assert.ok(!retainedTitles.includes("Previous beyond 48h"));
 
+    const withoutFreshStories = mergeRollingNewsCategory(boundaryPrevious, [], 12, NOW);
+    assert.deepEqual(
+        Array.from(withoutFreshStories).map(article => article.title),
+        ["Previous still within 48h"],
+        "when no new stories arrive, a category keeps eligible stories only until their 48-hour expiry"
+    );
+
+    const fullPrevious = Array.from({ length: 12 }, (_, index) => ({
+        title: "Full category " + index,
+        url: "https://full.example/" + index,
+        publishedAt: new Date(NOW - (index === 11 ? 49 : index + 1) * 60 * 60 * 1000).toISOString()
+    }));
+    const cleanedFullCategory = mergeRollingNewsCategory(fullPrevious, [], 12, NOW);
+    assert.equal(cleanedFullCategory.length, 11);
+    assert.ok(
+        !Array.from(cleanedFullCategory).some(article => article.title === "Full category 11"),
+        "a full category also drops stories older than 48 hours when no replacement is available"
+    );
+
     const previous = Array.from({ length: 12 }, (_, index) => ({
         title: "Previous " + index,
         url: "https://previous.example/" + index,
@@ -234,7 +274,7 @@ test("a category filled by a previous underfilled merge rolls forward as full on
     const previousUnderfilled = Array.from({ length: 10 }, (_, index) => ({
         title: "Retained " + index,
         url: "https://retained.example/" + index,
-        publishedAt: new Date(NOW - (39 + index) * 60 * 60 * 1000).toISOString()
+        publishedAt: new Date(NOW - (30 + index) * 60 * 60 * 1000).toISOString()
     }));
     const firstFresh = Array.from({ length: 2 }, (_, index) => ({
         title: "First fresh " + index,
@@ -297,7 +337,7 @@ test("a full fresh category replaces prior stories and is still capped at 12", (
     assert.ok(!titles.some(title => title.startsWith("Old ")));
 });
 
-test("All News stays outside individual category retention and rolling merges", () => {
+test("All News remains separate from individual category rolling merges", () => {
     const duplicateStart = newsUi.indexOf("function canonicalNewsUrl(");
     const duplicateEnd = newsUi.indexOf("/* =========================================================", duplicateStart);
     const freshnessStart = newsUi.indexOf("const NEWS_MIN_REFRESH_INTERVAL_MS");
@@ -331,7 +371,7 @@ test("All News stays outside individual category retention and rolling merges", 
     };
     const freshData = {
         all: [
-            { title: "Fresh All story", publishedAt: new Date(NOW - 72 * 60 * 60 * 1000).toISOString() }
+            { title: "Fresh All story", publishedAt: new Date(NOW - 24 * 60 * 60 * 1000).toISOString() }
         ],
         world: [
             { title: "Fresh World story", publishedAt: new Date(NOW - 10 * 60 * 1000).toISOString() }
@@ -343,7 +383,7 @@ test("All News stays outside individual category retention and rolling merges", 
     assert.deepEqual(
         Array.from(merged.all).map(article => article.title),
         ["Fresh All story"],
-        "All News is copied from the fresh payload and is not independently rolled or age-filtered"
+        "All News is copied from the fresh aggregate and is not independently rolling-merged like a category"
     );
     assert.deepEqual(
         Array.from(merged.world).map(article => article.title),
@@ -351,18 +391,19 @@ test("All News stays outside individual category retention and rolling merges", 
     );
 });
 
-test("fresh articles and underfilled-category snapshots use their separate age windows", () => {
+test("fresh and saved category articles use one shared 48-hour window", () => {
     const mergeStart = newsUi.indexOf("function mergeRollingNewsCategory(");
     const mergeEnd = newsUi.indexOf("function mergeRollingNewsData(", mergeStart);
     assert.ok(mergeStart >= 0 && mergeEnd > mergeStart);
     const mergeBody = newsUi.slice(mergeStart, mergeEnd);
 
     assert.match(mergeBody, /filterRecentNewsArticles\(freshArticles, now\)/);
-    assert.match(mergeBody, /previousRecentArticles\.length >= limit/);
-    assert.match(mergeBody, /wasCategoryAlreadyFull \|\| hasFullFreshCategory/);
-    assert.match(mergeBody, /filterUnderfilledNewsArticles\(previousArticles, now\)/);
+    assert.match(mergeBody, /filterRecentNewsArticles\(previousArticles, now\)/);
+    assert.doesNotMatch(mergeBody, /filterUnderfilledNewsArticles|NEWS_UNDERFILLED_CATEGORY_RETENTION_MS/);
+    assert.match(newsUi, /const NEWS_MAX_AGE_MS = 48 \* 60 \* 60 \* 1000/);
     assert.match(newsUi, /newsData =\s*mergeRollingNewsData\(\s*snapshot\?\.data \|\| \{\},\s*data\s*\)/);
     assert.match(newsUi, /data:\s*filterRecentNewsData\(newsData\)/);
+    assert.match(newsApi, /const NEWS_MAX_AGE_MS =\s*48 \* 60 \* 60 \* 1000/);
 });
 
 test("News cards omit empty description blocks and use compact footer spacing", () => {
@@ -426,7 +467,7 @@ test("News cards use permanent category visuals without publisher image verifica
     assert.doesNotMatch(style, /html\[data-theme="light"\]\s+\.news-card-placeholder/);
 });
 
-test("legacy News snapshots discard source-image metadata without changing All News retention", () => {
+test("legacy News snapshots discard source-image metadata and enforce the 48-hour limit", () => {
     const { filterRecentNewsData } = getClientFreshnessHelpers();
     const cleaned = filterRecentNewsData({
         world: [{
@@ -435,28 +476,39 @@ test("legacy News snapshots discard source-image metadata without changing All N
             publishedAt: "2026-12-07T08:00:00.000Z",
             newsImage: { status: "allowed", image: "https://publisher.example/image.jpg" }
         }],
-        all: [{
-            title: "Legacy All story",
-            publishedAt: "2026-10-12T11:00:00.000Z",
-            newsImage: { status: "allowed", image: "https://publisher.example/old.jpg" }
-        }]
+        all: [
+            {
+                title: "Legacy All within 48h",
+                publishedAt: new Date(NOW - 47 * 60 * 60 * 1000).toISOString(),
+                newsImage: { status: "allowed", image: "https://publisher.example/old.jpg" }
+            },
+            {
+                title: "Legacy All older than 48h",
+                publishedAt: new Date(NOW - 49 * 60 * 60 * 1000).toISOString(),
+                newsImage: { status: "allowed", image: "https://publisher.example/stale.jpg" }
+            }
+        ]
     }, NOW);
 
     assert.equal(cleaned.world.length, 1);
-    assert.equal(cleaned.all.length, 1, "All News is not age-filtered by the individual-category retention rule");
+    assert.equal(cleaned.all.length, 1,
+        "legacy All News data is subject to the same 48-hour freshness limit");
     assert.equal(cleaned.world[0].newsImage, undefined);
     assert.equal(cleaned.all[0].newsImage, undefined);
 });
 
-test("the production News API rejects missing dates rather than treating them as new", () => {
+test("the production News API rejects stories older than 48 hours and missing dates", () => {
     const articleAgeMs = getApiArticleAgeHelper();
 
     assert.equal(articleAgeMs({
         publishedAt: "2026-12-06T12:00:00.000Z"
     }), 24 * 60 * 60 * 1000);
     assert.equal(articleAgeMs({
+        publishedAt: new Date(NOW - 49 * 60 * 60 * 1000).toISOString()
+    }) > 48 * 60 * 60 * 1000, true);
+    assert.equal(articleAgeMs({
         publishedAt: "2026-10-12T11:00:00.000Z"
-    }) > 96 * 60 * 60 * 1000, true);
+    }) > 48 * 60 * 60 * 1000, true);
     assert.equal(articleAgeMs({ publishedAt: "" }), null);
     assert.equal(articleAgeMs({ publishedAt: "invalid-date" }), null);
 
@@ -464,6 +516,7 @@ test("the production News API rejects missing dates rather than treating them as
     const rankEnd = newsApi.indexOf("/* =========================================================", rankStart);
     const rankBody = newsApi.slice(rankStart, rankEnd < 0 ? undefined : rankEnd);
     assert.match(rankBody, /return age !== null && age <= NEWS_MAX_AGE_MS/);
+    assert.match(newsApi, /const NEWS_MAX_AGE_MS =\s*48 \* 60 \* 60 \* 1000/);
 });
 
 test("the News API expires old CheckNews D1 snapshots when the international English-title policy changes", () => {
