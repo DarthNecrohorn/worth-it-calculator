@@ -232,6 +232,16 @@ test("News diagnostics distinguish GDELT network, response and classification fa
         "GDELT_RESPONSE_READ_ERROR"
     );
     assert.equal(
+        classifyNewsRefreshError("GDELT DOC API network fetch failed (AbortError)."),
+        "GDELT_TIMEOUT",
+        "aborted fetches must remain classified as timeouts"
+    );
+    assert.equal(
+        classifyNewsRefreshError("GDELT DOC API response body read failed (AbortError)."),
+        "GDELT_TIMEOUT",
+        "aborted body reads must remain classified as timeouts"
+    );
+    assert.equal(
         classifyNewsRefreshError("GDELT returned no recent articles that could be classified into Worth It News categories."),
         "GDELT_NO_CLASSIFIABLE_ARTICLES"
     );
