@@ -708,3 +708,66 @@ test("All News allows a larger country share while retaining publisher diversity
     assert.equal(selected.length, 12);
     assert.ok(selected.every(article => article.sourceCountry === "US"));
 });
+
+
+test("News relative time labels remain readable and preserve invalid-date safety", () => {
+    const start = newsUi.indexOf("function formatNewsRelativeTime(");
+    const end = newsUi.indexOf("function normalizeNewsSearchValue(", start);
+    assert.ok(start >= 0 && end > start, "relative-time formatter exists");
+
+    const formatNewsRelativeTime = vm.runInNewContext(
+        newsUi.slice(start, end) + "; formatNewsRelativeTime;",
+        { Date, Intl }
+    );
+
+    const now = Date.parse("2026-12-10T12:00:00.000Z");
+    assert.equal(
+        formatNewsRelativeTime("2026-12-10T11:55:00.000Z", now),
+        "5 minutes ago"
+    );
+    assert.equal(
+        formatNewsRelativeTime("2026-12-10T10:00:00.000Z", now),
+        "2 hours ago"
+    );
+    assert.equal(
+        formatNewsRelativeTime("2026-12-09T12:00:00.000Z", now),
+        "yesterday"
+    );
+    assert.equal(formatNewsRelativeTime("not-a-date", now), "");
+});
+
+test("News search matches every query term across headlines, publishers, descriptions, and accents", () => {
+    const start = newsUi.indexOf("function normalizeNewsSearchValue(");
+    const end = newsUi.indexOf("/* =========================================================", start);
+    assert.ok(start >= 0 && end > start, "News search helpers exist");
+
+    const { newsArticleMatchesSearch } = vm.runInNewContext(
+        newsUi.slice(start, end) + "; ({ newsArticleMatchesSearch });"
+    );
+
+    const article = {
+        title: "New energy plan announced",
+        source: "Café Europa",
+        description: "A major transition project was approved.",
+        newsCategory: "business"
+    };
+
+    assert.equal(newsArticleMatchesSearch(article, "energy plan"), true);
+    assert.equal(newsArticleMatchesSearch(article, "cafe europa"), true);
+    assert.equal(newsArticleMatchesSearch(article, "energy football"), false);
+    assert.equal(newsArticleMatchesSearch(article, ""), true);
+});
+
+test("News search and Saved controls are present and saving is browser-local", () => {
+    assert.match(html, /id="newsSearchInput"/);
+    assert.match(html, /id="newsSavedToggle"/);
+    assert.match(html, /Saved articles stay in this browser/);
+    assert.ok(newsUi.includes("worth-it-news-saved-v1:"));
+    assert.ok(newsUi.includes("localStorage.getItem(getNewsSavedStorageKey())"));
+    assert.ok(newsUi.includes("localStorage.setItem("));
+    assert.match(newsUi, /class="news-card-save/);
+    assert.match(newsUi, /newsArticleMatchesSearch\(article, newsSearchQuery\)/);
+    assert.match(style, /\.news-toolbar/);
+    assert.match(style, /\.news-card-save/);
+});
+

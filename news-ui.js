@@ -88,150 +88,116 @@ function renderNewsCategory(
     container,
     articles,
     limit = null,
-    categoryName = ""
+    categoryName = "",
+    emptyMessage = "No stories available."
 ) {
-
     if (!container) return;
 
+    const visibleArticles = Array.isArray(articles)
+        ? (limit === null ? articles : articles.slice(0, limit))
+        : [];
 
-    if (!Array.isArray(articles) || !articles.length) {
+    const category = container.closest(".news-category");
+    if (category) {
+        const count = category.querySelector(".news-category-header span");
+        if (count) {
+            count.textContent = visibleArticles.length === 1
+                ? "1 story"
+                : `${visibleArticles.length} stories`;
+        }
+    }
 
+    container.innerHTML = "";
+    newsRenderedArticles.clear();
+
+    if (!visibleArticles.length) {
         container.innerHTML = `
-            <div class="news-loading">
-                No stories available.
-            </div>
+            <div class="news-loading">${escapeNewsHtml(emptyMessage)}</div>
         `;
-
         return;
     }
 
-
-    /*
-     * All News = no limit.
-     * Individual categories = maximum 12.
-     */
-
-    const visibleArticles =
-        limit === null
-            ? articles
-            : articles.slice(0, limit);
-
-
-    const category =
-        container.closest(".news-category");
-
-
-    if (category) {
-
-        const count =
-            category.querySelector(
-                ".news-category-header span"
-            );
-
-
-        if (count) {
-
-            count.textContent =
-                `${visibleArticles.length} stories`;
-
-        }
-
-    }
-
-
-    container.innerHTML = "";
-
+    const savedKeys = new Set(
+        readSavedNewsArticles().map(newsArticleStorageKey).filter(Boolean)
+    );
 
     visibleArticles.forEach(article => {
-
         if (article && !article.newsCategory) {
-            article.newsCategory =
-                String(
-                    categoryName || ""
-                ).trim().toLowerCase();
+            article.newsCategory = String(categoryName || "").trim().toLowerCase();
         }
 
-        const card =
-            document.createElement("article");
+        const card = document.createElement("article");
+        card.className = "news-card";
+        card.dataset.newsCategory = String(
+            article?.newsCategory || ""
+        ).trim().toLowerCase();
 
+        const key = newsArticleStorageKey(article);
+        if (key) {
+            newsRenderedArticles.set(key, article);
+        }
 
-        card.className =
-            "news-card";
-
-
-        card.dataset.newsCategory =
-            String(
-                article?.newsCategory ||
-                ""
-            ).trim().toLowerCase();
-
-        const image =
-            newsCategoryVisualHtml(card.dataset.newsCategory);
-
-
-        const source =
-            article.source ||
-            "Unknown source";
-
-
-        const title =
-            cleanNewsTitle(article.title);
-
-
-        const description =
-            article.description ||
-            "";
-
-
-        const time =
-            article.publishedAt
-                ? formatNewsTime(article.publishedAt)
-                : "";
-
-        const timeLabel =
-            article.dateLabel
-                ? `${article.dateLabel}: ${time}`
-                : time;
-
+        const isSaved = key && savedKeys.has(key);
+        const image = newsCategoryVisualHtml(card.dataset.newsCategory);
+        const source = article.source || "Unknown source";
+        const title = cleanNewsTitle(article.title);
+        const description = article.description || "";
+        const publishedAt = article.publishedAt || article.pubDate || article.date || "";
+        const relativeTime = publishedAt
+            ? formatNewsRelativeTime(publishedAt)
+            : "";
+        const absoluteTime = publishedAt
+            ? formatNewsTime(publishedAt)
+            : "";
+        const timeLabel = [
+            article.dateLabel || "",
+            relativeTime || absoluteTime
+        ].filter(Boolean).join(" · ");
+        const isoTime = publishedAt && !Number.isNaN(new Date(publishedAt).getTime())
+            ? new Date(publishedAt).toISOString()
+            : "";
 
         card.innerHTML = `
-
             <a
+                class="news-card-main-link"
                 href="${escapeNewsHtml(article.url || "#")}"
                 target="_blank"
                 rel="noopener noreferrer"
             >
-
                 ${image}
-
                 <div class="news-card-source">
                     ${escapeNewsHtml(source)}
                 </div>
-
                 <div class="news-card-title">
                     ${escapeNewsHtml(title)}
                 </div>
-
                 ${description
                     ? `<div class="news-card-description">${escapeNewsHtml(description)}</div>`
                     : ""}
-
-                <div class="news-card-time">
-                    ${escapeNewsHtml(timeLabel)}
-                </div>
-
+                <time
+                    class="news-card-time"
+                    ${isoTime ? `datetime="${escapeNewsHtml(isoTime)}"` : ""}
+                    ${absoluteTime ? `title="${escapeNewsHtml(absoluteTime)}"` : ""}
+                >${escapeNewsHtml(timeLabel || "Date unavailable")}</time>
             </a>
+
+            <button
+                type="button"
+                class="news-card-save${isSaved ? " is-saved" : ""}"
+                data-news-key="${escapeNewsHtml(key)}"
+                aria-label="${isSaved ? "Remove saved article" : "Save article"}"
+                aria-pressed="${isSaved ? "true" : "false"}"
+                title="${isSaved ? "Saved locally in this browser" : "Save article locally"}"
+                ${key ? "" : "disabled"}
+            >🔖</button>
 
             ${article.storyUrl
                 ? `<div class="news-card-attribution"><a href="${escapeNewsHtml(article.storyUrl)}" target="_blank" rel="noopener noreferrer">Coverage via CheckNews</a></div>`
                 : ""}
-
         `;
 
         container.appendChild(card);
-
     });
-
 }
 
 
@@ -291,31 +257,174 @@ function escapeNewsHtml(value) {
 
 function formatNewsTime(date) {
 
-    const time =
-        new Date(date);
-
+    const time = new Date(date);
 
     if (Number.isNaN(time.getTime())) {
         return "";
     }
 
-
-    return time.toLocaleString(
-        "en-US",
-        {
-            dateStyle: "medium",
-            timeStyle: "short"
-        }
-    );
-
+    return time.toLocaleString("en-US", {
+        dateStyle: "medium",
+        timeStyle: "short"
+    });
 }
 
+function formatNewsRelativeTime(date, now = Date.now()) {
+    const timestamp = new Date(date).getTime();
+
+    if (!Number.isFinite(timestamp)) {
+        return "";
+    }
+
+    const differenceSeconds = Math.round((timestamp - now) / 1000);
+    const absoluteSeconds = Math.abs(differenceSeconds);
+
+    if (absoluteSeconds < 45) {
+        return differenceSeconds > 0 ? "in less than a minute" : "just now";
+    }
+
+    const units = [
+        { unit: "year", seconds: 31536000 },
+        { unit: "month", seconds: 2592000 },
+        { unit: "week", seconds: 604800 },
+        { unit: "day", seconds: 86400 },
+        { unit: "hour", seconds: 3600 },
+        { unit: "minute", seconds: 60 }
+    ];
+
+    const selected = units.find(item => absoluteSeconds >= item.seconds) ||
+        { unit: "minute", seconds: 60 };
+
+    const value = Math.round(differenceSeconds / selected.seconds);
+
+    return new Intl.RelativeTimeFormat("en", {
+        numeric: "auto"
+    }).format(value, selected.unit);
+}
+
+function normalizeNewsSearchValue(value) {
+    return String(value || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .trim();
+}
+
+function newsArticleMatchesSearch(article, query) {
+    const normalizedQuery = normalizeNewsSearchValue(query);
+
+    if (!normalizedQuery) {
+        return true;
+    }
+
+    const searchableText = normalizeNewsSearchValue([
+        article?.title,
+        article?.source,
+        article?.description,
+        article?.newsCategory
+    ].filter(Boolean).join(" "));
+
+    return normalizedQuery
+        .split(/\s+/)
+        .filter(Boolean)
+        .every(term => searchableText.includes(term));
+}
+
+
+
+function getNewsSavedStorageKey() {
+    return NEWS_SAVED_STORAGE_PREFIX + String(newsFeedAccountScope || "guest");
+}
+
+function newsArticleStorageKey(article) {
+    const url = canonicalNewsUrl(article?.url);
+
+    if (url) {
+        return "url:" + url;
+    }
+
+    const title = normalizeNewsSearchValue(article?.title);
+
+    return title ? "title:" + title : "";
+}
+
+function readSavedNewsArticles() {
+    try {
+        const raw = localStorage.getItem(getNewsSavedStorageKey());
+        if (!raw) return [];
+
+        const parsed = JSON.parse(raw);
+
+        return Array.isArray(parsed)
+            ? parsed.filter(article =>
+                article &&
+                typeof article === "object" &&
+                String(article.title || "").trim()
+            )
+            : [];
+    } catch (error) {
+        console.debug("Saved News articles could not be read:", error);
+        return [];
+    }
+}
+
+function toggleSavedNewsArticle(article) {
+    const key = newsArticleStorageKey(article);
+
+    if (!key) return false;
+
+    try {
+        const saved = readSavedNewsArticles();
+        const existingIndex = saved.findIndex(
+            savedArticle => newsArticleStorageKey(savedArticle) === key
+        );
+
+        let nextSaved;
+
+        if (existingIndex >= 0) {
+            nextSaved = saved.filter(
+                savedArticle => newsArticleStorageKey(savedArticle) !== key
+            );
+        } else {
+            const snapshot = {
+                title: String(article.title || "").slice(0, 500),
+                url: String(article.url || "").slice(0, 2048),
+                source: String(article.source || "Unknown source").slice(0, 160),
+                description: String(article.description || "").slice(0, 800),
+                publishedAt: String(
+                    article.publishedAt || article.pubDate || article.date || ""
+                ).slice(0, 80),
+                dateLabel: String(article.dateLabel || "").slice(0, 40),
+                newsCategory: String(article.newsCategory || "").slice(0, 60),
+                storyUrl: String(article.storyUrl || "").slice(0, 2048)
+            };
+
+            nextSaved = [...saved, snapshot].slice(-NEWS_SAVED_ARTICLES_MAX);
+        }
+
+        localStorage.setItem(
+            getNewsSavedStorageKey(),
+            JSON.stringify(nextSaved)
+        );
+
+        return true;
+    } catch (error) {
+        console.debug("Saved News articles could not be updated:", error);
+        return false;
+    }
+}
 
 /* =========================================================
    NEWS DATA
 ========================================================= */
 
 let newsData = {};
+let newsCurrentCategory = "all";
+let newsShowSavedOnly = false;
+let newsSearchQuery = "";
+const newsRenderedArticles = new Map();
+const NEWS_SAVED_STORAGE_PREFIX = "worth-it-news-saved-v1:";
+const NEWS_SAVED_ARTICLES_MAX = 200;
 
 /*
  * Avoid refetching the same news payload every time visitors switch
@@ -883,214 +992,112 @@ function balanceAllNewsSources(
 }
 
 
-function showNewsCategory(
-    categoryName
-) {
-
-    const grid =
-        document.getElementById(
-            "newsGrid"
-        );
-
-
-    const title =
-        document.getElementById(
-            "newsCategoryTitle"
-        );
-
-
-    const count =
-        document.getElementById(
-            "newsCategoryCount"
-        );
-
+function showNewsCategory(categoryName) {
+    const grid = document.getElementById("newsGrid");
+    const title = document.getElementById("newsCategoryTitle");
+    const count = document.getElementById("newsCategoryCount");
 
     if (!grid) return;
 
+    newsCurrentCategory = categoryName || "all";
 
     let articles = [];
 
+    if (newsShowSavedOnly) {
+        articles = sortNewsByPublishedAt(readSavedNewsArticles());
+    } else if (newsCurrentCategory === "all") {
+        Object.entries(newsData).forEach(([sourceCategory, categoryArticles]) => {
+            if (!Array.isArray(categoryArticles)) return;
 
-    /* =====================================================
-       ALL NEWS
-    ===================================================== */
-
-    if (
-        categoryName === "all"
-    ) {
-
-        Object.entries(newsData)
-            .forEach(
-                ([
-                    sourceCategory,
-                    categoryArticles
-                ]) => {
-
-                    if (
-                        !Array.isArray(
-                            categoryArticles
-                        )
-                    ) {
-                        return;
-                    }
-
-                    categoryArticles.forEach(
-                        article => {
-
-                            if (
-                                article &&
-                                !article.newsCategory &&
-                                sourceCategory !== "__meta"
-                            ) {
-                                article.newsCategory =
-                                    String(
-                                        sourceCategory
-                                    )
-                                        .trim()
-                                        .toLowerCase();
-                            }
-
-                            articles.push(
-                                article
-                            );
-
-                        }
-                    );
-
+            categoryArticles.forEach(article => {
+                if (
+                    article &&
+                    !article.newsCategory &&
+                    sourceCategory !== "__meta"
+                ) {
+                    article.newsCategory = String(sourceCategory).trim().toLowerCase();
                 }
-            );
 
+                articles.push(article);
+            });
+        });
 
-        /*
-         * All News:
-         * remove duplicates,
-         * but DO NOT limit to 12.
-         */
-
-        articles =
-            removeNewsDuplicates(
-                articles
-            );
-
-    }
-
-
-    /* =====================================================
-       INDIVIDUAL CATEGORY
-    ===================================================== */
-
-    else {
-
-        articles =
-            Array.isArray(
-                newsData[categoryName]
-            )
-                ? newsData[categoryName]
-                : [];
-
-
-        /*
-         * Individual category:
-         * maximum 12 stories.
-         */
-
-        articles =
-            removeNewsDuplicates(
-                articles
-            );
-
-    }
-
-
-    /* =====================================================
-       NEWS QUALITY FILTER
-    ===================================================== */
-
-    articles = articles.filter(
-        article => !isLowQualityNewsArticle(article)
-    );
-
-    /*
-     * All News keeps its existing publisher and country balance.
-     * Individual categories receive only a soft publisher-repeat
-     * penalty, so fresh stories stay prominent and no publisher
-     * is hard-capped when the category has fewer alternatives.
-     */
-    if (categoryName === "all") {
-        articles =
-            balanceAllNewsSources(
-                sortNewsByPublishedAt(articles),
-                3,
-                12
-            );
+        articles = removeNewsDuplicates(articles);
+        articles = balanceAllNewsSources(
+            sortNewsByPublishedAt(
+                articles.filter(article => !isLowQualityNewsArticle(article))
+            ),
+            3,
+            12
+        );
     } else {
-        articles =
-            balanceCategoryNewsSources(
-                articles,
-                12
-            );
+        articles = Array.isArray(newsData[newsCurrentCategory])
+            ? newsData[newsCurrentCategory]
+            : [];
+
+        articles = removeNewsDuplicates(articles);
+        articles = articles.filter(
+            article => !isLowQualityNewsArticle(article)
+        );
+        articles = balanceCategoryNewsSources(articles, 12);
     }
 
+    if (newsShowSavedOnly) {
+        articles = articles.filter(
+            article => !isLowQualityNewsArticle(article)
+        );
+    }
 
-    /* =====================================================
-       CATEGORY TITLE
-    ===================================================== */
+    if (newsSearchQuery) {
+        articles = articles.filter(
+            article => newsArticleMatchesSearch(article, newsSearchQuery)
+        );
+    }
 
     if (title) {
-
-        title.textContent =
-            NEWS_CATEGORY_LABELS[
-                categoryName
-            ] ||
-            "📰 News";
-
+        title.textContent = newsShowSavedOnly
+            ? "🔖 Saved Articles"
+            : (NEWS_CATEGORY_LABELS[newsCurrentCategory] || "📰 News");
     }
-
-
-    /* =====================================================
-       CATEGORY COUNT
-    ===================================================== */
 
     if (count) {
-
-        count.textContent =
-            `${articles.length} stories`;
-
+        count.textContent = articles.length === 1
+            ? "1 story"
+            : `${articles.length} stories`;
     }
 
-
-    /* =====================================================
-       RENDER
-    ===================================================== */
+    const emptyMessage = newsShowSavedOnly
+        ? (newsSearchQuery
+            ? "No saved articles match your search."
+            : "No saved articles yet. Use the bookmark on a story to save it here.")
+        : (newsSearchQuery
+            ? "No stories match your search."
+            : "No stories available.");
 
     renderNewsCategory(
         grid,
         articles,
-        categoryName === "all"
-            ? null
-            : 12,
-        categoryName
+        null,
+        newsCurrentCategory,
+        emptyMessage
     );
 
+    document.querySelectorAll(".news-category-btn").forEach(button => {
+        button.classList.toggle(
+            "active",
+            !newsShowSavedOnly &&
+                button.dataset.newsCategory === newsCurrentCategory
+        );
+    });
 
-    /* =====================================================
-       ACTIVE BUTTON
-    ===================================================== */
-
-    document
-        .querySelectorAll(
-            ".news-category-btn"
-        )
-        .forEach(button => {
-
-            button.classList.toggle(
-                "active",
-                button.dataset.newsCategory ===
-                    categoryName
-            );
-
-        });
-
+    const savedToggle = document.getElementById("newsSavedToggle");
+    if (savedToggle) {
+        savedToggle.classList.toggle("active", newsShowSavedOnly);
+        savedToggle.setAttribute(
+            "aria-pressed",
+            newsShowSavedOnly ? "true" : "false"
+        );
+    }
 }
 
 
@@ -1099,50 +1106,54 @@ function showNewsCategory(
 ========================================================= */
 
 function initNewsCategoryButtons() {
+    if (newsCategoryButtonsInitialized) return;
 
-    if (
-        newsCategoryButtonsInitialized
-    ) {
+    document.querySelectorAll(".news-category-btn").forEach(button => {
+        button.addEventListener("click", () => {
+            const category = button.dataset.newsCategory;
+            if (!category) return;
 
-        return;
-
-    }
-
-
-    const buttons =
-        document.querySelectorAll(
-            ".news-category-btn"
-        );
-
-
-    buttons.forEach(button => {
-
-        button.addEventListener(
-            "click",
-            () => {
-
-                const category =
-                    button.dataset.newsCategory;
-
-
-                if (!category) {
-                    return;
-                }
-
-
-                showNewsCategory(
-                    category
-                );
-
-            }
-        );
-
+            newsShowSavedOnly = false;
+            showNewsCategory(category);
+        });
     });
 
+    const searchInput = document.getElementById("newsSearchInput");
+    if (searchInput) {
+        searchInput.value = newsSearchQuery;
+        searchInput.addEventListener("input", () => {
+            newsSearchQuery = searchInput.value || "";
+            showNewsCategory(newsCurrentCategory);
+        });
+    }
 
-    newsCategoryButtonsInitialized =
-        true;
+    const savedToggle = document.getElementById("newsSavedToggle");
+    if (savedToggle) {
+        savedToggle.addEventListener("click", () => {
+            newsShowSavedOnly = !newsShowSavedOnly;
+            showNewsCategory("all");
+        });
+    }
 
+    const grid = document.getElementById("newsGrid");
+    if (grid) {
+        grid.addEventListener("click", event => {
+            const target = event.target?.closest?.(".news-card-save");
+            if (!target || target.disabled) return;
+
+            event.preventDefault();
+            event.stopPropagation();
+
+            const key = target.dataset.newsKey || "";
+            const article = newsRenderedArticles.get(key);
+
+            if (article && toggleSavedNewsArticle(article)) {
+                showNewsCategory(newsCurrentCategory);
+            }
+        });
+    }
+
+    newsCategoryButtonsInitialized = true;
 }
 
 
