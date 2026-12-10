@@ -267,13 +267,15 @@ export async function getGlobalNewsRefreshQuota(db, now = Date.now(), cacheKey =
     requireD1(db);
     const row = await db.prepare(
         `SELECT COUNT(*) AS attempt_count,
-                MIN(attempted_at_ms) AS oldest_attempt_at_ms
+                MIN(attempted_at_ms) AS oldest_attempt_at_ms,
+                MAX(attempted_at_ms) AS newest_attempt_at_ms
          FROM ${NEWS_ATTEMPTS_TABLE}
          WHERE cache_key = ? AND attempted_at_ms > ?`
     ).bind(cacheKey, now - NEWS_ATTEMPT_WINDOW_MS).first();
 
     const attempts = Math.max(0, Number(row?.attempt_count || 0));
     const oldestAttemptAtMs = Number(row?.oldest_attempt_at_ms || 0);
+    const newestAttemptAtMs = Number(row?.newest_attempt_at_ms || 0);
     const nextAvailableAtMs = attempts >= NEWS_REFRESHES_PER_DAY && oldestAttemptAtMs > 0
         ? oldestAttemptAtMs + NEWS_ATTEMPT_WINDOW_MS
         : 0;
@@ -281,6 +283,8 @@ export async function getGlobalNewsRefreshQuota(db, now = Date.now(), cacheKey =
     return {
         attempts,
         remaining: Math.max(0, NEWS_REFRESHES_PER_DAY - attempts),
+        oldestAttemptAtMs,
+        newestAttemptAtMs,
         nextAvailableAtMs
     };
 }

@@ -3,6 +3,7 @@ import { fetchGdeltDocArticles } from "../lib/news-gdelt.js";
 import {
     NEWS_REFRESH_INTERVAL_MS,
     NEWS_FAILED_RETRY_INTERVAL_MS,
+    NEWS_REFRESHES_PER_DAY,
     ensureGlobalNewsCache,
     getGlobalNewsRefreshQuota,
     isNewsFeedPayloadUsable,
@@ -34,17 +35,104 @@ function putLocalNewsCache(context, cache, key, response) {
     else void write;
 }
 
-function buildNewsUnavailableResponse(retrySeconds = 60, cacheState = "UNAVAILABLE") {
-    return Response.json(
-        { error: "News is temporarily unavailable. The last successful feed will be restored when it is available." },
-        {
-            status: 503,
-            headers: {
-                "Cache-Control": "no-store",
-                "Retry-After": String(Math.max(5, Math.ceil(Number(retrySeconds) || 60))),
-                "X-News-Cache": cacheState
-            }
+function toNewsDiagnosticTimestamp(value) {
+    const timestamp = Number(value || 0);
+    return Number.isFinite(timestamp) && timestamp > 0
+        ? new Date(timestamp).toISOString()
+        : null;
+}
+
+function classifyNewsRefreshError(value, cacheState) {
+    if (cacheState === "D1_UNAVAILABLE" || cacheState === "D1_READ_ERROR") {
+        return "D1_STORAGE_ERROR";
+    }
+
+    const message = String(value || "").toLowerCase();
+    if (!message) return null;
+    if (/\b429\b|rate limit/.test(message)) return "GDELT_RATE_LIMIT";
+    if (/timeout|timed out|aborted|aborterror/.test(message)) return "GDELT_TIMEOUT";
+    if (/invalid json|non-json|unexpected article-list|unexpected.*response/.test(message)) {
+        return "GDELT_INVALID_RESPONSE";
+    }
+    if (/http [45]\d\d|request failed/.test(message)) return "GDELT_HTTP_ERROR";
+    if (/d1|database|sqlite|sql|binding|cache row/.test(message)) return "D1_STORAGE_ERROR";
+    return "UPSTREAM_REFRESH_ERROR";
+}
+
+function buildNewsUnavailableResponse(retrySeconds = 60, cacheState = "UNAVAILABLE", diagnostics = {}) {
+    const cacheRow = diagnostics.cacheRow || null;
+    const quota = diagnostics.quota || null;
+    const lastAttemptAtMs = Number(
+        cacheRow?.last_attempt_at_ms || quota?.newestAttemptAtMs || 0
+    );
+    const lastSuccessAtMs = Number(cacheRow?.last_success_at_ms || 0);
+    const nextAttemptAtMs = Number(
+        diagnostics.nextAttemptAtMs || quota?.nextAvailableAtMs || 0
+    );
+    const lastErrorCode = classifyNewsRefreshError(
+        diagnostics.lastError ?? cacheRow?.last_error,
+        cacheState
+    );
+    const quotaDetails = quota ? {
+        maximumAttempts: NEWS_REFRESHES_PER_DAY,
+        windowSeconds: 24 * 60 * 60,
+        attemptsInWindow: Number(quota.attempts || 0),
+        remainingAttempts: Number(quota.remaining || 0),
+        oldestAttemptAt: toNewsDiagnosticTimestamp(quota.oldestAttemptAtMs),
+        newestAttemptAt: toNewsDiagnosticTimestamp(quota.newestAttemptAtMs),
+        nextAvailableAt: toNewsDiagnosticTimestamp(quota.nextAvailableAtMs)
+    } : null;
+    const refreshDetails = {
+        lastAttemptAt: toNewsDiagnosticTimestamp(lastAttemptAtMs),
+        lastSuccessfulFeedAt: toNewsDiagnosticTimestamp(lastSuccessAtMs),
+        nextAttemptAt: toNewsDiagnosticTimestamp(nextAttemptAtMs),
+        lastErrorCode
+    };
+    const headers = {
+        "Cache-Control": "no-store",
+        "Retry-After": String(Math.max(5, Math.ceil(Number(retrySeconds) || 60))),
+        "X-News-Cache": cacheState,
+        "X-News-Quota-Window-Seconds": String(24 * 60 * 60)
+    };
+
+    if (quota) {
+        headers["X-News-Quota-Attempts"] = String(quotaDetails.attemptsInWindow);
+        headers["X-News-Quota-Remaining"] = String(quotaDetails.remainingAttempts);
+        if (quotaDetails.oldestAttemptAt) {
+            headers["X-News-Quota-Oldest-Attempt"] = quotaDetails.oldestAttemptAt;
         }
+        if (quotaDetails.newestAttemptAt) {
+            headers["X-News-Quota-Newest-Attempt"] = quotaDetails.newestAttemptAt;
+        }
+    }
+    if (refreshDetails.lastAttemptAt) {
+        headers["X-News-Last-Attempt-At"] = refreshDetails.lastAttemptAt;
+    }
+    if (refreshDetails.lastSuccessfulFeedAt) {
+        headers["X-News-Last-Success-At"] = refreshDetails.lastSuccessfulFeedAt;
+    }
+    if (refreshDetails.nextAttemptAt) {
+        headers["X-News-Next-Attempt-At"] = refreshDetails.nextAttemptAt;
+    }
+    if (lastErrorCode) headers["X-News-Last-Error-Code"] = lastErrorCode;
+
+    const code = cacheState === "D1_DAILY_QUOTA_EXHAUSTED"
+        ? "NEWS_DAILY_QUOTA_EXHAUSTED"
+        : cacheState === "UPSTREAM_REFRESH_FAILED"
+            ? "NEWS_REFRESH_FAILED"
+            : "NEWS_TEMPORARILY_UNAVAILABLE";
+
+    return Response.json(
+        {
+            error: "News is temporarily unavailable. The last successful feed will be restored when it is available.",
+            code,
+            cacheState,
+            diagnostics: {
+                quota: quotaDetails,
+                refresh: refreshDetails
+            }
+        },
+        { status: 503, headers }
     );
 }
 
@@ -195,7 +283,9 @@ export async function onRequestGet(context) {
             return response;
         }
         console.error("News refresh disabled because the production shared Cloudflare D1 binding DB is unavailable.");
-        return buildNewsUnavailableResponse(NEWS_REFRESH_INTERVAL_MS / 1000, "D1_UNAVAILABLE");
+        return buildNewsUnavailableResponse(NEWS_REFRESH_INTERVAL_MS / 1000, "D1_UNAVAILABLE", {
+            nextAttemptAtMs: now + NEWS_REFRESH_INTERVAL_MS
+        });
     }
 
     if (previewLocalFallback) {
@@ -285,7 +375,12 @@ export async function onRequestGet(context) {
             );
             return buildNewsUnavailableResponse(
                 retryAt > now ? (retryAt - now) / 1000 : 60,
-                quota.remaining > 0 ? "D1_EMPTY_RETRY_COOLDOWN" : "D1_DAILY_QUOTA_EXHAUSTED"
+                quota.remaining > 0 ? "D1_EMPTY_RETRY_COOLDOWN" : "D1_DAILY_QUOTA_EXHAUSTED",
+                {
+                    cacheRow: newsCacheRow,
+                    quota,
+                    nextAttemptAtMs: retryAt
+                }
             );
         }
     } catch (error) {
@@ -300,7 +395,11 @@ export async function onRequestGet(context) {
             return response;
         }
         if (!isPagesPreview) {
-            return buildNewsUnavailableResponse(NEWS_REFRESH_INTERVAL_MS / 1000, "D1_READ_ERROR");
+            return buildNewsUnavailableResponse(NEWS_REFRESH_INTERVAL_MS / 1000, "D1_READ_ERROR", {
+                cacheRow: newsCacheRow,
+                lastError: error?.message,
+                nextAttemptAtMs: Date.now() + NEWS_REFRESH_INTERVAL_MS
+            });
         }
         previewLocalFallback = true;
         CACHE_TTL = NEWS_REFRESH_INTERVAL_MS / 1000;
@@ -2275,6 +2374,11 @@ export async function onRequestGet(context) {
                 sharedNewsCacheKey
             );
             newsRefreshLockToken = null;
+            newsCacheRow = await ensureGlobalNewsCache(newsDb, sharedNewsCacheKey)
+                .catch(readError => {
+                    console.warn("Could not reload News diagnostics after a failed refresh:", readError);
+                    return newsCacheRow;
+                });
         }
 
         // Even when we can serve the last successful Preview backup, prevent
@@ -2303,19 +2407,29 @@ export async function onRequestGet(context) {
             return response;
         }
 
+        const diagnosticNow = Date.now();
         const quota = newsDb
-            ? await getGlobalNewsRefreshQuota(newsDb, Date.now(), sharedNewsCacheKey).catch(() => null)
+            ? await getGlobalNewsRefreshQuota(newsDb, diagnosticNow, sharedNewsCacheKey).catch(() => null)
             : null;
         const retrySeconds = Math.max(
             60,
             quota?.remaining > 0 ? NEWS_FAILED_RETRY_INTERVAL_MS / 1000 : NEWS_REFRESH_INTERVAL_MS / 1000,
-            quota?.nextAvailableAtMs > Date.now()
-                ? (quota.nextAvailableAtMs - Date.now()) / 1000
+            quota?.nextAvailableAtMs > diagnosticNow
+                ? (quota.nextAvailableAtMs - diagnosticNow) / 1000
                 : 0
         );
+        const nextAttemptAtMs = quota?.remaining <= 0 && quota?.nextAvailableAtMs
+            ? quota.nextAvailableAtMs
+            : diagnosticNow + retrySeconds * 1000;
         return buildNewsUnavailableResponse(
             retrySeconds,
-            quota && quota.remaining <= 0 ? "D1_DAILY_QUOTA_EXHAUSTED" : "UPSTREAM_REFRESH_FAILED"
+            quota && quota.remaining <= 0 ? "D1_DAILY_QUOTA_EXHAUSTED" : "UPSTREAM_REFRESH_FAILED",
+            {
+                cacheRow: newsCacheRow,
+                quota,
+                lastError: error?.message,
+                nextAttemptAtMs
+            }
         );
 
     } finally {
