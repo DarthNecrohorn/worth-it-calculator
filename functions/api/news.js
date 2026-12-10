@@ -2,7 +2,6 @@ import { recordAdminApiUsage } from "../lib/admin-usage.js";
 import { fetchGdeltDocArticles } from "../lib/news-gdelt.js";
 import {
     NEWS_REFRESH_INTERVAL_MS,
-    NEWS_MAX_STALE_MS,
     ensureGlobalNewsCache,
     claimGlobalNewsRefresh,
     saveGlobalNewsFeed,
