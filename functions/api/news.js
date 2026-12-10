@@ -1,5 +1,69 @@
 import { recordAdminApiUsage } from "../lib/admin-usage.js";
 import { fetchGdeltDocArticles } from "../lib/news-gdelt.js";
+import {
+    NEWS_REFRESH_INTERVAL_MS,
+    ensureGlobalNewsCache,
+    claimGlobalNewsRefresh,
+    saveGlobalNewsFeed,
+    seedGlobalNewsFeedIfMissing,
+    releaseGlobalNewsRefresh,
+    parseGlobalNewsPayload,
+    isGlobalNewsPayloadUsable
+} from "../lib/news-cache.js";
+
+function buildSharedNewsResponse(payload, cacheState) {
+    const generatedAt = String(payload?.__meta?.generatedAt || "");
+    const headers = {
+        "Cache-Control": "public, max-age=60, s-maxage=300",
+        "X-News-Cache": cacheState,
+        "X-News-Provider": "GDELT DOC 2.0",
+        "X-News-Refresh-Interval-Seconds": String(NEWS_REFRESH_INTERVAL_MS / 1000)
+    };
+    if (generatedAt) headers["X-News-Generated-At"] = generatedAt;
+    return Response.json(payload, { headers });
+}
+
+function putLocalNewsCache(context, cache, key, response) {
+    const write = cache.put(key, response.clone()).catch(error => {
+        console.warn("Could not write the local News edge cache:", error);
+    });
+    if (typeof context?.waitUntil === "function") context.waitUntil(write);
+    else void write;
+}
+
+function buildNewsUnavailableResponse(retrySeconds = 60) {
+    return Response.json(
+        { error: "News is temporarily unavailable. The last successful feed will be restored when it is available." },
+        {
+            status: 503,
+            headers: {
+                "Cache-Control": "no-store",
+                "Retry-After": String(Math.max(5, Math.ceil(Number(retrySeconds) || 60)))
+            }
+        }
+    );
+}
+
+async function cachePreviewNewsCooldown(cache, key, error) {
+    const retrySeconds = Math.ceil(NEWS_REFRESH_INTERVAL_MS / 1000);
+    const retryAt = Date.now() + NEWS_REFRESH_INTERVAL_MS;
+    const marker = Response.json(
+        {
+            retryAt,
+            reason: String(error?.message || "GDELT refresh failed").slice(0, 120)
+        },
+        {
+            headers: {
+                "Cache-Control": `public, max-age=${retrySeconds}, s-maxage=${retrySeconds}`
+            }
+        }
+    );
+    try {
+        await cache.put(key, marker);
+    } catch (cacheError) {
+        console.warn("Could not persist the Preview News cooldown:", cacheError);
+    }
+}
 
 function normalizeNewsImageUrl(value) {
 
@@ -16,82 +80,171 @@ function normalizeNewsImageUrl(value) {
 
 export async function onRequestGet(context) {
 
-    /* =========================================================
-       CACHE
-    ========================================================= */
-
     /*
-     * One GDELT DOC request supplies all categories. Refresh every 15 minutes,
-     * well beyond GDELT's five-second minimum spacing, and keep a 96-hour
-     * backup so a temporary upstream failure cannot blank the News section.
+     * D1 is the single shared source of truth for all Cloudflare locations.
+     * A conditional D1 update claims each global refresh, so 1,000 visitors
+     * (and multiple Cloudflare POPs) still share one GDELT request.
+     *
+     * 25 attempts per rolling 24 hours = one refresh opportunity every
+     * 57 minutes and 36 seconds. Failed attempts count toward the same limit.
      */
 
-    const CACHE_TTL =
-        15 * 60;
+    const requestUrl = new URL(context.request.url);
+    const isPagesPreview = requestUrl.hostname.endsWith(".worth-it-calculator.pages.dev") &&
+        requestUrl.hostname !== "worth-it-calculator.pages.dev";
+    const newsDb = context?.env?.DB || null;
+    let previewLocalFallback = isPagesPreview && !newsDb;
+    let CACHE_TTL = previewLocalFallback
+        ? NEWS_REFRESH_INTERVAL_MS / 1000
+        : 5 * 60;
+    const STALE_CACHE_TTL = 96 * 60 * 60;
+    const cache = caches.default;
+    const now = Date.now();
+    let newsCacheRow = null;
+    let newsRefreshLockToken = null;
+    let newsUpstreamRequestsMade = 0;
 
-    const STALE_CACHE_TTL =
-        96 * 60 * 60;
+    const sharedNewsCacheKey = isPagesPreview ? "preview" : "production";
+    const cacheKeyUrl = `${requestUrl.origin}${requestUrl.pathname}/?news-cache=v28`;
+    const cacheKey = new Request(cacheKeyUrl, { method: "GET" });
+    const staleCacheKey = new Request(
+        `${requestUrl.origin}${requestUrl.pathname}/?news-cache-stale=v28`,
+        { method: "GET" }
+    );
+    const legacyStaleCacheKey = new Request(
+        `${requestUrl.origin}${requestUrl.pathname}/?news-cache-stale=v27`,
+        { method: "GET" }
+    );
+    const refreshCooldownKey = new Request(
+        `${requestUrl.origin}${requestUrl.pathname}/?news-refresh-cooldown=v28`,
+        { method: "GET" }
+    );
 
-
-    const cache =
-        caches.default;
-
-
-    /*
-     * v27 = single-request GDELT DOC article list, with a separate stale backup.
-     */
-
-    const requestUrl =
-        new URL(
-            context.request.url
-        );
-
-
-    const cacheKeyUrl =
-        `${requestUrl.origin}${requestUrl.pathname}/?news-cache=v27`;
-
-    const cacheKey =
-        new Request(
-            cacheKeyUrl,
-            {
-                method: "GET"
-            }
-        );
-
-    const staleCacheKey =
-        new Request(
-            `${requestUrl.origin}${requestUrl.pathname}/?news-cache-stale=v27`,
-            {
-                method: "GET"
-            }
-        );
-
-
-    const cachedResponse =
-        await cache.match(
-            cacheKey
-        );
-
-
+    // A short POP-local cache prevents routine requests from reaching D1.
+    // D1 remains authoritative and coordinates refreshes globally.
+    const cachedResponse = await cache.match(cacheKey);
     if (cachedResponse) {
-
-        const response =
-            new Response(
-                cachedResponse.body,
-                cachedResponse
-            );
-
-
-        response.headers.set(
-            "X-News-Cache",
-            "HIT"
-        );
-
-
+        const response = new Response(cachedResponse.body, cachedResponse);
+        response.headers.set("X-News-Cache", "EDGE_HIT");
         return response;
-
     }
 
+    if (isPagesPreview) {
+        const cooldownMarker = await cache.match(refreshCooldownKey);
+        if (cooldownMarker) {
+            const staleResponse =
+                await cache.match(staleCacheKey) ||
+                await cache.match(legacyStaleCacheKey);
+            if (staleResponse) {
+                const response = new Response(staleResponse.body, staleResponse);
+                response.headers.set("X-News-Cache", "PREVIEW_STALE_COOLDOWN");
+                return response;
+            }
+
+            const marker = await cooldownMarker.json().catch(() => ({}));
+            const retrySeconds = Math.max(
+                5,
+                Math.ceil((Number(marker?.retryAt) - Date.now()) / 1000)
+            );
+            const response = buildNewsUnavailableResponse(retrySeconds);
+            response.headers.set("X-News-Cache", "PREVIEW_COOLDOWN");
+            return response;
+        }
+    }
+
+    if (!newsDb && !isPagesPreview) {
+        const staleResponse = await cache.match(staleCacheKey);
+        if (staleResponse) {
+            const response = new Response(staleResponse.body, staleResponse);
+            response.headers.set("X-News-Cache", "EDGE_STALE_NO_D1");
+            return response;
+        }
+        console.error("News refresh disabled because the production shared Cloudflare D1 binding DB is unavailable.");
+        return buildNewsUnavailableResponse(NEWS_REFRESH_INTERVAL_MS / 1000);
+    }
+
+    if (previewLocalFallback) {
+        // Pages Preview environments may not have a D1 Preview binding.
+        // Keep testing isolated to this preview hostname and throttle its
+        // POP-local cache for the same 25/day interval. Production never
+        // falls back to per-POP refreshes.
+        console.warn("News Preview is using its isolated edge cache because the D1 Preview binding is not configured.");
+    } else try {
+        newsCacheRow = await ensureGlobalNewsCache(newsDb, sharedNewsCacheKey);
+        let sharedPayload = parseGlobalNewsPayload(newsCacheRow);
+        let hasUsableSharedPayload = isGlobalNewsPayloadUsable(newsCacheRow, now);
+
+        // One-time migration: the previous v27 API retained a successful
+        // 96-hour edge backup. Seed it into D1 before the first new refresh so
+        // a first-request GDELT 429 can still serve the previous successful feed.
+        if (!hasUsableSharedPayload) {
+            const legacyStaleResponse = await cache.match(legacyStaleCacheKey);
+            if (legacyStaleResponse) {
+                const legacyPayload = await legacyStaleResponse.json().catch(() => null);
+                const legacyGeneratedAt = Date.parse(String(legacyPayload?.__meta?.generatedAt || ""));
+                const legacyHasStories = legacyPayload && Object.entries(legacyPayload).some(
+                    ([key, value]) => key !== "__meta" && Array.isArray(value) && value.length > 0
+                );
+                const legacyRow = {
+                    payload_json: legacyHasStories ? JSON.stringify(legacyPayload) : null,
+                    last_success_at_ms: legacyGeneratedAt
+                };
+
+                if (legacyHasStories && isGlobalNewsPayloadUsable(legacyRow, now)) {
+                    await seedGlobalNewsFeedIfMissing(
+                        newsDb,
+                        legacyPayload,
+                        legacyGeneratedAt,
+                        sharedNewsCacheKey,
+                        now
+                    );
+                    newsCacheRow = await ensureGlobalNewsCache(newsDb, sharedNewsCacheKey);
+                    sharedPayload = parseGlobalNewsPayload(newsCacheRow);
+                    hasUsableSharedPayload = isGlobalNewsPayloadUsable(newsCacheRow, now);
+                }
+            }
+        }
+
+        const nextRefreshAt = Number(newsCacheRow.next_refresh_at_ms || 0);
+
+        if (hasUsableSharedPayload && nextRefreshAt > now) {
+            const response = buildSharedNewsResponse(sharedPayload, "D1_SHARED");
+            putLocalNewsCache(context, cache, cacheKey, response);
+            return response;
+        }
+
+        newsRefreshLockToken = await claimGlobalNewsRefresh(newsDb, now, sharedNewsCacheKey);
+
+        if (!newsRefreshLockToken) {
+            if (hasUsableSharedPayload) {
+                const response = buildSharedNewsResponse(sharedPayload, "D1_STALE_REFRESH_IN_PROGRESS");
+                putLocalNewsCache(context, cache, cacheKey, response);
+                return response;
+            }
+
+            const retryAt = Math.max(
+                Number(newsCacheRow.next_refresh_at_ms || 0),
+                Number(newsCacheRow.refresh_lock_until_ms || 0)
+            );
+            return buildNewsUnavailableResponse(
+                retryAt > now ? (retryAt - now) / 1000 : 60
+            );
+        }
+    } catch (error) {
+        console.error("Could not read or claim the shared D1 News cache:", error);
+        const staleResponse = await cache.match(staleCacheKey);
+        if (staleResponse) {
+            const response = new Response(staleResponse.body, staleResponse);
+            response.headers.set("X-News-Cache", "EDGE_STALE_D1_ERROR");
+            return response;
+        }
+        if (!isPagesPreview) {
+            return buildNewsUnavailableResponse(NEWS_REFRESH_INTERVAL_MS / 1000);
+        }
+        previewLocalFallback = true;
+        CACHE_TTL = NEWS_REFRESH_INTERVAL_MS / 1000;
+        console.warn("News Preview is switching to its isolated edge cache after a D1 error.");
+    }
 
     /* =========================================================
        NEWS CATEGORIES
@@ -147,14 +300,6 @@ export async function onRequestGet(context) {
     }
 };
 
-    /*
-     * Count GDELT requests made during a cache refresh.
-     * Admin usage is recorded once at the end of the refresh instead
-     * of once per provider request, greatly reducing D1 writes.
-     */
-    let newsUpstreamRequestsMade =
-        0;
-    
     try {
 
 
@@ -1970,28 +2115,6 @@ export async function onRequestGet(context) {
         }
 
 
-        /*
-         * Record the single upstream GDELT request for this News cache refresh.
-         * This preserves Admin API Usage without one D1 write per
-         * GDELT DOC request.
-         */
-        if (
-            newsUpstreamRequestsMade > 0
-        ) {
-            recordAdminApiUsage(
-                context,
-                {
-                    apiKey:
-                        "news",
-                    provider:
-                        "GDELT DOC 2.0",
-                    requests:
-                        newsUpstreamRequestsMade
-                }
-            );
-        }
-
-
         /* =====================================================
            RESPONSE
         ===================================================== */
@@ -1999,48 +2122,57 @@ export async function onRequestGet(context) {
         const generatedAt =
             new Date().toISOString();
 
-        const response =
-            Response.json(
-                {
-                    ...output,
-                    __meta: {
-                        generatedAt,
-                        provider: "GDELT DOC 2.0",
-                        attributionUrl: "https://www.gdeltproject.org/",
-                        cacheTtlSeconds:
-                            CACHE_TTL
-                    }
-                },
-                {
-                    headers: {
+        const newsPayload = {
+            ...output,
+            __meta: {
+                generatedAt,
+                provider: "GDELT DOC 2.0",
+                attributionUrl: "https://www.gdeltproject.org/",
+                refreshesPerDay: 25,
+                refreshIntervalSeconds: NEWS_REFRESH_INTERVAL_MS / 1000,
+                cacheTtlSeconds: CACHE_TTL
+            }
+        };
 
-                        "Cache-Control":
-                            `public, max-age=300, s-maxage=${CACHE_TTL}`,
+        const response = Response.json(newsPayload, {
+            headers: {
+                "Cache-Control": `public, max-age=60, s-maxage=${CACHE_TTL}`,
+                "X-News-Cache": previewLocalFallback || !newsDb ? "PREVIEW_LOCAL_ONLY" : "D1_REFRESHED",
+                "X-News-Provider": "GDELT DOC 2.0",
+                "X-News-Generated-At": generatedAt,
+                "X-News-Refresh-Interval-Seconds": String(NEWS_REFRESH_INTERVAL_MS / 1000)
+            }
+        });
 
-                        "X-News-Cache":
-                            "MISS",
-
-                        "X-News-Provider":
-                            "GDELT DOC 2.0",
-
-                        "X-News-Generated-At":
-                            generatedAt
-
-                    }
-                }
-            );
-
+        // Persist the successful feed centrally before serving it. If the D1
+        // write fails, keep the valid response and release the lock safely.
+        if (newsDb && newsRefreshLockToken) {
+            try {
+                await saveGlobalNewsFeed(newsDb, newsRefreshLockToken, newsPayload, Date.now(), sharedNewsCacheKey);
+                newsRefreshLockToken = null;
+            } catch (error) {
+                console.error("Could not persist the successful global News feed:", error);
+                await releaseGlobalNewsRefresh(newsDb, newsRefreshLockToken, error?.message, sharedNewsCacheKey);
+                newsRefreshLockToken = null;
+            }
+        } else {
+            // Preview-only fallback: the successful payload is retained by the
+            // hostname-specific Cloudflare cache below, never in production.
+            newsRefreshLockToken = null;
+        }
 
         /* =====================================================
-           CLOUDFLARE CACHE
+           CLOUDFLARE POP-LOCAL CACHE
         ===================================================== */
 
-        context.waitUntil(
-            cache.put(
-                cacheKey,
-                response.clone()
-            )
-        );
+        putLocalNewsCache(context, cache, cacheKey, response);
+        if (isPagesPreview) {
+            const clearCooldown = cache.delete(refreshCooldownKey).catch(error => {
+                console.warn("Could not clear the Preview News cooldown:", error);
+            });
+            if (typeof context?.waitUntil === "function") context.waitUntil(clearCooldown);
+            else void clearCooldown;
+        }
 
         /*
          * Retain the latest successful non-empty result as a 96-hour
@@ -2072,49 +2204,58 @@ export async function onRequestGet(context) {
 
     } catch (error) {
 
-        console.error(
-            "GDELT DOC News API error:",
-            error
-        );
+        console.error("GDELT DOC News API error:", error);
 
-        const staleResponse =
-            await cache.match(
-                staleCacheKey
+        if (newsRefreshLockToken && newsDb) {
+            await releaseGlobalNewsRefresh(
+                newsDb,
+                newsRefreshLockToken,
+                error?.message || "GDELT refresh failed",
+                sharedNewsCacheKey
             );
+            newsRefreshLockToken = null;
+        }
 
-        if (staleResponse) {
-            const response =
-                new Response(
-                    staleResponse.body,
-                    staleResponse
-                );
+        // Even when we can serve the last successful Preview backup, prevent
+        // another request to GDELT from the same edge location during cooldown.
+        if (isPagesPreview) {
+            await cachePreviewNewsCooldown(cache, refreshCooldownKey, error);
+        }
 
-            response.headers.set(
-                "X-News-Cache",
-                "STALE"
-            );
-
-            response.headers.set(
-                "X-News-Provider",
-                "GDELT DOC 2.0"
-            );
-
+        // Prefer the globally shared feed first. This path also handles HTTP
+        // 429: the D1 next-refresh timestamp is already advanced, so no other
+        // Cloudflare location can hammer GDELT during the cooldown.
+        if (isGlobalNewsPayloadUsable(newsCacheRow, Date.now())) {
+            const sharedPayload = parseGlobalNewsPayload(newsCacheRow);
+            const response = buildSharedNewsResponse(sharedPayload, "D1_STALE_AFTER_ERROR");
+            putLocalNewsCache(context, cache, cacheKey, response);
             return response;
         }
 
-        return Response.json(
-            {
-                error:
-                    "Unable to refresh News from GDELT. No recent backup is available."
-            },
-            {
-                status: 503,
-                headers: {
-                    "Cache-Control": "no-store"
-                }
-            }
-        );
+        const staleResponse =
+            await cache.match(staleCacheKey) ||
+            await cache.match(legacyStaleCacheKey);
+        if (staleResponse) {
+            const response = new Response(staleResponse.body, staleResponse);
+            response.headers.set("X-News-Cache", "EDGE_STALE_AFTER_ERROR");
+            response.headers.set("X-News-Provider", "GDELT DOC 2.0");
+            return response;
+        }
 
+        const retrySeconds = Math.max(60, NEWS_REFRESH_INTERVAL_MS / 1000);
+        return buildNewsUnavailableResponse(retrySeconds);
+
+    } finally {
+        if (newsRefreshLockToken && newsDb) {
+            await releaseGlobalNewsRefresh(newsDb, newsRefreshLockToken, "News refresh ended before completing.", sharedNewsCacheKey);
+        }
+        if (newsUpstreamRequestsMade > 0) {
+            recordAdminApiUsage(context, {
+                apiKey: "news",
+                provider: "GDELT DOC 2.0",
+                requests: newsUpstreamRequestsMade
+            });
+        }
     }
 
 }

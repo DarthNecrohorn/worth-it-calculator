@@ -105,11 +105,19 @@ function setAuthRememberMe(enabled) {
     }
 }
 
+const worthItSupabaseFetch =
+    typeof window.worthItCreateSupabaseFetch === "function"
+        ? window.worthItCreateSupabaseFetch(window.fetch.bind(window))
+        : window.fetch.bind(window);
+
 window.supabaseClient =
     window.supabase.createClient(
         SUPABASE_URL,
         SUPABASE_PUBLISHABLE_KEY,
         {
+            global: {
+                fetch: worthItSupabaseFetch
+            },
             auth: {
                 persistSession: true,
                 autoRefreshToken: true,
@@ -137,6 +145,9 @@ function getAuthMfaLoginClient() {
             SUPABASE_URL,
             SUPABASE_PUBLISHABLE_KEY,
             {
+                global: {
+                    fetch: worthItSupabaseFetch
+                },
                 auth: {
                     persistSession: false,
                     autoRefreshToken: false,
@@ -236,7 +247,16 @@ function handleEmailConfirmationLanding(event, session) {
 }
 
 window.supabaseClient.auth.onAuthStateChange((event, session) => {
-    updateAuthUI(session?.user || null);
+    const authTransportCoolingDown =
+        Number(window.worthItAuthRetryAfter || 0) > Date.now();
+
+    if (session?.user || event === "SIGNED_OUT" || !authTransportCoolingDown) {
+        updateAuthUI(session?.user || null);
+    } else {
+        // A transient refresh-token transport failure is not a confirmed
+        // sign-out. Preserve the last known user and keep initial auth unresolved.
+        window.worthItAuthResolutionFailed = true;
+    }
 
     if (handleEmailConfirmationLanding(event, session)) {
         return;

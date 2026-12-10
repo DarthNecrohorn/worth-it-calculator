@@ -1,0 +1,51 @@
+name: Worth It News and Auth resilience checks
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/news-auth-check.yml"
+      - "functions/api/news.js"
+      - "functions/lib/news-cache.js"
+      - "functions/lib/news-gdelt.js"
+      - "auth-network-guard.js"
+      - "app.js"
+      - "guest-mode.js"
+      - "chat-enhancements.js"
+      - "community-features.js"
+      - "index.html"
+      - "tests/news-gdelt-provider.test.mjs"
+      - "tests/news-global-cache.test.mjs"
+      - "tests/news-freshness.test.mjs"
+      - "tests/auth-network-guard.test.mjs"
+      - "tests/guest-auth-resilience.test.mjs"
+
+jobs:
+  news-auth-resilience:
+    name: Test shared News refresh and Auth recovery
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Check changed JavaScript syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in functions/api/news.js functions/lib/news-cache.js functions/lib/news-gdelt.js auth-network-guard.js app.js guest-mode.js chat-enhancements.js; do
+            echo "Checking $file"
+            node --input-type=module --check < "$file"
+          done
+
+      - name: Test News freshness, GDELT cache and Auth recovery
+        run: |
+          node --test \
+            tests/news-freshness.test.mjs \
+            tests/news-gdelt-provider.test.mjs \
+            tests/news-global-cache.test.mjs \
+            tests/auth-network-guard.test.mjs \
+            tests/guest-auth-resilience.test.mjs

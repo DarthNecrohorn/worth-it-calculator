@@ -20,12 +20,12 @@ test("one broad GDELT DOC request covers the twelve Worth It News topics", () =>
     assert.equal(url.pathname, "/api/v2/doc/doc");
     assert.equal(url.searchParams.get("mode"), "artlist");
     assert.equal(url.searchParams.get("format"), "json");
-    assert.equal(url.searchParams.get("maxrecords"), "250");
+    assert.equal(url.searchParams.get("maxrecords"), "150");
     assert.equal(url.searchParams.get("timespan"), "24h");
     assert.equal(url.searchParams.get("sort"), "datedesc");
 
     for (const keyword of [
-        "war",
+        "world",
         "technology",
         "business",
         "science",
@@ -153,7 +153,7 @@ test("GDELT fetch sends exactly one JSON article-list request and normalizes its
     });
 
     assert.equal(calls, 1);
-    assert.equal(new URL(requestedUrl).searchParams.get("maxrecords"), "250");
+    assert.equal(new URL(requestedUrl).searchParams.get("maxrecords"), "150");
     assert.equal(articles.length, 1);
     assert.equal(articles[0].source_name, "news.example");
 });
@@ -192,7 +192,27 @@ test("the production endpoint shares one GDELT promise across categories and fal
     assert.match(api, /let gdeltArticlePromise = null/);
     assert.match(api, /gdeltArticlePromise = fetchGdeltDocArticles\(\)/);
     assert.match(api, /article => getPrimaryNewsCategory\(article\) === category/);
-    assert.match(api, /const staleResponse =\s*await cache\.match\(\s*staleCacheKey\s*\)/);
+    assert.match(api, /news-cache-stale=v27/);
+    assert.match(api, /seedGlobalNewsFeedIfMissing/);
+    assert.match(api, /const staleResponse =\s*await cache\.match\(staleCacheKey\)\s*\|\|\s*await cache\.match\(legacyStaleCacheKey\)/);
+    assert.match(api, /PREVIEW_STALE_COOLDOWN/);
+    assert.match(api, /ensureGlobalNewsCache\(newsDb, sharedNewsCacheKey\)/);
+    assert.match(api, /claimGlobalNewsRefresh\(newsDb, now, sharedNewsCacheKey\)/);
+    assert.match(api, /saveGlobalNewsFeed\(newsDb, newsRefreshLockToken/);
+    assert.match(api, /D1_STALE_AFTER_ERROR/);
+    assert.match(api, /refreshesPerDay:\s*25/);
+    assert.match(api, /NEWS_REFRESH_INTERVAL_MS/);
+    assert.match(api, /isPagesPreview && !newsDb/);
+    assert.match(api, /if \(!newsDb && !isPagesPreview\)/);
+    assert.match(api, /CACHE_TTL = previewLocalFallback/);
+    assert.match(api, /PREVIEW_LOCAL_ONLY/);
+    assert.match(api, /refreshCooldownKey/);
+    assert.match(api, /PREVIEW_COOLDOWN/);
+    assert.match(api, /function cachePreviewNewsCooldown\(/);
+    assert.match(api, /await cache\.put\(key, marker\)/);
+    assert.match(api, /if \(isPagesPreview\) \{\s*await cachePreviewNewsCooldown\(cache, refreshCooldownKey, error\);[\s\S]*?const staleResponse/);
+    assert.match(api, /const retryAt = Date\.now\(\) \+ NEWS_REFRESH_INTERVAL_MS/);
+    assert.match(api, /isGlobalNewsPayloadUsable\(newsCacheRow, Date\.now\(\)\)/);
     assert.doesNotMatch(api, /feed\.opennewswire\.org\/api\/articles/);
     assert.match(api, /provider:\s*"GDELT DOC 2\.0"/);
 });

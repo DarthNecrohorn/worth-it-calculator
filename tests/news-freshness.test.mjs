@@ -135,14 +135,17 @@ test("the production News API rejects missing dates rather than treating them as
     assert.match(rankBody, /return age !== null && age <= NEWS_MAX_AGE_MS/);
 });
 
-test("the News provider refreshes one GDELT feed every 15 minutes and keeps a 96-hour fallback", () => {
-    assert.match(newsApi, /const CACHE_TTL =\s*15 \* 60/);
-    assert.match(newsApi, /const STALE_CACHE_TTL =\s*96 \* 60 \* 60/);
-    assert.match(newsApi, /news-cache=v27/);
-    assert.match(newsApi, /news-cache-stale=v27/);
+test("the News provider uses one global 25-per-day GDELT feed and keeps a 96-hour fallback", () => {
+    assert.match(newsApi, /let CACHE_TTL = previewLocalFallback\s*\?\s*NEWS_REFRESH_INTERVAL_MS \/ 1000\s*:\s*5 \* 60/);
+    assert.match(newsApi, /NEWS_REFRESH_INTERVAL_MS/);
+    assert.match(newsApi, /refreshesPerDay: 25/);
+    assert.match(newsApi, /claimGlobalNewsRefresh\(newsDb, now, sharedNewsCacheKey\)/);
+    assert.match(newsApi, /const STALE_CACHE_TTL = 96 \* 60 \* 60/);
+    assert.match(newsApi, /news-cache=v28/);
+    assert.match(newsApi, /news-cache-stale=v28/);
     assert.match(newsApi, /s-maxage=\$\{CACHE_TTL\}/);
     assert.match(newsApi, /provider: "GDELT DOC 2\.0"/);
-    assert.match(newsApi, /const staleResponse =\s*await cache\.match\(\s*staleCacheKey\s*\)/);
+    assert.match(newsApi, /const staleResponse =\s*await cache\.match\(staleCacheKey\)\s*\|\|\s*await cache\.match\(legacyStaleCacheKey\)/);
     assert.match(html, /The GDELT Project/);
     assert.match(html, /third-party article text and images are not republished/);
 });

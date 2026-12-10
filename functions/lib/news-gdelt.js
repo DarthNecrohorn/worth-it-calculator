@@ -9,68 +9,31 @@ const NEWS_MAX_FUTURE_SKEW_MS = 6 * 60 * 60 * 1000;
  * seconds between DOC API requests.
  */
 export const GDELT_NEWS_QUERY = [
-    "war",
-    "conflict",
-    "election",
-    "government",
-    "diplomacy",
-    "sanctions",
+    "world",
     "technology",
     "software",
-    '"artificial intelligence"',
-    "cybersecurity",
     "business",
     "economy",
-    "markets",
-    "finance",
-    "trade",
     "science",
     "research",
-    "discovery",
-    "space",
     "sports",
-    "football",
-    "soccer",
-    "basketball",
-    "tennis",
     "crime",
     "police",
-    "murder",
-    "court",
-    "fraud",
     "entertainment",
-    "movies",
-    "film",
-    "music",
-    "celebrity",
     "culture",
-    "arts",
-    "museum",
-    "heritage",
     "health",
     "medical",
-    "medicine",
-    "disease",
-    "vaccine",
     "environment",
     "climate",
-    "wildlife",
-    "wildfire",
-    "pollution",
     "food",
-    "restaurant",
-    "cooking",
-    "education",
-    "school",
-    "university",
-    "students"
+    "education"
 ].join(" OR ");
 
 export function buildGdeltDocRequestUrl() {
     const url = new URL(GDELT_DOC_ENDPOINT);
     url.searchParams.set("query", "(" + GDELT_NEWS_QUERY + ")");
     url.searchParams.set("mode", "artlist");
-    url.searchParams.set("maxrecords", "250");
+    url.searchParams.set("maxrecords", "150");
     url.searchParams.set("timespan", "24h");
     url.searchParams.set("sort", "datedesc");
     url.searchParams.set("format", "json");
