@@ -1477,7 +1477,7 @@ function newsTitleTokens(value) {
         "says", "the", "their", "this", "to", "was", "were", "what",
         "when", "where", "which", "who", "why", "with", " after ",
         "will", "would", "could", "should", "live", "latest", "update",
-        "updates"
+        "updates", "after"
     ]);
     return normalizeNewsTitleKey(value)
         .split(" ")
