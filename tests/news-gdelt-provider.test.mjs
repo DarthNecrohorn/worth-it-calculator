@@ -22,7 +22,7 @@ test("one broad GDELT DOC request covers the twelve Worth It News topics", () =>
     assert.equal(url.searchParams.get("mode"), "artlist");
     assert.equal(url.searchParams.get("format"), "json");
     assert.equal(url.searchParams.get("maxrecords"), "250");
-    assert.equal(url.searchParams.get("timespan"), "48h");
+    assert.equal(url.searchParams.get("timespan"), "72h");
     assert.match(url.searchParams.get("query"), /sourcelang:English/);
     assert.equal(url.searchParams.get("sort"), "datedesc");
 
