@@ -356,7 +356,9 @@ test("fresh articles and underfilled-category snapshots use their separate age w
     assert.ok(mergeStart >= 0 && mergeEnd > mergeStart);
     const mergeBody = newsUi.slice(mergeStart, mergeEnd);
 
-    assert.match(mergeBody, /filterRecentNewsArticles\(freshArticles, now\)/);\n    assert.match(mergeBody, /previousRecentArticles\\.length >= limit/);\n    assert.match(mergeBody, /wasCategoryAlreadyFull \\|\\| hasFullFreshCategory/);
+    assert.match(mergeBody, /filterRecentNewsArticles\(freshArticles, now\)/);
+    assert.match(mergeBody, /previousRecentArticles\.length >= limit/);
+    assert.match(mergeBody, /wasCategoryAlreadyFull \|\| hasFullFreshCategory/);
     assert.match(mergeBody, /filterUnderfilledNewsArticles\(previousArticles, now\)/);
     assert.match(newsUi, /newsData =\s*mergeRollingNewsData\(\s*snapshot\?\.data \|\| \{\},\s*data\s*\)/);
     assert.match(newsUi, /data:\s*filterRecentNewsData\(newsData\)/);
