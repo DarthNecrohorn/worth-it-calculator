@@ -269,9 +269,9 @@ function renderNewsCategory(
                     ${escapeNewsHtml(title)}
                 </div>
 
-                <div class="news-card-description">
-                    ${escapeNewsHtml(description)}
-                </div>
+                ${description
+                    ? `<div class="news-card-description">${escapeNewsHtml(description)}</div>`
+                    : ""}
 
                 <div class="news-card-time">
                     ${escapeNewsHtml(timeLabel)}
@@ -1901,32 +1901,31 @@ function mergeRollingNewsCategory(
     const freshRecentArticles = removeNewsDuplicates(
         filterRecentNewsArticles(freshArticles, now)
     );
-    const freshArticleKeys = new Set(
-        freshRecentArticles
-            .map(newsArticleMergeKey)
-            .filter(Boolean)
+    const previousRecentArticles = removeNewsDuplicates(
+        filterRecentNewsArticles(previousArticles, now)
     );
+    const wasCategoryAlreadyFull =
+        previousRecentArticles.length >= limit;
     const hasFullFreshCategory =
         freshRecentArticles.length >= limit;
+    const shouldUseFullCategoryWindow =
+        wasCategoryAlreadyFull || hasFullFreshCategory;
 
     /*
-     * A category with a full fresh set rolls forward using only that
-     * set. Previously saved articles may enrich matching stories with
-     * their verified image decision, but cannot occupy a slot.
+     * Full categories keep rolling on the normal 96-hour News window:
+     * combine fresh and saved stories, sort newest-first, and keep 12.
+     * This also recognizes a category that reached 12 by combining
+     * fresh stories with retained stories during the previous refresh.
      *
-     * An underfilled category may borrow older stories from the saved
-     * snapshot, but only until each story reaches 48 hours of age.
+     * Only underfilled categories use the stricter 48-hour window.
      */
-    const freshForMerge = hasFullFreshCategory
+    const freshForMerge = shouldUseFullCategoryWindow
         ? freshRecentArticles
         : removeNewsDuplicates(
             filterUnderfilledNewsArticles(freshArticles, now)
         );
-    const previousForMerge = hasFullFreshCategory
-        ? filterRecentNewsArticles(previousArticles, now)
-            .filter(article =>
-                freshArticleKeys.has(newsArticleMergeKey(article))
-            )
+    const previousForMerge = shouldUseFullCategoryWindow
+        ? previousRecentArticles
         : filterUnderfilledNewsArticles(previousArticles, now);
 
     const merged = new Map();
