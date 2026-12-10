@@ -48,12 +48,12 @@ function classifyNewsRefreshError(value, cacheState) {
 
     const message = String(value || "").toLowerCase();
     if (!message) return null;
-    if (/\\b429\\b|rate limit/.test(message)) return "GDELT_RATE_LIMIT";
+    if (/\b429\b|rate limit/.test(message)) return "GDELT_RATE_LIMIT";
     if (/timeout|timed out|aborted|aborterror/.test(message)) return "GDELT_TIMEOUT";
     if (/invalid json|non-json|unexpected article-list|unexpected.*response/.test(message)) {
         return "GDELT_INVALID_RESPONSE";
     }
-    if (/http [45]\\d\\d|request failed/.test(message)) return "GDELT_HTTP_ERROR";
+    if (/http [45]\d\d|request failed/.test(message)) return "GDELT_HTTP_ERROR";
     if (/d1|database|sqlite|sql|binding|cache row/.test(message)) return "D1_STORAGE_ERROR";
     return "UPSTREAM_REFRESH_ERROR";
 }
