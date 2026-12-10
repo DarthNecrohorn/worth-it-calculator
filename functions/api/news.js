@@ -551,6 +551,7 @@ export async function onRequestGet(context) {
          * twelve upstream requests or trip GDELT's request-spacing limit.
          */
         let gdeltArticlePromise = null;
+        let gdeltProviderError = null;
         const gdeltArticleDiagnostics = {
             sourceRecords: null,
             validRecords: null,
@@ -562,7 +563,10 @@ export async function onRequestGet(context) {
         async function fetchNews(category) {
             if (!gdeltArticlePromise) {
                 newsUpstreamRequestsMade++;
-                gdeltArticlePromise = fetchGdeltDocArticles();
+                gdeltArticlePromise = fetchGdeltDocArticles().catch(error => {
+                    gdeltProviderError = error;
+                    throw error;
+                });
             }
 
             const articles = await gdeltArticlePromise;
@@ -2304,6 +2308,12 @@ export async function onRequestGet(context) {
                                 ];
 
                             } catch (error) {
+
+                                // All categories share one GDELT request. Do not
+                                // disguise a provider failure as twelve empty categories.
+                                if (gdeltProviderError) {
+                                    throw gdeltProviderError;
+                                }
 
                                 console.error(
                                     "News category error:",
