@@ -34,7 +34,7 @@ export function buildGdeltDocRequestUrl() {
     url.searchParams.set("query", "(" + GDELT_NEWS_QUERY + ") sourcelang:English");
     url.searchParams.set("mode", "artlist");
     url.searchParams.set("maxrecords", "250");
-    url.searchParams.set("timespan", "48h");
+    url.searchParams.set("timespan", "72h");
     url.searchParams.set("sort", "datedesc");
     url.searchParams.set("format", "json");
     return url.toString();
