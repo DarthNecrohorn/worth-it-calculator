@@ -102,7 +102,7 @@ test("the saved News snapshot is sanitized before it can be rendered", () => {
     assert.match(readBody, /parsed\.data = filterRecentNewsData\(parsed\.data\)/);
     assert.match(readBody, /if \(!hasRecentStories\)/);
     assert.match(readBody, /localStorage\.removeItem\(/);
-    assert.match(newsUi, /worth-it-news-feed-v7:/);
+    assert.match(newsUi, /worth-it-news-feed-v8:/);
 });
 
 test("both fresh and previously cached stories are freshness-filtered before rolling merge", () => {
@@ -141,8 +141,8 @@ test("the News provider uses one global 25-per-day GDELT feed and keeps a 96-hou
     assert.match(newsApi, /refreshesPerDay: 25/);
     assert.match(newsApi, /claimGlobalNewsRefresh\(newsDb, now, sharedNewsCacheKey\)/);
     assert.match(newsApi, /const STALE_CACHE_TTL = 96 \* 60 \* 60/);
-    assert.match(newsApi, /news-cache=v29/);
-    assert.match(newsApi, /news-cache-stale=v29/);
+    assert.match(newsApi, /news-cache=v30/);
+    assert.match(newsApi, /news-cache-stale=v30/);
     assert.match(newsApi, /s-maxage=\$\{CACHE_TTL\}/);
     assert.match(newsApi, /provider: "GDELT DOC 2\.0"/);
     assert.match(newsApi, /findUsableEdgeNewsBackup\(/);
