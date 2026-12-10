@@ -15,7 +15,7 @@ function getClientFreshnessHelpers() {
     const start = newsUi.indexOf("const NEWS_MIN_REFRESH_INTERVAL_MS");
     const end = newsUi.indexOf("const NEWS_FEED_CACHE_PREFIX", start);
     assert.ok(start >= 0 && end > start, "client freshness helpers exist");
-    const duplicateStart = newsUi.indexOf("function canonicalNewsUrl("));
+    const duplicateStart = newsUi.indexOf("function canonicalNewsUrl(");
     const duplicateEnd = newsUi.indexOf("/* =========================================================", duplicateStart);
     assert.ok(duplicateStart >= 0 && duplicateEnd > duplicateStart, "duplicate-removal helper exists");
     return vm.runInNewContext(
@@ -149,7 +149,7 @@ test("underfilled categories retain stories for 48 hours while full categories k
 });
 
 test("rolling merge fills underfilled categories from the previous snapshot for at most 48 hours", () => {
-    const duplicateStart = newsUi.indexOf("function canonicalNewsUrl("));
+    const duplicateStart = newsUi.indexOf("function canonicalNewsUrl(");
     const duplicateEnd = newsUi.indexOf("/* =========================================================", duplicateStart);
     const freshnessStart = newsUi.indexOf("const NEWS_MIN_REFRESH_INTERVAL_MS");
     const freshnessEnd = newsUi.indexOf("const NEWS_FEED_CACHE_PREFIX", freshnessStart);
@@ -216,7 +216,7 @@ test("rolling merge fills underfilled categories from the previous snapshot for 
 });
 
 test("a category filled by a previous underfilled merge rolls forward as full on the next refresh", () => {
-    const duplicateStart = newsUi.indexOf("function canonicalNewsUrl("));
+    const duplicateStart = newsUi.indexOf("function canonicalNewsUrl(");
     const duplicateEnd = newsUi.indexOf("/* =========================================================", duplicateStart);
     const freshnessStart = newsUi.indexOf("const NEWS_MIN_REFRESH_INTERVAL_MS");
     const freshnessEnd = newsUi.indexOf("const NEWS_FEED_CACHE_PREFIX", freshnessStart);
@@ -263,7 +263,7 @@ test("a category filled by a previous underfilled merge rolls forward as full on
 });
 
 test("a full fresh category replaces prior stories and is still capped at 12", () => {
-    const duplicateStart = newsUi.indexOf("function canonicalNewsUrl("));
+    const duplicateStart = newsUi.indexOf("function canonicalNewsUrl(");
     const duplicateEnd = newsUi.indexOf("/* =========================================================", duplicateStart);
     const freshnessStart = newsUi.indexOf("const NEWS_MIN_REFRESH_INTERVAL_MS");
     const freshnessEnd = newsUi.indexOf("const NEWS_FEED_CACHE_PREFIX", freshnessStart);
@@ -298,7 +298,7 @@ test("a full fresh category replaces prior stories and is still capped at 12", (
 });
 
 test("All News stays outside individual category retention and rolling merges", () => {
-    const duplicateStart = newsUi.indexOf("function canonicalNewsUrl("));
+    const duplicateStart = newsUi.indexOf("function canonicalNewsUrl(");
     const duplicateEnd = newsUi.indexOf("/* =========================================================", duplicateStart);
     const freshnessStart = newsUi.indexOf("const NEWS_MIN_REFRESH_INTERVAL_MS");
     const freshnessEnd = newsUi.indexOf("const NEWS_FEED_CACHE_PREFIX", freshnessStart);
