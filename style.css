@@ -25101,3 +25101,91 @@ html[data-theme="light"] .auth-modal-overlay .auth-field input:is([type="passwor
         gap:5px !important;
     }
 }
+
+
+/* =========================================================
+   PHONE HEADER + UTILITY POPOVER FINAL ALIGNMENT
+   Keep the existing desktop Admin Panel beside Sign out.
+   Phone-only interaction and popup positioning fixes.
+========================================================= */
+
+/* The mobile shortcut belongs only in the phone header. */
+@media (min-width:701px){
+    .nav-inner .nav-right-stack .nav-top-row .nav-actions > #adminPanelMobileButton{
+        display:none !important;
+        visibility:hidden !important;
+        pointer-events:none !important;
+    }
+}
+
+@media (max-width:700px){
+    /* Do not let custom-theme press/hover animations lift these controls. */
+    .nav-secondary-row > #signOutNavBtn,
+    .nav-secondary-row > #signOutNavBtn:hover,
+    .nav-secondary-row > #signOutNavBtn:focus,
+    .nav-secondary-row > #signOutNavBtn:focus-visible,
+    .nav-secondary-row > #signOutNavBtn:active,
+    .nav-secondary-row > .settings-btn,
+    .nav-secondary-row > .settings-btn:hover,
+    .nav-secondary-row > .settings-btn:focus,
+    .nav-secondary-row > .settings-btn:focus-visible,
+    .nav-secondary-row > .settings-btn:active,
+    html[data-worth-it-custom-theme] .nav-secondary-row > #signOutNavBtn,
+    html[data-worth-it-custom-theme] .nav-secondary-row > #signOutNavBtn:hover,
+    html[data-worth-it-custom-theme] .nav-secondary-row > #signOutNavBtn:focus,
+    html[data-worth-it-custom-theme] .nav-secondary-row > #signOutNavBtn:focus-visible,
+    html[data-worth-it-custom-theme] .nav-secondary-row > #signOutNavBtn:active,
+    html[data-worth-it-custom-theme] .nav-secondary-row > .settings-btn,
+    html[data-worth-it-custom-theme] .nav-secondary-row > .settings-btn:hover,
+    html[data-worth-it-custom-theme] .nav-secondary-row > .settings-btn:focus,
+    html[data-worth-it-custom-theme] .nav-secondary-row > .settings-btn:focus-visible,
+    html[data-worth-it-custom-theme] .nav-secondary-row > .settings-btn:active{
+        transform:none !important;
+    }
+
+    /* Force the complete Sign out label to remain visible at phone widths. */
+    .nav-secondary-row > #signOutNavBtn{
+        min-width:88px !important;
+    }
+    .nav-secondary-row > #signOutNavBtn > span{
+        display:inline !important;
+        visibility:visible !important;
+        opacity:1 !important;
+        width:auto !important;
+        max-width:none !important;
+        overflow:visible !important;
+    }
+
+    /* Keep the small Settings popover compact and scrollable on short screens. */
+    .settings-panel{
+        top:50% !important;
+        left:50% !important;
+        right:auto !important;
+        width:calc(100vw - 32px) !important;
+        max-width:320px !important;
+        max-height:min(360px, calc(100dvh - 48px)) !important;
+        overflow-x:hidden !important;
+        overflow-y:auto !important;
+        overscroll-behavior:contain !important;
+        -webkit-overflow-scrolling:touch !important;
+        transform:translate(-50%, -50%) !important;
+        box-sizing:border-box !important;
+        padding:12px !important;
+    }
+    .settings-panel .settings-header{
+        margin-bottom:12px !important;
+    }
+    .settings-panel .settings-section + .settings-section{
+        margin-top:12px !important;
+    }
+    .settings-panel .settings-zoom-help{
+        display:none !important;
+    }
+
+    /* Lower the notification popover slightly below the phone header. */
+    .worth-it-notification-panel{
+        top:calc(100% + 22px) !important;
+        max-height:calc(100dvh - 104px) !important;
+        scroll-margin-top:16px;
+    }
+}
