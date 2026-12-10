@@ -135,6 +135,11 @@ test("the production News API rejects missing dates rather than treating them as
     assert.match(rankBody, /return age !== null && age <= NEWS_MAX_AGE_MS/);
 });
 
+test("the News API expires old CheckNews D1 snapshots when the international English-title policy changes", () => {
+    assert.match(newsApi, /sharedPayload\?\.__meta\?\.provider === "CheckNews API"[\s\S]*?checkNewsLanguage !== "en-v2"/);
+    assert.match(newsApi, /checkNewsLanguage: "en-v2"/);
+});
+
 test("the News provider uses one global 25-per-day GDELT feed and keeps a 96-hour fallback", () => {
     assert.match(newsApi, /let CACHE_TTL = previewLocalFallback\s*\?\s*NEWS_REFRESH_INTERVAL_MS \/ 1000\s*:\s*5 \* 60/);
     assert.match(newsApi, /NEWS_REFRESH_INTERVAL_MS/);
