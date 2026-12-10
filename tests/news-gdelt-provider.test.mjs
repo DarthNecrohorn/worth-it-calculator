@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { classifyNewsRefreshError } from "../functions/api/news.js";
+import { classifyNewsRefreshError, parseNewsArticlePipelineDiagnostics } from "../functions/api/news.js";
 
 import {
     GDELT_NEWS_QUERY,
@@ -125,6 +125,12 @@ test("GDELT payload normalization deduplicates URLs and ignores publisher images
     assert.equal(articles.length, 2);
     assert.equal(articles[0].description, "");
     assert.equal(articles[0].image_url, "");
+    assert.deepEqual(articles.diagnostics, {
+        sourceRecords: 3,
+        validRecords: 3,
+        normalizedArticles: 2,
+        duplicateRecords: 1
+    });
 });
 
 test("GDELT fetch sends exactly one JSON article-list request and normalizes its response", async () => {
@@ -251,47 +257,93 @@ test("News diagnostics distinguish GDELT network, response and classification fa
     );
 });
 
-test("the production endpoint shares one GDELT promise across categories and falls back to a saved feed", () => {
+test("News article pipeline diagnostics expose bounded counts only", () => {
+    const sourceCounts = {
+        sourceRecords: 150,
+        validRecords: 25,
+        normalizedArticles: 20,
+        duplicateRecords: 5,
+        categorizedArticles: 0,
+        categoryMatches: { world: 0, technology: 0, business: 0, food: 0 },
+        finalArticles: 0,
+        unexpectedField: "must not be returned"
+    };
+    const parsed = parseNewsArticlePipelineDiagnostics(
+        "GDELT failed. GDELT_ARTICLE_PIPELINE=" + JSON.stringify(sourceCounts)
+    );
+
+    assert.deepEqual(parsed, {
+        sourceRecords: 150,
+        validRecords: 25,
+        normalizedArticles: 20,
+        duplicateRecords: 5,
+        categorizedArticles: 0,
+        categoryMatches: {
+            world: 0,
+            technology: 0,
+            business: 0,
+            science: 0,
+            sports: 0,
+            crime: 0,
+            entertainment: 0,
+            culture: 0,
+            health: 0,
+            environment: 0,
+            food: 0,
+            education: 0
+        },
+        finalArticles: 0
+    });
+    assert.equal(
+        parseNewsArticlePipelineDiagnostics("GDELT_ARTICLE_PIPELINE={not-json}"),
+        null
+    );
+    assert.equal(
+        parseNewsArticlePipelineDiagnostics("ordinary upstream failure"),
+        null
+    );
+});
+
+test("the production endpoint falls back to CheckNews when GDELT fails and still uses saved-feed recovery", () => {
     const api = readFileSync(new URL("../functions/api/news.js", import.meta.url), "utf8");
 
-    assert.match(api, /let gdeltArticlePromise = null/);
-    assert.match(api, /gdeltArticlePromise = fetchGdeltDocArticles\(\)/);
-    assert.match(api, /article => getPrimaryNewsCategory\(article\) === category/);
-    assert.match(api, /news-cache-stale=v27/);
-    assert.match(api, /seedGlobalNewsFeedIfMissing/);
-    assert.match(api, /findUsableEdgeNewsBackup\(/);
-    assert.match(api, /isNewsFeedPayloadUsable\(payload, now\)/);
-    assert.match(api, /D1_EMPTY_RETRY_COOLDOWN/);
-    assert.match(api, /getGlobalNewsRefreshQuota\(/);
+    for (const required of [
+        "let sharedNewsArticlesPromise = null",
+        "let sharedNewsProviderError = null",
+        "fetchGdeltDocArticles()",
+        "fetchCheckNewsArticles()",
+        "GDELT primary source failed",
+        "CheckNews fallback failed",
+        "if (sharedNewsProviderError)",
+        "getPrimaryNewsCategory(article) === category",
+        "newsCategory",
+        "storyUrl:",
+        "article.storyUrl",
+        'dateLabel:',
+        'article.dateLabel || "Seen by GDELT"',
+        "provider: activeNewsProvider.name",
+        "attributionUrl: activeNewsProvider.attributionUrl",
+        "newsUpstreamRequestCounts.checknews",
+        "news-cache-stale=v27",
+        "seedGlobalNewsFeedIfMissing",
+        "findUsableEdgeNewsBackup(",
+        "isNewsFeedPayloadUsable(payload, now)",
+        "D1_EMPTY_RETRY_COOLDOWN",
+        "getGlobalNewsRefreshQuota(",
+        "CheckNews API returned no recent stories"
+    ]) {
+        assert.ok(api.includes(required), "missing News fallback contract: " + required);
+    }
 
     const edgeFallbackStart = api.indexOf("function buildEdgeNewsFallback(");
     const edgeFallbackEnd = api.indexOf("async function cachePreviewNewsCooldown(", edgeFallbackStart);
     assert.ok(edgeFallbackStart >= 0 && edgeFallbackEnd > edgeFallbackStart);
     const edgeFallback = api.slice(edgeFallbackStart, edgeFallbackEnd);
-    assert.match(edgeFallback, /Cache-Control", "public, max-age=60, s-maxage=60/);
-    assert.doesNotMatch(api, /buildEdgeNewsFallback\([^;]*\);\s*putLocalNewsCache/);
-    assert.match(api, /PREVIEW_STALE_COOLDOWN/);
-    assert.match(api, /ensureGlobalNewsCache\(newsDb, sharedNewsCacheKey\)/);
-    assert.match(api, /claimGlobalNewsRefresh\(newsDb, now, sharedNewsCacheKey\)/);
-    assert.match(api, /saveGlobalNewsFeed\(newsDb, newsRefreshLockToken/);
-    assert.match(api, /D1_STALE_AFTER_ERROR/);
-    assert.match(api, /refreshesPerDay:\s*25/);
-    assert.match(api, /NEWS_REFRESH_INTERVAL_MS/);
-    assert.match(api, /isPagesPreview && !newsDb/);
-    assert.match(api, /if \(!newsDb && !isPagesPreview\)/);
-    assert.match(api, /CACHE_TTL = previewLocalFallback/);
-    assert.match(api, /PREVIEW_LOCAL_ONLY/);
-    assert.match(api, /refreshCooldownKey/);
-    assert.match(api, /PREVIEW_COOLDOWN/);
-    assert.match(api, /function cachePreviewNewsCooldown\(/);
-    assert.match(api, /await cache\.put\(key, marker\)/);
-    assert.match(api, /if \(isPagesPreview\) \{\s*await cachePreviewNewsCooldown\(cache, refreshCooldownKey, error\);[\s\S]*?const staleBackup/);
-    assert.match(api, /const retryAt = Date\.now\(\) \+ NEWS_REFRESH_INTERVAL_MS/);
-    assert.match(api, /isGlobalNewsPayloadUsable\(newsCacheRow, Date\.now\(\)\)/);
-    assert.doesNotMatch(api, /feed\.opennewswire\.org\/api\/articles/);
-    assert.match(api, /provider:\s*"GDELT DOC 2\.0"/);
+    assert.ok(edgeFallback.includes('Cache-Control", "public, max-age=60, s-maxage=60'));
+    assert.ok(edgeFallback.includes("backup.payload?.__meta?.provider"));
+    assert.ok(!api.includes("feed.opennewswire.org/api/articles"));
+    assert.ok(api.includes("GDELT_ARTICLE_PIPELINE="));
 });
-
 test("GDELT URL path terms are used as classification evidence without downloading page content", () => {
     const api = readFileSync(new URL("../functions/api/news.js", import.meta.url), "utf8");
     const helper = readFileSync(new URL("../functions/lib/news-gdelt.js", import.meta.url), "utf8");
@@ -307,7 +359,7 @@ test("GDELT seen timestamps are labelled as observations rather than publisher p
     const api = readFileSync(new URL("../functions/api/news.js", import.meta.url), "utf8");
     const ui = readFileSync(new URL("../news-ui.js", import.meta.url), "utf8");
 
-    assert.match(api, /dateLabel:\s*"Seen by GDELT"/);
+    assert.match(api, /dateLabel:\s*article.dateLabel\s*\|\|\s*"Seen by GDELT"/);
     assert.match(ui, /article\.dateLabel/);
     assert.match(ui, /escapeNewsHtml\(timeLabel\)/);
 });

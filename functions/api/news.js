@@ -1,5 +1,6 @@
 import { recordAdminApiUsage } from "../lib/admin-usage.js";
 import { fetchGdeltDocArticles } from "../lib/news-gdelt.js";
+import { fetchCheckNewsArticles } from "../lib/news-checknews.js";
 import {
     NEWS_REFRESH_INTERVAL_MS,
     NEWS_FAILED_RETRY_INTERVAL_MS,
@@ -20,7 +21,7 @@ function buildSharedNewsResponse(payload, cacheState) {
     const headers = {
         "Cache-Control": "public, max-age=60, s-maxage=300",
         "X-News-Cache": cacheState,
-        "X-News-Provider": "GDELT DOC 2.0",
+        "X-News-Provider": String(payload?.__meta?.provider || "GDELT DOC 2.0"),
         "X-News-Refresh-Interval-Seconds": String(NEWS_REFRESH_INTERVAL_MS / 1000)
     };
     if (generatedAt) headers["X-News-Generated-At"] = generatedAt;
@@ -49,6 +50,14 @@ export function classifyNewsRefreshError(value, cacheState) {
 
     const message = String(value || "").toLowerCase();
     if (!message) return null;
+    if (/checknews fallback failed \(checknews_rate_limit\)/.test(message)) return "CHECKNEWS_RATE_LIMIT";
+    if (/checknews fallback failed \(checknews_network_error\)/.test(message)) return "CHECKNEWS_NETWORK_ERROR";
+    if (/checknews fallback failed \(checknews_invalid_response\)/.test(message)) return "CHECKNEWS_INVALID_RESPONSE";
+    if (/checknews fallback failed \(checknews_http_error\)/.test(message)) return "CHECKNEWS_HTTP_ERROR";
+    if (/checknews_rate_limit/.test(message)) return "CHECKNEWS_RATE_LIMIT";
+    if (/checknews_network_error/.test(message)) return "CHECKNEWS_NETWORK_ERROR";
+    if (/checknews_invalid_response/.test(message)) return "CHECKNEWS_INVALID_RESPONSE";
+    if (/checknews_http_error/.test(message)) return "CHECKNEWS_HTTP_ERROR";
     if (/\b429\b|rate limit/.test(message)) return "GDELT_RATE_LIMIT";
     // Abort errors can happen during either fetch or body reading. Check them
     // before the stage-specific labels so they remain classified as timeouts.
@@ -66,6 +75,59 @@ export function classifyNewsRefreshError(value, cacheState) {
     return "UPSTREAM_REFRESH_ERROR";
 }
 
+const NEWS_DIAGNOSTIC_CATEGORIES = [
+    "world",
+    "technology",
+    "business",
+    "science",
+    "sports",
+    "crime",
+    "entertainment",
+    "culture",
+    "health",
+    "environment",
+    "food",
+    "education"
+];
+
+export function parseNewsArticlePipelineDiagnostics(value) {
+    const message = String(value || "");
+    const marker = "GDELT_ARTICLE_PIPELINE=";
+    const markerIndex = message.lastIndexOf(marker);
+    if (markerIndex < 0) return null;
+
+    const serialized = message.slice(markerIndex + marker.length).trim();
+    if (!serialized.startsWith("{") || serialized.length > 2048) return null;
+
+    try {
+        const parsed = JSON.parse(serialized);
+        const safeCount = value => {
+            if (value === null || value === undefined || value === "") return null;
+            const count = Number(value);
+            return Number.isSafeInteger(count) && count >= 0 && count <= 10000
+                ? count
+                : null;
+        };
+        const categoryMatches = {};
+
+        for (const category of NEWS_DIAGNOSTIC_CATEGORIES) {
+            categoryMatches[category] = safeCount(parsed?.categoryMatches?.[category]) ?? 0;
+        }
+
+        return {
+            sourceRecords: safeCount(parsed?.sourceRecords),
+            validRecords: safeCount(parsed?.validRecords),
+            normalizedArticles: safeCount(parsed?.normalizedArticles),
+            duplicateRecords: safeCount(parsed?.duplicateRecords),
+            categorizedArticles: safeCount(parsed?.categorizedArticles),
+            categoryMatches,
+            finalArticles: safeCount(parsed?.finalArticles)
+        };
+    } catch {
+        return null;
+    }
+}
+
 function buildNewsUnavailableResponse(retrySeconds = 60, cacheState = "UNAVAILABLE", diagnostics = {}) {
     const cacheRow = diagnostics.cacheRow || null;
     const quota = diagnostics.quota || null;
@@ -80,6 +142,9 @@ function buildNewsUnavailableResponse(retrySeconds = 60, cacheState = "UNAVAILAB
         diagnostics.lastError ?? cacheRow?.last_error,
         cacheState
     );
+    const articleProcessing = parseNewsArticlePipelineDiagnostics(
+        diagnostics.lastError ?? cacheRow?.last_error
+    );
     const quotaDetails = quota ? {
         maximumAttempts: NEWS_REFRESHES_PER_DAY,
         windowSeconds: 24 * 60 * 60,
@@ -93,7 +158,8 @@ function buildNewsUnavailableResponse(retrySeconds = 60, cacheState = "UNAVAILAB
         lastAttemptAt: toNewsDiagnosticTimestamp(lastAttemptAtMs),
         lastSuccessfulFeedAt: toNewsDiagnosticTimestamp(lastSuccessAtMs),
         nextAttemptAt: toNewsDiagnosticTimestamp(nextAttemptAtMs),
-        lastErrorCode
+        lastErrorCode,
+        ...(articleProcessing ? { articleProcessing } : {})
     };
     const headers = {
         "Cache-Control": "no-store",
@@ -122,6 +188,20 @@ function buildNewsUnavailableResponse(retrySeconds = 60, cacheState = "UNAVAILAB
         headers["X-News-Next-Attempt-At"] = refreshDetails.nextAttemptAt;
     }
     if (lastErrorCode) headers["X-News-Last-Error-Code"] = lastErrorCode;
+    if (articleProcessing) {
+        if (articleProcessing.sourceRecords !== null) {
+            headers["X-News-GDELT-Source-Records"] = String(articleProcessing.sourceRecords);
+        }
+        if (articleProcessing.normalizedArticles !== null) {
+            headers["X-News-GDELT-Normalized-Articles"] = String(articleProcessing.normalizedArticles);
+        }
+        if (articleProcessing.categorizedArticles !== null) {
+            headers["X-News-GDELT-Categorized-Articles"] = String(articleProcessing.categorizedArticles);
+        }
+        if (articleProcessing.finalArticles !== null) {
+            headers["X-News-GDELT-Final-Articles"] = String(articleProcessing.finalArticles);
+        }
+    }
 
     const code = cacheState === "D1_DAILY_QUOTA_EXHAUSTED"
         ? "NEWS_DAILY_QUOTA_EXHAUSTED"
@@ -161,7 +241,10 @@ function buildEdgeNewsFallback(backup, cacheState) {
     const response = new Response(backup.response.body, backup.response);
     response.headers.set("Cache-Control", "public, max-age=60, s-maxage=60");
     response.headers.set("X-News-Cache", cacheState);
-    response.headers.set("X-News-Provider", "GDELT DOC 2.0");
+    response.headers.set(
+        "X-News-Provider",
+        String(backup.payload?.__meta?.provider || "GDELT DOC 2.0")
+    );
 
     const generatedAt = String(backup.payload?.__meta?.generatedAt || "");
     if (generatedAt) response.headers.set("X-News-Generated-At", generatedAt);
@@ -228,7 +311,12 @@ export async function onRequestGet(context) {
     const now = Date.now();
     let newsCacheRow = null;
     let newsRefreshLockToken = null;
-    let newsUpstreamRequestsMade = 0;
+    const newsUpstreamRequestCounts = { gdelt: 0, checknews: 0 };
+    let activeNewsProvider = {
+        id: "gdelt",
+        name: "GDELT DOC 2.0",
+        attributionUrl: "https://www.gdeltproject.org/"
+    };
 
     const sharedNewsCacheKey = isPagesPreview ? "preview" : "production";
     const cacheKeyUrl = `${requestUrl.origin}${requestUrl.pathname}/?news-cache=v28`;
@@ -479,21 +567,74 @@ export async function onRequestGet(context) {
          * This guarantees that twelve category builds cannot fan out into
          * twelve upstream requests or trip GDELT's request-spacing limit.
          */
-        let gdeltArticlePromise = null;
+        let sharedNewsArticlesPromise = null;
+        let sharedNewsProviderError = null;
+        const gdeltArticleDiagnostics = {
+            sourceRecords: null,
+            validRecords: null,
+            normalizedArticles: 0,
+            duplicateRecords: null,
+            categoryMatches: Object.create(null)
+        };
 
         async function fetchNews(category) {
-            if (!gdeltArticlePromise) {
-                newsUpstreamRequestsMade++;
-                gdeltArticlePromise = fetchGdeltDocArticles();
+            if (!sharedNewsArticlesPromise) {
+                sharedNewsArticlesPromise = (async () => {
+                    newsUpstreamRequestCounts.gdelt++;
+                    try {
+                        const articles = await fetchGdeltDocArticles();
+                        activeNewsProvider = {
+                            id: "gdelt",
+                            name: "GDELT DOC 2.0",
+                            attributionUrl: "https://www.gdeltproject.org/"
+                        };
+                        return articles;
+                    } catch (gdeltError) {
+                        const gdeltErrorCode = classifyNewsRefreshError(gdeltError?.message) || "UPSTREAM_REFRESH_ERROR";
+                        newsUpstreamRequestCounts.checknews++;
+                        try {
+                            const articles = await fetchCheckNewsArticles();
+                            activeNewsProvider = {
+                                id: "checknews",
+                                name: "CheckNews API",
+                                attributionUrl: "https://www.checknews.org/desarrolladores.php?ui=en"
+                            };
+                            console.warn("GDELT primary source failed (" + gdeltErrorCode + "); serving News from CheckNews fallback.");
+                            return articles;
+                        } catch (checkNewsError) {
+                            const checkNewsErrorCode = classifyNewsRefreshError(checkNewsError?.message) || "UPSTREAM_REFRESH_ERROR";
+                            sharedNewsProviderError = new Error(
+                                "GDELT primary source failed (" + gdeltErrorCode + "); " +
+                                "CheckNews fallback failed (" + checkNewsErrorCode + ")."
+                            );
+                            throw sharedNewsProviderError;
+                        }
+                    }
+                })();
             }
 
-            const articles = await gdeltArticlePromise;
+            const articles = await sharedNewsArticlesPromise;
+            const providerDiagnostics = articles?.diagnostics || {};
 
-            return {
-                articles: articles.filter(
-                    article => getPrimaryNewsCategory(article) === category
-                )
-            };
+            if (activeNewsProvider.id === "gdelt") {
+                gdeltArticleDiagnostics.sourceRecords = Number.isSafeInteger(providerDiagnostics.sourceRecords)
+                    ? providerDiagnostics.sourceRecords
+                    : null;
+                gdeltArticleDiagnostics.validRecords = Number.isSafeInteger(providerDiagnostics.validRecords)
+                    ? providerDiagnostics.validRecords
+                    : null;
+                gdeltArticleDiagnostics.normalizedArticles = articles.length;
+                gdeltArticleDiagnostics.duplicateRecords = Number.isSafeInteger(providerDiagnostics.duplicateRecords)
+                    ? providerDiagnostics.duplicateRecords
+                    : null;
+            }
+
+            const categorizedArticles = articles.filter(
+                article => getPrimaryNewsCategory(article) === category
+            );
+            gdeltArticleDiagnostics.categoryMatches[category] = categorizedArticles.length;
+
+            return { articles: categorizedArticles };
         }
 
 
@@ -975,6 +1116,11 @@ export async function onRequestGet(context) {
         function getPrimaryNewsCategory(
             article
         ) {
+
+            const explicitCategory = String(article?.newsCategory || "").trim().toLowerCase();
+            if (NEWS_DIAGNOSTIC_CATEGORIES.includes(explicitCategory)) {
+                return explicitCategory;
+            }
 
             const title = String(article?.title || "").toLowerCase();
             const description = String(article?.description || "").toLowerCase();
@@ -1728,7 +1874,10 @@ export async function onRequestGet(context) {
                         "",
 
                     dateLabel:
-                        "Seen by GDELT",
+                        article.dateLabel || "Seen by GDELT",
+
+                    storyUrl:
+                        article.storyUrl || "",
 
                     source:
                         article.source_name ||
@@ -2168,119 +2317,114 @@ export async function onRequestGet(context) {
            LOAD ALL CATEGORIES
         ===================================================== */
 
-        const categoryEntries =
-            Object.entries(
-                categories
-            );
-
-        const results = [];
-
+        const categoryEntries = Object.entries(categories);
         const CATEGORY_REFRESH_CONCURRENCY = 3;
 
-        for (
-            let offset = 0;
-            offset < categoryEntries.length;
-            offset += CATEGORY_REFRESH_CONCURRENCY
-        ) {
+        async function loadAllNewsCategories() {
+            const results = [];
 
-            const batch =
-                categoryEntries.slice(
+            for (
+                let offset = 0;
+                offset < categoryEntries.length;
+                offset += CATEGORY_REFRESH_CONCURRENCY
+            ) {
+                const batch = categoryEntries.slice(
                     offset,
                     offset + CATEGORY_REFRESH_CONCURRENCY
                 );
 
-            const batchResults =
-                await Promise.all(
-                    batch.map(
-                        async (
-                            [
-                                category,
-                                settings
-                            ]
-                        ) => {
-
-                            try {
-
-                                const articles =
-                                    await loadCategory(
-                                        category,
-                                        settings
-                                    );
-
-                                return [
-                                    category,
-                                    articles
-                                ];
-
-                            } catch (error) {
-
-                                console.error(
-                                    "News category error:",
-                                    category,
-                                    error
-                                );
-
-                                return [
-                                    category,
-                                    []
-                                ];
-
+                const batchResults = await Promise.all(
+                    batch.map(async ([category, settings]) => {
+                        try {
+                            const articles = await loadCategory(category, settings);
+                            return [category, articles];
+                        } catch (error) {
+                            // All categories share one primary/fallback provider request.
+                            // Do not disguise both provider failures as empty categories.
+                            if (sharedNewsProviderError) {
+                                throw sharedNewsProviderError;
                             }
 
+                            console.error("News category error:", category, error);
+                            return [category, []];
                         }
-                    )
+                    })
                 );
 
-            results.push(
-                ...batchResults
-            );
+                results.push(...batchResults);
+            }
 
+            const output = Object.fromEntries(results);
+            Object.keys(categories).forEach(category => {
+                output[category] = Array.isArray(output[category]) ? output[category] : [];
+            });
+            return output;
         }
 
+        const countClassifiedArticles = output => Object.keys(categories).reduce(
+            (total, category) => total + output[category].length,
+            0
+        );
 
-        /* =====================================================
-           BUILD OUTPUT
-        ===================================================== */
+        let output = await loadAllNewsCategories();
+        let totalClassifiedArticles = countClassifiedArticles(output);
 
-        const output =
-            Object.fromEntries(
-                results
-            );
+        // A successful HTTP response can still normalize to articles that do
+        // not fit our category rules. Try the structured CheckNews categories
+        // once before declaring the feed unavailable.
+        if (!totalClassifiedArticles && activeNewsProvider.id === "gdelt") {
+            const gdeltErrorCode = "GDELT_NO_CLASSIFIABLE_ARTICLES";
+            newsUpstreamRequestCounts.checknews++;
 
-
-        /*
-         * Make sure every category exists.
-         */
-
-        Object.keys(
-            categories
-        )
-            .forEach(
-                category => {
-
-                    output[category] =
-                        Array.isArray(
-                            output[category]
-                        )
-                            ? output[category]
-                            : [];
-
-                }
-            );
-
-        const totalClassifiedArticles =
-            Object.keys(categories).reduce(
-                (total, category) =>
-                    total + output[category].length,
-                0
-            );
+            try {
+                const fallbackArticles = await fetchCheckNewsArticles();
+                activeNewsProvider = {
+                    id: "checknews",
+                    name: "CheckNews API",
+                    attributionUrl: "https://www.checknews.org/desarrolladores.php?ui=en"
+                };
+                sharedNewsArticlesPromise = Promise.resolve(fallbackArticles);
+                output = await loadAllNewsCategories();
+                totalClassifiedArticles = countClassifiedArticles(output);
+                console.warn("GDELT returned no classifiable stories; serving News from CheckNews fallback.");
+            } catch (checkNewsError) {
+                const checkNewsErrorCode = classifyNewsRefreshError(checkNewsError?.message) || "UPSTREAM_REFRESH_ERROR";
+                sharedNewsProviderError = new Error(
+                    "GDELT primary source failed (" + gdeltErrorCode + "); " +
+                    "CheckNews fallback failed (" + checkNewsErrorCode + ")."
+                );
+                throw sharedNewsProviderError;
+            }
+        }
 
         if (!totalClassifiedArticles) {
+            if (activeNewsProvider.id === "checknews") {
+                throw new Error("CheckNews API returned no recent stories that could be classified into Worth It News categories.");
+            }
+
+            const categorizedArticles = Object.values(gdeltArticleDiagnostics.categoryMatches)
+                .reduce((total, count) => total + Number(count || 0), 0);
+            const categoryMatches = Object.fromEntries(
+                NEWS_DIAGNOSTIC_CATEGORIES.map(category => [
+                    category,
+                    Number(gdeltArticleDiagnostics.categoryMatches[category] || 0)
+                ])
+            );
+            const safePipelineCounts = {
+                sourceRecords: gdeltArticleDiagnostics.sourceRecords,
+                validRecords: gdeltArticleDiagnostics.validRecords,
+                normalizedArticles: gdeltArticleDiagnostics.normalizedArticles,
+                duplicateRecords: gdeltArticleDiagnostics.duplicateRecords,
+                categorizedArticles,
+                categoryMatches,
+                finalArticles: totalClassifiedArticles
+            };
+
             throw new Error(
-                "GDELT returned no recent articles that could be classified into Worth It News categories."
+                "GDELT returned no recent articles that could be classified into Worth It News categories. " +
+                "GDELT_ARTICLE_PIPELINE=" + JSON.stringify(safePipelineCounts)
             );
         }
-
 
         /* =====================================================
            RESPONSE
@@ -2293,8 +2437,8 @@ export async function onRequestGet(context) {
             ...output,
             __meta: {
                 generatedAt,
-                provider: "GDELT DOC 2.0",
-                attributionUrl: "https://www.gdeltproject.org/",
+                provider: activeNewsProvider.name,
+                attributionUrl: activeNewsProvider.attributionUrl,
                 refreshesPerDay: 25,
                 refreshIntervalSeconds: NEWS_REFRESH_INTERVAL_MS / 1000,
                 cacheTtlSeconds: CACHE_TTL
@@ -2305,7 +2449,7 @@ export async function onRequestGet(context) {
             headers: {
                 "Cache-Control": `public, max-age=60, s-maxage=${CACHE_TTL}`,
                 "X-News-Cache": previewLocalFallback || !newsDb ? "PREVIEW_LOCAL_ONLY" : "D1_REFRESHED",
-                "X-News-Provider": "GDELT DOC 2.0",
+                "X-News-Provider": activeNewsProvider.name,
                 "X-News-Generated-At": generatedAt,
                 "X-News-Refresh-Interval-Seconds": String(NEWS_REFRESH_INTERVAL_MS / 1000)
             }
@@ -2443,11 +2587,18 @@ export async function onRequestGet(context) {
         if (newsRefreshLockToken && newsDb) {
             await releaseGlobalNewsRefresh(newsDb, newsRefreshLockToken, "News refresh ended before completing.", sharedNewsCacheKey);
         }
-        if (newsUpstreamRequestsMade > 0) {
+        if (newsUpstreamRequestCounts.gdelt > 0) {
             recordAdminApiUsage(context, {
                 apiKey: "news",
                 provider: "GDELT DOC 2.0",
-                requests: newsUpstreamRequestsMade
+                requests: newsUpstreamRequestCounts.gdelt
+            });
+        }
+        if (newsUpstreamRequestCounts.checknews > 0) {
+            recordAdminApiUsage(context, {
+                apiKey: "news",
+                provider: "CheckNews API",
+                requests: newsUpstreamRequestCounts.checknews
             });
         }
     }

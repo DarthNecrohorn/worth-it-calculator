@@ -7,6 +7,7 @@ on:
       - "functions/api/news.js"
       - "functions/lib/news-cache.js"
       - "functions/lib/news-gdelt.js"
+      - "functions/lib/news-checknews.js"
       - "auth-network-guard.js"
       - "app.js"
       - "guest-mode.js"
@@ -14,6 +15,7 @@ on:
       - "community-features.js"
       - "index.html"
       - "tests/news-gdelt-provider.test.mjs"
+      - "tests/news-checknews-provider.test.mjs"
       - "tests/news-global-cache.test.mjs"
       - "tests/news-freshness.test.mjs"
       - "tests/auth-network-guard.test.mjs"
@@ -36,7 +38,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for file in functions/api/news.js functions/lib/news-cache.js functions/lib/news-gdelt.js auth-network-guard.js app.js guest-mode.js chat-enhancements.js; do
+          for file in functions/api/news.js functions/lib/news-cache.js functions/lib/news-gdelt.js functions/lib/news-checknews.js auth-network-guard.js app.js guest-mode.js chat-enhancements.js; do
             echo "Checking $file"
             node --input-type=module --check < "$file"
           done
@@ -46,6 +48,7 @@ jobs:
           node --test \
             tests/news-freshness.test.mjs \
             tests/news-gdelt-provider.test.mjs \
+            tests/news-checknews-provider.test.mjs \
             tests/news-global-cache.test.mjs \
             tests/auth-network-guard.test.mjs \
             tests/guest-auth-resilience.test.mjs

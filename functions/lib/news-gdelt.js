@@ -106,10 +106,12 @@ export function normalizeGdeltDocPayload(data, now = Date.now()) {
 
     const seenUrls = new Set();
     const articles = [];
+    let validRecordCount = 0;
 
     for (const record of data.articles) {
         const article = normalizeGdeltArticle(record, now);
         if (!article) continue;
+        validRecordCount++;
 
         const key = article.link.toLowerCase();
         if (seenUrls.has(key)) continue;
@@ -117,6 +119,19 @@ export function normalizeGdeltDocPayload(data, now = Date.now()) {
         seenUrls.add(key);
         articles.push(article);
     }
+
+    // Keep the public return type as an array while retaining safe counts for
+    // the News refresh diagnostics. These properties never contain article
+    // titles, URLs, publishers or other source content.
+    Object.defineProperty(articles, "diagnostics", {
+        value: Object.freeze({
+            sourceRecords: data.articles.length,
+            validRecords: validRecordCount,
+            normalizedArticles: articles.length,
+            duplicateRecords: validRecordCount - articles.length
+        }),
+        enumerable: false
+    });
 
     return articles;
 }
