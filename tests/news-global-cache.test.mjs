@@ -319,7 +319,7 @@ test("a saved global feed is reused by all requests until the shared interval ex
     const db = new FakeD1();
     await ensureGlobalNewsCache(db);
     const token = await claimGlobalNewsRefresh(db, 10_000);
-    const payload = { world: [{ title: "One current story" }], __meta: { generatedAt: new Date(10_000).toISOString() } };
+    const payload = { world: [{ title: "One current story", publishedAt: new Date(10_000).toISOString() }], __meta: { generatedAt: new Date(10_000).toISOString() } };
     await saveGlobalNewsFeed(db, token, payload, 10_000);
 
     const row = await ensureGlobalNewsCache(db);
@@ -409,7 +409,7 @@ test("an existing failed row is migrated from the old one-hour cooldown to the f
 test("only non-empty, correctly dated News backups within 96 hours can be served", () => {
     const now = Date.parse("2026-12-10T12:00:00.000Z");
     const recent = {
-        world: [{ title: "Current story" }],
+        world: [{ title: "Current story", publishedAt: new Date(now - 60_000).toISOString() }],
         __meta: { generatedAt: new Date(now - 60_000).toISOString() }
     };
     assert.equal(isNewsFeedPayloadUsable(recent, now), true);
@@ -418,20 +418,50 @@ test("only non-empty, correctly dated News backups within 96 hours can be served
         __meta: recent.__meta
     }, now), false);
     assert.equal(isNewsFeedPayloadUsable({
-        world: [{ title: "Stale story" }],
-        __meta: { generatedAt: new Date(now - NEWS_MAX_STALE_MS - 1).toISOString() }
+        world: [{ title: "Stale story", publishedAt: new Date(now - NEWS_MAX_STALE_MS - 1).toISOString() }],
+        __meta: recent.__meta
     }, now), false);
     assert.equal(isNewsFeedPayloadUsable({
         world: [{ title: "Undated story" }],
-        __meta: {}
+        __meta: recent.__meta
     }, now), false);
+});
+
+test("empty, undated and stale News feeds cannot be saved or seeded into the shared cache", async () => {
+    const db = new FakeD1();
+    const now = Date.parse("2026-12-10T12:00:00.000Z");
+    await ensureGlobalNewsCache(db, "production", now);
+
+    const token = await claimGlobalNewsRefresh(db, now);
+    assert.ok(token);
+
+    await assert.rejects(
+        saveGlobalNewsFeed(db, token, {
+            world: [],
+            __meta: { generatedAt: new Date(now).toISOString() }
+        }, now),
+        /Cannot save an empty, undated, or stale News feed/
+    );
+
+    assert.equal(await seedGlobalNewsFeedIfMissing(db, {
+        world: [{ title: "Undated story" }],
+        __meta: { generatedAt: new Date(now).toISOString() }
+    }, now, "production", now), false);
+
+    assert.equal(await seedGlobalNewsFeedIfMissing(db, {
+        world: [{ title: "Old story", publishedAt: new Date(now - NEWS_MAX_STALE_MS - 1).toISOString() }],
+        __meta: { generatedAt: new Date(now).toISOString() }
+    }, now, "production", now), false);
 });
 
 test("a saved payload is no longer eligible for stale fallback after 96 hours", async () => {
     const db = new FakeD1();
     await ensureGlobalNewsCache(db);
     const token = await claimGlobalNewsRefresh(db, 1000);
-    await saveGlobalNewsFeed(db, token, { world: [], __meta: { generatedAt: new Date(1000).toISOString() } }, 1000);
+    await saveGlobalNewsFeed(db, token, {
+        world: [{ title: "A recent story", publishedAt: new Date(1000).toISOString() }],
+        __meta: { generatedAt: new Date(1000).toISOString() }
+    }, 1000);
     const row = await ensureGlobalNewsCache(db);
     assert.equal(isGlobalNewsPayloadUsable(row, 1000 + NEWS_MAX_STALE_MS), true);
     assert.equal(isGlobalNewsPayloadUsable(row, 1001 + NEWS_MAX_STALE_MS), false);
@@ -443,7 +473,7 @@ test("the previous 96-hour edge backup can seed an empty D1 feed without resetti
     const now = Date.parse("2026-12-10T12:00:00.000Z");
     const generatedAt = now - 2 * 60 * 60 * 1000;
     const payload = {
-        world: [{ title: "A previously saved story" }],
+        world: [{ title: "A previously saved story", publishedAt: new Date(generatedAt - 60_000).toISOString() }],
         __meta: { generatedAt: new Date(generatedAt).toISOString() }
     };
 
@@ -462,7 +492,7 @@ test("legacy cache seeding rejects expired feeds and never overwrites an active 
     const now = Date.parse("2026-12-10T12:00:00.000Z");
     const expiredAt = now - NEWS_MAX_STALE_MS - 1;
     const expiredPayload = {
-        world: [{ title: "Expired story" }],
+        world: [{ title: "Expired story", publishedAt: new Date(expiredAt).toISOString() }],
         __meta: { generatedAt: new Date(expiredAt).toISOString() }
     };
     assert.equal(await seedGlobalNewsFeedIfMissing(db, expiredPayload, expiredAt, "production", now), false);
@@ -470,7 +500,7 @@ test("legacy cache seeding rejects expired feeds and never overwrites an active 
     const token = await claimGlobalNewsRefresh(db, now);
     assert.ok(token);
     const recentPayload = {
-        world: [{ title: "Recent story" }],
+        world: [{ title: "Recent story", publishedAt: new Date(now - 60_000).toISOString() }],
         __meta: { generatedAt: new Date(now).toISOString() }
     };
     assert.equal(await seedGlobalNewsFeedIfMissing(db, recentPayload, now, "production", now), false);
