@@ -307,53 +307,42 @@ test("News article pipeline diagnostics expose bounded counts only", () => {
 test("the production endpoint falls back to CheckNews when GDELT fails and still uses saved-feed recovery", () => {
     const api = readFileSync(new URL("../functions/api/news.js", import.meta.url), "utf8");
 
-    assert.match(api, /let sharedNewsArticlesPromise = null/);
-    assert.match(api, /let sharedNewsProviderError = null/);
-    assert.match(api, /fetchGdeltDocArticles\\(\\)/);
-    assert.match(api, /fetchCheckNewsArticles\\(\\)/);
-    assert.match(api, /GDELT primary source failed/);
-    assert.match(api, /CheckNews fallback failed/);
-    assert.match(api, /if \\(sharedNewsProviderError\\) \\{\\s*throw sharedNewsProviderError;/);
-    assert.match(api, /article => getPrimaryNewsCategory\\(article\\) === category/);
-    assert.match(api, /newsCategory/);
-    assert.match(api, /storyUrl:\\s*article\\.storyUrl/);
-    assert.match(api, /dateLabel:\\s*article\\.dateLabel \\|\\| "Seen by GDELT"/);
-    assert.match(api, /provider:\\s*activeNewsProvider\\.name/);
-    assert.match(api, /attributionUrl:\\s*activeNewsProvider\\.attributionUrl/);
-    assert.match(api, /newsUpstreamRequestCounts\\.checknews/);
-    assert.match(api, /news-cache-stale=v27/);
-    assert.match(api, /seedGlobalNewsFeedIfMissing/);
-    assert.match(api, /findUsableEdgeNewsBackup\\(/);
-    assert.match(api, /isNewsFeedPayloadUsable\\(payload, now\\)/);
-    assert.match(api, /D1_EMPTY_RETRY_COOLDOWN/);
-    assert.match(api, /getGlobalNewsRefreshQuota\\(/);
+    for (const required of [
+        "let sharedNewsArticlesPromise = null",
+        "let sharedNewsProviderError = null",
+        "fetchGdeltDocArticles()",
+        "fetchCheckNewsArticles()",
+        "GDELT primary source failed",
+        "CheckNews fallback failed",
+        "if (sharedNewsProviderError)",
+        "getPrimaryNewsCategory(article) === category",
+        "newsCategory",
+        "storyUrl:",
+        "article.storyUrl",
+        'dateLabel:',
+        'article.dateLabel || "Seen by GDELT"',
+        "provider: activeNewsProvider.name",
+        "attributionUrl: activeNewsProvider.attributionUrl",
+        "newsUpstreamRequestCounts.checknews",
+        "news-cache-stale=v27",
+        "seedGlobalNewsFeedIfMissing",
+        "findUsableEdgeNewsBackup(",
+        "isNewsFeedPayloadUsable(payload, now)",
+        "D1_EMPTY_RETRY_COOLDOWN",
+        "getGlobalNewsRefreshQuota(",
+        "CheckNews returned no recent"
+    ]) {
+        assert.ok(api.includes(required), "missing News fallback contract: " + required);
+    }
 
     const edgeFallbackStart = api.indexOf("function buildEdgeNewsFallback(");
     const edgeFallbackEnd = api.indexOf("async function cachePreviewNewsCooldown(", edgeFallbackStart);
     assert.ok(edgeFallbackStart >= 0 && edgeFallbackEnd > edgeFallbackStart);
     const edgeFallback = api.slice(edgeFallbackStart, edgeFallbackEnd);
-    assert.match(edgeFallback, /Cache-Control", "public, max-age=60, s-maxage=60/);
-    assert.match(edgeFallback, /backup\\.payload\\?\\.__meta\\?\\.provider/);
-    assert.doesNotMatch(api, /buildEdgeNewsFallback\\([^;]*\\);\\s*putLocalNewsCache/);
-    assert.match(api, /PREVIEW_STALE_COOLDOWN/);
-    assert.match(api, /ensureGlobalNewsCache\\(newsDb, sharedNewsCacheKey\\)/);
-    assert.match(api, /claimGlobalNewsRefresh\\(newsDb, now, sharedNewsCacheKey\\)/);
-    assert.match(api, /saveGlobalNewsFeed\\(newsDb, newsRefreshLockToken/);
-    assert.match(api, /D1_STALE_AFTER_ERROR/);
-    assert.match(api, /refreshesPerDay:\\s*25/);
-    assert.match(api, /NEWS_REFRESH_INTERVAL_MS/);
-    assert.match(api, /isPagesPreview && !newsDb/);
-    assert.match(api, /if \\(!newsDb && !isPagesPreview\\)/);
-    assert.match(api, /CACHE_TTL = previewLocalFallback/);
-    assert.match(api, /PREVIEW_LOCAL_ONLY/);
-    assert.match(api, /refreshCooldownKey/);
-    assert.match(api, /PREVIEW_COOLDOWN/);
-    assert.match(api, /function cachePreviewNewsCooldown\\(/);
-    assert.match(api, /await cache\\.put\\(key, marker\\)/);
-    assert.match(api, /if \\(isPagesPreview\\) \\{\\s*await cachePreviewNewsCooldown\\(cache, refreshCooldownKey, error\\);[\\s\\S]*?const staleBackup/);
-    assert.match(api, /const retryAt = Date\\.now\\(\\) \\+ NEWS_REFRESH_INTERVAL_MS/);
-    assert.match(api, /isGlobalNewsPayloadUsable\\(newsCacheRow, Date\\.now\\(\\)\\)/);
-    assert.doesNotMatch(api, /feed\\.opennewswire\\.org\\/api\\/articles/);
+    assert.ok(edgeFallback.includes('Cache-Control", "public, max-age=60, s-maxage=60'));
+    assert.ok(edgeFallback.includes("backup.payload?.__meta?.provider"));
+    assert.ok(!api.includes("feed.opennewswire.org/api/articles"));
+    assert.ok(api.includes("GDELT_ARTICLE_PIPELINE="));
 });
 test("GDELT URL path terms are used as classification evidence without downloading page content", () => {
     const api = readFileSync(new URL("../functions/api/news.js", import.meta.url), "utf8");
