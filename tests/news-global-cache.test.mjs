@@ -118,6 +118,17 @@ class FakeD1 {
                     }
                     return { meta: { changes: 0 } };
                 }
+                if (sql.startsWith("UPDATE") && sql.includes("SET next_refresh_at_ms = ?")) {
+                    const [nextRefresh, key, cutoff] = values;
+                    if (db.row?.cache_key === key &&
+                        db.row.refresh_lock_token === null &&
+                        db.row.last_error !== null &&
+                        db.row.next_refresh_at_ms > cutoff) {
+                        db.row.next_refresh_at_ms = nextRefresh;
+                        return { meta: { changes: 1 } };
+                    }
+                    return { meta: { changes: 0 } };
+                }
                 if (sql.startsWith("UPDATE") && sql.includes("SET next_refresh_at_ms = CASE")) {
                     const [retryMs, , message, key, token] = values;
                     if (db.row?.cache_key === key && db.row.refresh_lock_token === token) {
