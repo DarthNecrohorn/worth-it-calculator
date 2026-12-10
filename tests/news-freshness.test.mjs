@@ -574,14 +574,14 @@ test("All News source balancing limits repeated publishers and country concentra
     );
 
     const articles = [];
-    for (let index = 0; index < 12; index += 1) {
+    for (let index = 0; index < 24; index += 1) {
         articles.push({
             source: "Publisher " + (index % 4),
             sourceCountry: "US",
             url: "https://publisher-" + (index % 4) + ".example/story/" + index
         });
     }
-    for (let index = 0; index < 6; index += 1) {
+    for (let index = 0; index < 8; index += 1) {
         articles.push({
             source: "UK Publisher " + (index % 2),
             sourceCountry: "GB",
@@ -589,7 +589,9 @@ test("All News source balancing limits repeated publishers and country concentra
         });
     }
 
-    const selected = balanceAllNewsSources(articles, 3, 8);
+    // Exercise the production defaults: up to five articles per publisher
+    // and fifteen per country in the All News feed.
+    const selected = balanceAllNewsSources(articles);
     const publisherCounts = new Map();
     const countryCounts = new Map();
 
@@ -598,10 +600,10 @@ test("All News source balancing limits repeated publishers and country concentra
         countryCounts.set(article.sourceCountry, (countryCounts.get(article.sourceCountry) || 0) + 1);
     }
 
-    assert.ok(selected.length > 0);
-    assert.ok([...publisherCounts.values()].every(count => count <= 3));
-    assert.equal(countryCounts.get("US"), 8);
-    assert.equal(countryCounts.get("GB"), 6);
+    assert.equal(selected.length, 23);
+    assert.ok([...publisherCounts.values()].every(count => count <= 5));
+    assert.equal(countryCounts.get("US"), 15);
+    assert.equal(countryCounts.get("GB"), 8);
 });
 
 test("All News source balancing retains stories with no country metadata", () => {
