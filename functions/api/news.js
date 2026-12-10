@@ -54,6 +54,10 @@ export function classifyNewsRefreshError(value, cacheState) {
     if (/checknews fallback failed \(checknews_network_error\)/.test(message)) return "CHECKNEWS_NETWORK_ERROR";
     if (/checknews fallback failed \(checknews_invalid_response\)/.test(message)) return "CHECKNEWS_INVALID_RESPONSE";
     if (/checknews fallback failed \(checknews_http_error\)/.test(message)) return "CHECKNEWS_HTTP_ERROR";
+    if (/checknews_rate_limit/.test(message)) return "CHECKNEWS_RATE_LIMIT";
+    if (/checknews_network_error/.test(message)) return "CHECKNEWS_NETWORK_ERROR";
+    if (/checknews_invalid_response/.test(message)) return "CHECKNEWS_INVALID_RESPONSE";
+    if (/checknews_http_error/.test(message)) return "CHECKNEWS_HTTP_ERROR";
     if (/\b429\b|rate limit/.test(message)) return "GDELT_RATE_LIMIT";
     // Abort errors can happen during either fetch or body reading. Check them
     // before the stage-specific labels so they remain classified as timeouts.
@@ -2313,118 +2317,85 @@ export async function onRequestGet(context) {
            LOAD ALL CATEGORIES
         ===================================================== */
 
-        const categoryEntries =
-            Object.entries(
-                categories
-            );
-
-        const results = [];
-
+        const categoryEntries = Object.entries(categories);
         const CATEGORY_REFRESH_CONCURRENCY = 3;
 
-        for (
-            let offset = 0;
-            offset < categoryEntries.length;
-            offset += CATEGORY_REFRESH_CONCURRENCY
-        ) {
+        async function loadAllNewsCategories() {
+            const results = [];
 
-            const batch =
-                categoryEntries.slice(
+            for (
+                let offset = 0;
+                offset < categoryEntries.length;
+                offset += CATEGORY_REFRESH_CONCURRENCY
+            ) {
+                const batch = categoryEntries.slice(
                     offset,
                     offset + CATEGORY_REFRESH_CONCURRENCY
                 );
 
-            const batchResults =
-                await Promise.all(
-                    batch.map(
-                        async (
-                            [
-                                category,
-                                settings
-                            ]
-                        ) => {
-
-                            try {
-
-                                const articles =
-                                    await loadCategory(
-                                        category,
-                                        settings
-                                    );
-
-                                return [
-                                    category,
-                                    articles
-                                ];
-
-                            } catch (error) {
-
-                                // All categories share one primary/fallback provider request.
-                                // Do not disguise both provider failures as empty categories.
-                                if (sharedNewsProviderError) {
-                                    throw sharedNewsProviderError;
-                                }
-
-                                console.error(
-                                    "News category error:",
-                                    category,
-                                    error
-                                );
-
-                                return [
-                                    category,
-                                    []
-                                ];
-
+                const batchResults = await Promise.all(
+                    batch.map(async ([category, settings]) => {
+                        try {
+                            const articles = await loadCategory(category, settings);
+                            return [category, articles];
+                        } catch (error) {
+                            // All categories share one primary/fallback provider request.
+                            // Do not disguise both provider failures as empty categories.
+                            if (sharedNewsProviderError) {
+                                throw sharedNewsProviderError;
                             }
 
+                            console.error("News category error:", category, error);
+                            return [category, []];
                         }
-                    )
+                    })
                 );
 
-            results.push(
-                ...batchResults
-            );
+                results.push(...batchResults);
+            }
 
+            const output = Object.fromEntries(results);
+            Object.keys(categories).forEach(category => {
+                output[category] = Array.isArray(output[category]) ? output[category] : [];
+            });
+            return output;
         }
 
+        const countClassifiedArticles = output => Object.keys(categories).reduce(
+            (total, category) => total + output[category].length,
+            0
+        );
 
-        /* =====================================================
-           BUILD OUTPUT
-        ===================================================== */
+        let output = await loadAllNewsCategories();
+        let totalClassifiedArticles = countClassifiedArticles(output);
 
-        const output =
-            Object.fromEntries(
-                results
-            );
+        // A successful HTTP response can still normalize to articles that do
+        // not fit our category rules. Try the structured CheckNews categories
+        // once before declaring the feed unavailable.
+        if (!totalClassifiedArticles && activeNewsProvider.id === "gdelt") {
+            const gdeltErrorCode = "GDELT_NO_CLASSIFIABLE_ARTICLES";
+            newsUpstreamRequestCounts.checknews++;
 
-
-        /*
-         * Make sure every category exists.
-         */
-
-        Object.keys(
-            categories
-        )
-            .forEach(
-                category => {
-
-                    output[category] =
-                        Array.isArray(
-                            output[category]
-                        )
-                            ? output[category]
-                            : [];
-
-                }
-            );
-
-        const totalClassifiedArticles =
-            Object.keys(categories).reduce(
-                (total, category) =>
-                    total + output[category].length,
-                0
-            );
+            try {
+                const fallbackArticles = await fetchCheckNewsArticles();
+                activeNewsProvider = {
+                    id: "checknews",
+                    name: "CheckNews API",
+                    attributionUrl: "https://www.checknews.org/desarrolladores.php?ui=en"
+                };
+                sharedNewsArticlesPromise = Promise.resolve(fallbackArticles);
+                output = await loadAllNewsCategories();
+                totalClassifiedArticles = countClassifiedArticles(output);
+                console.warn("GDELT returned no classifiable stories; serving News from CheckNews fallback.");
+            } catch (checkNewsError) {
+                const checkNewsErrorCode = classifyNewsRefreshError(checkNewsError?.message) || "UPSTREAM_REFRESH_ERROR";
+                sharedNewsProviderError = new Error(
+                    "GDELT primary source failed (" + gdeltErrorCode + "); " +
+                    "CheckNews fallback failed (" + checkNewsErrorCode + ")."
+                );
+                throw sharedNewsProviderError;
+            }
+        }
 
         if (!totalClassifiedArticles) {
             if (activeNewsProvider.id === "checknews") {
@@ -2454,7 +2425,6 @@ export async function onRequestGet(context) {
                 "GDELT_ARTICLE_PIPELINE=" + JSON.stringify(safePipelineCounts)
             );
         }
-
 
         /* =====================================================
            RESPONSE
