@@ -247,7 +247,16 @@ function handleEmailConfirmationLanding(event, session) {
 }
 
 window.supabaseClient.auth.onAuthStateChange((event, session) => {
-    updateAuthUI(session?.user || null);
+    const authTransportCoolingDown =
+        Number(window.worthItAuthRetryAfter || 0) > Date.now();
+
+    if (session?.user || event === "SIGNED_OUT" || !authTransportCoolingDown) {
+        updateAuthUI(session?.user || null);
+    } else {
+        // A transient refresh-token transport failure is not a confirmed
+        // sign-out. Preserve the last known user and keep initial auth unresolved.
+        window.worthItAuthResolutionFailed = true;
+    }
 
     if (handleEmailConfirmationLanding(event, session)) {
         return;
