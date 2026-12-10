@@ -18,6 +18,8 @@ CREATE TABLE IF NOT EXISTS ${NEWS_CACHE_TABLE} (
     last_error TEXT
 )`;
 
+const schemaReadyByDatabase = new WeakMap();
+
 function requireD1(db) {
     if (!db || typeof db.prepare !== "function") {
         throw new Error("The shared News cache requires the Cloudflare D1 binding DB.");
@@ -26,20 +28,36 @@ function requireD1(db) {
 
 export async function ensureGlobalNewsCache(db, cacheKey = NEWS_CACHE_KEY) {
     requireD1(db);
-    await db.prepare(CREATE_TABLE_SQL).run();
-    await db.prepare(
-        `INSERT OR IGNORE INTO ${NEWS_CACHE_TABLE}
-            (cache_key, payload_json, generated_at_ms, last_success_at_ms,
-             last_attempt_at_ms, next_refresh_at_ms, refresh_lock_until_ms)
-         VALUES (?, NULL, 0, 0, 0, 0, 0)`
-    ).bind(cacheKey).run();
 
-    const row = await db.prepare(
+    let schemaReady = schemaReadyByDatabase.get(db);
+    if (!schemaReady) {
+        schemaReady = db.prepare(CREATE_TABLE_SQL).run();
+        schemaReadyByDatabase.set(db, schemaReady);
+    }
+    try {
+        await schemaReady;
+    } catch (error) {
+        schemaReadyByDatabase.delete(db);
+        throw error;
+    }
+
+    const selectRow = () => db.prepare(
         `SELECT cache_key, payload_json, generated_at_ms, last_success_at_ms,
                 last_attempt_at_ms, next_refresh_at_ms, refresh_lock_until_ms,
                 refresh_lock_token, last_error
          FROM ${NEWS_CACHE_TABLE} WHERE cache_key = ? LIMIT 1`
     ).bind(cacheKey).first();
+
+    let row = await selectRow();
+    if (!row) {
+        await db.prepare(
+            `INSERT OR IGNORE INTO ${NEWS_CACHE_TABLE}
+                (cache_key, payload_json, generated_at_ms, last_success_at_ms,
+                 last_attempt_at_ms, next_refresh_at_ms, refresh_lock_until_ms)
+             VALUES (?, NULL, 0, 0, 0, 0, 0)`
+        ).bind(cacheKey).run();
+        row = await selectRow();
+    }
 
     if (!row) throw new Error("The shared News cache row could not be initialized.");
     return row;
