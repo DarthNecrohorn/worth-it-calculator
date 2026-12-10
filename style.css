@@ -1924,7 +1924,7 @@ html[data-theme="light"] .ai-chat-nav-btn{color:#0f172a;background:rgba(15,23,42
     display:flex;
     align-items:flex-start;
     justify-content:space-between;
-    gap:16px;
+    gap:18px;
 }
 
 .admin-panel-head-copy{
