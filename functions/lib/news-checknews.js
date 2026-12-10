@@ -95,6 +95,13 @@ export function normalizeCheckNewsPayload(payload, now = Date.now()) {
     for (const story of payload.results) {
         if (articles.length >= CHECKNEWS_MAX_ARTICLES) break;
 
+        const storyTitle = String(story?.title || "").replace(/\s+/g, " ").trim();
+
+        // The API's language filter applies to the grouped story. A grouped
+        // story can contain source articles from other countries and languages;
+        // keep those international sources while displaying its English title.
+        if (!storyTitle || !isEnglishLanguage(story?.language)) continue;
+
         const storyUrl = safeUrl(story?.permalink, { checkNewsOnly: true });
         if (!storyUrl) continue;
 
@@ -103,12 +110,10 @@ export function normalizeCheckNewsPayload(payload, now = Date.now()) {
                 const title = String(article?.title || "").replace(/\s+/g, " ").trim();
                 const link = safeUrl(article?.url);
                 const use = String(article?.rights?.ai_use || "unknown").toLowerCase();
-                const language = article?.language || story?.language || "";
                 return Boolean(
                     title &&
                     link &&
-                    ALLOWED_HEADLINE_USES.has(use) &&
-                    isEnglishLanguage(language)
+                    ALLOWED_HEADLINE_USES.has(use)
                 );
             })
             .sort((a, b) => usageRank(b) - usageRank(a));
@@ -129,7 +134,7 @@ export function normalizeCheckNewsPayload(payload, now = Date.now()) {
         const age = now - publishedAt;
         if (age > CHECKNEWS_MAX_AGE_MS || age < -CHECKNEWS_MAX_FUTURE_SKEW_MS) continue;
 
-        const title = String(sourceArticle.title || "").replace(/\s+/g, " ").trim();
+        const title = storyTitle;
         let sourceName = String(sourceArticle.publisher || "").replace(/\s+/g, " ").trim();
         if (!sourceName) {
             try {
@@ -148,7 +153,8 @@ export function normalizeCheckNewsPayload(payload, now = Date.now()) {
             image_url: "",
             pubDate: new Date(publishedAt).toISOString(),
             source_name: sourceName,
-            language: String(sourceArticle.language || story?.language || "").trim(),
+            language: String(story.language || "").trim(),
+            source_language: String(sourceArticle.language || "").trim(),
             source_country: String(sourceArticle.country || story?.country || "").trim(),
             newsCategory: normalizeCategory(story?.category, title),
             storyUrl,
