@@ -145,7 +145,10 @@ test("the News provider uses one global 25-per-day GDELT feed and keeps a 96-hou
     assert.match(newsApi, /news-cache-stale=v28/);
     assert.match(newsApi, /s-maxage=\$\{CACHE_TTL\}/);
     assert.match(newsApi, /provider: "GDELT DOC 2\.0"/);
-    assert.match(newsApi, /const staleResponse =\s*await cache\.match\(staleCacheKey\)\s*\|\|\s*await cache\.match\(legacyStaleCacheKey\)/);
+    assert.match(newsApi, /findUsableEdgeNewsBackup\(/);
+    assert.match(newsApi, /isNewsFeedPayloadUsable\(payload, now\)/);
+    assert.match(newsApi, /D1_EMPTY_RETRY_COOLDOWN/);
+    assert.match(newsApi, /getGlobalNewsRefreshQuota\(/);
     assert.match(html, /The GDELT Project/);
     assert.match(html, /third-party article text and images are not republished/);
 });
