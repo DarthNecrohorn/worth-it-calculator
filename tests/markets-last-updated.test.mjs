@@ -19,14 +19,15 @@ test("Markets UI reads the server timestamp instead of using the page-open time"
     assert.match(marketsUi, /response\.headers\.get\("X-Worth-It-Cache-Time"\)/);
     assert.match(marketsUi, /updateMarketsLastUpdated\(data\?\.cacheUpdatedAtMs\)/);
     assert.match(marketsUi, /date\.toLocaleString\(undefined,\s*\{\s*dateStyle: "medium",\s*timeStyle: "short"/);
+    assert.match(html, /class="markets-block-header markets-block-header-updated"/);
     assert.match(html, /id="marketsLastUpdated"/);
     assert.match(html, /class="markets-last-updated"/);
 });
 
 test("the Markets last-updated label has a desktop right alignment and mobile fallback", () => {
-    assert.match(marketsUi, /\.markets-block-header\s*\{[\s\S]*?justify-content:space-between/);
+    assert.match(marketsUi, /\.markets-block-header-updated\s*\{[\s\S]*?justify-content:space-between/);
     assert.match(marketsUi, /\.markets-last-updated\s*\{[\s\S]*?text-align:right/);
-    assert.match(marketsUi, /@media \(max-width:640px\)[\s\S]*?\.markets-last-updated\s*\{[\s\S]*?text-align:left/);
+    assert.match(marketsUi, /@media \(max-width:640px\)[\s\S]*?\.markets-block-header-updated\s*\{[\s\S]*?align-items:flex-start/);
     assert.match(html, /last-updated=20261210a/);
 });
 
