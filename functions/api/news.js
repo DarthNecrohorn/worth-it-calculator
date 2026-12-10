@@ -2,7 +2,10 @@ import { recordAdminApiUsage } from "../lib/admin-usage.js";
 import { fetchGdeltDocArticles } from "../lib/news-gdelt.js";
 import {
     NEWS_REFRESH_INTERVAL_MS,
+    NEWS_FAILED_RETRY_INTERVAL_MS,
     ensureGlobalNewsCache,
+    getGlobalNewsRefreshQuota,
+    isNewsFeedPayloadUsable,
     claimGlobalNewsRefresh,
     saveGlobalNewsFeed,
     seedGlobalNewsFeedIfMissing,
@@ -31,17 +34,44 @@ function putLocalNewsCache(context, cache, key, response) {
     else void write;
 }
 
-function buildNewsUnavailableResponse(retrySeconds = 60) {
+function buildNewsUnavailableResponse(retrySeconds = 60, cacheState = "UNAVAILABLE") {
     return Response.json(
         { error: "News is temporarily unavailable. The last successful feed will be restored when it is available." },
         {
             status: 503,
             headers: {
                 "Cache-Control": "no-store",
-                "Retry-After": String(Math.max(5, Math.ceil(Number(retrySeconds) || 60)))
+                "Retry-After": String(Math.max(5, Math.ceil(Number(retrySeconds) || 60))),
+                "X-News-Cache": cacheState
             }
         }
     );
+}
+
+async function findUsableEdgeNewsBackup(cache, keys, now = Date.now()) {
+    for (const key of keys) {
+        const response = await cache.match(key);
+        if (!response) continue;
+
+        const payload = await response.clone().json().catch(() => null);
+        if (isNewsFeedPayloadUsable(payload, now)) {
+            return { response, payload };
+        }
+    }
+
+    return null;
+}
+
+function buildEdgeNewsFallback(backup, cacheState) {
+    const response = new Response(backup.response.body, backup.response);
+    response.headers.set("Cache-Control", "public, max-age=60, s-maxage=60");
+    response.headers.set("X-News-Cache", cacheState);
+    response.headers.set("X-News-Provider", "GDELT DOC 2.0");
+
+    const generatedAt = String(backup.payload?.__meta?.generatedAt || "");
+    if (generatedAt) response.headers.set("X-News-Generated-At", generatedAt);
+
+    return response;
 }
 
 async function cachePreviewNewsCooldown(cache, key, error) {
@@ -85,8 +115,9 @@ export async function onRequestGet(context) {
      * A conditional D1 update claims each global refresh, so 1,000 visitors
      * (and multiple Cloudflare POPs) still share one GDELT request.
      *
-     * 25 attempts per rolling 24 hours = one refresh opportunity every
-     * 57 minutes and 36 seconds. Failed attempts count toward the same limit.
+     * A rolling D1 ledger caps all attempts at 25 per 24 hours. Successful
+     * refreshes remain evenly spaced; failed attempts can retry after five
+     * minutes while quota remains, avoiding an hour-long empty-feed outage.
      */
 
     const requestUrl = new URL(context.request.url);
@@ -132,12 +163,13 @@ export async function onRequestGet(context) {
     if (isPagesPreview) {
         const cooldownMarker = await cache.match(refreshCooldownKey);
         if (cooldownMarker) {
-            const staleResponse =
-                await cache.match(staleCacheKey) ||
-                await cache.match(legacyStaleCacheKey);
-            if (staleResponse) {
-                const response = new Response(staleResponse.body, staleResponse);
-                response.headers.set("X-News-Cache", "PREVIEW_STALE_COOLDOWN");
+            const staleBackup = await findUsableEdgeNewsBackup(
+                cache,
+                [staleCacheKey, legacyStaleCacheKey],
+                now
+            );
+            if (staleBackup) {
+                const response = buildEdgeNewsFallback(staleBackup, "PREVIEW_STALE_COOLDOWN");
                 return response;
             }
 
@@ -153,14 +185,17 @@ export async function onRequestGet(context) {
     }
 
     if (!newsDb && !isPagesPreview) {
-        const staleResponse = await cache.match(staleCacheKey);
-        if (staleResponse) {
-            const response = new Response(staleResponse.body, staleResponse);
-            response.headers.set("X-News-Cache", "EDGE_STALE_NO_D1");
+        const staleBackup = await findUsableEdgeNewsBackup(
+            cache,
+            [staleCacheKey, legacyStaleCacheKey],
+            now
+        );
+        if (staleBackup) {
+            const response = buildEdgeNewsFallback(staleBackup, "EDGE_STALE_NO_D1");
             return response;
         }
         console.error("News refresh disabled because the production shared Cloudflare D1 binding DB is unavailable.");
-        return buildNewsUnavailableResponse(NEWS_REFRESH_INTERVAL_MS / 1000);
+        return buildNewsUnavailableResponse(NEWS_REFRESH_INTERVAL_MS / 1000, "D1_UNAVAILABLE");
     }
 
     if (previewLocalFallback) {
@@ -182,9 +217,7 @@ export async function onRequestGet(context) {
             if (legacyStaleResponse) {
                 const legacyPayload = await legacyStaleResponse.json().catch(() => null);
                 const legacyGeneratedAt = Date.parse(String(legacyPayload?.__meta?.generatedAt || ""));
-                const legacyHasStories = legacyPayload && Object.entries(legacyPayload).some(
-                    ([key, value]) => key !== "__meta" && Array.isArray(value) && value.length > 0
-                );
+                const legacyHasStories = isNewsFeedPayloadUsable(legacyPayload, now);
                 const legacyRow = {
                     payload_json: legacyHasStories ? JSON.stringify(legacyPayload) : null,
                     last_success_at_ms: legacyGeneratedAt
@@ -222,24 +255,52 @@ export async function onRequestGet(context) {
                 return response;
             }
 
+            // Another POP may have completed and saved the feed after this
+            // request's initial D1 read but before its refresh claim failed.
+            newsCacheRow = await ensureGlobalNewsCache(newsDb, sharedNewsCacheKey, now);
+            const racedSharedPayload = parseGlobalNewsPayload(newsCacheRow);
+            if (isGlobalNewsPayloadUsable(newsCacheRow, now)) {
+                const response = buildSharedNewsResponse(racedSharedPayload, "D1_SHARED_AFTER_CLAIM_RACE");
+                putLocalNewsCache(context, cache, cacheKey, response);
+                return response;
+            }
+
+            // If the shared row is empty/expired, a previous successful feed
+            // may still be available in this POP's 96-hour edge backup.
+            const staleBackup = await findUsableEdgeNewsBackup(
+                cache,
+                [staleCacheKey, legacyStaleCacheKey],
+                now
+            );
+            if (staleBackup) {
+                const response = buildEdgeNewsFallback(staleBackup, "EDGE_STALE_D1_COOLDOWN");
+                return response;
+            }
+
+            const quota = await getGlobalNewsRefreshQuota(newsDb, now, sharedNewsCacheKey);
             const retryAt = Math.max(
                 Number(newsCacheRow.next_refresh_at_ms || 0),
-                Number(newsCacheRow.refresh_lock_until_ms || 0)
+                Number(newsCacheRow.refresh_lock_until_ms || 0),
+                Number(quota.nextAvailableAtMs || 0)
             );
             return buildNewsUnavailableResponse(
-                retryAt > now ? (retryAt - now) / 1000 : 60
+                retryAt > now ? (retryAt - now) / 1000 : 60,
+                quota.remaining > 0 ? "D1_EMPTY_RETRY_COOLDOWN" : "D1_DAILY_QUOTA_EXHAUSTED"
             );
         }
     } catch (error) {
         console.error("Could not read or claim the shared D1 News cache:", error);
-        const staleResponse = await cache.match(staleCacheKey);
-        if (staleResponse) {
-            const response = new Response(staleResponse.body, staleResponse);
-            response.headers.set("X-News-Cache", "EDGE_STALE_D1_ERROR");
+        const staleBackup = await findUsableEdgeNewsBackup(
+            cache,
+            [staleCacheKey, legacyStaleCacheKey],
+            now
+        );
+        if (staleBackup) {
+            const response = buildEdgeNewsFallback(staleBackup, "EDGE_STALE_D1_ERROR");
             return response;
         }
         if (!isPagesPreview) {
-            return buildNewsUnavailableResponse(NEWS_REFRESH_INTERVAL_MS / 1000);
+            return buildNewsUnavailableResponse(NEWS_REFRESH_INTERVAL_MS / 1000, "D1_READ_ERROR");
         }
         previewLocalFallback = true;
         CACHE_TTL = NEWS_REFRESH_INTERVAL_MS / 1000;
@@ -2232,18 +2293,30 @@ export async function onRequestGet(context) {
             return response;
         }
 
-        const staleResponse =
-            await cache.match(staleCacheKey) ||
-            await cache.match(legacyStaleCacheKey);
-        if (staleResponse) {
-            const response = new Response(staleResponse.body, staleResponse);
-            response.headers.set("X-News-Cache", "EDGE_STALE_AFTER_ERROR");
-            response.headers.set("X-News-Provider", "GDELT DOC 2.0");
+        const staleBackup = await findUsableEdgeNewsBackup(
+            cache,
+            [staleCacheKey, legacyStaleCacheKey],
+            Date.now()
+        );
+        if (staleBackup) {
+            const response = buildEdgeNewsFallback(staleBackup, "EDGE_STALE_AFTER_ERROR");
             return response;
         }
 
-        const retrySeconds = Math.max(60, NEWS_REFRESH_INTERVAL_MS / 1000);
-        return buildNewsUnavailableResponse(retrySeconds);
+        const quota = newsDb
+            ? await getGlobalNewsRefreshQuota(newsDb, Date.now(), sharedNewsCacheKey).catch(() => null)
+            : null;
+        const retrySeconds = Math.max(
+            60,
+            quota?.remaining > 0 ? NEWS_FAILED_RETRY_INTERVAL_MS / 1000 : NEWS_REFRESH_INTERVAL_MS / 1000,
+            quota?.nextAvailableAtMs > Date.now()
+                ? (quota.nextAvailableAtMs - Date.now()) / 1000
+                : 0
+        );
+        return buildNewsUnavailableResponse(
+            retrySeconds,
+            quota && quota.remaining <= 0 ? "D1_DAILY_QUOTA_EXHAUSTED" : "UPSTREAM_REFRESH_FAILED"
+        );
 
     } finally {
         if (newsRefreshLockToken && newsDb) {

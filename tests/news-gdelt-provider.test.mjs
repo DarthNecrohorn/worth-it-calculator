@@ -194,7 +194,17 @@ test("the production endpoint shares one GDELT promise across categories and fal
     assert.match(api, /article => getPrimaryNewsCategory\(article\) === category/);
     assert.match(api, /news-cache-stale=v27/);
     assert.match(api, /seedGlobalNewsFeedIfMissing/);
-    assert.match(api, /const staleResponse =\s*await cache\.match\(staleCacheKey\)\s*\|\|\s*await cache\.match\(legacyStaleCacheKey\)/);
+    assert.match(api, /findUsableEdgeNewsBackup\(/);
+    assert.match(api, /isNewsFeedPayloadUsable\(payload, now\)/);
+    assert.match(api, /D1_EMPTY_RETRY_COOLDOWN/);
+    assert.match(api, /getGlobalNewsRefreshQuota\(/);
+
+    const edgeFallbackStart = api.indexOf("function buildEdgeNewsFallback(");
+    const edgeFallbackEnd = api.indexOf("async function cachePreviewNewsCooldown(", edgeFallbackStart);
+    assert.ok(edgeFallbackStart >= 0 && edgeFallbackEnd > edgeFallbackStart);
+    const edgeFallback = api.slice(edgeFallbackStart, edgeFallbackEnd);
+    assert.match(edgeFallback, /Cache-Control", "public, max-age=60, s-maxage=60/);
+    assert.doesNotMatch(api, /buildEdgeNewsFallback\([^;]*\);\s*putLocalNewsCache/);
     assert.match(api, /PREVIEW_STALE_COOLDOWN/);
     assert.match(api, /ensureGlobalNewsCache\(newsDb, sharedNewsCacheKey\)/);
     assert.match(api, /claimGlobalNewsRefresh\(newsDb, now, sharedNewsCacheKey\)/);
@@ -210,7 +220,7 @@ test("the production endpoint shares one GDELT promise across categories and fal
     assert.match(api, /PREVIEW_COOLDOWN/);
     assert.match(api, /function cachePreviewNewsCooldown\(/);
     assert.match(api, /await cache\.put\(key, marker\)/);
-    assert.match(api, /if \(isPagesPreview\) \{\s*await cachePreviewNewsCooldown\(cache, refreshCooldownKey, error\);[\s\S]*?const staleResponse/);
+    assert.match(api, /if \(isPagesPreview\) \{\s*await cachePreviewNewsCooldown\(cache, refreshCooldownKey, error\);[\s\S]*?const staleBackup/);
     assert.match(api, /const retryAt = Date\.now\(\) \+ NEWS_REFRESH_INTERVAL_MS/);
     assert.match(api, /isGlobalNewsPayloadUsable\(newsCacheRow, Date\.now\(\)\)/);
     assert.doesNotMatch(api, /feed\.opennewswire\.org\/api\/articles/);

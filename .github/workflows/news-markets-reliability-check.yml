@@ -1,0 +1,46 @@
+name: News recovery and Markets update timestamp checks
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/news-markets-reliability-check.yml"
+      - "functions/api/news.js"
+      - "functions/lib/news-cache.js"
+      - "functions/lib/news-gdelt.js"
+      - "functions/api/markets.js"
+      - "markets-ui.js"
+      - "index.html"
+      - "tests/news-global-cache.test.mjs"
+      - "tests/news-gdelt-provider.test.mjs"
+      - "tests/news-freshness.test.mjs"
+      - "tests/markets-last-updated.test.mjs"
+
+jobs:
+  news-markets-reliability:
+    name: Test News recovery and Markets update time
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Check changed JavaScript syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in functions/api/news.js functions/lib/news-cache.js functions/api/markets.js markets-ui.js; do
+            echo "Checking $file"
+            node --input-type=module --check < "$file"
+          done
+
+      - name: Test News cache quota, recovery and Markets timestamp
+        run: |
+          node --test \
+            tests/news-global-cache.test.mjs \
+            tests/news-gdelt-provider.test.mjs \
+            tests/news-freshness.test.mjs \
+            tests/markets-last-updated.test.mjs

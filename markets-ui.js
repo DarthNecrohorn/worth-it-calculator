@@ -1499,7 +1499,45 @@ body.worth-it-market-detail-modal-open {
     }
 
     
-    `;
+    
+/* ================================
+   LAST SUCCESSFUL DATA UPDATE
+================================= */
+
+.markets-block-header-updated {
+    display:flex !important;
+    align-items:center !important;
+    justify-content:space-between !important;
+    gap:16px !important;
+}
+
+.markets-last-updated {
+    display:block !important;
+    flex:0 0 auto !important;
+    max-width:48% !important;
+    color:var(--muted, #64748b) !important;
+    font-size:.78rem !important;
+    line-height:1.4 !important;
+    text-align:right !important;
+    white-space:normal !important;
+    font-variant-numeric:tabular-nums !important;
+}
+
+@media (max-width:640px) {
+    .markets-block-header-updated {
+        align-items:flex-start !important;
+        flex-wrap:wrap !important;
+        gap:7px !important;
+    }
+
+    .markets-last-updated {
+        flex-basis:100% !important;
+        max-width:100% !important;
+        text-align:left !important;
+    }
+}
+
+`;
 
 
     document.head.appendChild(
@@ -5519,7 +5557,17 @@ async function fetchMarketsDatasetWithRetry() {
             }
             : parseMarketsResponse(response, parsedData);
 
-        if (result.ok) return result.data;
+        if (result.ok) {
+            const rawCacheTime = Number(response.headers.get("X-Worth-It-Cache-Time"));
+            const cacheUpdatedAtMs = Number.isFinite(rawCacheTime) && rawCacheTime > 0
+                ? rawCacheTime
+                : null;
+
+            return {
+                ...result.data,
+                cacheUpdatedAtMs
+            };
+        }
         lastError = new Error(result.error || "Markets API request failed.");
 
         if (result.retryable && attempt < MARKETS_RETRY_DELAYS_MS.length) {
@@ -5533,6 +5581,39 @@ async function fetchMarketsDatasetWithRetry() {
     throw lastError || new Error("Markets API request failed.");
 }
 
+
+function formatMarketsLastUpdated(timestamp) {
+    const value = Number(timestamp);
+    if (!Number.isFinite(value) || value <= 0) return null;
+
+    const date = new Date(value);
+    if (!Number.isFinite(date.getTime())) return null;
+
+    return {
+        dateTime: date.toISOString(),
+        label: date.toLocaleString(undefined, {
+            dateStyle: "medium",
+            timeStyle: "short"
+        })
+    };
+}
+
+function updateMarketsLastUpdated(timestamp) {
+    const element = document.getElementById("marketsLastUpdated");
+    if (!element) return;
+
+    const formatted = formatMarketsLastUpdated(timestamp);
+    if (!formatted) {
+        element.textContent = "Last updated: unavailable";
+        element.removeAttribute("datetime");
+        element.removeAttribute("title");
+        return;
+    }
+
+    element.textContent = "Last updated: " + formatted.label;
+    element.setAttribute("datetime", formatted.dateTime);
+    element.title = "Time of the latest successful Markets dataset refresh, shown in your local time zone.";
+}
 
 async function refreshMarkets() {
 
@@ -5592,6 +5673,8 @@ async function refreshMarkets() {
             )
                 ? data.data.prices
                 : [];
+
+        updateMarketsLastUpdated(data?.cacheUpdatedAtMs);
 
 
         marketsLatestPeriod =
