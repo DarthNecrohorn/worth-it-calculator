@@ -43,7 +43,8 @@ test("CheckNews request is one bounded recent search with an integration identif
 
     assert.equal(url.origin, "https://www.checknews.org");
     assert.equal(url.pathname, "/api/v1/search.php");
-    assert.equal(url.searchParams.get("days"), "1");
+    assert.equal(url.searchParams.get("days"), "3");
+    assert.equal(url.searchParams.get("language"), "en");
     assert.equal(url.searchParams.get("limit"), "100");
     assert.equal(url.searchParams.get("max_articles"), "1");
     assert.equal(url.searchParams.get("coverage"), "0");
@@ -114,6 +115,47 @@ test("CheckNews category mapping covers Worth It topics and keeps lifestyle head
     assert.equal(otherLifestyle.newsCategory, "");
 });
 
+test("CheckNews normalization keeps English source headlines and rejects non-English articles", () => {
+    const articles = normalizeCheckNewsPayload({
+        results: [
+            story({
+                id: 130,
+                category: "technology",
+                language: "es",
+                articles: [article({
+                    title: "Nueva política tecnológica anunciada",
+                    language: "es",
+                    url: "https://example.org/es/noticia"
+                })]
+            }),
+            story({
+                id: 131,
+                category: "technology",
+                language: "en",
+                articles: [article({
+                    title: "New English technology story",
+                    language: "en",
+                    url: "https://example.org/en/story"
+                })]
+            }),
+            story({
+                id: 132,
+                category: "business",
+                language: "en",
+                articles: [article({
+                    title: "Spanish publisher article",
+                    language: "es",
+                    url: "https://example.org/mixed-language"
+                })]
+            })
+        ]
+    }, NOW);
+
+    assert.equal(articles.length, 1);
+    assert.equal(articles[0].title, "New English technology story");
+    assert.equal(articles[0].language, "en");
+});
+
 test("CheckNews rejects non-headline rights, unsafe URLs, stale stories and duplicate publisher links", () => {
     const articles = normalizeCheckNewsPayload({
         results: [
@@ -139,6 +181,7 @@ test("CheckNews fetch sends one JSON request with the integration header", async
         fetchImpl: async (url, options) => {
             calls++;
             assert.equal(new URL(url).searchParams.get("limit"), "100");
+            assert.equal(new URL(url).searchParams.get("language"), "en");
             assert.equal(options.headers.Accept, "application/json");
             assert.equal(options.headers["X-Agent-Name"], "Worth-It-Calculator-News/1.0");
             return new Response(JSON.stringify({ results: [story()] }), {
