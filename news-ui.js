@@ -457,6 +457,11 @@ function isRecentNewsArticle(article, now = Date.now()) {
         age >= -NEWS_MAX_FUTURE_SKEW_MS;
 }
 
+function filterRecentNewsArticles(articles, now = Date.now()) {
+    return (Array.isArray(articles) ? articles : [])
+        .filter(article => isRecentNewsArticle(article, now));
+}
+
 function filterRecentNewsData(data, now = Date.now()) {
     const filtered = { ...(data || {}) };
 
