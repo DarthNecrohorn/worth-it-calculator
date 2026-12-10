@@ -102,7 +102,7 @@ test("the saved News snapshot is sanitized before it can be rendered", () => {
     assert.match(readBody, /parsed\.data = filterRecentNewsData\(parsed\.data\)/);
     assert.match(readBody, /if \(!hasRecentStories\)/);
     assert.match(readBody, /localStorage\.removeItem\(/);
-    assert.match(newsUi, /worth-it-news-feed-v5:/);
+    assert.match(newsUi, /worth-it-news-feed-v6:/);
 });
 
 test("both fresh and previously cached stories are freshness-filtered before rolling merge", () => {
@@ -149,7 +149,9 @@ test("the News provider uses one global 25-per-day GDELT feed and keeps a 96-hou
     assert.match(newsApi, /isNewsFeedPayloadUsable\(payload, now\)/);
     assert.match(newsApi, /D1_EMPTY_RETRY_COOLDOWN/);
     assert.match(newsApi, /getGlobalNewsRefreshQuota\(/);
-    assert.match(html, /The GDELT Project/);
+    assert.match(html, /active news provider/);
+    assert.match(newsUi, /"GDELT DOC 2\.0":[\s\S]*?label: "The GDELT Project"/);
+    assert.match(newsUi, /"CheckNews API":[\s\S]*?label: "CheckNews"/);
     assert.match(html, /third-party article text and images are not republished/);
 });
 
