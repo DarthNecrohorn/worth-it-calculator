@@ -203,6 +203,10 @@ test("the production endpoint shares one GDELT promise across categories and fal
     assert.match(api, /if \(!newsDb && !isPagesPreview\)/);
     assert.match(api, /CACHE_TTL = previewLocalFallback/);
     assert.match(api, /PREVIEW_LOCAL_ONLY/);
+        assert.match(api, /refreshCooldownKey/);
+        assert.match(api, /PREVIEW_COOLDOWN/);
+        assert.match(api, /cache\.put\(refreshCooldownKey, marker\)/);
+        assert.match(api, /NEWS_REFRESH_INTERVAL_MS\)\);/);
     assert.match(api, /isGlobalNewsPayloadUsable\(newsCacheRow, Date\.now\(\)\)/);
     assert.doesNotMatch(api, /feed\.opennewswire\.org\/api\/articles/);
     assert.match(api, /provider:\s*"GDELT DOC 2\.0"/);
