@@ -434,7 +434,7 @@ const NEWS_SAVED_ARTICLES_MAX = 200;
 let newsLoadInProgress = false;
 let newsLastSuccessfulLoadAt = 0;
 const NEWS_MIN_REFRESH_INTERVAL_MS = 5 * 60 * 1000;
-const NEWS_MAX_AGE_MS = 48 * 60 * 60 * 1000;
+const NEWS_MAX_AGE_MS = 72 * 60 * 60 * 1000;
 const NEWS_MAX_CATEGORY_ARTICLES = 12;
 const NEWS_MAX_FUTURE_SKEW_MS = 6 * 60 * 60 * 1000;
 
@@ -484,7 +484,7 @@ function filterRecentNewsData(data, now = Date.now()) {
         );
 
         // All News is an aggregate, so keep all eligible stories; individual
-        // categories retain only their newest twelve within the same 48h window.
+        // categories retain only their newest twelve within the same 72h window.
         filtered[category] = category === "all"
             ? recentArticles
             : recentArticles.slice(0, NEWS_MAX_CATEGORY_ARTICLES);
@@ -1183,13 +1183,13 @@ function mergeRollingNewsCategory(
     /*
      * Every category follows the same rolling rule, whether it currently has
      * fewer than twelve stories or is full:
-     * - accept only stories published within the last 48 hours;
+     * - accept only stories published within the last 72 hours;
      * - add fresh stories to the saved category;
      * - sort newest-first and keep at most twelve.
      *
      * New stories naturally replace the oldest entries when the category is
      * full. When no new stories arrive, existing entries remain until they
-     * pass 48 hours, then disappear on the next snapshot cleanup/refresh.
+     * pass 72 hours, then disappear on the next snapshot cleanup/refresh.
      */
     const merged = new Map();
 
