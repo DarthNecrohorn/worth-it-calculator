@@ -1112,7 +1112,7 @@ function filterRecentNewsData(data, now = Date.now()) {
 }
 
 const NEWS_FEED_CACHE_PREFIX =
-    "worth-it-news-feed-v5:";
+    "worth-it-news-feed-v6:";
 
 const NEWS_IMAGE_POLICY_VERSION =
     "v3";
@@ -1956,6 +1956,47 @@ function mergeRollingNewsData(
 }
 
 
+function updateNewsDataAttribution(meta = {}) {
+    const attribution = document.getElementById("newsDataAttribution");
+    if (!attribution) return;
+
+    const providers = {
+        "GDELT DOC 2.0": {
+            label: "The GDELT Project",
+            url: "https://www.gdeltproject.org/"
+        },
+        "CheckNews API": {
+            label: "CheckNews",
+            url: "https://www.checknews.org/desarrolladores.php?ui=en"
+        }
+    };
+    const provider = providers[String(meta?.provider || "").trim()];
+
+    attribution.replaceChildren(
+        document.createTextNode("Headlines and article metadata provided by ")
+    );
+
+    if (provider) {
+        const link = document.createElement("a");
+        link.href = provider.url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = provider.label;
+        attribution.append(link);
+    } else {
+        attribution.append(
+            document.createTextNode("the active news provider")
+        );
+    }
+
+    attribution.append(
+        document.createTextNode(
+            ". Stories link to their original publishers; third-party article text and images are not republished."
+        )
+    );
+}
+
+
 /* =========================================================
    LOAD NEWS
 ========================================================= */
@@ -2014,6 +2055,7 @@ async function loadNews() {
         newsData =
             snapshot.data;
 
+        updateNewsDataAttribution(newsData?.__meta);
         seedNewsImageUsageFromSnapshot();
 
         showNewsCategory(
@@ -2075,6 +2117,7 @@ async function loadNews() {
                 data
             );
 
+        updateNewsDataAttribution(newsData?.__meta);
         seedNewsImageUsageFromSnapshot();
 
         writeNewsFeedSnapshot(
