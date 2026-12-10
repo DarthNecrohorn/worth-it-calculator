@@ -198,6 +198,13 @@ test("the production endpoint shares one GDELT promise across categories and fal
     assert.match(api, /isNewsFeedPayloadUsable\(payload, now\)/);
     assert.match(api, /D1_EMPTY_RETRY_COOLDOWN/);
     assert.match(api, /getGlobalNewsRefreshQuota\(/);
+
+    const edgeFallbackStart = api.indexOf("function buildEdgeNewsFallback(");
+    const edgeFallbackEnd = api.indexOf("async function cachePreviewNewsCooldown(", edgeFallbackStart);
+    assert.ok(edgeFallbackStart >= 0 && edgeFallbackEnd > edgeFallbackStart);
+    const edgeFallback = api.slice(edgeFallbackStart, edgeFallbackEnd);
+    assert.match(edgeFallback, /Cache-Control", "public, max-age=60, s-maxage=60/);
+    assert.doesNotMatch(api, /buildEdgeNewsFallback\([\s\S]*?putLocalNewsCache/);
     assert.match(api, /PREVIEW_STALE_COOLDOWN/);
     assert.match(api, /ensureGlobalNewsCache\(newsDb, sharedNewsCacheKey\)/);
     assert.match(api, /claimGlobalNewsRefresh\(newsDb, now, sharedNewsCacheKey\)/);
