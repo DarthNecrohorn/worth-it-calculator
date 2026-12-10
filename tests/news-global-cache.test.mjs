@@ -17,6 +17,7 @@ import {
     parseGlobalNewsPayload,
     isGlobalNewsPayloadUsable
 } from "../functions/lib/news-cache.js";
+import { onRequestGet as onRequestNewsGet } from "../functions/api/news.js";
 
 class FakeD1 {
     constructor() {
@@ -200,6 +201,83 @@ class FakeD1 {
         };
     }
 }
+
+test("News API serves a renderable edge backup when the shared D1 feed is empty and cooling down", async () => {
+    const now = Date.now();
+    const lastAttempt = now - 60_000;
+    const db = new FakeD1();
+    db.row = {
+        cache_key: "production",
+        payload_json: null,
+        generated_at_ms: 0,
+        last_success_at_ms: 0,
+        last_attempt_at_ms: lastAttempt,
+        next_refresh_at_ms: lastAttempt + NEWS_REFRESH_INTERVAL_MS,
+        refresh_lock_until_ms: 0,
+        refresh_lock_token: null,
+        last_error: "GDELT HTTP 429"
+    };
+
+    const stalePayload = {
+        world: [{
+            title: "A recent story retained in the edge backup",
+            publishedAt: new Date(now - 60 * 60 * 1000).toISOString()
+        }],
+        __meta: {
+            generatedAt: new Date(now - 60 * 60 * 1000).toISOString()
+        }
+    };
+
+    const staleUrl = "https://worth-it-calculator.pages.dev/api/news/?news-cache-stale=v28";
+    const entries = new Map([[
+        staleUrl,
+        new Response(JSON.stringify(stalePayload), {
+            headers: { "Content-Type": "application/json" }
+        })
+    ]]);
+
+    const cache = {
+        async match(request) {
+            const response = entries.get(request.url);
+            return response ? response.clone() : null;
+        },
+        async put(request, response) {
+            entries.set(request.url, response.clone());
+        },
+        async delete(request) {
+            return entries.delete(request.url);
+        }
+    };
+
+    const previousCaches = globalThis.caches;
+    globalThis.caches = { default: cache };
+
+    let response;
+    try {
+        response = await onRequestNewsGet({
+            request: new Request("https://worth-it-calculator.pages.dev/api/news"),
+            env: { DB: db },
+            waitUntil() {}
+        });
+    } finally {
+        if (previousCaches === undefined) delete globalThis.caches;
+        else globalThis.caches = previousCaches;
+    }
+
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("X-News-Cache"), "EDGE_STALE_D1_COOLDOWN");
+    assert.equal(response.headers.get("Cache-Control"), "public, max-age=60, s-maxage=60");
+    assert.equal(
+        response.headers.get("X-News-Generated-At"),
+        stalePayload.__meta.generatedAt
+    );
+
+    const body = await response.json();
+    assert.equal(
+        body.world[0].title,
+        "A recent story retained in the edge backup"
+    );
+});
 
 test("the shared News cadence allows at most 25 attempts in a rolling day", () => {
     assert.equal(NEWS_REFRESHES_PER_DAY, 25);
