@@ -37,7 +37,7 @@ function safeUrl(value, { checkNewsOnly = false } = {}) {
     try {
         const url = new URL(String(value || "").trim());
         if (url.protocol !== "https:" && url.protocol !== "http:") return "";
-        if (checkNewsOnly && !/(^|\\.)checknews\\.org$/i.test(url.hostname)) return "";
+        if (checkNewsOnly && !/(^|\.)checknews\.org$/i.test(url.hostname)) return "";
         return url.toString();
     } catch {
         return "";
@@ -93,7 +93,7 @@ export function normalizeCheckNewsPayload(payload, now = Date.now()) {
 
         const candidates = (Array.isArray(story?.articles) ? story.articles : [])
             .filter(article => {
-                const title = String(article?.title || "").replace(/\\s+/g, " ").trim();
+                const title = String(article?.title || "").replace(/\s+/g, " ").trim();
                 const link = safeUrl(article?.url);
                 const use = String(article?.rights?.ai_use || "unknown").toLowerCase();
                 return Boolean(title && link && ALLOWED_HEADLINE_USES.has(use));
@@ -116,11 +116,11 @@ export function normalizeCheckNewsPayload(payload, now = Date.now()) {
         const age = now - publishedAt;
         if (age > CHECKNEWS_MAX_AGE_MS || age < -CHECKNEWS_MAX_FUTURE_SKEW_MS) continue;
 
-        const title = String(sourceArticle.title || "").replace(/\\s+/g, " ").trim();
-        let sourceName = String(sourceArticle.publisher || "").replace(/\\s+/g, " ").trim();
+        const title = String(sourceArticle.title || "").replace(/\s+/g, " ").trim();
+        let sourceName = String(sourceArticle.publisher || "").replace(/\s+/g, " ").trim();
         if (!sourceName) {
             try {
-                sourceName = new URL(link).hostname.replace(/^www\\./i, "");
+                sourceName = new URL(link).hostname.replace(/^www\./i, "");
             } catch {
                 sourceName = "Unknown source";
             }
