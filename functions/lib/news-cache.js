@@ -175,13 +175,22 @@ export async function claimGlobalNewsRefresh(db, now = Date.now(), cacheKey = NE
     // The D1 row lock prevents concurrent claimants while this attempt is
     // appended to the rolling quota ledger.
     try {
-        const logged = await db.prepare(
+        await db.prepare(
             `INSERT OR IGNORE INTO ${NEWS_ATTEMPTS_TABLE} (cache_key, attempted_at_ms)
              VALUES (?, ?)`
         ).bind(cacheKey, now).run();
 
-        const loggedChanges = Number(logged?.meta?.changes ?? logged?.changes ?? 0);
-        if (loggedChanges < 1) {
+        // A concurrent request may backfill this same just-claimed timestamp
+        // while reading the legacy row. Verify the unique ledger record exists
+        // instead of treating INSERT OR IGNORE changes=0 as a failed write.
+        const recordedAttempt = await db.prepare(
+            `SELECT 1 AS recorded
+             FROM ${NEWS_ATTEMPTS_TABLE}
+             WHERE cache_key = ? AND attempted_at_ms = ?
+             LIMIT 1`
+        ).bind(cacheKey, now).first();
+
+        if (!recordedAttempt) {
             throw new Error("The News refresh attempt could not be recorded in the daily quota ledger.");
         }
     } catch (error) {
