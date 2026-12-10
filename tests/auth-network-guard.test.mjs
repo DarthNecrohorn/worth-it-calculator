@@ -87,6 +87,6 @@ test("the guard applies only to the Supabase refresh-token endpoint", async () =
         return response(503);
     });
     await guard.fetch("https://diutcnylnubljvpezhmq.supabase.co/rest/v1/profiles");
-    assert.equal(guard.window.worthItAuthRetryAfter, undefined);
+    assert.equal(guard.window.worthItAuthRetryAfter, 0);
     assert.equal(calls, 1);
 });
