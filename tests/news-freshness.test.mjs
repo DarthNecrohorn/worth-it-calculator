@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 const newsUi = readFileSync(new URL("../news-ui.js", import.meta.url), "utf8");
 const newsApi = readFileSync(new URL("../functions/api/news.js", import.meta.url), "utf8");
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const style = readFileSync(new URL("../style.css", import.meta.url), "utf8");
 const themeCss = readFileSync(new URL("../site-theme-system.css", import.meta.url), "utf8");
 
 const NOW = Date.parse("2026-12-07T12:00:00.000Z");
@@ -256,9 +257,9 @@ test("a category filled by a previous underfilled merge rolls forward as full on
     assert.equal(secondMerge.length, 12);
     assert.ok(secondTitles.includes("Second fresh 0"));
     assert.ok(secondTitles.includes("Second fresh 1"));
-    assert.ok(!secondTitles.includes("Retained 0"), "the oldest saved story rolls off once the category is full");
-    assert.ok(!secondTitles.includes("Retained 1"), "the second oldest saved story also rolls off");
-    assert.ok(secondTitles.includes("Retained 9"), "newer saved stories remain in the rolling set");
+    assert.ok(!secondTitles.includes("Retained 9"), "the oldest saved story rolls off once the category is full");
+    assert.ok(!secondTitles.includes("Retained 8"), "the second oldest saved story also rolls off");
+    assert.ok(secondTitles.includes("Retained 0"), "newer saved stories remain in the rolling set");
 });
 
 test("a full fresh category replaces prior stories and is still capped at 12", () => {
@@ -359,6 +360,25 @@ test("fresh articles and underfilled-category snapshots use their separate age w
     assert.match(mergeBody, /filterUnderfilledNewsArticles\(previousArticles, now\)/);
     assert.match(newsUi, /newsData =\s*mergeRollingNewsData\(\s*snapshot\?\.data \|\| \{\},\s*data\s*\)/);
     assert.match(newsUi, /data:\s*filterRecentNewsData\(newsData\)/);
+});
+
+test("News cards omit empty description blocks and use compact footer spacing", () => {
+    assert.match(newsUi, /description\s*\?\s*\x60<div class="news-card-description">/);
+    const sourceStart = newsUi.indexOf('const description =');
+    const templateStart = newsUi.indexOf('card.innerHTML =', sourceStart);
+    const templateEnd = newsUi.indexOf('container.appendChild(card)', templateStart);
+    assert.ok(templateStart >= 0 && templateEnd > templateStart);
+    const cardTemplate = newsUi.slice(templateStart, templateEnd);
+    assert.match(cardTemplate, /description[\s\S]*?news-card-description[\s\S]*?: ""/);
+
+    const cardStart = style.indexOf(".news-card-description{");
+    const footerStart = style.indexOf(".news-card-time{", cardStart);
+    assert.ok(cardStart >= 0 && footerStart > cardStart);
+    const descriptionCss = style.slice(cardStart, footerStart);
+    assert.doesNotMatch(descriptionCss, /min-height\s*:/);
+    assert.match(style.slice(footerStart), /margin-top:8px/);
+    assert.match(style.slice(footerStart), /padding-top:0/);
+    assert.match(style, /height:112px;\s*min-height:112px;/);
 });
 
 test("the production News API rejects missing dates rather than treating them as new", () => {
