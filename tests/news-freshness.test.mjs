@@ -249,6 +249,59 @@ test("a full fresh category replaces prior stories and is still capped at 12", (
     assert.ok(!titles.some(title => title.startsWith("Old ")));
 });
 
+test("All News stays outside individual category retention and rolling merges", () => {
+    const duplicateStart = newsUi.indexOf("function removeNewsDuplicates(");
+    const duplicateEnd = newsUi.indexOf("/* =========================================================", duplicateStart);
+    const freshnessStart = newsUi.indexOf("const NEWS_MIN_REFRESH_INTERVAL_MS");
+    const freshnessEnd = newsUi.indexOf("const NEWS_FEED_CACHE_PREFIX", freshnessStart);
+    const rollingStart = newsUi.indexOf("function newsArticleMergeKey(");
+    const rollingEnd = newsUi.indexOf("function updateNewsDataAttribution(", rollingStart);
+
+    const FixedDate = class extends Date {
+        static now() { return NOW; }
+    };
+    const { mergeRollingNewsData } = vm.runInNewContext(
+        newsUi.slice(freshnessStart, freshnessEnd) +
+        newsUi.slice(duplicateStart, duplicateEnd) +
+        newsUi.slice(rollingStart, rollingEnd) +
+        "; ({ mergeRollingNewsData });",
+        {
+            Date: FixedDate,
+            NEWS_CATEGORY_LABELS: { all: "All", world: "World" }
+        }
+    );
+
+    const previousData = {
+        all: [
+            { title: "Previous All story", publishedAt: new Date(NOW - 120 * 60 * 60 * 1000).toISOString() }
+        ],
+        world: [
+            { title: "Previous World within 48h", publishedAt: new Date(NOW - 47 * 60 * 60 * 1000).toISOString() },
+            { title: "Previous World beyond 48h", publishedAt: new Date(NOW - 49 * 60 * 60 * 1000).toISOString() }
+        ]
+    };
+    const freshData = {
+        all: [
+            { title: "Fresh All story", publishedAt: new Date(NOW - 72 * 60 * 60 * 1000).toISOString() }
+        ],
+        world: [
+            { title: "Fresh World story", publishedAt: new Date(NOW - 10 * 60 * 1000).toISOString() }
+        ],
+        __meta: { generatedAt: new Date(NOW).toISOString() }
+    };
+
+    const merged = mergeRollingNewsData(previousData, freshData);
+    assert.deepEqual(
+        Array.from(merged.all).map(article => article.title),
+        ["Fresh All story"],
+        "All News is copied from the fresh payload and is not independently rolled or age-filtered"
+    );
+    assert.deepEqual(
+        Array.from(merged.world).map(article => article.title),
+        ["Fresh World story", "Previous World within 48h"]
+    );
+});
+
 test("fresh articles and underfilled-category snapshots use their separate age windows", () => {
     const mergeStart = newsUi.indexOf("function mergeRollingNewsCategory(");
     const mergeEnd = newsUi.indexOf("function mergeRollingNewsData(", mergeStart);
