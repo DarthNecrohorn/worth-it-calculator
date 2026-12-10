@@ -40,22 +40,39 @@ class FakeD1 {
                     const [key, cutoff] = values;
                     const previousLength = db.attempts.length;
                     db.attempts = db.attempts.filter(
-                        item => item.cache_key !== key || item.attempted_at_ms > cutoff
+                        item => item.cache_key !== key ||
+                            item.attempted_at_ms < 0 ||
+                            item.attempted_at_ms > cutoff
                     );
                     return { meta: { changes: previousLength - db.attempts.length } };
                 }
                 if (sql.includes("INSERT OR IGNORE INTO worth_it_news_refresh_attempts_v1")) {
-                    const [key, attemptedAt] = values;
-                    const exists = db.attempts.some(
-                        item => item.cache_key === key && item.attempted_at_ms === attemptedAt
-                    );
-                    if (db.recordAttemptBeforeNextInsert && !exists) {
-                        db.attempts.push({ cache_key: key, attempted_at_ms: attemptedAt });
-                        db.recordAttemptBeforeNextInsert = false;
-                        return { meta: { changes: 0 } };
+                    const pairs = [];
+                    for (let index = 0; index < values.length; index += (sql.includes("VALUES (?, -1)") ? 1 : 2)) {
+                        const key = values[index];
+                        const attemptedAt = sql.includes("VALUES (?, -1)") ? -1 : values[index + 1];
+                        pairs.push({ cache_key: key, attempted_at_ms: attemptedAt });
                     }
-                    if (!exists) db.attempts.push({ cache_key: key, attempted_at_ms: attemptedAt });
-                    return { meta: { changes: exists ? 0 : 1 } };
+
+                    let inserted = 0;
+                    for (const entry of pairs) {
+                        const exists = db.attempts.some(
+                            item => item.cache_key === entry.cache_key &&
+                                item.attempted_at_ms === entry.attempted_at_ms
+                        );
+
+                        if (db.recordAttemptBeforeNextInsert && !exists && entry.attempted_at_ms >= 0 && pairs.length === 1) {
+                            db.attempts.push(entry);
+                            db.recordAttemptBeforeNextInsert = false;
+                            continue;
+                        }
+
+                        if (!exists) {
+                            db.attempts.push(entry);
+                            inserted += 1;
+                        }
+                    }
+                    return { meta: { changes: inserted } };
                 }
                 if (sql.includes("INSERT OR IGNORE")) {
                     if (!db.row) {
@@ -152,6 +169,12 @@ class FakeD1 {
                 throw new Error("Unexpected SQL in FakeD1: " + sql);
             },
             async first() {
+                if (sql.includes("SELECT 1 AS migrated")) {
+                    const [key] = values;
+                    return db.attempts.some(
+                        item => item.cache_key === key && item.attempted_at_ms === -1
+                    ) ? { migrated: 1 } : null;
+                }
                 if (sql.includes("SELECT 1 AS recorded")) {
                     const [key, attemptedAt] = values;
                     return db.attempts.some(
@@ -178,6 +201,56 @@ test("the shared News cadence allows at most 25 attempts in a rolling day", () =
     assert.equal(NEWS_REFRESHES_PER_DAY, 25);
     assert.equal(NEWS_REFRESH_INTERVAL_MS, 57 * 60 * 1000 + 36 * 1000);
     assert.equal(NEWS_REFRESH_INTERVAL_MS * NEWS_REFRESHES_PER_DAY, 24 * 60 * 60 * 1000);
+});
+
+test("legacy limiter migration conservatively fills the full rolling 25-attempt window", async () => {
+    const db = new FakeD1();
+    const lastAttempt = Date.parse("2026-12-10T12:00:00.000Z");
+    db.row = {
+        cache_key: "production",
+        payload_json: null,
+        generated_at_ms: 0,
+        last_success_at_ms: 0,
+        last_attempt_at_ms: lastAttempt,
+        next_refresh_at_ms: lastAttempt + NEWS_REFRESH_INTERVAL_MS,
+        refresh_lock_until_ms: 0,
+        refresh_lock_token: null,
+        last_error: null
+    };
+
+    await ensureGlobalNewsCache(db, "production", lastAttempt);
+
+    const migratedAttempts = db.attempts
+        .filter(item => item.cache_key === "production" && item.attempted_at_ms >= 0)
+        .map(item => item.attempted_at_ms)
+        .sort((a, b) => a - b);
+
+    assert.equal(migratedAttempts.length, NEWS_REFRESHES_PER_DAY);
+    for (let index = 0; index < NEWS_REFRESHES_PER_DAY; index += 1) {
+        assert.ok(migratedAttempts.includes(
+            lastAttempt - index * NEWS_REFRESH_INTERVAL_MS
+        ));
+    }
+    assert.ok(db.attempts.some(item =>
+        item.cache_key === "production" && item.attempted_at_ms === -1
+    ), "migration marker prevents repeating the one-time backfill");
+
+    assert.equal(
+        await claimGlobalNewsRefresh(db, lastAttempt + NEWS_REFRESH_INTERVAL_MS - 1),
+        null
+    );
+    const nextSlot = await claimGlobalNewsRefresh(
+        db,
+        lastAttempt + NEWS_REFRESH_INTERVAL_MS
+    );
+    assert.ok(nextSlot, "the next slot opens at the old limiter's scheduled refresh time");
+
+    const quota = await getGlobalNewsRefreshQuota(
+        db,
+        lastAttempt + NEWS_REFRESH_INTERVAL_MS
+    );
+    assert.equal(quota.attempts, NEWS_REFRESHES_PER_DAY);
+    assert.equal(quota.remaining, 0);
 });
 
 test("only one request across isolates can claim a due global refresh", async () => {
@@ -233,8 +306,8 @@ test("a concurrent legacy backfill of the claimed timestamp does not cancel the 
 
     assert.ok(token, "the existing unique ledger entry is accepted as the attempt record");
     assert.equal(db.row.refresh_lock_token, token);
-    assert.equal(db.attempts.length, 1);
-    assert.equal(db.attempts[0].attempted_at_ms, now);
+    assert.equal(db.attempts.filter(item => item.attempted_at_ms >= 0).length, 1);
+    assert.ok(db.attempts.some(item => item.attempted_at_ms === now));
 });
 
 test("the attempt ledger enforces a strict rolling maximum of 25 refresh attempts per day", async () => {
