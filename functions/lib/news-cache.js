@@ -389,8 +389,26 @@ export function isNewsFeedPayloadUsable(payload, now = Date.now()) {
     const age = now - generatedAt;
     if (age > NEWS_MAX_STALE_MS || age < -6 * 60 * 60 * 1000) return false;
 
-    return Object.entries(payload).some(
-        ([key, value]) => key !== "__meta" && Array.isArray(value) && value.length > 0
+    // A fresh cache timestamp alone is insufficient: old/undated stories are
+    // removed by the browser before rendering and would still produce an empty
+    // News screen. Require at least one actual story the client will accept.
+    return Object.entries(payload).some(([key, articles]) =>
+        key !== "__meta" &&
+        Array.isArray(articles) &&
+        articles.some(article => {
+            const title = String(article?.title || "").trim();
+            const rawPublishedAt =
+                article?.publishedAt ||
+                article?.pubDate ||
+                article?.date ||
+                "";
+            const publishedAt = Date.parse(String(rawPublishedAt).trim());
+            if (!title || !Number.isFinite(publishedAt)) return false;
+
+            const storyAge = now - publishedAt;
+            return storyAge <= NEWS_MAX_STALE_MS &&
+                storyAge >= -6 * 60 * 60 * 1000;
+        })
     );
 }
 
