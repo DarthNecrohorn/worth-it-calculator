@@ -135,9 +135,12 @@ test("the production News API rejects missing dates rather than treating them as
     assert.match(rankBody, /return age !== null && age <= NEWS_MAX_AGE_MS/);
 });
 
-test("the News provider refreshes one GDELT feed every 15 minutes and keeps a 96-hour fallback", () => {
-    assert.match(newsApi, /const CACHE_TTL =\s*15 \* 60/);
-    assert.match(newsApi, /const STALE_CACHE_TTL =\s*96 \* 60 \* 60/);
+test("the News provider uses one global 25-per-day GDELT feed and keeps a 96-hour fallback", () => {
+    assert.match(newsApi, /const CACHE_TTL = 5 \* 60/);
+    assert.match(newsApi, /NEWS_REFRESH_INTERVAL_MS/);
+    assert.match(newsApi, /refreshesPerDay: 25/);
+    assert.match(newsApi, /claimGlobalNewsRefresh\(newsDb, now, sharedNewsCacheKey\)/);
+    assert.match(newsApi, /const STALE_CACHE_TTL = 96 \* 60 \* 60/);
     assert.match(newsApi, /news-cache=v28/);
     assert.match(newsApi, /news-cache-stale=v28/);
     assert.match(newsApi, /s-maxage=\$\{CACHE_TTL\}/);
