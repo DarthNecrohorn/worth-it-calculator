@@ -423,6 +423,7 @@ test("News cards use permanent category visuals without publisher image verifica
     assert.match(visualCss, /\.news-fallback-category-world/);
     assert.match(visualCss, /\.news-fallback-category-technology/);
     assert.doesNotMatch(visualCss, /news-fallback-caption|news-card-image-credit|news-image-pending/);
+    assert.doesNotMatch(style, /html\[data-theme="light"\]\\s+\\.news-card-placeholder/);
 });
 
 test("legacy News snapshots discard source-image metadata without changing All News retention", () => {
