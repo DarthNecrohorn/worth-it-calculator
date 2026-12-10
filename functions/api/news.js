@@ -50,12 +50,14 @@ export function classifyNewsRefreshError(value, cacheState) {
     const message = String(value || "").toLowerCase();
     if (!message) return null;
     if (/\b429\b|rate limit/.test(message)) return "GDELT_RATE_LIMIT";
+    // Abort errors can happen during either fetch or body reading. Check them
+    // before the stage-specific labels so they remain classified as timeouts.
+    if (/timeout|timed out|aborted|aborterror/.test(message)) return "GDELT_TIMEOUT";
     if (/network fetch failed/.test(message)) return "GDELT_NETWORK_ERROR";
     if (/response body read failed/.test(message)) return "GDELT_RESPONSE_READ_ERROR";
     if (/no recent articles that could be classified/.test(message)) {
         return "GDELT_NO_CLASSIFIABLE_ARTICLES";
     }
-    if (/timeout|timed out|aborted|aborterror/.test(message)) return "GDELT_TIMEOUT";
     if (/invalid json|non-json|unexpected article-list|unexpected.*response/.test(message)) {
         return "GDELT_INVALID_RESPONSE";
     }
