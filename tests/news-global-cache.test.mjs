@@ -3,9 +3,13 @@ import assert from "node:assert/strict";
 import {
     NEWS_REFRESHES_PER_DAY,
     NEWS_REFRESH_INTERVAL_MS,
+    NEWS_FAILED_RETRY_INTERVAL_MS,
+    NEWS_ATTEMPT_WINDOW_MS,
     NEWS_MAX_STALE_MS,
     ensureGlobalNewsCache,
     claimGlobalNewsRefresh,
+    getGlobalNewsRefreshQuota,
+    isNewsFeedPayloadUsable,
     saveGlobalNewsFeed,
     seedGlobalNewsFeedIfMissing,
     releaseGlobalNewsRefresh,
@@ -16,6 +20,7 @@ import {
 class FakeD1 {
     constructor() {
         this.row = null;
+        this.attempts = [];
     }
 
     prepare(sql) {
@@ -27,7 +32,25 @@ class FakeD1 {
                 return this;
             },
             async run() {
-                if (sql.trimStart().startsWith("CREATE TABLE")) return { meta: { changes: 0 } };
+                if (sql.trimStart().startsWith("CREATE TABLE") || sql.trimStart().startsWith("CREATE INDEX")) {
+                    return { meta: { changes: 0 } };
+                }
+                if (sql.startsWith("DELETE FROM worth_it_news_refresh_attempts_v1")) {
+                    const [key, cutoff] = values;
+                    const previousLength = db.attempts.length;
+                    db.attempts = db.attempts.filter(
+                        item => item.cache_key !== key || item.attempted_at_ms > cutoff
+                    );
+                    return { meta: { changes: previousLength - db.attempts.length } };
+                }
+                if (sql.includes("INSERT OR IGNORE INTO worth_it_news_refresh_attempts_v1")) {
+                    const [key, attemptedAt] = values;
+                    const exists = db.attempts.some(
+                        item => item.cache_key === key && item.attempted_at_ms === attemptedAt
+                    );
+                    if (!exists) db.attempts.push({ cache_key: key, attempted_at_ms: attemptedAt });
+                    return { meta: { changes: exists ? 0 : 1 } };
+                }
                 if (sql.includes("INSERT OR IGNORE")) {
                     if (!db.row) {
                         db.row = {
@@ -45,10 +68,14 @@ class FakeD1 {
                     return { meta: { changes: 1 } };
                 }
                 if (sql.startsWith("UPDATE") && sql.includes("SET last_attempt_at_ms")) {
-                    const [attempt, next, lockUntil, token, key, due, lockExpired] = values;
+                    const [attempt, next, lockUntil, token, key, due, lockExpired, quotaKey, cutoff, limit] = values;
+                    const recentAttempts = db.attempts.filter(
+                        item => item.cache_key === quotaKey && item.attempted_at_ms > cutoff
+                    ).length;
                     if (db.row?.cache_key === key &&
                         db.row.next_refresh_at_ms <= due &&
-                        db.row.refresh_lock_until_ms <= lockExpired) {
+                        db.row.refresh_lock_until_ms <= lockExpired &&
+                        recentAttempts < limit) {
                         Object.assign(db.row, {
                             last_attempt_at_ms: attempt,
                             next_refresh_at_ms: next,
@@ -91,9 +118,13 @@ class FakeD1 {
                     }
                     return { meta: { changes: 0 } };
                 }
-                if (sql.startsWith("UPDATE") && sql.includes("SET refresh_lock_until_ms = 0")) {
-                    const [message, key, token] = values;
+                if (sql.startsWith("UPDATE") && sql.includes("SET next_refresh_at_ms = CASE")) {
+                    const [retryMs, , message, key, token] = values;
                     if (db.row?.cache_key === key && db.row.refresh_lock_token === token) {
+                        db.row.next_refresh_at_ms = Math.min(
+                            db.row.next_refresh_at_ms,
+                            db.row.last_attempt_at_ms + retryMs
+                        );
                         db.row.refresh_lock_until_ms = 0;
                         db.row.refresh_lock_token = null;
                         db.row.last_error = message;
@@ -104,6 +135,16 @@ class FakeD1 {
                 throw new Error("Unexpected SQL in FakeD1: " + sql);
             },
             async first() {
+                if (sql.includes("COUNT(*) AS attempt_count")) {
+                    const [key, cutoff] = values;
+                    const recent = db.attempts
+                        .filter(item => item.cache_key === key && item.attempted_at_ms > cutoff)
+                        .sort((a, b) => a.attempted_at_ms - b.attempted_at_ms);
+                    return {
+                        attempt_count: recent.length,
+                        oldest_attempt_at_ms: recent[0]?.attempted_at_ms || null
+                    };
+                }
                 return db.row ? { ...db.row } : null;
             }
         };
@@ -143,15 +184,85 @@ test("a saved global feed is reused by all requests until the shared interval ex
     assert.ok(next);
 });
 
-test("a failed 429 attempt releases the global lock but preserves the daily request limit", async () => {
+test("a failed 429 attempt releases the lock and can retry after five minutes", async () => {
     const db = new FakeD1();
-    await ensureGlobalNewsCache(db);
-    const token = await claimGlobalNewsRefresh(db, 50_000);
+    const now = 50_000;
+    await ensureGlobalNewsCache(db, "production", now);
+    const token = await claimGlobalNewsRefresh(db, now);
     assert.ok(token);
     await releaseGlobalNewsRefresh(db, token, "GDELT HTTP 429");
+
     assert.equal(db.row.refresh_lock_token, null);
     assert.equal(db.row.last_error, "GDELT HTTP 429");
-    assert.equal(await claimGlobalNewsRefresh(db, 50_000 + 60_000), null);
+    assert.equal(db.row.next_refresh_at_ms, now + NEWS_FAILED_RETRY_INTERVAL_MS);
+    assert.equal(await claimGlobalNewsRefresh(db, now + 60_000), null);
+    assert.ok(await claimGlobalNewsRefresh(db, now + NEWS_FAILED_RETRY_INTERVAL_MS));
+});
+
+test("the attempt ledger enforces a strict rolling maximum of 25 refresh attempts per day", async () => {
+    const db = new FakeD1();
+    const start = Date.parse("2026-12-10T12:00:00.000Z");
+    await ensureGlobalNewsCache(db, "production", start);
+
+    for (let index = 0; index < NEWS_REFRESHES_PER_DAY; index += 1) {
+        const attemptedAt = start + index * NEWS_FAILED_RETRY_INTERVAL_MS;
+        const token = await claimGlobalNewsRefresh(db, attemptedAt);
+        assert.ok(token, "attempt " + (index + 1) + " should be available");
+        await releaseGlobalNewsRefresh(db, token, "test failure");
+    }
+
+    const exhaustedAt = start + NEWS_REFRESHES_PER_DAY * NEWS_FAILED_RETRY_INTERVAL_MS;
+    assert.equal(await claimGlobalNewsRefresh(db, exhaustedAt), null);
+
+    const quota = await getGlobalNewsRefreshQuota(db, exhaustedAt);
+    assert.equal(quota.attempts, NEWS_REFRESHES_PER_DAY);
+    assert.equal(quota.remaining, 0);
+    assert.equal(quota.nextAvailableAtMs, start + NEWS_ATTEMPT_WINDOW_MS);
+
+    const recoveredToken = await claimGlobalNewsRefresh(db, start + NEWS_ATTEMPT_WINDOW_MS + 1);
+    assert.ok(recoveredToken, "one quota slot returns after the oldest attempt leaves the rolling window");
+});
+
+test("an existing failed row is migrated from the old one-hour cooldown to the five-minute retry", async () => {
+    const db = new FakeD1();
+    const lastAttempt = Date.parse("2026-12-10T12:00:00.000Z");
+    await ensureGlobalNewsCache(db, "production", lastAttempt);
+    const token = await claimGlobalNewsRefresh(db, lastAttempt);
+    assert.ok(token);
+    await releaseGlobalNewsRefresh(db, token, "GDELT HTTP 429");
+
+    // Simulate a row written by the previous release.
+    db.row.next_refresh_at_ms = lastAttempt + NEWS_REFRESH_INTERVAL_MS;
+    const migrated = await ensureGlobalNewsCache(
+        db,
+        "production",
+        lastAttempt + 60_000
+    );
+    assert.equal(
+        migrated.next_refresh_at_ms,
+        lastAttempt + NEWS_FAILED_RETRY_INTERVAL_MS
+    );
+});
+
+test("only non-empty, correctly dated News backups within 96 hours can be served", () => {
+    const now = Date.parse("2026-12-10T12:00:00.000Z");
+    const recent = {
+        world: [{ title: "Current story" }],
+        __meta: { generatedAt: new Date(now - 60_000).toISOString() }
+    };
+    assert.equal(isNewsFeedPayloadUsable(recent, now), true);
+    assert.equal(isNewsFeedPayloadUsable({
+        world: [],
+        __meta: recent.__meta
+    }, now), false);
+    assert.equal(isNewsFeedPayloadUsable({
+        world: [{ title: "Stale story" }],
+        __meta: { generatedAt: new Date(now - NEWS_MAX_STALE_MS - 1).toISOString() }
+    }, now), false);
+    assert.equal(isNewsFeedPayloadUsable({
+        world: [{ title: "Undated story" }],
+        __meta: {}
+    }, now), false);
 });
 
 test("a saved payload is no longer eligible for stale fallback after 96 hours", async () => {
