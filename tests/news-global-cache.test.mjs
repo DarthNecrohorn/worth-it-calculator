@@ -18,7 +18,7 @@ import {
     parseGlobalNewsPayload,
     isGlobalNewsPayloadUsable
 } from "../functions/lib/news-cache.js";
-import { onRequestGet as onRequestNewsGet, hasExpiredGlobalNewsRefreshLock } from "../functions/api/news.js";
+import { onRequestGet as onRequestNewsGet, hasExpiredGlobalNewsRefreshLock, shouldServeSharedNewsPayloadFromD1 } from "../functions/api/news.js";
 
 class FakeD1 {
     constructor() {
@@ -374,26 +374,33 @@ test("News API serves a renderable edge backup when the shared D1 feed is empty 
 test("expired global News refresh locks are reclaimed instead of being hidden by the future cadence timestamp", () => {
     const now = Date.parse("2026-12-10T20:00:00.000Z");
 
-    assert.equal(hasExpiredGlobalNewsRefreshLock({
-        refresh_lock_token: "active-refresh",
+    const expiredLockRow = {
+        next_refresh_at_ms: now + NEWS_REFRESH_INTERVAL_MS,
+        refresh_lock_token: "abandoned-refresh",
         refresh_lock_until_ms: now - 1
-    }, now), true);
-
-    assert.equal(hasExpiredGlobalNewsRefreshLock({
-        refresh_lock_token: "active-refresh",
-        refresh_lock_until_ms: now + 1
-    }, now), false);
-
-    assert.equal(hasExpiredGlobalNewsRefreshLock({
-        refresh_lock_token: null,
-        refresh_lock_until_ms: now - 1
-    }, now), false);
-
-    const apiSource = readFileSync(new URL("../functions/api/news.js", import.meta.url), "utf8");
-    assert.match(
-        apiSource,
-        /nextRefreshAt > now[\s\S]*?!hasExpiredGlobalNewsRefreshLock\(newsCacheRow, now\)/
+    };
+    assert.equal(hasExpiredGlobalNewsRefreshLock(expiredLockRow, now), true);
+    assert.equal(
+        shouldServeSharedNewsPayloadFromD1(expiredLockRow, true, now),
+        false,
+        "an expired lock must not make the handler return the old payload before trying to reclaim it"
     );
+
+    const activeLockRow = {
+        ...expiredLockRow,
+        refresh_lock_until_ms: now + 1
+    };
+    assert.equal(hasExpiredGlobalNewsRefreshLock(activeLockRow, now), false);
+    assert.equal(shouldServeSharedNewsPayloadFromD1(activeLockRow, true, now), true);
+
+    const unlockedRow = {
+        ...expiredLockRow,
+        refresh_lock_token: null,
+        refresh_lock_until_ms: 0
+    };
+    assert.equal(hasExpiredGlobalNewsRefreshLock(unlockedRow, now), false);
+    assert.equal(shouldServeSharedNewsPayloadFromD1(unlockedRow, true, now), true);
+    assert.equal(shouldServeSharedNewsPayloadFromD1(expiredLockRow, false, now), false);
 });
 
 test("the shared News cadence allows at most 25 attempts in a rolling day", () => {
