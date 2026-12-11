@@ -30,6 +30,7 @@
         "/cryptocurrencies": "openCrypto",
         "/water-levels": "openWaterLevels",
         "/ship-tracking": "openShipTracking",
+        "/wonderworld": "openWonderWorld",
         "/settings": "openFullSettings",
         "/settings/account": "openSettingsAccount",
         "/settings/security": "openSettingsSecurity",
@@ -100,6 +101,7 @@
 
         originalFunctions[name] = original;
         window[name] = function () {
+            if (name !== "openWonderWorld" && typeof window.hideWonderWorldSection === "function") window.hideWonderWorldSection();
             if (name !== "openWorthItUGCCalculator") {
                 const ugcDetail = document.getElementById("ugcDetailSection");
                 if (ugcDetail) ugcDetail.hidden = true;
