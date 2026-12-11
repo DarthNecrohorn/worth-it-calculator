@@ -24,14 +24,22 @@
         return result?.data?.session || null;
     }
 
+    function isAdminSession(session){
+        const email = String(session?.user?.email || '').trim().toLowerCase();
+        return Boolean(session?.user?.id && email === ADMIN_EMAIL);
+    }
+
     async function isAdmin(){
         try{
-            const session = await getSession();
-            return String(session?.user?.email || '').trim().toLowerCase() === ADMIN_EMAIL;
+            return isAdminSession(await getSession());
         }catch(error){
             return false;
         }
     }
+
+    // A delayed getSession() response must never override a newer sign-in,
+    // account switch, or sign-out event.
+    let adminButtonUpdateVersion = 0;
 
     function setStatus(message, type){
         const status = $('adminPanelStatus');
@@ -813,21 +821,35 @@
         await loadPlatformUsage();
     }
 
-    async function updateAdminPanelButton(){
-        const admin = await isAdmin();
+    async function updateAdminPanelButton(authEventSession, hasAuthEventSession){
+        const updateVersion = ++adminButtonUpdateVersion;
+        let admin = false;
+
+        try{
+            // Supabase auth events provide the authoritative current session,
+            // including null on sign-out. Use getSession only for initial load.
+            const session = hasAuthEventSession ? authEventSession : await getSession();
+            admin = isAdminSession(session);
+        }catch(error){
+            admin = false;
+        }
+
+        // Ignore any older async read that finished after a newer auth event.
+        if(updateVersion !== adminButtonUpdateVersion) return;
 
         const button = $('adminPanelButton');
         if(button){
             button.style.display = admin ? '' : 'none';
         }
 
-        // The compact phone header has its own shortcut. Keep it tied to the
-        // same owner-only authorization result as the desktop Admin Panel.
+        // The compact phone header is fail-closed and follows the same
+        // owner-only check as the original desktop Admin Panel.
         const mobileButton = $('adminPanelMobileButton');
         if(mobileButton){
             mobileButton.classList.toggle('is-admin-visible', admin);
             mobileButton.setAttribute('aria-hidden', admin ? 'false' : 'true');
             mobileButton.tabIndex = admin ? 0 : -1;
+            mobileButton.disabled = !admin;
         }
 
         /*
@@ -860,7 +882,7 @@
     });
 
     if(window.supabaseClient?.auth){
-        window.supabaseClient.auth.onAuthStateChange(function(){ updateAdminPanelButton(); });
+        window.supabaseClient.auth.onAuthStateChange(function(_event, session){ updateAdminPanelButton(session, true); });
     }
 
     updateAdminPanelButton();

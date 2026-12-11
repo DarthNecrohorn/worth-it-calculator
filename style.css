@@ -25227,3 +25227,16 @@ html[data-theme="light"] .auth-modal-overlay .auth-field input:is([type="passwor
         top:calc(100% + 32px) !important;
     }
 }
+
+
+/* Fail closed: the owner-only mobile shortcut stays hidden unless the
+   authenticated owner check explicitly enables its accessibility state. */
+@media (max-width:700px) {
+    .nav-top-row .nav-actions > #adminPanelMobileButton[aria-hidden="true"],
+    .nav-top-row .nav-actions > #adminPanelMobileButton[tabindex="-1"],
+    .nav-top-row .nav-actions > #adminPanelMobileButton:disabled {
+        display:none !important;
+        visibility:hidden !important;
+        pointer-events:none !important;
+    }
+}

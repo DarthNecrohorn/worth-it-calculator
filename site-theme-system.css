@@ -1596,3 +1596,59 @@ html[data-worth-it-custom-theme] body .nav .nav-inner > .menu-btn:focus-visible:
 html[data-worth-it-custom-theme] body .nav .nav-inner > .menu-btn:active:not(:disabled) {
     transform: none !important;
 }
+
+
+/* =========================================================
+   PHONE SETTINGS POPOVER + TOUCH POSITION LOCK
+   This file is loaded after style.css, so final phone-only
+   overrides belong here to outrank the Custom Theme hover system.
+========================================================= */
+@media (max-width:700px) {
+    /* Keep the small Settings popover's zoom help phone-specific. */
+    body .settings-panel .settings-zoom-help {
+        display:block !important;
+    }
+    body .settings-panel .settings-zoom-help > p:nth-of-type(1),
+    body .settings-panel .settings-zoom-help > p:nth-of-type(2) {
+        display:none !important;
+    }
+
+    /* Sign out was 5px too low; preserve its existing transform offset. */
+    body .nav-inner > .nav-right-stack > .nav-secondary-row > #signOutNavBtn {
+        top:5px !important;
+    }
+}
+
+/* Preserve the Settings button's established idle position on narrow phones
+   while freezing every interaction state to that exact same position. */
+@media (max-width:560px) {
+    body .nav-inner > .nav-right-stack > .nav-secondary-row > .settings-btn,
+    body .nav-inner > .nav-right-stack > .nav-secondary-row > .settings-btn:hover,
+    body .nav-inner > .nav-right-stack > .nav-secondary-row > .settings-btn:focus,
+    body .nav-inner > .nav-right-stack > .nav-secondary-row > .settings-btn:focus-visible,
+    body .nav-inner > .nav-right-stack > .nav-secondary-row > .settings-btn:active,
+    html[data-worth-it-custom-theme] body .nav-inner > .nav-right-stack > .nav-secondary-row > .settings-btn:is(:hover,:focus,:focus-visible,:active) {
+        transform:translateY(6px) !important;
+        translate:none !important;
+        rotate:none !important;
+        scale:none !important;
+        transition-property:background-color,border-color,color,box-shadow !important;
+        -webkit-tap-highlight-color:transparent;
+    }
+}
+
+@media (min-width:561px) and (max-width:700px) {
+    body .nav-inner > .nav-right-stack > .nav-secondary-row > .settings-btn,
+    body .nav-inner > .nav-right-stack > .nav-secondary-row > .settings-btn:hover,
+    body .nav-inner > .nav-right-stack > .nav-secondary-row > .settings-btn:focus,
+    body .nav-inner > .nav-right-stack > .nav-secondary-row > .settings-btn:focus-visible,
+    body .nav-inner > .nav-right-stack > .nav-secondary-row > .settings-btn:active,
+    html[data-worth-it-custom-theme] body .nav-inner > .nav-right-stack > .nav-secondary-row > .settings-btn:is(:hover,:focus,:focus-visible,:active) {
+        transform:none !important;
+        translate:none !important;
+        rotate:none !important;
+        scale:none !important;
+        transition-property:background-color,border-color,color,box-shadow !important;
+        -webkit-tap-highlight-color:transparent;
+    }
+}
