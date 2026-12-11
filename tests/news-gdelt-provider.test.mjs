@@ -10,6 +10,8 @@ import {
     normalizeGdeltArticle,
     normalizeGdeltDocPayload,
     fetchGdeltDocArticles,
+    fetchGdeltGalArticles,
+    normalizeGdeltGalRssPayload,
     parseGdeltRetryAfterMs
 } from "../functions/lib/news-gdelt.js";
 
@@ -165,6 +167,54 @@ test("GDELT fetch sends exactly one JSON article-list request and normalizes its
     assert.equal(new URL(requestedUrl).searchParams.get("maxrecords"), "250");
     assert.equal(articles.length, 1);
     assert.equal(articles[0].source_name, "news.example");
+});
+
+test("GDELT Article List RSS normalizes recent headlines and safely filters malformed records", () => {
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel><title>GDELT Article List RSS Feed</title>
+<item><title>International leaders announce a new climate agreement</title><link>https://example.org/world/climate-agreement</link><pubDate>${new Date(NOW).toUTCString()}</pubDate></item>
+<item><title><![CDATA[Technology company launches new semiconductor platform]]></title><link>https://tech.example/technology/new-chip</link><pubDate>${new Date(NOW - 60_000).toUTCString()}</pubDate></item>
+<item><title>Duplicate URL record</title><link>https://example.org/world/climate-agreement</link><pubDate>${new Date(NOW - 120_000).toUTCString()}</pubDate></item>
+<item><title>Missing publication date</title><link>https://example.org/missing-date</link></item>
+<item><title>Unsafe URL</title><link>javascript:alert(1)</link><pubDate>${new Date(NOW).toUTCString()}</pubDate></item>
+</channel></rss>`;
+    const articles = normalizeGdeltGalRssPayload(xml, NOW);
+    assert.equal(articles.length, 2);
+    assert.equal(articles[0].title, "International leaders announce a new climate agreement");
+    assert.equal(articles[0].provider, "GDELT GAL RSS");
+    assert.equal(articles[0].source_name, "example.org");
+    assert.equal(articles[0].dateLabel, "Seen by GDELT");
+    assert.deepEqual(articles.diagnostics, {
+        sourceRecords: 5,
+        validRecords: 2,
+        normalizedArticles: 2,
+        duplicateRecords: 0
+    });
+    assert.throws(
+        () => normalizeGdeltGalRssPayload("<html>not an RSS feed</html>", NOW),
+        /unexpected feed response/
+    );
+});
+
+test("GDELT Article List RSS fetch makes one request and parses the official feed", async () => {
+    let calls = 0;
+    const articles = await fetchGdeltGalArticles({
+        now: NOW,
+        fetchImpl: async (url, options) => {
+            calls++;
+            assert.equal(url, "https://data.gdeltproject.org/gdeltv3/gal/feed.rss");
+            assert.match(options.headers.Accept, /application\\/rss\\+xml/);
+            return {
+                ok: true,
+                status: 200,
+                headers: new Headers({ "content-type": "application/rss+xml" }),
+                text: async () => `<rss><channel><item><title>World leaders discuss a climate agreement</title><link>https://example.org/world/climate</link><pubDate>${new Date(NOW).toUTCString()}</pubDate></item></channel></rss>`
+            };
+        }
+    });
+    assert.equal(calls, 1);
+    assert.equal(articles.length, 1);
+    assert.equal(articles[0].provider, "GDELT GAL RSS");
 });
 
 test("GDELT Retry-After supports delta-seconds and HTTP dates", () => {
@@ -352,7 +402,7 @@ test("each shared News refresh combines both providers and retains global cache 
         "article.provider",
         'dateLabel:',
         'article.dateLabel || "Seen by GDELT"',
-        'provider: "GDELT DOC 2.0 + CheckNews API"',
+        'provider: "GDELT Project + CheckNews API"',
         "newsProviderDiagnostics.gdelt",
         "newsProviderDiagnostics.checknews",
         "newsUpstreamRequestCounts.checknews",
