@@ -248,7 +248,7 @@
         const search = String(searchInput == null ? "" : searchInput);
         const replacement = String(replacementInput == null ? "" : replacementInput);
         if (!search) return { text, replacements: 0 };
-        const escaped = search.replace(/[.*+?^\\x24{}()|[\\]\\\\]/g, "\\\\$&");
+        const escaped = Array.from(search, character => "\\^$.*+?()[]{}|".includes(character) ? "\\" + character : character).join("");
         const matcher = new RegExp(escaped, caseSensitive ? "gu" : "giu");
         let replacements = 0;
         const output = text.replace(matcher, () => {
