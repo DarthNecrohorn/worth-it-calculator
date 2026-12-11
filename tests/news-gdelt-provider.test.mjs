@@ -9,7 +9,8 @@ import {
     parseGdeltSeenDate,
     normalizeGdeltArticle,
     normalizeGdeltDocPayload,
-    fetchGdeltDocArticles
+    fetchGdeltDocArticles,
+    parseGdeltRetryAfterMs
 } from "../functions/lib/news-gdelt.js";
 
 const NOW = Date.parse("2026-12-07T12:00:00.000Z");
@@ -166,18 +167,35 @@ test("GDELT fetch sends exactly one JSON article-list request and normalizes its
     assert.equal(articles[0].source_name, "news.example");
 });
 
-test("GDELT HTTP 429 responses and HTML error bodies fail safely", async () => {
+test("GDELT Retry-After supports delta-seconds and HTTP dates", () => {
+    assert.equal(parseGdeltRetryAfterMs("120", NOW), 120_000);
+    assert.equal(
+        parseGdeltRetryAfterMs(new Date(NOW + 300_000).toUTCString(), NOW),
+        300_000
+    );
+    assert.equal(parseGdeltRetryAfterMs("", NOW), null);
+});
+
+test("GDELT HTTP 429 responses preserve Retry-After and HTML error bodies fail safely", async () => {
     await assert.rejects(
         fetchGdeltDocArticles({
             now: NOW,
             fetchImpl: async () => ({
                 ok: false,
                 status: 429,
-                headers: new Headers({ "content-type": "text/plain" }),
+                headers: new Headers({
+                    "content-type": "text/plain",
+                    "retry-after": "120"
+                }),
                 text: async () => "Please limit requests to one every 5 seconds."
             })
         }),
-        /rate limit reached/
+        error => {
+            assert.match(error.message, /rate limit reached/);
+            assert.equal(error.retryAfterMs, 120_000);
+            assert.equal(error.upstreamStatus, 429);
+            return true;
+        }
     );
 
     await assert.rejects(
@@ -305,36 +323,46 @@ test("News article pipeline diagnostics expose bounded counts only", () => {
     );
 });
 
-test("the production endpoint falls back to CheckNews when GDELT fails and still uses saved-feed recovery", () => {
+test("each shared News refresh combines both providers and retains global cache recovery", () => {
     const api = readFileSync(new URL("../functions/api/news.js", import.meta.url), "utf8");
+    const diagnostic = readFileSync(new URL("../functions/api/news-gdelt-test.js", import.meta.url), "utf8");
 
     for (const required of [
         "let sharedNewsArticlesPromise = null",
         "let sharedNewsProviderError = null",
+        "Promise.allSettled",
         "fetchGdeltDocArticles()",
         "fetchCheckNewsArticles()",
-        "GDELT primary source failed",
-        "CheckNews fallback failed",
-        "if (sharedNewsProviderError)",
+        "removeDuplicateArticles([",
+        "...checkNewsArticles",
+        "...gdeltArticles",
         "getPrimaryNewsCategory(article) === category",
         "newsCategory",
         "storyUrl:",
         "article.storyUrl",
+        "article.provider",
         'dateLabel:',
         'article.dateLabel || "Seen by GDELT"',
-        "provider: activeNewsProvider.name",
-        "attributionUrl: activeNewsProvider.attributionUrl",
+        'provider: "GDELT DOC 2.0 + CheckNews API"',
+        "newsProviderDiagnostics.gdelt",
+        "newsProviderDiagnostics.checknews",
         "newsUpstreamRequestCounts.checknews",
+        "news-cache=v34",
         "news-cache-stale=v27",
         "seedGlobalNewsFeedIfMissing",
         "findUsableEdgeNewsBackup(",
         "isNewsFeedPayloadUsable(payload, now)",
         "D1_EMPTY_RETRY_COOLDOWN",
         "getGlobalNewsRefreshQuota(",
-        "CheckNews API returned no recent stories"
-    ]) {
-        assert.ok(api.includes(required), "missing News fallback contract: " + required);
-    }
+        "error?.retryAfterMs"
+    ]) assert.ok(api.includes(required), "missing combined News contract: " + required);
+
+    assert.equal(api.includes("activeNewsProvider"), false);
+    assert.equal(api.includes("serving News from CheckNews fallback"), false);
+    assert.match(diagnostic, /pagesBranch === "main"/);
+    assert.match(diagnostic, /Direct upstream News diagnostics are disabled on production/);
+    assert.match(diagnostic, /gdelt-test-cache=v2/);
+    assert.match(diagnostic, /Retry-After/);
 
     const edgeFallbackStart = api.indexOf("function buildEdgeNewsFallback(");
     const edgeFallbackEnd = api.indexOf("async function cachePreviewNewsCooldown(", edgeFallbackStart);
