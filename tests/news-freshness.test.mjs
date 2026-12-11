@@ -170,6 +170,35 @@ test("all categories use the same 72-hour retention window whether full or under
         "the All News aggregate also excludes stories older than 72 hours");
 });
 
+test("the default rolling category cap keeps twenty newest stories from the combined providers", () => {
+    const duplicateStart = newsUi.indexOf("function canonicalNewsUrl(");
+    const duplicateEnd = newsUi.indexOf("/* =========================================================", duplicateStart);
+    const freshnessStart = newsUi.indexOf("const NEWS_MIN_REFRESH_INTERVAL_MS");
+    const freshnessEnd = newsUi.indexOf("const NEWS_FEED_CACHE_PREFIX", freshnessStart);
+    const rollingStart = newsUi.indexOf("function newsArticleMergeKey(");
+    const rollingEnd = newsUi.indexOf("function mergeRollingNewsData(", rollingStart);
+
+    const { mergeRollingNewsCategory, NEWS_MAX_CATEGORY_ARTICLES } = vm.runInNewContext(
+        newsUi.slice(freshnessStart, freshnessEnd) +
+        newsUi.slice(duplicateStart, duplicateEnd) +
+        newsUi.slice(rollingStart, rollingEnd) +
+        "; ({ mergeRollingNewsCategory, NEWS_MAX_CATEGORY_ARTICLES });",
+        { Date, URL }
+    );
+    const freshStories = Array.from({ length: 28 }, (_, index) => ({
+        title: "Provider story " + index,
+        url: "https://provider.example/" + index,
+        provider: index % 2 ? "GDELT DOC 2.0" : "CheckNews API",
+        publishedAt: new Date(NOW - (index + 1) * 60_000).toISOString()
+    }));
+    const merged = mergeRollingNewsCategory([], freshStories, undefined, NOW);
+
+    assert.equal(NEWS_MAX_CATEGORY_ARTICLES, 20);
+    assert.equal(merged.length, 20);
+    assert.equal(merged[0].title, "Provider story 0");
+    assert.equal(merged[19].title, "Provider story 19");
+});
+
 test("rolling merges add fresh stories and expire old stories after 72 hours for every category", () => {
     const duplicateStart = newsUi.indexOf("function canonicalNewsUrl(");
     const duplicateEnd = newsUi.indexOf("/* =========================================================", duplicateStart);
