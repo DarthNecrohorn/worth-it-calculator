@@ -221,3 +221,170 @@ export async function fetchGdeltDocArticles({
 
     return normalizeGdeltDocPayload(data, now);
 }
+
+
+const GDELT_GAL_RSS_ENDPOINT = "https://data.gdeltproject.org/gdeltv3/gal/feed.rss";
+const GDELT_GAL_MAX_RECORDS = 1500;
+
+function decodeGdeltXmlText(value) {
+    return String(value || "")
+        .replace(/^\\s*<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>\\s*$/i, "$1")
+        .replace(/&amp;/gi, "&")
+        .replace(/&lt;/gi, "<")
+        .replace(/&gt;/gi, ">")
+        .replace(/&quot;/gi, '"')
+        .replace(/&apos;/gi, "'")
+        .replace(/&#(\\d+);/g, (match, code) => {
+            const point = Number(code);
+            return Number.isInteger(point) && point >= 0 && point <= 0x10ffff
+                ? String.fromCodePoint(point)
+                : match;
+        })
+        .replace(/&#x([0-9a-f]+);/gi, (match, code) => {
+            const point = Number.parseInt(code, 16);
+            return Number.isInteger(point) && point >= 0 && point <= 0x10ffff
+                ? String.fromCodePoint(point)
+                : match;
+        })
+        .trim();
+}
+
+function extractGdeltRssTag(block, tagName) {
+    const escapedTag = tagName.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\$&");
+    const match = String(block || "").match(
+        new RegExp("<" + escapedTag + "(?:\\\\s[^>]*)?>([\\\\s\\\\S]*?)</" + escapedTag + ">", "i")
+    );
+    return match ? decodeGdeltXmlText(match[1]) : "";
+}
+
+export function normalizeGdeltGalRssPayload(xml, now = Date.now()) {
+    const source = String(xml || "");
+    if (!/<rss[\\s>]/i.test(source) || !/<channel[\\s>]/i.test(source)) {
+        throw new Error("GDELT GAL RSS returned an unexpected feed response.");
+    }
+
+    const articles = [];
+    const seenUrls = new Set();
+    let sourceRecords = 0;
+    let validRecords = 0;
+    const itemPattern = /<item\\b[^>]*>([\\s\\S]*?)<\\/item>/gi;
+    let match;
+
+    while ((match = itemPattern.exec(source)) && sourceRecords < GDELT_GAL_MAX_RECORDS) {
+        sourceRecords++;
+        const item = match[1];
+        const title = extractGdeltRssTag(item, "title").replace(/\\s+/g, " ").trim();
+        const rawUrl = extractGdeltRssTag(item, "link");
+        const rawDate = extractGdeltRssTag(item, "pubDate");
+        const timestamp = Date.parse(rawDate);
+        if (!title || !rawUrl || !Number.isFinite(timestamp)) continue;
+
+        const age = now - timestamp;
+        if (age > NEWS_MAX_AGE_MS || age < -NEWS_MAX_FUTURE_SKEW_MS) continue;
+
+        let articleUrl;
+        try {
+            articleUrl = new URL(rawUrl);
+        } catch {
+            continue;
+        }
+        if (!["http:", "https:"].includes(articleUrl.protocol)) continue;
+
+        const key = articleUrl.toString().toLowerCase();
+        if (seenUrls.has(key)) continue;
+        seenUrls.add(key);
+        validRecords++;
+
+        let topicText = "";
+        try {
+            topicText = decodeURIComponent(articleUrl.pathname);
+        } catch {
+            topicText = articleUrl.pathname;
+        }
+
+        articles.push({
+            title,
+            description: "",
+            topicText: topicText.replace(/^\\/+|\\/+$/g, "").replace(/[\\/_-]+/g, " "),
+            link: articleUrl.toString(),
+            image_url: "",
+            pubDate: new Date(timestamp).toISOString(),
+            dateLabel: "Seen by GDELT",
+            source_name: articleUrl.hostname.replace(/^www\\./i, ""),
+            language: "",
+            source_language: "",
+            source_country: "",
+            provider: "GDELT GAL RSS"
+        });
+    }
+
+    Object.defineProperty(articles, "diagnostics", {
+        value: Object.freeze({
+            sourceRecords,
+            validRecords,
+            normalizedArticles: articles.length,
+            duplicateRecords: Math.max(0, validRecords - articles.length)
+        }),
+        enumerable: false
+    });
+
+    if (!articles.length) {
+        throw new Error("GDELT GAL RSS returned no recent article records.");
+    }
+
+    return articles;
+}
+
+export async function fetchGdeltGalArticles({
+    fetchImpl = fetch,
+    now = Date.now()
+} = {}) {
+    let response;
+    try {
+        response = await fetchImpl(GDELT_GAL_RSS_ENDPOINT, {
+            headers: {
+                Accept: "application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.8",
+                "User-Agent": "Worth-It-News/2.0"
+            }
+        });
+    } catch (error) {
+        const errorName = String(error?.name || "Error")
+            .replace(/[^A-Za-z0-9_-]/g, "")
+            .slice(0, 40) || "Error";
+        throw new Error("GDELT GAL RSS network fetch failed (" + errorName + ").");
+    }
+
+    if (response.status === 429) {
+        const parsedRetryAfterMs = parseGdeltRetryAfterMs(
+            response.headers?.get?.("retry-after"),
+            now
+        );
+        const error = new Error("GDELT GAL RSS rate limit reached (HTTP 429).");
+        error.retryAfterMs = Math.min(
+            GDELT_MAX_RETRY_AFTER_MS,
+            Math.max(60 * 1000, parsedRetryAfterMs || GDELT_DEFAULT_429_RETRY_MS)
+        );
+        error.upstreamStatus = 429;
+        throw error;
+    }
+
+    if (!response.ok) {
+        throw new Error("GDELT GAL RSS request failed (HTTP " + response.status + ").");
+    }
+
+    let body;
+    try {
+        body = await response.text();
+    } catch (error) {
+        const errorName = String(error?.name || "Error")
+            .replace(/[^A-Za-z0-9_-]/g, "")
+            .slice(0, 40) || "Error";
+        throw new Error("GDELT GAL RSS response body read failed (" + errorName + ").");
+    }
+
+    if (body.length > 4 * 1024 * 1024) {
+        throw new Error("GDELT GAL RSS response exceeded the 4 MB safety limit.");
+    }
+
+    return normalizeGdeltGalRssPayload(body, now);
+}
