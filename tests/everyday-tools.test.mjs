@@ -716,6 +716,6 @@ test("advanced utility options are present and PDF output branches are kept inde
     const reorderBranch = uiSource.indexOf('else if (mode === "reorder")', rotateBranch);
     assert.ok(extractBranch >= 0 && rotateBranch > extractBranch && reorderBranch > rotateBranch,
         "PDF extract, rotate and reorder operations must have distinct branches");
-    assert.match(uiSource, /function updateToolMenuSearch\\(\\)/);
-    assert.match(uiSource, /content\\.includes\\(query\\)/);
+    assert.ok(uiSource.includes("function updateToolMenuSearch()"));
+    assert.ok(uiSource.includes("content.includes(query)"));
 });
