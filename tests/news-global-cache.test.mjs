@@ -94,16 +94,19 @@ class FakeD1 {
                     return { meta: { changes: 1 } };
                 }
                 if (sql.startsWith("UPDATE") && sql.includes("SET next_refresh_at_ms = ?") && sql.includes("generated_at_ms = ?")) {
-                    const [nextRefresh, key, generatedAt, now] = values;
+                    const [nextRefresh, key, generatedAt, expiredLockCutoff, now] = values;
                     if (
                         db.row?.cache_key === key &&
                         db.row.generated_at_ms === generatedAt &&
                         db.row.payload_json !== null &&
-                        db.row.refresh_lock_token === null &&
+                        (db.row.refresh_lock_token === null ||
+                            db.row.refresh_lock_until_ms <= expiredLockCutoff) &&
                         db.row.last_error === null &&
                         db.row.next_refresh_at_ms > now
                     ) {
                         db.row.next_refresh_at_ms = nextRefresh;
+                        db.row.refresh_lock_until_ms = 0;
+                        db.row.refresh_lock_token = null;
                         return { meta: { changes: 1 } };
                     }
                     return { meta: { changes: 0 } };
@@ -293,6 +296,81 @@ test("policy upgrades make the exact old CheckNews generation due without resett
     );
 });
 
+
+test("policy upgrades clear an abandoned expired lock without resetting the rolling quota", async () => {
+    const db = new FakeD1();
+    const now = Date.parse("2026-12-11T12:00:00.000Z");
+    const generatedAt = now - 60_000;
+    db.row = {
+        cache_key: "production",
+        payload_json: JSON.stringify({
+            world: [{ title: "Old combined feed", publishedAt: new Date(generatedAt).toISOString() }],
+            __meta: {
+                provider: "GDELT DOC 2.0 + CheckNews API",
+                generatedAt: new Date(generatedAt).toISOString(),
+                providers: {
+                    gdelt: { available: false, articleCount: 0, errorCode: "GDELT_RATE_LIMIT" },
+                    checknews: { available: true, articleCount: 1, errorCode: null }
+                }
+            }
+        }),
+        generated_at_ms: generatedAt,
+        last_success_at_ms: generatedAt,
+        last_attempt_at_ms: generatedAt,
+        next_refresh_at_ms: now + NEWS_REFRESH_INTERVAL_MS,
+        refresh_lock_until_ms: now - 1,
+        refresh_lock_token: "abandoned-worker-lock",
+        last_error: null
+    };
+    db.attempts = [
+        { cache_key: "production", attempted_at_ms: generatedAt },
+        { cache_key: "production", attempted_at_ms: -1 }
+    ];
+
+    await ensureGlobalNewsCache(db, "production", now);
+    assert.equal(
+        await expireGlobalNewsFeedForPolicyChange(db, "production", generatedAt, now),
+        true
+    );
+    assert.equal(db.row.next_refresh_at_ms, now);
+    assert.equal(db.row.refresh_lock_until_ms, 0);
+    assert.equal(db.row.refresh_lock_token, null);
+
+    const token = await claimGlobalNewsRefresh(db, now, "production");
+    assert.ok(token, "the due refresh can be claimed after its abandoned lock is cleared");
+    const quota = await getGlobalNewsRefreshQuota(db, now, "production");
+    assert.equal(quota.attempts, 2);
+    assert.equal(quota.remaining, NEWS_REFRESHES_PER_DAY - 2);
+});
+
+test("an active refresh lock is preserved by a policy migration", async () => {
+    const db = new FakeD1();
+    const now = Date.parse("2026-12-11T12:00:00.000Z");
+    const generatedAt = now - 60_000;
+    db.row = {
+        cache_key: "production",
+        payload_json: JSON.stringify({
+            world: [{ title: "Old combined feed", publishedAt: new Date(generatedAt).toISOString() }],
+            __meta: { provider: "GDELT DOC 2.0 + CheckNews API", generatedAt: new Date(generatedAt).toISOString() }
+        }),
+        generated_at_ms: generatedAt,
+        last_success_at_ms: generatedAt,
+        last_attempt_at_ms: generatedAt,
+        next_refresh_at_ms: now + NEWS_REFRESH_INTERVAL_MS,
+        refresh_lock_until_ms: now + NEWS_REFRESH_LOCK_MS,
+        refresh_lock_token: "active-worker-lock",
+        last_error: null
+    };
+
+    await ensureGlobalNewsCache(db, "production", now);
+    assert.equal(
+        await expireGlobalNewsFeedForPolicyChange(db, "production", generatedAt, now),
+        false
+    );
+    assert.equal(db.row.refresh_lock_token, "active-worker-lock");
+    assert.equal(db.row.refresh_lock_until_ms, now + NEWS_REFRESH_LOCK_MS);
+});
+
 test("News API migrates a renderable legacy edge backup into the empty shared D1 feed during cooldown", async () => {
     const now = Date.now();
     const lastAttempt = now - 60_000;
@@ -442,6 +520,49 @@ test("stale D1 fallback exposes safe refresh diagnostics without leaking raw pro
     const bodyText = await response.text();
     assert.equal(bodyText.includes("private upstream detail"), false);
     assert.equal(bodyText.includes(rawError), false);
+});
+
+
+test("shared News Retry-After uses the later of refresh cadence and rolling quota availability", async () => {
+    const now = Date.now();
+    const generatedAt = new Date(now - 60_000).toISOString();
+    const scheduledRefreshAt = now + 5 * 60 * 1000;
+    const quotaAvailableAt = now + 40 * 60 * 1000;
+    const response = buildSharedNewsResponse(
+        {
+            world: [{ title: "Saved CheckNews story", publishedAt: generatedAt }],
+            __meta: { generatedAt, provider: "GDELT Project + CheckNews API" }
+        },
+        "D1_DAILY_QUOTA_EXHAUSTED",
+        {
+            cacheRow: {
+                last_attempt_at_ms: now - 60_000,
+                last_success_at_ms: now - 60_000,
+                next_refresh_at_ms: scheduledRefreshAt,
+                refresh_lock_until_ms: 0,
+                refresh_lock_token: null
+            },
+            quota: {
+                attempts: NEWS_REFRESHES_PER_DAY,
+                remaining: 0,
+                oldestAttemptAtMs: now - NEWS_ATTEMPT_WINDOW_MS + 1_000,
+                newestAttemptAtMs: now - 60_000,
+                nextAvailableAtMs: quotaAvailableAt
+            },
+            nextAttemptAtMs: scheduledRefreshAt
+        }
+    );
+
+    assert.equal(
+        Date.parse(response.headers.get("X-News-Next-Attempt-At")),
+        quotaAvailableAt,
+        "the later rolling-quota time must take precedence over the earlier cadence time"
+    );
+    assert.ok(
+        Number(response.headers.get("Retry-After")) > 39 * 60,
+        "Retry-After must not instruct clients to retry before the quota is available"
+    );
+    assert.equal(response.headers.get("X-News-Quota-Remaining"), "0");
 });
 
 test("the shared News cadence allows at most 25 attempts in a rolling day", () => {
