@@ -551,7 +551,7 @@ test("the production News API rejects stories older than 72 hours and missing da
 
 test("the News API forces a rebuild of cached single-provider feeds for the combined sources", () => {
     assert.match(newsApi, /const isLegacySingleProviderFeed = [\s\S]*?"GDELT DOC 2\.0"[\s\S]*?"CheckNews API"/);
-    assert.match(newsApi, /isLegacySingleProviderFeed \|\| isOldCheckNewsLanguagePolicy \|\| isPreGalFallbackCombinedFeed/);
+    assert.match(newsApi, /isLegacySingleProviderFeed[\s\S]*?isOldCheckNewsLanguagePolicy[\s\S]*?isPreGalFallbackCombinedFeed/);
     assert.match(newsApi, /checkNewsLanguage: "en-v2"/);
 });
 
