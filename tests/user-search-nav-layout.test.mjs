@@ -152,3 +152,15 @@ test("phone Settings control stays locked at its idle position and Sign out move
     assert.match(phoneSettingsBlock, /@media \(max-width:560px\)[\s\S]*?\.settings-btn:hover[\s\S]*?transform:translateY\(6px\) !important;[\s\S]*?translate:none !important;[\s\S]*?rotate:none !important;[\s\S]*?scale:none !important;/);
     assert.match(phoneSettingsBlock, /#signOutNavBtn\s*\{\s*top:5px !important;/);
 });
+
+
+test("mobile Admin Panel is shown only for the signed-in owner session", () => {
+    assert.match(admin, /function isAdminSession\(session\)[\\s\\S]*?session\?\.user\?\.id[\\s\\S]*?email === ADMIN_EMAIL/);
+    assert.match(admin, /function updateAdminPanelButton\(authEventSession, hasAuthEventSession\)/);
+    assert.match(admin, /onAuthStateChange\(function\(_event, session\)\{ updateAdminPanelButton\(session, true\); \}\)/);
+    assert.match(admin, /if\(updateVersion !== adminButtonUpdateVersion\) return;/);
+    assert.match(admin, /mobileButton\.disabled = !admin;/);
+    assert.match(html, /id="adminPanelMobileButton"[^>]*aria-hidden="true" tabindex="-1" disabled/);
+    assert.match(css, /#adminPanelMobileButton\[aria-hidden="true"\][\\s\\S]*?display:none !important;/);
+    assert.match(css, /#adminPanelMobileButton\[tabindex="-1"\]/);
+});
