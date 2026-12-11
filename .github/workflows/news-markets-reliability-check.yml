@@ -5,6 +5,7 @@ on:
     paths:
       - ".github/workflows/news-markets-reliability-check.yml"
       - "functions/api/news.js"
+      - "functions/api/news-gdelt-test.js"
       - "functions/lib/news-cache.js"
       - "functions/lib/news-gdelt.js"
       - "functions/lib/news-checknews.js"
@@ -35,7 +36,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for file in functions/api/news.js functions/lib/news-checknews.js functions/lib/news-cache.js functions/api/markets.js markets-ui.js news-ui.js; do
+          for file in functions/api/news.js functions/api/news-gdelt-test.js functions/lib/news-gdelt.js functions/lib/news-checknews.js functions/lib/news-cache.js functions/api/markets.js markets-ui.js news-ui.js; do
             echo "Checking $file"
             node --input-type=module --check < "$file"
           done
