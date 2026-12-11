@@ -864,6 +864,80 @@ test("a saved payload is no longer eligible for stale fallback after 96 hours", 
     assert.equal(isGlobalNewsPayloadUsable(row, 1001 + NEWS_MAX_STALE_MS), false);
 });
 
+test("News API exposes quota exhaustion when it cannot refresh a usable legacy provider feed", async () => {
+    const now = Date.now();
+    const generatedAt = now - 2 * 60 * 60 * 1000;
+    const db = new FakeD1();
+    await ensureGlobalNewsCache(db, "production", now);
+    const legacyPayload = {
+        world: [{
+            title: "A previously saved CheckNews world story",
+            publishedAt: new Date(generatedAt).toISOString(),
+            storyUrl: "https://checknews.org/historia.php?id=123"
+        }],
+        __meta: {
+            generatedAt: new Date(generatedAt).toISOString(),
+            provider: "CheckNews API",
+            checkNewsLanguage: "en-v2"
+        }
+    };
+    Object.assign(db.row, {
+        payload_json: JSON.stringify(legacyPayload),
+        generated_at_ms: generatedAt,
+        last_success_at_ms: generatedAt,
+        last_attempt_at_ms: 0,
+        next_refresh_at_ms: now + NEWS_REFRESH_INTERVAL_MS,
+        refresh_lock_until_ms: 0,
+        refresh_lock_token: null,
+        last_error: null
+    });
+    db.attempts = Array.from({ length: NEWS_REFRESHES_PER_DAY }, (_, index) => ({
+        cache_key: "production",
+        attempted_at_ms: now - (index + 1) * 1000
+    }));
+
+    const entries = new Map();
+    const pendingWrites = [];
+    const previousCaches = globalThis.caches;
+    globalThis.caches = {
+        default: {
+            async match(request) {
+                const response = entries.get(request.url);
+                return response ? response.clone() : null;
+            },
+            async put(request, response) {
+                entries.set(request.url, response.clone());
+            },
+            async delete(request) {
+                return entries.delete(request.url);
+            }
+        }
+    };
+
+    let response;
+    try {
+        response = await onRequestNewsGet({
+            request: new Request("https://worth-it-calculator.pages.dev/api/news"),
+            env: { DB: db },
+            waitUntil(promise) {
+                pendingWrites.push(promise);
+            }
+        });
+        await Promise.all(pendingWrites);
+    } finally {
+        if (previousCaches === undefined) delete globalThis.caches;
+        else globalThis.caches = previousCaches;
+    }
+
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("X-News-Cache"), "D1_DAILY_QUOTA_EXHAUSTED");
+    assert.equal(response.headers.get("X-News-Quota-Attempts"), String(NEWS_REFRESHES_PER_DAY));
+    assert.equal(response.headers.get("X-News-Quota-Remaining"), "0");
+    assert.ok(response.headers.get("X-News-Next-Attempt-At"));
+    const body = await response.json();
+    assert.equal(body.__meta.provider, "CheckNews API");
+});
+
 test("the News API fetches, combines, attributes and saves both providers end to end", async () => {
     const now = Date.now();
     const isoNow = new Date(now).toISOString();
