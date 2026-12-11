@@ -184,7 +184,7 @@ html.worth-it-initial-paint::before {
 <link rel="stylesheet" href="chat-delete-confirm.css?v=chat-delete-confirm-20261028b">
 <link rel="stylesheet" href="chat-realtime.css?v=chat-realtime-typing-20261028b">
 <link rel="stylesheet" href="section-themes.css?v=section-themes-20261030a">
-<link rel="stylesheet" href="wonderworld.css?v=wonderworld-initial-20261211a">
+<link rel="stylesheet" href="wonderworld.css?v=wonderworld-living-world-20261211b">
     <link rel="stylesheet" href="web-shop.css?v=web-shop-heading-back-20261105a&amp;mobile-wallet-grid-20261108a&amp;phone-header-position=20261108b&amp;mobile-header-grid-layout=20261109a&amp;mobile-header-offsets=20261110e">
 <link rel="stylesheet" href="feedback-admin-overlays.css?v=feedback-admin-overlays-20261030b">
 <link rel="stylesheet" href="community-features.css?v=hamburger-instant-20261105a&amp;ugc-detail-favorite=20261106a&amp;mobile-theme-density-20261116a&amp;ugc-star-center-20261116a&amp;mobile-random-palette-20261123a">
@@ -328,7 +328,7 @@ html.worth-it-initial-paint::before {
             <span>✨</span>
             <span>
                 <strong>WonderWorld</strong>
-                <small>Explore, combine &amp; discover</small>
+                <small>Create a living world</small>
             </span>
         </button>
     </div>
@@ -2360,114 +2360,123 @@ html.worth-it-initial-paint::before {
     <div class="container">
         <header class="ww-hero">
             <div class="ww-hero-copy">
-                <span class="ww-eyebrow">A world made by curiosity</span>
+                <span class="ww-eyebrow">A living world, shaped by you</span>
                 <h1 id="wonderWorldTitle">WonderWorld</h1>
-                <p>Begin with four simple forces. Combine what you find, follow unexpected paths and build a world that is yours. No timers, no energy and no wrong turns.</p>
+                <p>Create a little world, fill it with life and watch its story unfold. Shape the land, plant a forest, welcome its creatures and people — then step into their world and experience it through their eyes.</p>
             </div>
-            <div class="ww-hero-side" aria-hidden="true">
-                <div class="ww-orbit"><span class="ww-orbit-core">✦</span></div>
-            </div>
+            <div class="ww-hero-note" aria-hidden="true">🌿</div>
         </header>
 
         <div class="ww-account-row">
-            <div class="ww-account-status" id="wwAccountStatus" role="status" aria-live="polite">Preparing your world…</div>
-            <button type="button" class="ww-button ww-button-secondary" id="wwAccountAction" hidden>Sign in to save progress</button>
-        </div>
-
-        <nav class="ww-tabs" aria-label="WonderWorld areas">
-            <button type="button" class="ww-tab is-active" data-ww-view="playground" aria-pressed="true">🧪 Playground</button>
-            <button type="button" class="ww-tab" data-ww-view="book" aria-pressed="false">📖 WonderBook <span class="ww-tab-count" id="wwBookCount">4</span></button>
-            <button type="button" class="ww-tab" data-ww-view="saved" aria-pressed="false">⭐ My Experiments <span class="ww-tab-count" id="wwSavedCount">0</span></button>
-        </nav>
-
-        <div class="ww-progress-card" aria-label="Discovery progress">
-            <div class="ww-progress-head">
-                <strong><span id="wwDiscoveryCount">4 / 54</span> discoveries</strong>
-                <span id="wwProgressPercent">7% discovered</span><span><strong id="wwRemainingCount">50</strong> waiting to be found</span>
-            </div>
-            <div class="ww-progress-track" role="progressbar" aria-label="WonderWorld discoveries" aria-valuemin="0" aria-valuemax="54" aria-valuenow="4">
-                <div class="ww-progress-fill" id="wwProgressFill"></div>
+            <div class="ww-account-status" id="wwAccountStatus" role="status" aria-live="polite">Preparing your living world…</div>
+            <div class="ww-toolbar-actions">
+                <button type="button" class="ww-button" id="wwAccountAction" hidden>Sign in to sync your world</button>
+                <button type="button" class="ww-button ww-button-primary" id="wwSaveButton">💾 Save world</button>
             </div>
         </div>
 
-        <div data-ww-panel="playground">
-            <div class="ww-playground-grid">
-                <section class="ww-panel" aria-labelledby="wwInventoryHeading">
-                    <div class="ww-panel-head">
-                        <div>
-                            <h2 id="wwInventoryHeading">Your ingredients · 4</h2>
-                            <p>Choose two things from your world. New discoveries join this collection.</p>
-                        </div>
+        <div class="ww-toolbar" aria-label="World creation tools">
+            <div class="ww-toolbar-row">
+                <span class="ww-tool-label">Shape your world</span>
+                <div class="ww-tool-list">
+                    <button type="button" class="ww-tool is-active" data-ww-tool="inspect" aria-label="Inspect and select" aria-pressed="true">👁 Inspect</button>
+                    <button type="button" class="ww-tool" data-ww-tool="grass" aria-label="Grass terrain" aria-pressed="false">🌱 Grass</button>
+                    <button type="button" class="ww-tool" data-ww-tool="soil" aria-label="Soil terrain" aria-pressed="false">🟤 Soil</button>
+                    <button type="button" class="ww-tool" data-ww-tool="sand" aria-label="Sand terrain" aria-pressed="false">🏖️ Sand</button>
+                    <button type="button" class="ww-tool" data-ww-tool="water" aria-label="Water terrain" aria-pressed="false">💧 Water</button>
+                    <button type="button" class="ww-tool" data-ww-tool="stone" aria-label="Stone terrain" aria-pressed="false">🪨 Stone</button>
+                    <button type="button" class="ww-tool" data-ww-tool="tree" aria-label="Place a tree" aria-pressed="false">🌳 Tree</button>
+                    <button type="button" class="ww-tool" data-ww-tool="bush" aria-label="Place a berry bush" aria-pressed="false">🫐 Bush</button>
+                    <button type="button" class="ww-tool" data-ww-tool="flower" aria-label="Place a wildflower" aria-pressed="false">🌼 Flower</button>
+                    <button type="button" class="ww-tool" data-ww-tool="rabbit" aria-label="Place a rabbit" aria-pressed="false">🐇 Rabbit</button>
+                    <button type="button" class="ww-tool" data-ww-tool="deer" aria-label="Place a deer" aria-pressed="false">🦌 Deer</button>
+                    <button type="button" class="ww-tool" data-ww-tool="wolf" aria-label="Place a wolf" aria-pressed="false">🐺 Wolf</button>
+                    <button type="button" class="ww-tool" data-ww-tool="bird" aria-label="Place a bird" aria-pressed="false">🐦 Bird</button>
+                    <button type="button" class="ww-tool" data-ww-tool="fish" aria-label="Place a fish" aria-pressed="false">🐟 Fish</button>
+                    <button type="button" class="ww-tool" data-ww-tool="human" aria-label="Place a person" aria-pressed="false">🧑 Person</button>
+                    <button type="button" class="ww-tool" data-ww-tool="fire" aria-label="Start a small fire" aria-pressed="false">🔥 Fire</button>
+                    <button type="button" class="ww-tool" data-ww-tool="erase" aria-label="Erase an object or reset terrain" aria-pressed="false">⌫ Erase</button>
+                </div>
+            </div>
+            <div class="ww-toolbar-row">
+                <span class="ww-tool-label">World controls</span>
+                <div class="ww-toolbar-actions">
+                    <select class="ww-select" id="wwWeatherSelect" aria-label="Change world weather">
+                        <option value="clear">☀️ Clear weather</option>
+                        <option value="rain">🌧️ Rain</option>
+                        <option value="wind">🍃 Wind</option>
+                    </select>
+                    <button type="button" class="ww-button" id="wwPlayButton">Ⅱ Pause</button>
+                    <div class="ww-speed-control" role="group" aria-label="Simulation speed">
+                        <button type="button" data-ww-speed="1" class="is-active" aria-pressed="true">1×</button>
+                        <button type="button" data-ww-speed="2" aria-pressed="false">2×</button>
+                        <button type="button" data-ww-speed="4" aria-pressed="false">4×</button>
                     </div>
-                    <input class="ww-inventory-search" id="wwInventorySearch" type="search" autocomplete="off" placeholder="Search your discoveries…" aria-label="Search discovered ingredients">
-                    <div class="ww-inventory-grid" id="wwInventoryGrid" aria-label="Discovered ingredients"></div>
+                    <button type="button" class="ww-button" id="wwViewToggle" aria-pressed="false">👁 Enter first person</button>
+                    <button type="button" class="ww-button" id="wwResetButton">↻ New world</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="ww-stage-layout">
+            <section class="ww-stage" aria-label="WonderWorld simulation">
+                <div class="ww-stage-head">
+                    <strong id="wwWorldModeLabel">World editor</strong>
+                    <span>One world · two ways to experience it</span>
+                </div>
+                <div class="ww-canvas-wrap" id="wwWorldCanvasWrap">
+                    <canvas class="ww-world-canvas" id="wwWorldCanvas" tabindex="0" aria-label="Top-down world map. Select a tool and click a cell to place it."></canvas>
+                </div>
+                <div class="ww-canvas-wrap" id="wwFirstPersonWrap" hidden>
+                    <canvas class="ww-first-person-canvas" id="wwFirstPersonCanvas" tabindex="0" aria-label="First-person view from the currently selected creature. Use W A S D to move and arrow keys to look around."></canvas>
+                </div>
+                <div class="ww-stage-footer">
+                    <span id="wwSelectedTool">Inspect and select</span>
+                    <span id="wwEntityLimit">0 / 96 living things &amp; objects</span>
+                </div>
+            </section>
+
+            <aside class="ww-side-panel" aria-label="World information and creature controls">
+                <section class="ww-side-section">
+                    <h3>World at a glance</h3>
+                    <div class="ww-stat-grid">
+                        <div class="ww-stat"><strong id="wwPlantCount">0</strong><span>Plants</span></div>
+                        <div class="ww-stat"><strong id="wwAnimalCount">0</strong><span>Animals</span></div>
+                        <div class="ww-stat"><strong id="wwPeopleCount">0</strong><span>People</span></div>
+                        <div class="ww-stat"><strong id="wwHutCount">0</strong><span>Huts</span></div>
+                    </div>
+                    <p>Simulation time: <strong id="wwTickCount">0</strong> moments · Weather: <strong id="wwWeatherLabel">Clear</strong></p>
                 </section>
-
-                <section class="ww-panel ww-combine-panel" aria-labelledby="wwCombineHeading">
-                    <div class="ww-panel-head">
-                        <div>
-                            <h2 id="wwCombineHeading">Make a discovery</h2>
-                            <p>Some things fit together in surprising ways.</p>
-                        </div>
-                        <span class="ww-eyebrow">Your next idea</span>
-                    </div>
-                    <div class="ww-selection-slots" aria-label="Selected ingredients">
-                        <div class="ww-slot" id="wwSlotOne"><span class="ww-slot-empty">Choose an element</span></div>
-                        <div class="ww-slot" id="wwSlotTwo"><span class="ww-slot-empty">Choose an element</span></div>
-                    </div>
-                    <div class="ww-combine-actions">
-                        <button type="button" class="ww-button ww-button-primary" id="wwCombineButton" disabled>Combine ✦</button>
-                        <button type="button" class="ww-button ww-button-secondary" id="wwClearButton" disabled>Clear</button>
-                    </div>
-                    <div class="ww-outcome" id="wwOutcome" aria-live="polite">
-                        <span class="ww-outcome-spark" aria-hidden="true">✦</span>
-                        <div><span class="ww-eyebrow">A world of possibilities</span><h3>Your next discovery starts here</h3><p>Choose two ingredients and see what the world makes of them.</p></div>
-                    </div>
-                    <button type="button" class="ww-button ww-button-secondary" id="wwSaveExperimentButton" hidden style="width:100%;margin-top:10px;">⭐ Save this experiment</button>
-                    <p class="ww-quiet-note">There is no penalty for trying a combination that does not work. Every experiment is just another way to explore.</p>
+                <section class="ww-side-section">
+                    <h3>Become a creature</h3>
+                    <label class="ww-creature-label" for="wwCreatureSelect">Choose who you want to be</label>
+                    <select class="ww-select ww-creature-select" id="wwCreatureSelect" aria-label="Choose a creature to play as"></select>
+                    <p>Select a person or animal, then enter first person. You can change your point of view whenever you like.</p>
                 </section>
-            </div>
+                <section class="ww-side-section">
+                    <h3>First-person controls</h3>
+                    <div class="ww-first-person-tip">
+                        <strong>W / S</strong> move forward and back. <strong>A / D</strong> strafe. <strong>← / →</strong> turn. Click the first-person view to look around with your mouse.
+                    </div>
+                    <div class="ww-control-pad" aria-label="Touch movement controls">
+                        <button type="button" data-ww-move="forward" aria-label="Move forward">↑</button>
+                        <button type="button" data-ww-move="left" aria-label="Turn left">↶</button>
+                        <button type="button" data-ww-move="back" aria-label="Move backward">↓</button>
+                        <button type="button" data-ww-move="right" aria-label="Turn right">↷</button>
+                    </div>
+                </section>
+            </aside>
         </div>
 
-        <section data-ww-panel="book" hidden aria-labelledby="wwBookHeading">
-            <div class="ww-panel">
-                <div class="ww-panel-head">
-                    <div><h2 id="wwBookHeading">WonderBook</h2><p>A little record of everything your curiosity has uncovered.</p></div>
-                    <p class="ww-remaining-note"><strong id="wwRemainingCountBook">50</strong> discoveries are still waiting.</p>
-                </div>
-                <div class="ww-book-toolbar">
-                    <span class="ww-remaining-note">Your discoveries</span>
-                    <label><span class="ww-eyebrow" style="display:inline;margin-right:8px;">Realm</span>
-                        <select class="ww-book-filter" id="wwBookFilter" aria-label="Filter WonderBook by realm">
-                            <option value="all">All realms</option>
-                            <option value="Primal">Primal</option>
-                            <option value="Elements">Elements</option>
-                            <option value="Nature">Nature</option>
-                            <option value="Materials">Materials</option>
-                            <option value="Sky">Sky</option>
-                            <option value="Places">Places</option>
-                            <option value="Tools">Tools</option>
-                            <option value="Wonder">Wonder</option>
-                        </select>
-                    </label>
-                </div>
-                <div class="ww-book-grid" id="wwBookGrid"></div>
-                <p class="ww-empty-state ww-book-empty" id="wwBookEmpty" hidden>No discoveries in this realm yet. Keep experimenting in the Playground.</p>
-            </div>
-        </section>
-
-        <section data-ww-panel="saved" hidden aria-labelledby="wwSavedHeading">
-            <div class="ww-panel">
-                <div class="ww-panel-head">
-                    <div><h2 id="wwSavedHeading">My Experiments</h2><p>Keep the combinations you want to revisit.</p></div>
-                </div>
-                <div class="ww-saved-list" id="wwSavedList"></div>
-                <p class="ww-empty-state ww-saved-empty" id="wwSavedEmpty">You have not saved an experiment yet. Discover something in the Playground and save it here.</p>
-            </div>
-        </section>
-
-        <div style="display:flex;justify-content:center;margin-top:20px;">
-            <button type="button" class="ww-button ww-button-secondary" onclick="showHome()">← Back to Worth It</button>
+        <div class="ww-world-caption">
+            <span>🌿 <strong>Grow</strong> living plants</span>
+            <span>🐾 <strong>Observe</strong> animal behaviour</span>
+            <span>🏡 <strong>Discover</strong> how communities form</span>
+            <span>👁 <strong>Inhabit</strong> any creature</span>
+        </div>
+        <p class="ww-bottom-note">WonderWorld is an evolving simulation. Your map, creatures and world state are shared between the world editor and first-person view. Guest worlds are saved for this browser tab; signed-in worlds can be synced to your Worth It account.</p>
+        <div style="display:flex;justify-content:center;margin-top:18px;">
+            <button type="button" class="ww-button" onclick="showHome()">← Back to Worth It</button>
         </div>
     </div>
 </section>
@@ -5968,8 +5977,8 @@ if($("carResults")){
 <script src="/ugc-calculator-currency-data.js?v=shared-currency-data-20261113a"></script>
 <script src="/ugc-calculator-engine.js?v=shared-v1-extraction-20261113a"></script>
 <script src="/ugc-calculators.js?v=blueprint-count-dimension-fence-fix-20261113a&amp;rev=page-count-description-20261104a&amp;visibility-restore=20261105a&amp;rev=ugc-publish-detail-routing-20261106a&amp;rev=ugc-square-card-pricing-favorites-20261106a-creator-username-label-20261106a-currency-units-stats-20261108a-save-currency-check-20261108a-owner-reaction-controls-20261108a-catalogue-inline-tags-20261108a&amp;card-preview-ellipsis-20261109a&amp;live-stat-sync-20261109a&amp;creator-discovery-slide-100=20261109a&amp;subscription-card-spacing=20261109a&amp;discovery-search-follow=20261109a&amp;ugc-card-description-120=20261109b&amp;reaction-policy=20261110a&amp;mobile-mode-guide-drawer=20261116a&amp;ugc-edit-details=20261116a&amp;ugc-title-edit-75-cooldown=20261116a"></script>
-<script src="/wonderworld-game.js?v=wonderworld-catalog-20261211a"></script>
-<script src="/wonderworld-ui.js?v=wonderworld-playground-20261211a"></script>
+<script src="/wonderworld-game.js?v=wonderworld-simulation-20261211b"></script>
+<script src="/wonderworld-ui.js?v=wonderworld-first-person-20261211b"></script>
 <script src="/routing.js?v=profile-navigation-hardening-20261028b&amp;rev=ugc-calculator-profile-route-20261031a&amp;theme-preview-close=20261104b&amp;web-shop-settings-back=20261105a&amp;generic-route-back-20261109a&amp;hide-ugc-detail-on-route-20261109a"></script>
 
     <section class="worth-it-chat-call-overlay" id="worthItChatCallOverlay" role="dialog" aria-modal="true" aria-labelledby="worthItChatCallTitle" aria-hidden="true" hidden>
