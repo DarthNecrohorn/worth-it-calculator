@@ -53,11 +53,11 @@ test("progress normalization rejects unknown IDs and malformed saved experiments
     const progress = game.normalizeProgress({
         version: 9,
         discoveredItems: ["water", "water", "fire", "earth", "air", "admin-only", 42],
-        discoveredRecipes: ["water+fire", "unknown"],
+        discoveredRecipes: ["fire+water", "unknown"],
         savedExperiments: [{first:"water",second:"fire",result:"not-steam"}]
     });
     assert.deepEqual(Array.from(progress.discoveredItems), ["water", "fire", "earth", "air"]);
-    assert.equal(progress.discoveredRecipes.length, 0);
+    assert.deepEqual(Array.from(progress.discoveredRecipes), ["fire+water"]);
     assert.equal(progress.savedExperiments.length, 0);
     assert.equal(progress.version, 1);
 });
@@ -93,7 +93,7 @@ test("WonderWorld persistence is limited to the authenticated owner", () => {
     assert.match(migration, /for insert\s+to authenticated\s+with check \(\(select auth\.uid\(\)\) = user_id\)/i);
     assert.match(migration, /for update\s+to authenticated\s+using \(\(select auth\.uid\(\)\) = user_id\)\s+with check \(\(select auth\.uid\(\)\) = user_id\)/i);
     assert.match(migration, /revoke all privileges/i);
-    assert.doesNotMatch(migration, /grant\s+.*\b(anon|public)\b/i);
+    assert.doesNotMatch(migration, /grant\s+[^;]*\bto\s+(anon|public)\b/i);
 });
 
 test("WonderWorld UI never stores account progress in shared local storage", () => {
