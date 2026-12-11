@@ -469,6 +469,168 @@
         }
     }
 
+
+    function hexToRgb(value) {
+        const raw = String(value || "").trim().replace(/^#/, "");
+        const expanded = raw.length === 3 ? raw.split("").map(char => char + char).join("") : raw;
+        if (!/^[0-9a-f]{6}$/i.test(expanded)) return null;
+        return {
+            r: parseInt(expanded.slice(0, 2), 16),
+            g: parseInt(expanded.slice(2, 4), 16),
+            b: parseInt(expanded.slice(4, 6), 16)
+        };
+    }
+
+    function rgbToHex(rgb) {
+        if (!rgb || !["r", "g", "b"].every(key => Number.isFinite(Number(rgb[key])))) return null;
+        return "#" + ["r", "g", "b"].map(key =>
+            Math.max(0, Math.min(255, Math.round(Number(rgb[key])))).toString(16).padStart(2, "0")
+        ).join("").toUpperCase();
+    }
+
+    function rgbToHsl(rgb) {
+        if (!rgb) return null;
+        const r = rgb.r / 255, g = rgb.g / 255, b = rgb.b / 255;
+        const max = Math.max(r, g, b), min = Math.min(r, g, b);
+        const delta = max - min;
+        let h = 0, s = 0;
+        const l = (max + min) / 2;
+        if (delta) {
+            s = delta / (1 - Math.abs(2 * l - 1));
+            if (max === r) h = 60 * (((g - b) / delta) % 6);
+            else if (max === g) h = 60 * ((b - r) / delta + 2);
+            else h = 60 * ((r - g) / delta + 4);
+        }
+        return { h: (h + 360) % 360, s: s * 100, l: l * 100 };
+    }
+
+    function hslToRgb(h, s, l) {
+        h = ((Number(h) % 360) + 360) % 360;
+        s = Math.max(0, Math.min(100, Number(s))) / 100;
+        l = Math.max(0, Math.min(100, Number(l))) / 100;
+        const c = (1 - Math.abs(2 * l - 1)) * s;
+        const x = c * (1 - Math.abs((h / 60) % 2 - 1));
+        const m = l - c / 2;
+        let rgb;
+        if (h < 60) rgb = [c, x, 0];
+        else if (h < 120) rgb = [x, c, 0];
+        else if (h < 180) rgb = [0, c, x];
+        else if (h < 240) rgb = [0, x, c];
+        else if (h < 300) rgb = [x, 0, c];
+        else rgb = [c, 0, x];
+        return { r: (rgb[0] + m) * 255, g: (rgb[1] + m) * 255, b: (rgb[2] + m) * 255 };
+    }
+
+    function colorPalette(value) {
+        const rgb = hexToRgb(value);
+        const hsl = rgbToHsl(rgb);
+        if (!hsl) return null;
+        const make = (name, hue, saturation = hsl.s, lightness = hsl.l) => ({
+            name,
+            hex: rgbToHex(hslToRgb(hue, saturation, lightness))
+        });
+        return [
+            { name: "Original", hex: rgbToHex(rgb) },
+            make("Complementary", hsl.h + 180),
+            make("Analogous −30°", hsl.h - 30),
+            make("Analogous +30°", hsl.h + 30),
+            make("Triadic −120°", hsl.h - 120),
+            make("Triadic +120°", hsl.h + 120),
+            make("Lighter", hsl.h, hsl.s, Math.min(94, hsl.l + 22)),
+            make("Darker", hsl.h, hsl.s, Math.max(6, hsl.l - 22))
+        ];
+    }
+
+    function relativeLuminance(rgb) {
+        const linear = channel => {
+            const value = channel / 255;
+            return value <= 0.04045 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
+        };
+        return 0.2126 * linear(rgb.r) + 0.7152 * linear(rgb.g) + 0.0722 * linear(rgb.b);
+    }
+
+    function contrastRatio(foreground, background) {
+        const fg = typeof foreground === "string" ? hexToRgb(foreground) : foreground;
+        const bg = typeof background === "string" ? hexToRgb(background) : background;
+        if (!fg || !bg) return null;
+        const first = relativeLuminance(fg);
+        const second = relativeLuminance(bg);
+        return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
+    }
+
+    function generatePassword(options = {}, cryptoApi = root.crypto) {
+        const length = Number(options.length ?? 20);
+        if (!Number.isInteger(length) || length < 8 || length > 128) {
+            throw new Error("Password length must be between 8 and 128 characters.");
+        }
+        const groups = [];
+        if (options.lowercase !== false) groups.push("abcdefghijkmnopqrstuvwxyz");
+        if (options.uppercase !== false) groups.push("ABCDEFGHJKLMNPQRSTUVWXYZ");
+        if (options.numbers !== false) groups.push("23456789");
+        if (options.symbols === true) groups.push("!@#$%^&*()-_=+[]{}:,.?");
+        if (!groups.length) throw new Error("Choose at least one character type.");
+        if (!cryptoApi || typeof cryptoApi.getRandomValues !== "function") {
+            throw new Error("A secure random-number generator is not available in this browser.");
+        }
+        const randomIndex = max => {
+            const limit = 256 - (256 % max);
+            const buffer = new Uint8Array(1);
+            do {
+                cryptoApi.getRandomValues(buffer);
+            } while (buffer[0] >= limit);
+            return buffer[0] % max;
+        };
+        const alphabet = [...new Set(groups.join(""))];
+        const output = groups.map(group => group[randomIndex(group.length)]);
+        while (output.length < length) output.push(alphabet[randomIndex(alphabet.length)]);
+        for (let index = output.length - 1; index > 0; index -= 1) {
+            const other = randomIndex(index + 1);
+            [output[index], output[other]] = [output[other], output[index]];
+        }
+        return output.join("");
+    }
+
+    function diffText(beforeText, afterText, options = {}) {
+        const before = String(beforeText ?? "").split(/\\r\\n|\\r|\\n/);
+        const after = String(afterText ?? "").split(/\\r\\n|\\r|\\n/);
+        if (before.length > 800 || after.length > 800 || before.length * after.length > 300000) {
+            throw new Error("This comparison is too large. Compare up to 800 lines at a time.");
+        }
+        const key = value => {
+            let result = options.ignoreWhitespace ? value.trim().replace(/\\s+/g, " ") : value;
+            if (options.ignoreCase) result = result.toLocaleLowerCase();
+            return result;
+        };
+        const left = before.map(key);
+        const right = after.map(key);
+        const columns = right.length + 1;
+        const matrix = new Uint32Array((left.length + 1) * columns);
+        for (let i = left.length - 1; i >= 0; i -= 1) {
+            for (let j = right.length - 1; j >= 0; j -= 1) {
+                const index = i * columns + j;
+                matrix[index] = left[i] === right[j]
+                    ? matrix[(i + 1) * columns + j + 1] + 1
+                    : Math.max(matrix[(i + 1) * columns + j], matrix[i * columns + j + 1]);
+            }
+        }
+        const changes = [];
+        let i = 0, j = 0, added = 0, removed = 0, unchanged = 0;
+        while (i < before.length || j < after.length) {
+            if (i < before.length && j < after.length && left[i] === right[j]) {
+                changes.push({ type: "equal", value: before[i] });
+                i += 1; j += 1; unchanged += 1;
+            } else if (i < before.length &&
+                (j >= after.length || matrix[(i + 1) * columns + j] >= matrix[i * columns + j + 1])) {
+                changes.push({ type: "remove", value: before[i] });
+                i += 1; removed += 1;
+            } else {
+                changes.push({ type: "add", value: after[j] });
+                j += 1; added += 1;
+            }
+        }
+        return { changes, added, removed, unchanged };
+    }
+
     root.WorthItEverydayTools = Object.freeze({
         UNIT_GROUPS,
         TIME_ZONES,
@@ -486,6 +648,14 @@
         detectCsvDelimiter,
         parseCsv,
         csvToJson,
-        jsonToCsv
+        jsonToCsv,
+        hexToRgb,
+        rgbToHex,
+        rgbToHsl,
+        hslToRgb,
+        colorPalette,
+        contrastRatio,
+        generatePassword,
+        diffText
     });
 })(window);
