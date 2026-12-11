@@ -2816,3 +2816,39 @@ html[data-worth-it-custom-theme] .ugc-detail-description-editor textarea {
     background: var(--card2);
     color: var(--worth-it-theme-surface-text, var(--text));
 }
+
+
+/* The document owns page scrolling. Only the two card grids get their own
+   desktop scrollbar; calculator panels must never create a second old bar. */
+.calculator-explore-stage {
+    position: relative !important;
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    isolation: isolate;
+}
+.calculator-explore-stage > .calculator-explore-panel {
+    position: relative !important;
+    inset: auto !important;
+    display: block;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    overflow-x: visible !important;
+    overflow-y: visible !important;
+    overscroll-behavior: auto !important;
+    scrollbar-gutter: auto !important;
+    transform: none !important;
+    transition: none !important;
+    will-change: auto !important;
+}
+.calculator-explore-stage > .calculator-explore-panel[hidden],
+.calculator-explore-stage > .calculator-explore-panel[hidden=""],
+.calculator-explore-stage > .calculator-explore-panel[hidden="true"] {
+    display: none !important;
+}
