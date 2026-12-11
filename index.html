@@ -320,8 +320,13 @@ html.worth-it-initial-paint::before {
             </span>
         </button>
 
-        <div class="nav-overflow-tools-heading" role="heading" aria-level="3">Little tools that you might be useful</div>
+        <div class="nav-overflow-tools-heading" role="heading" aria-level="3">Little tools that you might find useful</div>
         <hr class="nav-overflow-tools-divider">
+        <div class="nav-tools-search-wrap">
+            <label class="sr-only" for="navToolsSearch">Search useful tools</label>
+            <input type="search" class="nav-tools-search" id="navToolsSearch" placeholder="Search tools…" autocomplete="off" spellcheck="false" aria-label="Search the useful tools" aria-controls="navToolSearchResults">
+            <span class="nav-tools-search-count" id="navToolSearchResults" role="status" aria-live="polite">14 tools</span>
+        </div>
         <button type="button" class="nav-overflow-item nav-tool-item" onclick="openTimeZoneToolFromMenu()">
             <span aria-hidden="true">🌍</span>
             <span>
@@ -3008,7 +3013,7 @@ html.worth-it-initial-paint::before {
         <article class="et-card">
             <header class="et-card-header"><span class="et-card-icon" aria-hidden="true">▦</span><div class="et-card-heading"><h2 id="etQrTitle">QR Code Generator</h2><p>Create downloadable QR codes for links, plain text, Wi-Fi networks, email addresses and phone numbers.</p></div></header>
             <div class="et-fields">
-                <div class="et-field et-field-full"><label for="etQrType">What should the QR code contain?</label><select class="et-select" id="etQrType"><option value="text">Text or website URL</option><option value="wifi">Wi-Fi connection</option><option value="email">Email address</option><option value="phone">Phone number</option></select></div>
+                <div class="et-field et-field-full"><label for="etQrType">What should the QR code contain?</label><select class="et-select" id="etQrType"><option value="text">Text or website URL</option><option value="wifi">Wi-Fi connection</option><option value="email">Email address</option><option value="phone">Phone number</option><option value="contact">Contact card (vCard)</option></select></div>
                 <div class="et-field et-field-full" id="etQrTextWrap"><label for="etQrText">Text or URL</label><textarea class="et-textarea" id="etQrText" maxlength="2800" placeholder="https://example.com"></textarea></div>
                 <div class="et-field et-field-full" id="etQrWifiWrap" hidden>
                     <label for="etQrWifiSsid">Wi-Fi network name (SSID)</label><input class="et-input" id="etQrWifiSsid" maxlength="128" placeholder="Network name">
@@ -3024,6 +3029,15 @@ html.worth-it-initial-paint::before {
                     <div class="et-field"><label for="etQrEmailBody">Message (optional)</label><textarea class="et-textarea et-textarea-compact" id="etQrEmailBody" maxlength="500" placeholder="Write a short message"></textarea></div>
                 </div>
                 <div class="et-field et-field-full" id="etQrPhoneWrap" hidden><label for="etQrPhone">Phone number</label><input class="et-input" id="etQrPhone" type="tel" placeholder="+381 60 123 4567"></div>
+                <div class="et-field et-field-full" id="etQrContactWrap" hidden>
+                    <div class="et-fields et-qr-subfields">
+                        <div class="et-field"><label for="etQrContactName">Full name</label><input class="et-input" id="etQrContactName" maxlength="120" placeholder="Alex Morgan"></div>
+                        <div class="et-field"><label for="etQrContactOrganization">Organization (optional)</label><input class="et-input" id="etQrContactOrganization" maxlength="120" placeholder="Company or team"></div>
+                        <div class="et-field"><label for="etQrContactPhone">Phone (optional)</label><input class="et-input" id="etQrContactPhone" type="tel" maxlength="32" placeholder="+381 60 123 4567"></div>
+                        <div class="et-field"><label for="etQrContactEmail">Email (optional)</label><input class="et-input" id="etQrContactEmail" type="email" maxlength="120" placeholder="alex@example.com"></div>
+                        <div class="et-field et-field-full"><label for="etQrContactWebsite">Website (optional)</label><input class="et-input" id="etQrContactWebsite" type="url" maxlength="200" placeholder="https://example.com"></div>
+                    </div>
+                </div>
                 <div class="et-field"><label for="etQrSize">Image size</label><select class="et-select" id="etQrSize"><option value="256">256 px</option><option value="512" selected>512 px</option><option value="768">768 px</option></select></div>
             </div>
             <div class="et-actions"><button class="et-button et-button-primary" type="button" id="etQrGenerate">Generate QR code</button></div>
@@ -3051,6 +3065,11 @@ html.worth-it-initial-paint::before {
                 <div class="et-field"><label for="etImageWidth">Width (px)</label><input class="et-input" id="etImageWidth" type="number" min="1" max="8192" value="1200"></div>
                 <div class="et-field"><label for="etImageHeight">Height (px)</label><input class="et-input" id="etImageHeight" type="number" min="1" max="8192" value="800"></div>
                 <div class="et-field et-field-full"><label class="et-check"><input type="checkbox" id="etImageKeepRatio" checked> Keep original aspect ratio</label></div>
+                <div class="et-field"><label for="etImageRotation">Rotation</label><select class="et-select" id="etImageRotation"><option value="0">No rotation</option><option value="90">90° clockwise</option><option value="180">180°</option><option value="270">270° clockwise</option></select></div>
+                <div class="et-field et-field-full"><div class="et-password-options">
+                    <label class="et-check"><input type="checkbox" id="etImageFlipHorizontal"> Flip horizontally</label>
+                    <label class="et-check"><input type="checkbox" id="etImageFlipVertical"> Flip vertically</label>
+                </div></div>
                 <div class="et-field"><label for="etImageFormat">Output format</label><select class="et-select" id="etImageFormat"><option value="image/webp" selected>WebP</option><option value="image/jpeg">JPG</option><option value="image/png">PNG</option></select></div>
                 <div class="et-field"><label for="etImageQuality">Quality <span id="etImageQualityValue">85%</span></label><input class="et-input" id="etImageQuality" type="range" min="40" max="100" value="85"></div>
             </div>
@@ -3094,9 +3113,9 @@ html.worth-it-initial-paint::before {
         <article class="et-card">
             <header class="et-card-header"><span class="et-card-icon" aria-hidden="true">📄</span><div class="et-card-heading"><h2 id="etPdfTitle">PDF Toolkit</h2><p>Merge PDF files, extract selected pages, or rotate pages without uploading your documents.</p></div></header>
             <div class="et-fields">
-                <div class="et-field et-field-full"><label for="etPdfMode">What would you like to do?</label><select class="et-select" id="etPdfMode"><option value="merge">Merge multiple PDF files</option><option value="extract">Extract selected pages</option><option value="rotate">Rotate selected pages</option></select></div>
+                <div class="et-field et-field-full"><label for="etPdfMode">What would you like to do?</label><select class="et-select" id="etPdfMode"><option value="merge">Merge multiple PDF files</option><option value="extract">Extract selected pages</option><option value="rotate">Rotate selected pages</option><option value="reorder">Reorder / remove pages</option></select></div>
                 <div class="et-field et-field-full"><label for="etPdfFiles">Choose PDF file(s)</label><input class="et-input" id="etPdfFiles" type="file" accept="application/pdf,.pdf" multiple><span class="et-status" id="etPdfFileInfo">No PDF files selected.</span></div>
-                <div class="et-field et-field-full" id="etPdfPagesWrap" hidden><label for="etPdfPages">Page numbers / ranges</label><input class="et-input" id="etPdfPages" type="text" placeholder="1-3,5,8-10"><span class="et-inline-note">Page numbers start at 1. Leave blank to use all pages.</span></div>
+                <div class="et-field et-field-full" id="etPdfPagesWrap" hidden><label for="etPdfPages">Page numbers / ranges / order</label><input class="et-input" id="etPdfPages" type="text" placeholder="1-3,5,8-10"><span class="et-inline-note" id="etPdfPagesHint">Page numbers start at 1. Leave blank to use all pages.</span></div>
                 <div class="et-field" id="etPdfRotationWrap" hidden><label for="etPdfRotation">Rotation</label><select class="et-select" id="etPdfRotation"><option value="90">90° clockwise</option><option value="180">180°</option><option value="270">270° clockwise</option></select></div>
             </div>
             <p class="et-inline-note" id="etPdfModeNote">PDFs are combined in the order shown by the file picker.</p>
