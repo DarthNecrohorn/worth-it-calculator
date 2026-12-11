@@ -1167,7 +1167,7 @@
                         const copied = await output.copyPages(source, selected);
                         copied.forEach(page => output.addPage(page));
                         outputName = "worth-it-extracted-pages.pdf";
-                    } else {
+                    } else if (mode === "rotate") {
                         const rotation = Number($("etPdfRotation")?.value || 90);
                         selected.forEach(index => {
                             const page = source.getPage(index);
@@ -1176,8 +1176,7 @@
                         const copied = await output.copyPages(source, source.getPageIndices());
                         copied.forEach(page => output.addPage(page));
                         outputName = "worth-it-rotated.pdf";
-                    }
-                    if (mode === "reorder") {
+                    } else if (mode === "reorder") {
                         const copied = await output.copyPages(source, selected);
                         copied.forEach(page => output.addPage(page));
                         outputName = "worth-it-reordered.pdf";
