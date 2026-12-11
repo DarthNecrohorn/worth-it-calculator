@@ -3,6 +3,7 @@
     "use strict";
 
     const DAY_MS = 86400000;
+    const TIME_ZONE_PART_FORMATTERS = new Map();
 
     const UNIT_GROUPS = Object.freeze({
         length: {
@@ -259,12 +260,16 @@
     }
 
     function dateTimeParts(date, timeZone) {
-        const formatter = new Intl.DateTimeFormat("en-GB", {
-            timeZone,
-            year: "numeric", month: "2-digit", day: "2-digit",
-            hour: "2-digit", minute: "2-digit", second: "2-digit",
-            hourCycle: "h23"
-        });
+        let formatter = TIME_ZONE_PART_FORMATTERS.get(timeZone);
+        if (!formatter) {
+            formatter = new Intl.DateTimeFormat("en-GB", {
+                timeZone,
+                year: "numeric", month: "2-digit", day: "2-digit",
+                hour: "2-digit", minute: "2-digit", second: "2-digit",
+                hourCycle: "h23"
+            });
+            TIME_ZONE_PART_FORMATTERS.set(timeZone, formatter);
+        }
         const parts = {};
         formatter.formatToParts(date).forEach(part => {
             if (part.type !== "literal") parts[part.type] = Number(part.value);
