@@ -13,6 +13,10 @@
         if (node) node.textContent = value;
     }
 
+    function setInputValue(node, value) {
+        if (node) node.value = value;
+    }
+
     function localDateValue(date) {
         return date.getFullYear() + "-" +
             String(date.getMonth() + 1).padStart(2, "0") + "-" +
@@ -531,10 +535,10 @@
             } else {
                 result = type === "uri" ? decodeURI(source) : decodeURIComponent(source);
             }
-            showValue($("etUrlOutput"), result);
+            setInputValue($("etUrlOutput"), result);
             showValue($("etUrlStatus"), mode === "encode" ? "Text encoded successfully." : "Text decoded successfully.");
         } catch (_) {
-            showValue($("etUrlOutput"), "");
+            setInputValue($("etUrlOutput"), "");
             showValue($("etUrlStatus"), "Could not decode this input. Check for incomplete or invalid percent-encoded characters.");
         }
     }
@@ -545,14 +549,14 @@
         const source = $("etCsvJsonInput")?.value || "";
         if (!source.trim()) {
             showValue($("etCsvJsonStatus"), "Paste CSV or JSON input first.");
-            showValue($("etCsvJsonOutput"), "");
+            setInputValue($("etCsvJsonOutput"), "");
             return;
         }
         try {
             const result = mode === "csvToJson"
                 ? TOOLS.csvToJson(source, delimiter, $("etCsvHasHeaders")?.checked !== false, 2)
                 : TOOLS.jsonToCsv(source, delimiter === "auto" ? "," : delimiter === "tab" ? "\t" : delimiter);
-            showValue($("etCsvJsonOutput"), result);
+            setInputValue($("etCsvJsonOutput"), result);
             const lines = result ? result.split(/\r\n|\r|\n/u).length : 0;
             showValue($("etCsvJsonStatus"), mode === "csvToJson"
                 ? "CSV converted to JSON successfully · " + lines + " JSON line(s)."
