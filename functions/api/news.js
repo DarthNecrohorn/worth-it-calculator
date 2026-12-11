@@ -135,10 +135,10 @@ export function classifyNewsRefreshError(value, cacheState) {
 
     const message = String(value || "").toLowerCase();
     if (!message) return null;
-    if (/checknews fallback failed \(checknews_rate_limit\)/.test(message)) return "CHECKNEWS_RATE_LIMIT";
-    if (/checknews fallback failed \(checknews_network_error\)/.test(message)) return "CHECKNEWS_NETWORK_ERROR";
-    if (/checknews fallback failed \(checknews_invalid_response\)/.test(message)) return "CHECKNEWS_INVALID_RESPONSE";
-    if (/checknews fallback failed \(checknews_http_error\)/.test(message)) return "CHECKNEWS_HTTP_ERROR";
+    if (/checknews source failed \(checknews_rate_limit\)/.test(message)) return "CHECKNEWS_RATE_LIMIT";
+    if (/checknews source failed \(checknews_network_error\)/.test(message)) return "CHECKNEWS_NETWORK_ERROR";
+    if (/checknews source failed \(checknews_invalid_response\)/.test(message)) return "CHECKNEWS_INVALID_RESPONSE";
+    if (/checknews source failed \(checknews_http_error\)/.test(message)) return "CHECKNEWS_HTTP_ERROR";
     if (/checknews_rate_limit/.test(message)) return "CHECKNEWS_RATE_LIMIT";
     if (/checknews_network_error/.test(message)) return "CHECKNEWS_NETWORK_ERROR";
     if (/checknews_invalid_response/.test(message)) return "CHECKNEWS_INVALID_RESPONSE";
@@ -705,10 +705,6 @@ export async function onRequestGet(context) {
             duplicateRecords: null,
             categoryMatches: Object.create(null)
         };
-        const checkNewsArticleDiagnostics = {
-            normalizedArticles: 0,
-            categoryMatches: Object.create(null)
-        };
 
         async function fetchNews(category) {
             if (!sharedNewsArticlesPromise) {
@@ -773,7 +769,6 @@ export async function onRequestGet(context) {
                             articleCount: checkNewsArticles.length,
                             errorCode: null
                         };
-                        checkNewsArticleDiagnostics.normalizedArticles = checkNewsArticles.length;
                     } else {
                         const errorCode =
                             classifyNewsRefreshError(checkNewsResult.reason?.message) ||
@@ -2235,7 +2230,7 @@ export async function onRequestGet(context) {
                     : [];
 
             /*
-             * All category data comes from the same broad GDELT request.
+             * All category data comes from one shared request to each provider.
              * A single local pass is enough; subsequent calls share the
              * cached article promise rather than sending new API requests.
              */
@@ -2702,7 +2697,7 @@ export async function onRequestGet(context) {
 
     } catch (error) {
 
-        console.error("GDELT DOC News API error:", error);
+        console.error("News API refresh error:", error);
 
         if (newsRefreshLockToken && newsDb) {
             await releaseGlobalNewsRefresh(
