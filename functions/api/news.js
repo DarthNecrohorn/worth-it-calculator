@@ -2730,7 +2730,7 @@ export async function onRequestGet(context) {
             headers: {
                 "Cache-Control": `public, max-age=60, s-maxage=${CACHE_TTL}`,
                 "X-News-Cache": previewLocalFallback || !newsDb ? "PREVIEW_LOCAL_ONLY" : "D1_REFRESHED",
-                "X-News-Provider": "GDELT DOC 2.0 + CheckNews API",
+                "X-News-Provider": "GDELT Project + CheckNews API",
                 "X-News-Generated-At": generatedAt,
                 "X-News-Refresh-Interval-Seconds": String(NEWS_REFRESH_INTERVAL_MS / 1000)
             }
