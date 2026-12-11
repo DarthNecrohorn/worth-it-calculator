@@ -637,7 +637,12 @@ test("utility menu search runs on every page and filters matching buttons until 
         }
     }
     let search = { id: "navToolsSearch", value: "", dataset: {} };
-    const status = { textContent: "" };
+    let statusWrites = 0;
+    const status = {
+        _text: "",
+        get textContent() { return this._text; },
+        set textContent(value) { statusWrites += 1; this._text = value; }
+    };
     const document = {
         documentElement: { dataset: {} },
         addEventListener(type, callback) { (handlers[type] ||= []).push(callback); },
@@ -716,6 +721,10 @@ test("utility menu search runs on every page and filters matching buttons until 
     assert.equal(buttons.filter(button => !button.hidden).length, 1);
     assert.match(buttons.find(button => !button.hidden).textContent, /^QR Code Generator/);
     assert.equal(status.textContent, "1 of 14 tools");
+    const writesBeforeObserverStatusChange = statusWrites;
+    mutationCallback([{ target: status }]);
+    assert.equal(statusWrites, writesBeforeObserverStatusChange,
+        "status text mutations must not retrigger the menu observer");
     assert.match(everydayCss, /\.nav-links\.open \.nav-tool-item\[hidden\]\s*\{\s*display:\s*none !important;/);
 });
 
