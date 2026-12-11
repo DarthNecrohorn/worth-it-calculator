@@ -654,11 +654,6 @@
     }
 
 
-    function escapeVCardValue(value) {
-        return String(value || "").replace(/\\/g, "\\\\")
-            .replace(/\r\n|\r|\n/g, "\\n")
-            .replace(/([,;])/g, "\\$1");
-    }
 
     function buildQrPayload() {
         const mode = $("etQrType")?.value || "text";
@@ -689,31 +684,13 @@
             return "tel:" + phone.replace(/[\s().-]/g, "");
         }
         if (mode === "contact") {
-            const name = ($("etQrContactName")?.value || "").trim();
-            const organization = ($("etQrContactOrganization")?.value || "").trim();
-            const phone = ($("etQrContactPhone")?.value || "").trim();
-            const email = ($("etQrContactEmail")?.value || "").trim();
-            const website = ($("etQrContactWebsite")?.value || "").trim();
-            if (!name) throw new Error("Enter the contact's full name.");
-            if (phone && !/^\+?[\d\s().-]{5,32}$/.test(phone)) throw new Error("Enter a valid contact phone number.");
-            if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Enter a valid contact email address.");
-            let safeWebsite = "";
-            if (website) {
-                try {
-                    const parsed = new URL(website);
-                    if (!["http:", "https:"].includes(parsed.protocol)) throw new Error("unsupported protocol");
-                    safeWebsite = parsed.href;
-                } catch (_) {
-                    throw new Error("Enter a valid contact website starting with https:// or http://.");
-                }
-            }
-            const lines = ["BEGIN:VCARD", "VERSION:3.0", "FN:" + escapeVCardValue(name)];
-            if (organization) lines.push("ORG:" + escapeVCardValue(organization));
-            if (phone) lines.push("TEL;TYPE=VOICE:" + phone.replace(/[\s().-]/g, ""));
-            if (email) lines.push("EMAIL:" + email);
-            if (safeWebsite) lines.push("URL:" + safeWebsite);
-            lines.push("END:VCARD");
-            return lines.join("\r\n");
+            return TOOLS.buildVCardContact({
+                name: $("etQrContactName")?.value || "",
+                organization: $("etQrContactOrganization")?.value || "",
+                phone: $("etQrContactPhone")?.value || "",
+                email: $("etQrContactEmail")?.value || "",
+                website: $("etQrContactWebsite")?.value || ""
+            });
         }
         const text = $("etQrText")?.value || "";
         if (!text.trim()) throw new Error("Enter text or a URL to create a QR code.");
