@@ -290,10 +290,10 @@ export function normalizeGdeltGalRssPayload(xml, now = Date.now()) {
         }
         if (!["http:", "https:"].includes(articleUrl.protocol)) continue;
 
+        validRecords++;
         const key = articleUrl.toString().toLowerCase();
         if (seenUrls.has(key)) continue;
         seenUrls.add(key);
-        validRecords++;
 
         let topicText = "";
         try {
