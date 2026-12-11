@@ -80,6 +80,8 @@ test("a valid discovery and saved experiment are recorded once", () => {
 
 test("WonderWorld route and assets are wired before the route resolver runs", () => {
     assert.match(html, /id="wonderWorldSection"/);
+    const ids = [...html.matchAll(/\\bid="([^"]+)"/g)].map(match => match[1]);
+    assert.equal(ids.length, new Set(ids).size, "the page must not contain duplicate element IDs");
     assert.match(html, /openWonderWorldFromMenu\(\)/);
     assert.ok(html.indexOf('wonderworld-game.js') < html.indexOf('routing.js'), "game core must load before the UI and route resolver");
     assert.ok(html.indexOf('wonderworld-ui.js') < html.indexOf('routing.js'), "WonderWorld UI must define its route handler before routing.js");
