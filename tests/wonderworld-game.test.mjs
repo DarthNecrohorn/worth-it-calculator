@@ -17,7 +17,7 @@ function loadGame() {
 
 test("WonderWorld starts with four primal elements and has 50 curated discoveries", () => {
     const game = loadGame();
-    assert.deepEqual(Array.from(game.STARTING_IDS), ["water", "fire", "earth", "air"]);
+    assert.deepEqual(Array.from(game.STARTING_IDS), ["water", "fire", "earth", "air", "steam"]);
     assert.equal(game.totalDiscoveries, 54);
     assert.equal(game.ITEMS.length - game.STARTING_IDS.length, 50);
     assert.equal(game.ITEMS.filter(item => game.STARTING_IDS.includes(item.id)).length, 4);
@@ -52,7 +52,7 @@ test("progress normalization rejects unknown IDs and malformed saved experiments
     const game = loadGame();
     const progress = game.normalizeProgress({
         version: 9,
-        discoveredItems: ["water", "water", "fire", "earth", "air", "admin-only", 42],
+        discoveredItems: ["water", "water", "fire", "earth", "air", "steam", "admin-only", 42],
         discoveredRecipes: ["fire+water", "unknown"],
         savedExperiments: [{first:"water",second:"fire",result:"not-steam"}]
     });
