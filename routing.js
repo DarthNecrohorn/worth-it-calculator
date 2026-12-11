@@ -30,7 +30,14 @@
         "/cryptocurrencies": "openCrypto",
         "/water-levels": "openWaterLevels",
         "/ship-tracking": "openShipTracking",
-        "/tools": "openEverydayTools",
+        "/tools/time-zone-converter": "openTimeZoneTool",
+        "/tools/date-calculator": "openDateCalculator",
+        "/tools/text-toolkit": "openTextToolkit",
+        "/tools/unit-converter": "openUnitConverter",
+        "/tools/json-toolkit": "openJsonToolkit",
+        "/tools/timestamp-converter": "openTimestampConverter",
+        "/tools/url-encoder-decoder": "openUrlEncoder",
+        "/tools/csv-json-converter": "openCsvJsonConverter",
         "/settings": "openFullSettings",
         "/settings/account": "openSettingsAccount",
         "/settings/security": "openSettingsSecurity",
@@ -114,10 +121,7 @@
             if (name !== "openWorthItProfile" && typeof window.hideWorthItProfileSection === "function") {
                 window.hideWorthItProfileSection();
             }
-            const preserveCurrentRoute = name === "openShipTracking" &&
-                arguments[0] && typeof arguments[0] === "object" &&
-                arguments[0].preserveRoute === true;
-            if (!applyingRoute && !preserveCurrentRoute) {
+            if (!applyingRoute) {
                 const path = typeof getPath === "function"
                     ? getPath.apply(this, arguments)
                     : getPath;
@@ -296,7 +300,7 @@
             return { kind: "invalid-calculator" };
         }
 
-        if (path === "/wonderworld") return { kind: "legacy-redirect", target: "/tools" };
+        if (path === "/wonderworld" || path === "/tools") return { kind: "legacy-redirect", target: "/tools/time-zone-converter" };
 
         if (Object.prototype.hasOwnProperty.call(SECTION_PATHS, path)) {
             return { kind: "section", functionName: SECTION_PATHS[path] };
