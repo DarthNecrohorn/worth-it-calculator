@@ -1,0 +1,29 @@
+name: Worth It Markets reliability checks
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/markets-reliability-check.yml"
+      - "functions/api/markets.js"
+      - "markets-ui.js"
+      - "index.html"
+      - "tests/markets-last-updated.test.mjs"
+
+jobs:
+  markets-reliability:
+    name: Test Markets update timestamp
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Check Markets JavaScript syntax
+        run: node --input-type=module --check < markets-ui.js
+
+      - name: Test Markets timestamp
+        run: node --test tests/markets-last-updated.test.mjs
