@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const css = readFileSync(new URL("../style.css", import.meta.url), "utf8");
+const themeCss = readFileSync(new URL("../site-theme-system.css", import.meta.url), "utf8");
 const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
 const admin = readFileSync(new URL("../admin-panel.js", import.meta.url), "utf8");
 
@@ -137,4 +138,17 @@ test("phone touch states neutralize transform and individual translate propertie
     assert.ok(phoneTouchBlock.includes("position:relative !important;"));
     assert.ok(phoneTouchBlock.includes("top:10px !important;"));
     assert.ok(phoneTouchBlock.includes("top:calc(100% + 32px) !important;"));
+});
+
+
+test("phone Settings popover shows only phone zoom guidance", () => {
+    const phoneSettingsBlock = themeCss.slice(themeCss.lastIndexOf("PHONE SETTINGS POPOVER + TOUCH POSITION LOCK"));
+    assert.match(phoneSettingsBlock, /body \.settings-panel \.settings-zoom-help\s*\{\s*display:block !important;/);
+    assert.match(phoneSettingsBlock, /\.settings-zoom-help > p:nth-of-type\(1\)[\s\S]*?\.settings-zoom-help > p:nth-of-type\(2\)[\s\S]*?display:none !important;/);
+});
+
+test("phone Settings control stays locked at its idle position and Sign out moves up 5px", () => {
+    const phoneSettingsBlock = themeCss.slice(themeCss.lastIndexOf("PHONE SETTINGS POPOVER + TOUCH POSITION LOCK"));
+    assert.match(phoneSettingsBlock, /@media \(max-width:560px\)[\s\S]*?\.settings-btn:hover[\s\S]*?transform:translateY\(6px\) !important;[\s\S]*?translate:none !important;[\s\S]*?rotate:none !important;[\s\S]*?scale:none !important;/);
+    assert.match(phoneSettingsBlock, /#signOutNavBtn\s*\{\s*top:5px !important;/);
 });
