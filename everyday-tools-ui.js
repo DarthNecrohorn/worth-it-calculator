@@ -214,10 +214,6 @@
         const uniqueZones = [...new Set(zones)];
         const baseZone = uniqueZones[0];
         const baseOffset = TOOLS.getTimeZoneOffsetMinutes(instant, baseZone);
-        const formatter = new Intl.DateTimeFormat(undefined, {
-            timeZone: "UTC", weekday: "short", day: "2-digit", month: "short",
-            hour: "2-digit", minute: "2-digit", hourCycle: "h23"
-        });
         uniqueZones.forEach((zone, index) => {
             const offset = TOOLS.getTimeZoneOffsetMinutes(instant, zone);
             const card = document.createElement("div");
@@ -235,14 +231,22 @@
             card.append(city, time, difference);
             grid.appendChild(card);
         });
-        const sampleOffsets = [-180, 180, 365].map(days => {
-            const sample = new Date(instant.getTime() + days * 86400000);
-            return uniqueZones.map(zone => TOOLS.getTimeZoneOffsetMinutes(sample, zone));
-        });
-        const changes = sampleOffsets.some(offsets =>
-            offsets.some((offset, index) => index > 0 &&
-                (offset - offsets[0]) !== (baseOffset === null ? offset - offsets[0] :
-                    TOOLS.getTimeZoneOffsetMinutes(instant, uniqueZones[index]) - baseOffset)));
+        let changes = false;
+        if (baseOffset !== null) {
+            const baselineDifferences = uniqueZones.map(zone =>
+                TOOLS.getTimeZoneOffsetMinutes(instant, zone) - baseOffset);
+            // Check the year ahead daily so short gaps between regional clock changes are detected.
+            for (let day = 1; day <= 370 && !changes; day += 1) {
+                const sample = new Date(instant.getTime() + day * 86400000);
+                const referenceOffset = TOOLS.getTimeZoneOffsetMinutes(sample, baseZone);
+                if (referenceOffset === null) continue;
+                changes = uniqueZones.some((zone, index) => {
+                    if (index === 0) return false;
+                    const offset = TOOLS.getTimeZoneOffsetMinutes(sample, zone);
+                    return offset !== null && offset - referenceOffset !== baselineDifferences[index];
+                });
+            }
+        }
         showValue($("etTimeCompareWarning"), changes
             ? "Daylight-saving changes can alter the time difference between these cities during the year. The cards show the difference for the selected date."
             : "The displayed time differences are based on the selected date. Some regions may still change their clocks on dates not shown here.");
