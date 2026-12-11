@@ -95,6 +95,17 @@ test("text transformations preserve content while applying requested formatting"
     assert.equal(tools.transformText("  hello   world  \n\n\n next  ", "clean"), "hello world\n\nnext");
 });
 
+test("time-zone menus default to neutral UTC without reading device location", () => {
+    const tools = loadTools();
+    assert.equal(tools.TIME_ZONES[0][0], "UTC", "UTC should be the first available time zone");
+    assert.ok(tools.TIME_ZONES.findIndex(([zone]) => zone === "Europe/Belgrade") > 0,
+        "Belgrade must not be the first option");
+    assert.doesNotMatch(uiSource, /resolvedOptions\(\)\.timeZone/,
+        "the UI must not inspect the visitor's device time zone");
+    assert.match(uiSource, /setOptions\(\$\("etTimeFrom"\), zones, "UTC"\)/,
+        "the starting time zone should default to UTC");
+});
+
 test("time zone conversion applies offsets and daylight-saving rules", () => {
     const tools = loadTools();
     const winter = tools.localDateTimeToInstant("2026-12-11T12:00", "Europe/Belgrade");
