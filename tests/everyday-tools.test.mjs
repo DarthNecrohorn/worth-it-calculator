@@ -488,7 +488,7 @@ test("utility controls execute real text, unit, date, time-zone, JSON, timestamp
     getElement("etUrlConvert").dispatch("click");
     assert.equal(getElement("etUrlOutput").value, "hello%20world");
 
-    getElement("etCsvJsonInput").value = "name,score\\nAda,10";
+    getElement("etCsvJsonInput").value = "name,score\nAda,10";
     getElement("etCsvJsonConvert").dispatch("click");
     assert.match(getElement("etCsvJsonOutput").value, /"name": "Ada"/);
     assert.match(getElement("etCsvJsonStatus").textContent, /successfully/);
