@@ -95,19 +95,19 @@ test("text transformations preserve content while applying requested formatting"
     assert.equal(tools.transformText("  hello   world  \n\n\n next  ", "clean"), "hello world\n\nnext");
 });
 
-test("time-zone menus default to neutral UTC without reading device location", () => {
+test("time-zone menus keep UTC first, auto-select the device zone and place Belgrade sixth", () => {
     const tools = loadTools();
-    assert.equal(tools.TIME_ZONES[0][0], "UTC", "UTC should be the first available time zone");
-    assert.ok(tools.TIME_ZONES.findIndex(([zone]) => zone === "Europe/Belgrade") > 0,
-        "Belgrade must not be the first option");
-    assert.doesNotMatch(uiSource, /resolvedOptions\(\)\.timeZone/,
-        "the UI must not inspect the visitor's device time zone");
-    assert.match(uiSource, /setOptions\(\$\("etTimeFrom"\), zones, "UTC"\)/,
-        "the starting time zone should default to UTC");
-    assert.match(uiSource, /function utcDateTimeValue\(date\) \{\s*return date\.toISOString\(\)\.slice\(0, 16\);/,
-        "the initial clock value should also be UTC, not the device's local clock");
-    assert.match(uiSource, /\$\("etTimeInput"\)\.value = utcDateTimeValue\(today\)/,
-        "the time converter should initialize with its UTC clock helper");
+    assert.equal(tools.TIME_ZONES[0][0], "UTC", "UTC should remain the first available time zone");
+    assert.equal(tools.TIME_ZONES.findIndex(([zone]) => zone === "Europe/Belgrade"), 5,
+        "Belgrade should be the sixth option, not the first");
+    assert.match(uiSource, /const localZone = Intl\.DateTimeFormat\(\)\.resolvedOptions\(\)\.timeZone;/,
+        "the starting time zone should be detected automatically from the browser");
+    assert.match(uiSource, /setOptions\(\$\("etTimeFrom"\), zones, startingZone\)/,
+        "the detected time zone should be selected when it is available");
+    assert.match(uiSource, /function localDateTimeValue\(date\) \{[\s\S]*?date\.getHours\(\)[\s\S]*?date\.getMinutes\(\)/,
+        "the initial clock value should use the same local time as the automatically selected zone");
+    assert.match(uiSource, /\$\("etTimeInput"\)\.value = localDateTimeValue\(today\)/,
+        "the time converter should initialize using the local date-time helper");
 });
 
 test("time zone conversion applies offsets and daylight-saving rules", () => {
