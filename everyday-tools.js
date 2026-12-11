@@ -259,6 +259,131 @@
         return { text: output, replacements };
     }
 
+    function detectCsvDelimiter(input) {
+        const firstLine = String(input || "").replace(/^\uFEFF/, "").split(/\r\n|\r|\n/, 1)[0] || "";
+        const candidates = [",", ";", "\t"];
+        let best = ",";
+        let bestCount = -1;
+        for (const delimiter of candidates) {
+            let quoted = false;
+            let count = 0;
+            for (let index = 0; index < firstLine.length; index += 1) {
+                const character = firstLine[index];
+                if (character === '"') {
+                    if (quoted && firstLine[index + 1] === '"') index += 1;
+                    else quoted = !quoted;
+                } else if (!quoted && character === delimiter) {
+                    count += 1;
+                }
+            }
+            if (count > bestCount) {
+                best = delimiter;
+                bestCount = count;
+            }
+        }
+        return best;
+    }
+
+    function parseCsv(input, delimiterInput = "auto") {
+        const source = String(input == null ? "" : input).replace(/^\uFEFF/, "");
+        let delimiter = delimiterInput === "auto" ? detectCsvDelimiter(source) : delimiterInput;
+        if (delimiter === "tab") delimiter = "\t";
+        if (![",", ";", "\t"].includes(delimiter)) throw new Error("Choose comma, semicolon or tab as the delimiter.");
+        const rows = [];
+        let row = [];
+        let field = "";
+        let quoted = false;
+        let closedQuote = false;
+
+        for (let index = 0; index < source.length; index += 1) {
+            const character = source[index];
+            if (quoted) {
+                if (character === '"') {
+                    if (source[index + 1] === '"') {
+                        field += '"';
+                        index += 1;
+                    } else {
+                        quoted = false;
+                        closedQuote = true;
+                    }
+                } else {
+                    field += character;
+                }
+                continue;
+            }
+
+            if (character === '"') {
+                if (field.length !== 0 || closedQuote) throw new Error("Unexpected quote in CSV input near character " + (index + 1) + ".");
+                quoted = true;
+            } else if (character === delimiter) {
+                row.push(field);
+                field = "";
+                closedQuote = false;
+            } else if (character === "\n" || character === "\r") {
+                row.push(field);
+                rows.push(row);
+                row = [];
+                field = "";
+                closedQuote = false;
+                if (character === "\r" && source[index + 1] === "\n") index += 1;
+            } else if (closedQuote) {
+                if (!/\s/u.test(character)) throw new Error("Unexpected text after a closing quote near character " + (index + 1) + ".");
+            } else {
+                field += character;
+            }
+        }
+
+        if (quoted) throw new Error("A quoted CSV field was not closed.");
+        if (field.length || row.length || (source.length && !/[\r\n]$/u.test(source))) {
+            row.push(field);
+            rows.push(row);
+        }
+        while (rows.length && rows[rows.length - 1].every(value => value === "")) rows.pop();
+        return { delimiter, rows };
+    }
+
+    function csvToJson(input, delimiter = "auto", hasHeaders = true, indent = 2) {
+        const parsed = parseCsv(input, delimiter);
+        if (!parsed.rows.length) return "[]";
+        if (!hasHeaders) return JSON.stringify(parsed.rows, null, indent);
+        const rawHeaders = parsed.rows[0];
+        const seen = new Map();
+        const headers = rawHeaders.map((value, index) => {
+            const base = value.trim() || "column_" + (index + 1);
+            const count = (seen.get(base) || 0) + 1;
+            seen.set(base, count);
+            return count === 1 ? base : base + "_" + count;
+        });
+        const records = parsed.rows.slice(1).map(values =>
+            Object.fromEntries(headers.map((header, index) => [header, values[index] ?? ""])));
+        return JSON.stringify(records, null, indent);
+    }
+
+    function csvEscape(value, delimiter) {
+        const text = value == null ? "" :
+            (typeof value === "object" ? JSON.stringify(value) : String(value));
+        return /["\r\n]/u.test(text) || text.includes(delimiter)
+            ? '"' + text.replace(/"/g, '""') + '"'
+            : text;
+    }
+
+    function jsonToCsv(input, delimiter = ",") {
+        const parsed = typeof input === "string" ? JSON.parse(input) : input;
+        if (!Array.isArray(parsed)) throw new Error("JSON to CSV requires an array of objects or arrays.");
+        if (![",", ";", "\t"].includes(delimiter)) throw new Error("Choose comma, semicolon or tab as the delimiter.");
+        if (!parsed.length) return "";
+        let rows;
+        if (parsed.every(item => item && typeof item === "object" && !Array.isArray(item))) {
+            const headers = [...new Set(parsed.flatMap(item => Object.keys(item)))];
+            rows = [headers, ...parsed.map(item => headers.map(header => item[header]))];
+        } else if (parsed.every(Array.isArray)) {
+            rows = parsed;
+        } else {
+            throw new Error("Use an array containing only objects or only arrays.");
+        }
+        return rows.map(row => row.map(value => csvEscape(value, delimiter)).join(delimiter)).join("\r\n");
+    }
+
     function dateTimeParts(date, timeZone) {
         let formatter = TIME_ZONE_PART_FORMATTERS.get(timeZone);
         if (!formatter) {
@@ -357,6 +482,10 @@
         findReplaceText,
         localDateTimeToInstant,
         getTimeZoneOffsetMinutes,
-        formatInTimeZone
+        formatInTimeZone,
+        detectCsvDelimiter,
+        parseCsv,
+        csvToJson,
+        jsonToCsv
     });
 })(window);
