@@ -176,55 +176,122 @@ test("time-zone offset helper reports seasonal UTC offsets", () => {
     assert.equal(tools.getTimeZoneOffsetMinutes(winter, "Invalid/Zone"), null);
 });
 
-test("the four independent tool sections appear in order immediately after Ship Tracking", () => {
-    const shipStart = html.indexOf('id="shipTrackingSection"');
-    const intro = html.indexOf("Little tools that you might be useful");
-    const divider = html.indexOf('class="et-tools-divider"', intro);
-    const time = html.indexOf('id="timeZoneToolSection"');
-    const date = html.indexOf('id="dateCalculatorSection"');
-    const text = html.indexOf('id="textToolkitSection"');
-    const json = html.indexOf('id="jsonToolkitSection"');
-    const unit = html.indexOf('id="unitConverterSection"');
+test("the hamburger menu lists eight separate utility pages immediately after Ship Tracking", () => {
+    const shipMenu = html.indexOf('onclick="openShipTrackingFromMenu()"');
+    const heading = html.indexOf('class="nav-overflow-tools-heading"');
+    const divider = html.indexOf('class="nav-overflow-tools-divider"');
+    const menuEnd = html.indexOf('id="navOverflowItems"', heading);
+    assert.ok(shipMenu >= 0 && heading > shipMenu && divider > heading && menuEnd > divider);
+    assert.match(html, /Little tools that you might be useful/);
+    const menuNames = [
+        "openTimeZoneToolFromMenu", "openDateCalculatorFromMenu", "openTextToolkitFromMenu",
+        "openUnitConverterFromMenu", "openJsonToolkitFromMenu", "openTimestampConverterFromMenu",
+        "openUrlEncoderFromMenu", "openCsvJsonConverterFromMenu"
+    ];
+    let previous = divider;
+    for (const name of menuNames) {
+        const position = html.indexOf(name + "()", previous);
+        assert.ok(position > previous, name + " should appear in the menu in order");
+        previous = position;
+    }
+});
+
+test("all eight tools are standalone sections outside Ship Tracking", () => {
+    const shipStart = html.indexOf('<section class="ship-tracking-section" id="shipTrackingSection"');
+    const shipEnd = html.indexOf("</section>", shipStart);
     const profile = html.indexOf('id="profileSection"');
-    assert.ok(shipStart >= 0 && intro > shipStart && divider > intro);
-    assert.ok(time > divider && date > time && text > date && json > text && unit > json && profile > unit);
+    const ids = [
+        "timeZoneToolSection", "dateCalculatorSection", "textToolkitSection", "unitConverterSection",
+        "jsonToolkitSection", "timestampConverterSection", "urlEncoderSection", "csvJsonConverterSection"
+    ];
+    assert.ok(shipStart >= 0 && shipEnd > shipStart && profile > shipEnd);
+    assert.doesNotMatch(html.slice(shipStart, shipEnd), /et-tool-page|et-tools-area|Little tools that you might be useful/);
+    let previous = shipEnd;
+    for (const id of ids) {
+        const position = html.indexOf('id="' + id + '"');
+        assert.ok(position > previous && position < profile, id + " should be its own section after Ship Tracking");
+        assert.match(html.slice(position - 100, position + 100), /<section class="section et-tool-page"[^>]*style="display:none;"/);
+        previous = position;
+    }
     assert.match(html, /id="etTimeCompareCount"/);
     assert.match(html, /id="etDateCountdown"/);
     assert.match(html, /id="etHolidayDates"/);
     assert.match(html, /id="etTextFindReplace"/);
-    assert.match(html, /data-et-text-action="duplicates"/);
-    assert.match(html, /data-et-text-action="slug"/);
-    assert.match(html, /data-et-json-action="format"/);
-    assert.match(html, /data-et-json-action="minify"/);
-    assert.match(html, /data-et-json-action="validate"/);
-    assert.match(html, /data-et-json-action="tree"/);
-    assert.doesNotMatch(html, /id="everydayToolsSection"/);
+    assert.match(html, /id="etJsonInput"/);
+    assert.match(html, /id="etTimestampInput"/);
+    assert.match(html, /id="etUrlInput"/);
+    assert.match(html, /id="etCsvJsonInput"/);
+    assert.doesNotMatch(html, /id="everydayToolsSection"|id="everydayToolsArea"|Everyday Tools<\/strong>/);
     assert.doesNotMatch(html, /WonderWorld|wonderWorldSection|wonderworld-game\.js|wonderworld-ui\.js|Explore, combine/);
-    const ids = [...html.matchAll(/id="([^"]+)"/g)].map(match => match[1]);
-    assert.equal(ids.length, new Set(ids).size, "the page must not contain duplicate element IDs");
+    const allIds = [...html.matchAll(/id="([^"]+)"/g)].map(match => match[1]);
+    assert.equal(allIds.length, new Set(allIds).size, "the page must not contain duplicate element IDs");
 });
 
-test("tool code is loaded before the router and safely handles local JSON and text only", () => {
+test("each utility has its own shareable route and the old tools routes redirect safely", () => {
+    const routes = [
+        ["/tools/time-zone-converter", "openTimeZoneTool"],
+        ["/tools/date-calculator", "openDateCalculator"],
+        ["/tools/text-toolkit", "openTextToolkit"],
+        ["/tools/unit-converter", "openUnitConverter"],
+        ["/tools/json-toolkit", "openJsonToolkit"],
+        ["/tools/timestamp-converter", "openTimestampConverter"],
+        ["/tools/url-encoder-decoder", "openUrlEncoder"],
+        ["/tools/csv-json-converter", "openCsvJsonConverter"]
+    ];
+    for (const [path, opener] of routes) {
+        assert.match(routeSource, new RegExp('"' + path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + '"\\s*:\\s*"' + opener + '"'));
+        assert.match(uiSource, new RegExp(opener + ':'));
+        assert.match(html, new RegExp(opener + 'FromMenu\\(\\)'));
+    }
+    assert.match(routeSource, /path === "\/wonderworld" \|\| path === "\/tools"[\s\S]{0,100}target: "\/tools\/time-zone-converter"/);
+});
+
+test("CSV parser handles quoted separators, escaped quotes, multiline fields and auto-detection", () => {
+    const tools = loadTools();
+    const input = 'name,notes\r\nAda,"comma, inside"\r\nGrace,"said ""hello""\nand left"\r\n';
+    const rows = JSON.parse(tools.csvToJson(input, "auto", true, 2));
+    assert.equal(rows.length, 2);
+    assert.equal(rows[0].name, "Ada");
+    assert.equal(rows[0].notes, "comma, inside");
+    assert.equal(rows[1].notes, 'said "hello"\nand left');
+
+    const semicolon = JSON.parse(tools.csvToJson("name;score\nA;10\nB;20", "auto", true));
+    assert.equal(semicolon[1].score, "20");
+    const arrays = JSON.parse(tools.csvToJson("a,b\n1,2", ",", false));
+    assert.equal(arrays[0][0], "a");
+    assert.equal(arrays[1][1], "2");
+    assert.throws(() => tools.csvToJson('name,notes\nAda,"not closed', ",", true), /not closed/);
+});
+
+test("JSON to CSV uses stable columns and quotes values correctly", () => {
+    const tools = loadTools();
+    const csv = tools.jsonToCsv(JSON.stringify([
+        { name: "Ada", note: "hello, world" },
+        { name: "Grace", note: 'said "hello"' }
+    ]), ",");
+    assert.equal(csv, 'name,note\r\nAda,"hello, world"\r\nGrace,"said ""hello"""');
+    assert.equal(tools.jsonToCsv('[["name","value"],["A","1"]]', ","), "name,value\r\nA,1");
+    assert.throws(() => tools.jsonToCsv('{"name":"Ada"}', ","), /requires an array/);
+});
+
+test("timestamp, URL and CSV/JSON tools expose local browser-only controls", () => {
+    assert.match(uiSource, /new Date\(milliseconds\)/);
+    assert.match(uiSource, /encodeURIComponent\(source\)/);
+    assert.match(uiSource, /decodeURIComponent\(source\)/);
+    assert.match(uiSource, /TOOLS\.csvToJson\(source/);
+    assert.match(uiSource, /TOOLS\.jsonToCsv\(source/);
+    assert.match(uiSource, /setOptions\(\$\("etTimestampZone"\)/);
+    assert.doesNotMatch(uiSource, /fetch\s*\(|XMLHttpRequest|localStorage|sessionStorage|\.innerHTML\s*=/);
+});
+
+test("all utility assets load before routing and inputs are not transmitted or persisted", () => {
     assert.ok(html.indexOf("everyday-tools.js") < html.indexOf("everyday-tools-ui.js"));
     assert.ok(html.indexOf("everyday-tools-ui.js") < html.indexOf("routing.js"));
-    assert.match(routeSource, /"\/tools"\s*:\s*"openEverydayTools"/);
-    assert.match(routeSource, /preserveCurrentRoute = name === "openShipTracking"[\s\S]{0,160}preserveRoute === true/);
-    assert.match(uiSource, /openShipTracking\(\{ preserveRoute: true \}\)/);
-    assert.match(routeSource, /path === "\/wonderworld"[\s\S]{0,80}legacy-redirect/);
-    assert.match(uiSource, /openEverydayTools/);
+    assert.match(routeSource, /"\/tools\/time-zone-converter"\s*:\s*"openTimeZoneTool"/);
+    assert.match(uiSource, /function openToolPage\(sectionId\)/);
+    assert.match(uiSource, /window\[name\] = \(\) => openToolPage\(sectionId\)/);
     assert.match(uiSource, /JSON\.parse\(source\)/);
     assert.match(uiSource, /JSON\.stringify\(parsed/);
     assert.match(uiSource, /createElement\("details"\)/);
-    assert.doesNotMatch(uiSource, /fetch\s*\(|XMLHttpRequest|localStorage|sessionStorage|\.innerHTML\s*=/);
-    assert.match(html, /Private by design/);
-});
-
-test("tools are loaded before the route resolver and do not send input to external services", () => {
-    assert.ok(html.indexOf("everyday-tools.js") < html.indexOf("everyday-tools-ui.js"));
-    assert.ok(html.indexOf("everyday-tools-ui.js") < html.indexOf("routing.js"));
-    assert.match(routeSource, /"\/tools"\s*:\s*"openEverydayTools"/);
-    assert.match(routeSource, /path === "\/wonderworld"[\s\S]{0,80}legacy-redirect/);
-    assert.match(uiSource, /openEverydayTools/);
-    assert.doesNotMatch(uiSource, /fetch\s*\(|XMLHttpRequest|localStorage|sessionStorage/);
     assert.match(html, /Private by design/);
 });
