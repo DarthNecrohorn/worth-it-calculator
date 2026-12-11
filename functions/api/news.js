@@ -563,8 +563,51 @@ export async function onRequestGet(context) {
         newsRefreshLockToken = await claimGlobalNewsRefresh(newsDb, now, sharedNewsCacheKey);
 
         if (!newsRefreshLockToken) {
-            if (hasUsableSharedPayload) {
-                const response = buildSharedNewsResponse(sharedPayload, "D1_STALE_REFRESH_IN_PROGRESS");
+            // A failed claim can mean either another POP owns the refresh lock
+            // or the rolling daily quota is exhausted. Re-read both shared
+            // records before deciding which stale-feed status to report.
+            newsCacheRow = await ensureGlobalNewsCache(newsDb, sharedNewsCacheKey, now);
+            const latestSharedPayload = parseGlobalNewsPayload(newsCacheRow);
+            const latestHasUsablePayload = isGlobalNewsPayloadUsable(newsCacheRow, now);
+            const latestQuota = await getGlobalNewsRefreshQuota(
+                newsDb,
+                now,
+                sharedNewsCacheKey
+            );
+            const activeLockUntilMs = Number(newsCacheRow?.refresh_lock_until_ms || 0);
+            const hasActiveRefreshLock = Boolean(
+                newsCacheRow?.refresh_lock_token && activeLockUntilMs > now
+            );
+            const refreshIsDue = Number(newsCacheRow?.next_refresh_at_ms || 0) <= now;
+            const dailyQuotaBlocksRefresh = Boolean(
+                refreshIsDue &&
+                !hasActiveRefreshLock &&
+                latestQuota.remaining <= 0
+            );
+
+            if (latestHasUsablePayload) {
+                const cacheState = hasActiveRefreshLock
+                    ? "D1_STALE_REFRESH_IN_PROGRESS"
+                    : dailyQuotaBlocksRefresh
+                        ? "D1_DAILY_QUOTA_EXHAUSTED"
+                        : "D1_STALE_REFRESH_CLAIM_UNAVAILABLE";
+                const nextAttemptAtMs = hasActiveRefreshLock
+                    ? activeLockUntilMs
+                    : dailyQuotaBlocksRefresh
+                        ? latestQuota.nextAvailableAtMs
+                        : Math.max(
+                            Number(newsCacheRow?.next_refresh_at_ms || 0),
+                            now + 60 * 1000
+                        );
+                const response = buildSharedNewsResponse(
+                    latestSharedPayload || sharedPayload,
+                    cacheState,
+                    {
+                        cacheRow: newsCacheRow,
+                        quota: latestQuota,
+                        nextAttemptAtMs
+                    }
+                );
                 putLocalNewsCache(context, cache, cacheKey, response);
                 return response;
             }
