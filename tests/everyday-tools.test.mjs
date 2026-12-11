@@ -526,8 +526,8 @@ test("utility controls execute real text, unit, date, time-zone, JSON, timestamp
 
 test("color toolkit converts HEX, RGB and HSL and calculates WCAG contrast", () => {
     const tools = loadTools();
-    assert.deepEqual(tools.hexToRgb("#fff"), { r: 255, g: 255, b: 255 });
-    assert.deepEqual(tools.hexToRgb("#123456"), { r: 18, g: 52, b: 86 });
+    assert.equal(JSON.stringify(tools.hexToRgb("#fff")), JSON.stringify({ r: 255, g: 255, b: 255 }));
+    assert.equal(JSON.stringify(tools.hexToRgb("#123456")), JSON.stringify({ r: 18, g: 52, b: 86 }));
     assert.equal(tools.hexToRgb("invalid"), null);
     assert.equal(tools.rgbToHex({ r: 255, g: 0, b: 16 }), "#FF0010");
     const hsl = tools.rgbToHsl({ r: 255, g: 0, b: 0 });
@@ -565,8 +565,8 @@ test("password generator uses a secure random source and includes selected chara
 
 test("PDF page range parser validates, expands and de-duplicates page selections", () => {
     const tools = loadTools();
-    assert.deepEqual(tools.parsePageRanges("1-3,5,5,8-10", 10), [0, 1, 2, 4, 7, 8, 9]);
-    assert.deepEqual(tools.parsePageRanges("", 3), [0, 1, 2]);
+    assert.equal(Array.from(tools.parsePageRanges("1-3,5,5,8-10", 10)).join(","), "0,1,2,4,7,8,9");
+    assert.equal(Array.from(tools.parsePageRanges("", 3)).join(","), "0,1,2");
     assert.throws(() => tools.parsePageRanges("4-2", 5), /between 1 and 5/);
     assert.throws(() => tools.parsePageRanges("1,6", 5), /between 1 and 5/);
     assert.throws(() => tools.parsePageRanges("abc", 5), /page numbers/);
@@ -578,7 +578,7 @@ test("text diff checker identifies added, removed and unchanged lines", () => {
     assert.equal(result.added, 2);
     assert.equal(result.removed, 1);
     assert.equal(result.unchanged, 2);
-    assert.deepEqual(result.changes.map(change => change.type), ["equal", "equal", "remove", "add", "add"]);
+    assert.equal(Array.from(result.changes, change => change.type).join(","), "equal,equal,remove,add,add");
     const ignored = tools.diffText("Hello   world", "hello world", {
         ignoreWhitespace: true, ignoreCase: true
     });
