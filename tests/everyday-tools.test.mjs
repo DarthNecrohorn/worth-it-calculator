@@ -75,6 +75,24 @@ test("date addition and subtraction handle month boundaries and leap day", () =>
     assert.equal(tools.addCalendarDays("2025-01-01", 100001), null);
 });
 
+test("working-day calculations can include or exclude weekends and custom holidays", () => {
+    const tools = loadTools();
+    assert.equal(tools.addWorkingDays("2024-02-29", 2, {
+        excludeWeekends: true,
+        excludeHolidays: true,
+        holidays: ["2024-03-01"]
+    }), "2024-03-05");
+    assert.equal(tools.addWorkingDays("2024-03-04", -1, { excludeWeekends: true }), "2024-03-01");
+    assert.equal(tools.dateDifference("2024-02-28", "2024-03-04", {
+        excludeWeekends: true, excludeHolidays: true, holidays: ["2024-03-01"]
+    }).workingDays, 2);
+    assert.equal(tools.dateDifference("2024-02-28", "2024-03-04", {
+        excludeWeekends: false, excludeHolidays: true, holidays: ["2024-03-01"]
+    }).workingDays, 4);
+    assert.equal(tools.isValidDateOnly("2024-02-29"), true);
+    assert.equal(tools.isValidDateOnly("2024-02-30"), false);
+});
+
 test("text statistics count Unicode words, lines and estimated reading time", () => {
     const tools = loadTools();
     const result = tools.countText("Hello, world!\nZašto je ovo korisno? 😊");
@@ -93,6 +111,25 @@ test("text transformations preserve content while applying requested formatting"
     assert.equal(tools.transformText("HELLO WORLD", "lowercase"), "hello world");
     assert.equal(tools.transformText("hello world from worth it", "title"), "Hello World From Worth It");
     assert.equal(tools.transformText("  hello   world  \n\n\n next  ", "clean"), "hello world\n\nnext");
+});
+
+test("text toolkit removes duplicate lines, sorts and creates URL-friendly slugs", () => {
+    const tools = loadTools();
+    assert.equal(tools.transformText("Apple\nbanana\napple\nBanana", "duplicates"), "Apple\nbanana");
+    assert.equal(tools.transformText("pear\nApple\nbanana", "sortAZ"), "Apple\nbanana\npear");
+    assert.equal(tools.transformText("Apple\nbanana\npear", "sortZA"), "pear\nbanana\nApple");
+    assert.equal(tools.transformText("  Café au lait / 東京! ", "slug"), "cafe-au-lait-東京");
+});
+
+test("find and replace treats special characters literally and supports case sensitivity", () => {
+    const tools = loadTools();
+    assert.deepEqual(tools.findReplaceText("Price $5.00 and $5.00", "$5.00", "€7"), {
+        text: "Price €7 and €7", replacements: 2
+    });
+    assert.deepEqual(tools.findReplaceText("Apple apple", "apple", "pear", true), {
+        text: "Apple pear", replacements: 1
+    });
+    assert.equal(tools.findReplaceText("unchanged", "", "x").replacements, 0);
 });
 
 test("time-zone menus keep UTC first, auto-select the device zone and place Belgrade sixth", () => {
@@ -129,17 +166,55 @@ test("ambiguous autumn clock times choose the earlier occurrence", () => {
     assert.equal(result.toISOString(), "2026-10-25T00:30:00.000Z");
 });
 
-test("Everyday Tools replaces the game section and provides the four utilities", () => {
-    assert.match(html, /id="everydayToolsSection"/);
-    assert.match(html, /id="etUnitCategory"/);
-    assert.match(html, /id="etDateMode"/);
-    assert.match(html, /id="etTimeInput"/);
-    assert.match(html, /id="etTextInput"/);
-    assert.match(html, /Everyday Tools/);
-    assert.match(html, /Quick tools for everyday tasks/);
+test("time-zone offset helper reports seasonal UTC offsets", () => {
+    const tools = loadTools();
+    const winter = new Date("2026-12-11T11:00:00.000Z");
+    const summer = new Date("2026-07-11T10:00:00.000Z");
+    assert.equal(tools.getTimeZoneOffsetMinutes(winter, "Europe/Belgrade"), 60);
+    assert.equal(tools.getTimeZoneOffsetMinutes(summer, "Europe/Belgrade"), 120);
+    assert.equal(tools.getTimeZoneOffsetMinutes(winter, "Asia/Tokyo"), 540);
+    assert.equal(tools.getTimeZoneOffsetMinutes(winter, "Invalid/Zone"), null);
+});
+
+test("the four independent tool sections appear in order immediately after Ship Tracking", () => {
+    const shipStart = html.indexOf('id="shipTrackingSection"');
+    const intro = html.indexOf("Little tools that you might be useful");
+    const divider = html.indexOf('class="et-tools-divider"', intro);
+    const time = html.indexOf('id="timeZoneToolSection"');
+    const date = html.indexOf('id="dateCalculatorSection"');
+    const text = html.indexOf('id="textToolkitSection"');
+    const json = html.indexOf('id="jsonToolkitSection"');
+    const unit = html.indexOf('id="unitConverterSection"');
+    const profile = html.indexOf('id="profileSection"');
+    assert.ok(shipStart >= 0 && intro > shipStart && divider > intro);
+    assert.ok(time > divider && date > time && text > date && json > text && unit > json && profile > unit);
+    assert.match(html, /id="etTimeCompareCount"/);
+    assert.match(html, /id="etDateCountdown"/);
+    assert.match(html, /id="etHolidayDates"/);
+    assert.match(html, /id="etTextFindReplace"/);
+    assert.match(html, /data-et-text-action="duplicates"/);
+    assert.match(html, /data-et-text-action="slug"/);
+    assert.match(html, /data-et-json-action="format"/);
+    assert.match(html, /data-et-json-action="minify"/);
+    assert.match(html, /data-et-json-action="validate"/);
+    assert.match(html, /data-et-json-action="tree"/);
+    assert.doesNotMatch(html, /id="everydayToolsSection"/);
     assert.doesNotMatch(html, /WonderWorld|wonderWorldSection|wonderworld-game\.js|wonderworld-ui\.js|Explore, combine/);
     const ids = [...html.matchAll(/id="([^"]+)"/g)].map(match => match[1]);
     assert.equal(ids.length, new Set(ids).size, "the page must not contain duplicate element IDs");
+});
+
+test("tool code is loaded before the router and safely handles local JSON and text only", () => {
+    assert.ok(html.indexOf("everyday-tools.js") < html.indexOf("everyday-tools-ui.js"));
+    assert.ok(html.indexOf("everyday-tools-ui.js") < html.indexOf("routing.js"));
+    assert.match(routeSource, /"\/tools"\s*:\s*"openEverydayTools"/);
+    assert.match(routeSource, /path === "\/wonderworld"[\s\S]{0,80}legacy-redirect/);
+    assert.match(uiSource, /openEverydayTools/);
+    assert.match(uiSource, /JSON\.parse\(source\)/);
+    assert.match(uiSource, /JSON\.stringify\(parsed/);
+    assert.match(uiSource, /createElement\("details"\)/);
+    assert.doesNotMatch(uiSource, /fetch\s*\(|XMLHttpRequest|localStorage|sessionStorage|\.innerHTML\s*=/);
+    assert.match(html, /Private by design/);
 });
 
 test("tools are loaded before the route resolver and do not send input to external services", () => {
