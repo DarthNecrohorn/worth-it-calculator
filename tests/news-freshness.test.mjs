@@ -115,7 +115,7 @@ test("the saved News snapshot is sanitized before it can be rendered", () => {
     assert.match(readBody, /parsed\.data = filterRecentNewsData\(parsed\.data\)/);
     assert.match(readBody, /if \(!hasRecentStories\)/);
     assert.match(readBody, /localStorage\.removeItem\(/);
-    assert.match(newsUi, /worth-it-news-feed-v9:/);
+    assert.match(newsUi, /worth-it-news-feed-v10:/);
 });
 
 test("all categories use the same 72-hour retention window whether full or underfilled", () => {
@@ -126,7 +126,8 @@ test("all categories use the same 72-hour retention window whether full or under
     } = getClientFreshnessHelpers();
 
     assert.equal(NEWS_MAX_AGE_MS, 72 * 60 * 60 * 1000);
-    assert.equal(NEWS_MAX_CATEGORY_ARTICLES, 12);
+    assert.equal(NEWS_MAX_CATEGORY_ARTICLES, 20);
+    assert.match(newsUi, /mergeRollingNewsCategory\([\s\S]*?NEWS_MAX_CATEGORY_ARTICLES/);
 
     const story = (title, ageHours) => ({
         title,
@@ -145,7 +146,7 @@ test("all categories use the same 72-hour retention window whether full or under
         science: Array.from({ length: 12 }, (_, index) =>
             story("Science " + index, 73 + index)
         ),
-        business: Array.from({ length: 15 }, (_, index) =>
+        business: Array.from({ length: 25 }, (_, index) =>
             story("Business " + index, index + 1)
         ),
         all: [
@@ -163,8 +164,8 @@ test("all categories use the same 72-hour retention window whether full or under
         "even a previously full category drops its entries once they pass 72 hours");
     assert.equal(filtered.science.length, 0,
         "a full category is not allowed to keep stale 73-hour stories");
-    assert.equal(filtered.business.length, 12,
-        "individual categories remain capped at twelve");
+    assert.equal(filtered.business.length, 20,
+        "individual categories remain capped at twenty");
     assert.equal(filtered.all.length, 2,
         "the All News aggregate also excludes stories older than 72 hours");
 });
@@ -519,8 +520,9 @@ test("the production News API rejects stories older than 72 hours and missing da
     assert.match(newsApi, /const NEWS_MAX_AGE_MS =\s*72 \* 60 \* 60 \* 1000/);
 });
 
-test("the News API expires old CheckNews D1 snapshots when the international English-title policy changes", () => {
-    assert.match(newsApi, /sharedPayload\?\.__meta\?\.provider === "CheckNews API"[\s\S]*?checkNewsLanguage !== "en-v2"/);
+test("the News API forces a rebuild of cached single-provider feeds for the combined sources", () => {
+    assert.match(newsApi, /const isLegacySingleProviderFeed = [\s\S]*?"GDELT DOC 2\.0"[\s\S]*?"CheckNews API"/);
+    assert.match(newsApi, /isLegacySingleProviderFeed \|\| isOldCheckNewsLanguagePolicy/);
     assert.match(newsApi, /checkNewsLanguage: "en-v2"/);
 });
 
@@ -530,24 +532,26 @@ test("the News provider uses one global 25-per-day GDELT feed and keeps a 96-hou
     assert.match(newsApi, /refreshesPerDay: 25/);
     assert.match(newsApi, /claimGlobalNewsRefresh\(newsDb, now, sharedNewsCacheKey\)/);
     assert.match(newsApi, /const STALE_CACHE_TTL = 96 \* 60 \* 60/);
-    assert.match(newsApi, /news-cache=v33/);
-    assert.match(newsApi, /news-cache-stale=v33/);
+    assert.match(newsApi, /news-cache=v34/);
+    assert.match(newsApi, /news-cache-stale=v34/);
     assert.match(newsApi, /news-cache-stale=v32/);
     assert.match(newsApi, /news-cache-stale=v31/);
     assert.match(newsApi, /news-cache-stale=v30/);
     assert.match(newsApi, /news-cache-stale=v29/);
     assert.match(newsApi, /news-cache-stale=v28/);
     assert.match(newsApi, /news-cache-stale=v27/);
-    assert.match(newsApi, /news-refresh-cooldown=v33/);
+    assert.match(newsApi, /news-refresh-cooldown=v34/);
     assert.match(newsApi, /s-maxage=\$\{CACHE_TTL\}/);
-    assert.match(newsApi, /provider: "GDELT DOC 2\.0"/);
+    assert.match(newsApi, /provider: "GDELT DOC 2\.0 \+ CheckNews API"/);
     assert.match(newsApi, /findUsableEdgeNewsBackup\(/);
     assert.match(newsApi, /isNewsFeedPayloadUsable\(payload, now\)/);
     assert.match(newsApi, /D1_EMPTY_RETRY_COOLDOWN/);
     assert.match(newsApi, /getGlobalNewsRefreshQuota\(/);
     assert.match(html, /active news provider/);
-    assert.match(newsUi, /"GDELT DOC 2\.0":[\s\S]*?label: "The GDELT Project"/);
-    assert.match(newsUi, /"CheckNews API":[\s\S]*?label: "CheckNews"/);
+    assert.match(newsUi, /key: "gdelt"[\s\S]*?label: "The GDELT Project"/);
+    assert.match(newsUi, /key: "checknews"[\s\S]*?label: "CheckNews"/);
+    assert.match(newsUi, /Metadata via GDELT/);
+    assert.match(newsUi, /Coverage via CheckNews/);
     assert.match(html, /third-party article text and images are not republished/);
 });
 
