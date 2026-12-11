@@ -494,7 +494,7 @@
 
     function openEverydayTools() {
         if (typeof window.openShipTracking === "function") {
-            window.openShipTracking();
+            window.openShipTracking({ preserveRoute: true });
         } else {
             const shipSection = $("shipTrackingSection");
             if (shipSection) shipSection.style.display = "block";
