@@ -5,7 +5,6 @@ import { readFileSync } from "node:fs";
 const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
 const css = readFileSync(new URL("../style.css", import.meta.url), "utf8");
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-const news = readFileSync(new URL("../news-ui.js", import.meta.url), "utf8");
 const communityCss = readFileSync(new URL("../community-features.css", import.meta.url), "utf8");
 const siteThemeCss = readFileSync(new URL("../site-theme-system.css", import.meta.url), "utf8");
 
@@ -39,9 +38,9 @@ test("every discovery section button is inside the persistent hamburger menu", (
     const end = html.indexOf('<div class="nav-actions">', start);
     assert.ok(start >= 0 && end > start, "hamburger menu markup exists");
     const menu = html.slice(start, end);
+    assert.doesNotMatch(menu, /News|openNews/);
     for (const handler of [
         'onclick="openWeather()"',
-        'onclick="openNews()"',
         'onclick="openDiscounts()"',
         'onclick="openMarketsFromMenu()"',
         'onclick="openMoneyFromMenu()"',
@@ -74,35 +73,9 @@ test("the open hamburger shields every header sibling, including Sign out", () =
     assert.match(html, /style\.css\?v=[^"']+/);
 });
 
-test("News section code does not sign out or erase Supabase auth state", () => {
-    assert.doesNotMatch(news, /\.auth\.signOut\s*\(/);
-    assert.doesNotMatch(news, /localStorage\.removeItem\([^)]*(?:auth-token|supabase)/i);
-});
 
 
-test("News uses the resolved primary auth state for cache scoping without a second auth request", () => {
-    const start = news.indexOf("async function getNewsAccountScope()");
-    const end = news.indexOf("\nfunction readNewsFeedSnapshot", start);
-    assert.ok(start >= 0, "News account-scope helper exists");
-    assert.ok(end > start, "News account-scope helper has a clear boundary");
-    const body = news.slice(start, end);
-    assert.match(body, /window\.worthItAuthReady/);
-    assert.match(body, /window\.worthItAuthStateResolved/);
-    assert.match(body, /window\.worthItCurrentAuthUser\?\.id/);
-    assert.doesNotMatch(body, /\.auth\??\.getUser\s*\(/);
-    assert.doesNotMatch(body, /supabaseClient/);
-});
 
-test("News rechecks the account scope before reusing its in-memory feed", () => {
-    const start = news.indexOf("async function loadNews()");
-    const end = news.indexOf("/* =========================================================\n   NEWS", start);
-    const body = news.slice(start, end < 0 ? undefined : end);
-    assert.ok(start >= 0, "loadNews exists");
-    assert.ok(body.indexOf("await getNewsAccountScope()") < body.indexOf("showNewsCategory(\"all\")"));
-    assert.match(body, /newsFeedAccountScope !==\s*previousAccountScope/);
-    assert.match(body, /newsData = \{\};/);
-    assert.match(body, /newsLoadInProgress = false;\s*return;/);
-});
 
 test("hamburger drawer opens and closes instantly without timers or transition rules", () => {
     const drawerCss = communityCss.slice(communityCss.indexOf("/* Side drawer:"));
