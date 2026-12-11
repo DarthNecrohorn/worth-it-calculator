@@ -656,6 +656,11 @@ test("utility menu search runs on every page and filters matching buttons until 
     assert.match(buttons.find(button => !button.hidden).textContent, /^QR Code Generator/);
     assert.equal(status.textContent, "1 of 14 tools");
 
+    buttons[8].textContent = "QR Code Generator Create códigos QR";
+    input("codigo");
+    assert.equal(buttons.filter(button => !button.hidden).length, 1);
+    assert.match(buttons.find(button => !button.hidden).textContent, /^QR Code Generator/);
+
     input("time");
     const timeMatches = buttons.filter(button => !button.hidden);
     assert.equal(timeMatches.length, 2);
