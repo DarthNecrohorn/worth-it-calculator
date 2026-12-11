@@ -571,7 +571,7 @@ test("the News provider uses one global 25-per-day GDELT feed and keeps a 96-hou
     assert.match(newsApi, /news-cache-stale=v27/);
     assert.match(newsApi, /news-refresh-cooldown=v34/);
     assert.match(newsApi, /s-maxage=\$\{CACHE_TTL\}/);
-    assert.match(newsApi, /provider: "GDELT DOC 2\.0 \+ CheckNews API"/);
+    assert.match(newsApi, /provider: "GDELT Project \+ CheckNews API"/);
     assert.match(newsApi, /findUsableEdgeNewsBackup\(/);
     assert.match(newsApi, /isNewsFeedPayloadUsable\(payload, now\)/);
     assert.match(newsApi, /D1_EMPTY_RETRY_COOLDOWN/);

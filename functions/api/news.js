@@ -1,6 +1,6 @@
 import { recordAdminApiUsage } from "../lib/admin-usage.js";
-import { fetchGdeltDocArticles } from "../lib/news-gdelt.js";
-import { fetchCheckNewsArticles } from "../lib/news-checknews.js";
+import { fetchGdeltDocArticles, fetchGdeltGalArticles } from "../lib/news-gdelt.js";
+import { fetchCheckNewsArticles, isLikelyEnglishHeadline } from "../lib/news-checknews.js";
 import {
     NEWS_REFRESH_INTERVAL_MS,
     NEWS_FAILED_RETRY_INTERVAL_MS,
@@ -37,7 +37,7 @@ export function buildSharedNewsResponse(payload, cacheState, diagnostics = {}) {
     const headers = {
         "Cache-Control": "public, max-age=60, s-maxage=300",
         "X-News-Cache": cacheState,
-        "X-News-Provider": String(payload?.__meta?.provider || "GDELT DOC 2.0"),
+        "X-News-Provider": String(payload?.__meta?.provider || "GDELT Project + CheckNews API"),
         "X-News-Refresh-Interval-Seconds": String(NEWS_REFRESH_INTERVAL_MS / 1000)
     };
 
@@ -328,7 +328,7 @@ function buildEdgeNewsFallback(backup, cacheState) {
     response.headers.set("X-News-Cache", cacheState);
     response.headers.set(
         "X-News-Provider",
-        String(backup.payload?.__meta?.provider || "GDELT DOC 2.0")
+        String(backup.payload?.__meta?.provider || "GDELT Project + CheckNews API")
     );
 
     const generatedAt = String(backup.payload?.__meta?.generatedAt || "");
@@ -764,21 +764,26 @@ export async function onRequestGet(context) {
                     let gdeltArticles = [];
                     let checkNewsArticles = [];
 
-                    if (gdeltResult.status === "fulfilled") {
-                        const sourceArticles = Array.isArray(gdeltResult.value)
-                            ? gdeltResult.value
-                            : [];
-                        gdeltArticles = sourceArticles.map(article => ({
+                    const gdeltDocError = gdeltResult.status === "rejected"
+                        ? gdeltResult.reason
+                        : null;
+                    const gdeltDocArticles = gdeltResult.status === "fulfilled" && Array.isArray(gdeltResult.value)
+                        ? gdeltResult.value
+                        : [];
+
+                    if (gdeltDocArticles.length) {
+                        gdeltArticles = gdeltDocArticles.map(article => ({
                             ...article,
                             provider: "GDELT DOC 2.0"
                         }));
                         newsProviderDiagnostics.gdelt = {
                             available: true,
                             articleCount: gdeltArticles.length,
-                            errorCode: null
+                            errorCode: null,
+                            endpoint: "DOC_2_0"
                         };
 
-                        const providerDiagnostics = sourceArticles.diagnostics || {};
+                        const providerDiagnostics = gdeltDocArticles.diagnostics || {};
                         gdeltArticleDiagnostics.sourceRecords =
                             Number.isSafeInteger(providerDiagnostics.sourceRecords)
                                 ? providerDiagnostics.sourceRecords
@@ -793,15 +798,63 @@ export async function onRequestGet(context) {
                                 ? providerDiagnostics.duplicateRecords
                                 : null;
                     } else {
-                        const errorCode =
-                            classifyNewsRefreshError(gdeltResult.reason?.message) ||
-                            "UPSTREAM_REFRESH_ERROR";
-                        newsProviderDiagnostics.gdelt.errorCode = errorCode;
-                        gdeltRetryAfterMs = Math.max(
-                            0,
-                            Number(gdeltResult.reason?.retryAfterMs || 0)
-                        );
-                        console.warn("GDELT source unavailable for this News refresh (" + errorCode + ").");
+                        const docErrorCode = gdeltDocError
+                            ? classifyNewsRefreshError(gdeltDocError?.message) || "UPSTREAM_REFRESH_ERROR"
+                            : "GDELT_NO_RECENT_ARTICLES";
+                        if (gdeltDocError) {
+                            gdeltRetryAfterMs = Math.max(
+                                0,
+                                Number(gdeltDocError?.retryAfterMs || 0)
+                            );
+                            console.warn("GDELT DOC source unavailable (" + docErrorCode + "); trying the official Article List RSS fallback.");
+                        }
+
+                        try {
+                            const galSourceArticles = await fetchGdeltGalArticles();
+                            const englishGalArticles = galSourceArticles.filter(article =>
+                                isLikelyEnglishHeadline(article.title)
+                            );
+                            gdeltArticles = englishGalArticles.map(article => ({
+                                ...article,
+                                provider: "GDELT GAL RSS"
+                            }));
+                            newsProviderDiagnostics.gdelt = {
+                                available: gdeltArticles.length > 0,
+                                articleCount: gdeltArticles.length,
+                                errorCode: gdeltArticles.length ? null : "GDELT_NO_ENGLISH_RSS_HEADLINES",
+                                endpoint: "ARTICLE_LIST_RSS",
+                                fallbackFor: docErrorCode
+                            };
+
+                            const providerDiagnostics = galSourceArticles.diagnostics || {};
+                            gdeltArticleDiagnostics.sourceRecords =
+                                Number.isSafeInteger(providerDiagnostics.sourceRecords)
+                                    ? providerDiagnostics.sourceRecords
+                                    : null;
+                            gdeltArticleDiagnostics.validRecords =
+                                englishGalArticles.length;
+                            gdeltArticleDiagnostics.normalizedArticles = gdeltArticles.length;
+                            gdeltArticleDiagnostics.duplicateRecords =
+                                Number.isSafeInteger(providerDiagnostics.duplicateRecords)
+                                    ? providerDiagnostics.duplicateRecords
+                                    : null;
+                        } catch (galError) {
+                            const errorCode =
+                                classifyNewsRefreshError(galError?.message) ||
+                                "GDELT_GAL_RSS_ERROR";
+                            newsProviderDiagnostics.gdelt = {
+                                available: false,
+                                articleCount: 0,
+                                errorCode,
+                                endpoint: "ARTICLE_LIST_RSS",
+                                fallbackFor: docErrorCode
+                            };
+                            gdeltRetryAfterMs = Math.max(
+                                gdeltRetryAfterMs,
+                                Number(galError?.retryAfterMs || 0)
+                            );
+                            console.warn("GDELT Article List RSS fallback unavailable (" + errorCode + ").");
+                        }
                     }
 
                     if (checkNewsResult.status === "fulfilled") {
@@ -854,7 +907,7 @@ export async function onRequestGet(context) {
                 article => getPrimaryNewsCategory(article) === category
             );
             gdeltArticleDiagnostics.categoryMatches[category] =
-                categorizedArticles.filter(article => article.provider === "GDELT DOC 2.0").length;
+                categorizedArticles.filter(article => String(article.provider || "").startsWith("GDELT ")).length;
 
             return { articles: categorizedArticles };
         }
@@ -2655,10 +2708,10 @@ export async function onRequestGet(context) {
             ...output,
             __meta: {
                 generatedAt,
-                provider: "GDELT DOC 2.0 + CheckNews API",
+                provider: "GDELT Project + CheckNews API",
                 providers: {
                     gdelt: {
-                        name: "GDELT DOC 2.0",
+                        name: "GDELT Project",
                         ...newsProviderDiagnostics.gdelt
                     },
                     checknews: {
@@ -2677,7 +2730,7 @@ export async function onRequestGet(context) {
             headers: {
                 "Cache-Control": `public, max-age=60, s-maxage=${CACHE_TTL}`,
                 "X-News-Cache": previewLocalFallback || !newsDb ? "PREVIEW_LOCAL_ONLY" : "D1_REFRESHED",
-                "X-News-Provider": "GDELT DOC 2.0 + CheckNews API",
+                "X-News-Provider": "GDELT Project + CheckNews API",
                 "X-News-Generated-At": generatedAt,
                 "X-News-Refresh-Interval-Seconds": String(NEWS_REFRESH_INTERVAL_MS / 1000)
             }

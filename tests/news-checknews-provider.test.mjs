@@ -341,7 +341,7 @@ test("News fetches GDELT and CheckNews together and preserves provider-specific 
     assert.match(api, /Promise\.allSettled/);
     assert.match(api, /fetchGdeltDocArticles\(\)/);
     assert.match(api, /fetchCheckNewsArticles\(\)/);
-    assert.match(api, /provider: "GDELT DOC 2\.0 \+ CheckNews API"/);
+    assert.match(api, /provider: "GDELT Project \+ CheckNews API"/);
     assert.match(api, /provider:\s*article\.provider/);
     assert.match(api, /storyUrl:\s*article\.storyUrl/);
     assert.match(api, /article\.dateLabel\s*\|\|\s*"Seen by GDELT"/);

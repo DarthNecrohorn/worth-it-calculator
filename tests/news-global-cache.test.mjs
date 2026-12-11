@@ -938,7 +938,7 @@ test("News API exposes quota exhaustion when it cannot refresh a usable legacy p
     assert.equal(body.__meta.provider, "CheckNews API");
 });
 
-test("the News API fetches, combines, attributes and saves both providers end to end", async () => {
+test("the News API falls back to GDELT Article List RSS after DOC 2.0 is rate limited", async () => {
     const now = Date.now();
     const isoNow = new Date(now).toISOString();
     const db = new FakeD1();
@@ -949,6 +949,7 @@ test("the News API fetches, combines, attributes and saves both providers end to
     const entries = new Map();
     const pendingWrites = [];
     let gdeltCalls = 0;
+    let gdeltGalCalls = 0;
     let checkNewsCalls = 0;
 
     globalThis.caches = {
@@ -970,16 +971,19 @@ test("the News API fetches, combines, attributes and saves both providers end to
         const url = String(input);
         if (url.includes("api.gdeltproject.org/api/v2/doc/doc")) {
             gdeltCalls++;
-            return new Response(JSON.stringify({
-                articles: [{
-                    title: "International diplomats announce ceasefire agreement after negotiations",
-                    url: "https://gdelt.example/world/diplomatic-ceasefire-agreement",
-                    domain: "gdelt.example",
-                    seendate: isoNow
-                }]
-            }), {
+            return new Response("Please limit requests to one every 5 seconds.", {
+                status: 429,
+                headers: { "Content-Type": "text/plain", "Retry-After": "120" }
+            });
+        }
+
+        if (url.includes("data.gdeltproject.org/gdeltv3/gal/feed.rss")) {
+            gdeltGalCalls++;
+            return new Response(`<rss version="2.0"><channel><title>GDELT Article List RSS Feed</title>
+<item><title>International diplomats announce ceasefire agreement after negotiations</title><link>https://gdelt.example/world/diplomatic-ceasefire-agreement</link><pubDate>${new Date(now).toUTCString()}</pubDate></item>
+</channel></rss>`, {
                 status: 200,
-                headers: { "Content-Type": "application/json" }
+                headers: { "Content-Type": "application/rss+xml" }
             });
         }
 
@@ -1032,14 +1036,17 @@ test("the News API fetches, combines, attributes and saves both providers end to
 
     assert.equal(response.status, 200);
     assert.equal(response.headers.get("X-News-Cache"), "D1_REFRESHED");
-    assert.equal(response.headers.get("X-News-Provider"), "GDELT DOC 2.0 + CheckNews API");
-    assert.equal(gdeltCalls, 1, "one shared GDELT request should serve all categories");
+    assert.equal(response.headers.get("X-News-Provider"), "GDELT Project + CheckNews API");
+    assert.equal(gdeltCalls, 1, "one shared DOC request should serve all categories");
+    assert.equal(gdeltGalCalls, 1, "the official GDELT Article List RSS fallback should be requested once");
     assert.equal(checkNewsCalls, 1, "one shared CheckNews request should serve all categories");
 
     const payload = await response.json();
-    assert.equal(payload.__meta.provider, "GDELT DOC 2.0 + CheckNews API");
+    assert.equal(payload.__meta.provider, "GDELT Project + CheckNews API");
     assert.equal(payload.__meta.providers.gdelt.available, true);
     assert.equal(payload.__meta.providers.gdelt.articleCount, 1);
+    assert.equal(payload.__meta.providers.gdelt.endpoint, "ARTICLE_LIST_RSS");
+    assert.equal(payload.__meta.providers.gdelt.fallbackFor, "GDELT_RATE_LIMIT");
     assert.equal(payload.__meta.providers.checknews.available, true);
     assert.equal(payload.__meta.providers.checknews.articleCount, 1);
 
@@ -1047,16 +1054,16 @@ test("the News API fetches, combines, attributes and saves both providers end to
     assert.equal(world.length, 2, "the world category should retain one story from each provider");
     assert.deepEqual(
         world.map(article => article.provider).sort(),
-        ["CheckNews API", "GDELT DOC 2.0"]
+        ["CheckNews API", "GDELT GAL RSS"]
     );
     assert.ok(world.some(article => article.storyUrl === "https://checknews.org/historia.php?id=987654"));
     assert.ok(world.some(article => article.url === "https://gdelt.example/world/diplomatic-ceasefire-agreement"));
 
     const saved = parseGlobalNewsPayload(await ensureGlobalNewsCache(db, "production", now));
-    assert.equal(saved.__meta.provider, "GDELT DOC 2.0 + CheckNews API");
+    assert.equal(saved.__meta.provider, "GDELT Project + CheckNews API");
     assert.deepEqual(
         saved.world.map(article => article.provider).sort(),
-        ["CheckNews API", "GDELT DOC 2.0"]
+        ["CheckNews API", "GDELT GAL RSS"]
     );
 });
 
