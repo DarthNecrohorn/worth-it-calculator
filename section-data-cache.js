@@ -60,7 +60,7 @@
                 : null;
         }
 
-        // Weather, News, vehicle catalogs and Crypto already have their own
+        // Weather, vehicle catalogs and Crypto already have their own
         // browser-side cache strategies; all other endpoints remain untouched.
         return null;
     }

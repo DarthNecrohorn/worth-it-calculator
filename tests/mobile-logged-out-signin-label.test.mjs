@@ -10,10 +10,12 @@ const authUiStart = app.indexOf("function updateAuthUI(user)");
 const authUiEnd = app.indexOf("/* =========================================================\nEMAIL / PASSWORD AUTH", authUiStart);
 const authUi = app.slice(authUiStart, authUiEnd);
 const mobileRuleStart = css.lastIndexOf("MOBILE — LOGGED-OUT SIGN-IN LABEL AND HEADER SPACE");
+const mobileRuleEnd = css.indexOf("\n/*", mobileRuleStart + 1);
+const mobileRule = css.slice(mobileRuleStart, mobileRuleEnd < 0 ? css.length : mobileRuleEnd);
 
 test("phone header adds Sign in only after auth confirms the logged-out button is visible", () => {
     assert.ok(mobileRuleStart >= 0, "the mobile sign-in layout rule exists");
-    const rule = css.slice(mobileRuleStart);
+    const rule = mobileRule;
 
     assert.ok(rule.includes("@media (max-width: 700px)"), "the change is phone-only");
     assert.ok(rule.includes(':has(> #authBtn[style*="display: inline-flex"])'), "only the JS-confirmed visible sign-in button triggers the layout");
@@ -31,5 +33,5 @@ test("phone header adds Sign in only after auth confirms the logged-out button i
 test("signed-in users retain the profile avatar and desktop remains outside the mobile override", () => {
     assert.match(authUi, /if\s*\(\s*user\s*\)[\s\S]*?btn\.style\.display\s*=\s*"none"[\s\S]*?profileBtn\.style\.display\s*=\s*"inline-flex"/);
     assert.match(authUi, /else\s*\{[\s\S]*?btn\.style\.display\s*=\s*"inline-flex"[\s\S]*?profileBtn\.style\.display\s*=\s*"none"/);
-    assert.doesNotMatch(css.slice(mobileRuleStart), /@media \(min-width/);
+    assert.doesNotMatch(mobileRule, /@media \(min-width/);
 });

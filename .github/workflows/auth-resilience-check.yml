@@ -1,0 +1,43 @@
+name: Worth It Auth resilience checks
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/auth-resilience-check.yml"
+      - "auth-network-guard.js"
+      - "app.js"
+      - "guest-mode.js"
+      - "chat-enhancements.js"
+      - "community-features.js"
+      - "index.html"
+      - "tests/auth-network-guard.test.mjs"
+      - "tests/guest-auth-resilience.test.mjs"
+
+jobs:
+  auth-resilience:
+    name: Test Auth recovery and shared navigation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Check shared JavaScript syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in auth-network-guard.js app.js guest-mode.js chat-enhancements.js; do
+            echo "Checking $file"
+            node --input-type=module --check < "$file"
+          done
+
+      - name: Test Auth recovery
+        run: |
+          node --test \
+            tests/auth-network-guard.test.mjs \
+            tests/guest-auth-resilience.test.mjs \
+            tests/navigation-menu-auth-hitbox.test.mjs

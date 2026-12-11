@@ -11,7 +11,6 @@ const workflow = readFileSync(new URL("../.github/workflows/function-syntax-chec
 
 const restrictedSections = [
     ["Weather", "openWeather"],
-    ["News", "openNews"],
     ["Shop", "openDiscounts"],
     ["Web Shop", "openWebShop"],
     ["Compare cars", "openCars"],
@@ -60,7 +59,7 @@ test("all requested website sections are account-gated", () => {
     for (const [label, opener] of restrictedSections) {
         assert.ok(guest.includes('["' + opener + '"'), label + " must be gated");
     }
-    assert.match(html, /Weather, News, Shop, Web Shop, Compare Cars, Markets, Currencies, Cryptocurrencies, Water Levels and Ship Tracking/);
+    assert.match(html, /Weather, Shop, Web Shop, Compare Cars, Markets, Currencies, Cryptocurrencies, Water Levels and Ship Tracking/);
     assert.ok(guest.includes('/^\\/web-shop\\/?$/'));
     assert.match(guest, /RESTRICTED_PATHS/);
     assert.match(guest, /restoreHomeIfOnRestrictedPath/);

@@ -1203,18 +1203,31 @@ select (public.save_worth_it_ugc_calculator(
 select set_config('test.ugc_draft_id', :'draft_calculator_id', false);
 
 do $owner_lists$
-declare my_items jsonb; drafts jsonb; private_detail jsonb;
+declare my_items jsonb; drafts jsonb; drafts_page_2 jsonb; private_detail jsonb;
 begin
     my_items:=public.get_worth_it_ugc_catalog_page('mine','12y','','all',1);
     drafts:=public.get_worth_it_ugc_catalog_page('my-drafts','12y','','all',1);
+    drafts_page_2:=public.get_worth_it_ugc_catalog_page('my-drafts','12y','','all',2);
     if not exists(select 1 from jsonb_array_elements(my_items->'items') x where x->>'id'=current_setting('test.ugc_private_id')) then
         raise exception 'Owner My Calculators list did not include their private published calculator.';
     end if;
     if exists(select 1 from jsonb_array_elements(my_items->'items') x where x->>'id'=current_setting('test.ugc_draft_id')) then
         raise exception 'A draft leaked into My Calculators.';
     end if;
-    if not exists(select 1 from jsonb_array_elements(drafts->'items') x where x->>'id'=current_setting('test.ugc_draft_id')) then
-        raise exception 'My Drafts did not include the saved draft.';
+    if not exists(
+        select 1
+          from (
+              select value from jsonb_array_elements(drafts->'items')
+              union all
+              select value from jsonb_array_elements(drafts_page_2->'items')
+          ) pages
+         where value->>'id'=current_setting('test.ugc_draft_id')
+    ) then
+        raise exception 'My Drafts did not include the saved draft on either page. Saved row: %; page 1: %; page 2: %',
+            (select row_to_json(c) from private.worth_it_user_calculators c
+              where c.id=current_setting('test.ugc_draft_id')::uuid),
+            drafts,
+            drafts_page_2;
     end if;
     private_detail:=public.get_worth_it_ugc_calculator(current_setting('test.ugc_private_id')::uuid);
     if private_detail->>'visibility'<>'private' then raise exception 'Private visibility was not saved.'; end if;

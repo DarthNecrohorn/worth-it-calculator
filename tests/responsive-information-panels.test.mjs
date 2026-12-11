@@ -4,7 +4,6 @@ import { readFileSync } from "node:fs";
 
 const css = readFileSync(new URL("../style.css", import.meta.url), "utf8");
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-const news = readFileSync(new URL("../news-ui.js", import.meta.url), "utf8");
 
 const responsiveStart = css.lastIndexOf("RESPONSIVE INFORMATION PANELS + MOBILE AI CHAT");
 assert.ok(responsiveStart >= 0, "final responsive detail-panel rules exist");
@@ -46,9 +45,7 @@ test("vehicle details retain their sticky-header clearance and internal scrollin
     assert.match(css, /#worthItVehicleDetailsModal\.is-open \.worth-it-vehicle-modal-dialog\s*\{[^}]*max-height:\s*calc\(100dvh - 76px\) !important;[^}]*overflow-y:\s*auto !important;/);
 });
 
-test("News story cards continue to open the publisher article safely in a new tab", () => {
-    assert.match(news, /href="\$\{escapeNewsHtml\(article\.url \|\| "#"\)\}"[\s\S]*?target="_blank"[\s\S]*?rel="noopener noreferrer"/);
-});
+
 
 test("the responsive stylesheet cache key is refreshed", () => {
     assert.match(html, /style\.css\?v=worth-it-custom-palette-20261104c/);

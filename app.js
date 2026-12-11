@@ -2968,9 +2968,6 @@ function openCalculator(type) {
     const weatherSection =
         document.getElementById("weatherSection");
 
-    const newsSection =
-        document.getElementById("newsSection");
-
     const settingsPanel =
         document.getElementById("settingsPanel");
 
@@ -3016,14 +3013,6 @@ function openCalculator(type) {
     if (weatherSection) {
 
         weatherSection.style.display =
-            "none";
-
-    }
-
-
-    if (newsSection) {
-
-        newsSection.style.display =
             "none";
 
     }
@@ -3186,7 +3175,7 @@ const WORTH_IT_LEGAL_DOCUMENTS = {
             <h3>1. Acceptance</h3>
             <p>By using Worth It or creating an account, you agree to these Terms of Use and the Community Rules.</p>
             <h3>2. The Service</h3>
-            <p>Worth It provides calculators, comparisons, informational tools, market and currency data, vehicle information, news-related features, weather and other data features, shopping and affiliate links, and other services that may be added over time.</p>
+            <p>Worth It provides calculators, comparisons, informational tools, market and currency data, vehicle information, weather and other data features, shopping and affiliate links, and other services that may be added over time.</p>
             <h3>3. Informational Use</h3>
             <p>Calculations, estimates, prices, forecasts, vehicle details, articles, product information, and other results are provided for general informational purposes. We do not guarantee that they are complete, current, accurate, or suitable for your circumstances.</p>
             <h3>4. Accounts</h3>
@@ -3314,11 +3303,11 @@ const WORTH_IT_LEGAL_DOCUMENTS = {
         title: "Disclaimer",
         content: `
             <h3>1. General Information Only</h3>
-            <p>Worth It provides calculators, comparisons, forecasts, data summaries, product information, news-related content, and other tools for general informational and educational purposes.</p>
+            <p>Worth It provides calculators, comparisons, forecasts, data summaries, product information and other tools for general informational and educational purposes.</p>
             <h3>2. Financial Information</h3>
             <p>Calculator outputs and financial comparisons are estimates. They are not financial, investment, tax, accounting, legal, or other professional advice.</p>
             <h3>3. External Data</h3>
-            <p>Market prices, exchange rates, weather forecasts, news, vehicle information, water or shipping information, and other external data may be delayed, incomplete, unavailable, or inaccurate.</p>
+            <p>Market prices, exchange rates, weather forecasts, vehicle information, water or shipping information, and other external data may be delayed, incomplete, unavailable, or inaccurate.</p>
             <h3>4. Products</h3>
             <p>Product listings, ratings, prices, shipping information, discounts, and availability can change. Verify important purchase information on the merchant website before buying.</p>
             <h3>5. Your Decisions</h3>
@@ -3476,7 +3465,6 @@ function showHome() {
     hideShipTrackingSection();
     const homePage = document.getElementById("homePage");
     const weatherSection = document.getElementById("weatherSection");
-    const newsSection = document.getElementById("newsSection");
     const settingsPanel = document.getElementById("settingsPanel");
     const settingsPage = document.getElementById("settingsPage");
 
@@ -3501,10 +3489,6 @@ function showHome() {
     // Sakrij posebne sekcije
     if (weatherSection) {
         weatherSection.style.display = "none";
-    }
-
-    if (newsSection) {
-        newsSection.style.display = "none";
     }
 
     if (settingsPanel) {
@@ -3864,7 +3848,6 @@ function openWaterLevels() {
 
     const homePage = document.getElementById("homePage");
     const weatherSection = document.getElementById("weatherSection");
-    const newsSection = document.getElementById("newsSection");
     const discountsSection = document.getElementById("discountsSection");
     const marketsSection = document.getElementById("marketsSection");
     const moneySection = document.getElementById("moneySection");
@@ -3874,7 +3857,6 @@ function openWaterLevels() {
 
     if (homePage) homePage.style.display = "none";
     if (weatherSection) weatherSection.style.display = "none";
-    if (newsSection) newsSection.style.display = "none";
     if (discountsSection) discountsSection.style.display = "none";
     if (marketsSection) marketsSection.style.display = "none";
     if (moneySection) moneySection.style.display = "none";
@@ -3925,7 +3907,6 @@ function openShipTracking(){
 
     const homePage = document.getElementById("homePage");
     const weatherSection = document.getElementById("weatherSection");
-    const newsSection = document.getElementById("newsSection");
     const discountsSection = document.getElementById("discountsSection");
     const marketsSection = document.getElementById("marketsSection");
     const moneySection = document.getElementById("moneySection");
@@ -3937,7 +3918,6 @@ function openShipTracking(){
 
     if(homePage) homePage.style.display = "none";
     if(weatherSection) weatherSection.style.display = "none";
-    if(newsSection) newsSection.style.display = "none";
     if(discountsSection) discountsSection.style.display = "none";
     if(marketsSection) marketsSection.style.display = "none";
     if(moneySection) moneySection.style.display = "none";
@@ -4002,7 +3982,6 @@ function openCrypto() {
 
     const homePage = document.getElementById("homePage");
     const weatherSection = document.getElementById("weatherSection");
-    const newsSection = document.getElementById("newsSection");
     const discountsSection = document.getElementById("discountsSection");
     const marketsSection = document.getElementById("marketsSection");
     const moneySection = document.getElementById("moneySection");
@@ -4011,7 +3990,6 @@ function openCrypto() {
 
     if (homePage) homePage.style.display = "none";
     if (weatherSection) weatherSection.style.display = "none";
-    if (newsSection) newsSection.style.display = "none";
     if (discountsSection) discountsSection.style.display = "none";
     if (marketsSection) marketsSection.style.display = "none";
     if (moneySection) moneySection.style.display = "none";
@@ -4085,13 +4063,6 @@ function openMarkets() {
 
     if (weatherSection) {
         weatherSection.style.display = "none";
-    }
-
-    const newsSection =
-        document.getElementById("newsSection");
-
-    if (newsSection) {
-        newsSection.style.display = "none";
     }
 
     const discountsSection =
@@ -4187,13 +4158,6 @@ function openMoney() {
 
     if (weatherSection) {
         weatherSection.style.display = "none";
-    }
-
-    const newsSection =
-        document.getElementById("newsSection");
-
-    if (newsSection) {
-        newsSection.style.display = "none";
     }
 
     const discountsSection =

@@ -23,7 +23,6 @@
 
     const SECTION_PATHS = {
         "/weather": "openWeather",
-        "/news": "openNews",
         "/shop": "openDiscounts",
         "/web-shop": "openWebShop",
         "/markets": "openMarkets",

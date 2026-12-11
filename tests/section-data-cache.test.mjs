@@ -145,11 +145,11 @@ test("explicit no-store requests, forced water refreshes and third-party fetches
 test("the persistent section cache is loaded after primary auth initializes and before section UIs", () => {
     const appIndex = html.indexOf('app.js?v=auth-email-confirmation-success-20261115a');
     const cacheIndex = html.indexOf('section-data-cache.js?v=sectioncache20261015a');
-    const newsIndex = html.indexOf('news-ui.js?v=news-daily-freshness-20261207a');
 
     assert.ok(appIndex >= 0, "primary app script exists");
     assert.ok(cacheIndex > appIndex, "cache wrapper loads after primary auth state setup");
-    assert.ok(newsIndex > cacheIndex, "cache wrapper loads before section UI scripts");
+    const weatherIndex = html.indexOf('weather-ui.js?v=weather-details-back-to-top-20261030a');
+    assert.ok(weatherIndex > cacheIndex, "cache wrapper loads before remaining section UI scripts");
     assert.match(cacheSource, /window\.worthItCurrentAuthUser/);
     assert.match(cacheSource, /MAX_CACHE_ENTRIES_PER_ACCOUNT = 120/);
     assert.match(cacheSource, /MAX_STALE_FALLBACK_MS = 24 \* 60 \* 60 \* 1000/);
