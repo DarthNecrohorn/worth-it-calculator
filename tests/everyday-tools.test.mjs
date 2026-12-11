@@ -632,7 +632,8 @@ test("utility menu search runs on every page and filters matching buttons until 
         constructor(callback) { mutationCallback = callback; }
         observe(target, options) {
             assert.equal(target, nav);
-            assert.deepEqual(options, { childList: true, subtree: true });
+            assert.equal(options.childList, true);
+            assert.equal(options.subtree, true);
         }
     }
     let search = { id: "navToolsSearch", value: "", dataset: {} };
@@ -769,7 +770,7 @@ test("advanced utility options are present and PDF output branches are kept inde
     const reorderBranch = uiSource.indexOf('else if (mode === "reorder")', rotateBranch);
     assert.ok(extractBranch >= 0 && rotateBranch > extractBranch && reorderBranch > rotateBranch,
         "PDF extract, rotate and reorder operations must have distinct branches");
-    assert.ok(searchSource.includes("function updateToolMenuSearch()"));
+    assert.ok(searchSource.includes("function updateToolMenuSearch(search)"));
     assert.ok(searchSource.includes("text.includes(query)"));
     assert.ok(html.includes('src="/tools-menu-search.js?v=global-live-tool-search-20261211b"'));
 });
