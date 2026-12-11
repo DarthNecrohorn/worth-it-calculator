@@ -674,13 +674,13 @@ test("QR contact cards build escaped vCard data and validate optional details", 
         email: "ava@example.com",
         website: "https://example.com/contact"
     });
-    assert.match(card, /^BEGIN:VCARD\\r\\nVERSION:3\\.0\\r\\n/);
-    assert.match(card, /FN:Ava\\\\, Smith/);
-    assert.match(card, /ORG:Worth\\\\; It/);
-    assert.match(card, /TEL;TYPE=VOICE:\\+381601234567/);
-    assert.match(card, /EMAIL:ava@example\\.com/);
-    assert.match(card, /URL:https:\\/\\/example\\.com\\/contact/);
-    assert.match(card, /END:VCARD$/);
+    assert.ok(card.startsWith("BEGIN:VCARD\r\nVERSION:3.0\r\n"));
+    assert.ok(card.includes("FN:Ava\\, Smith"));
+    assert.ok(card.includes("ORG:Worth\\; It"));
+    assert.ok(card.includes("TEL;TYPE=VOICE:+381601234567"));
+    assert.ok(card.includes("EMAIL:ava@example.com"));
+    assert.ok(card.includes("URL:https://example.com/contact"));
+    assert.ok(card.endsWith("END:VCARD"));
     assert.throws(() => tools.buildVCardContact({}), /full name/);
     assert.throws(() => tools.buildVCardContact({ name: "Ava", email: "not-an-email" }), /valid contact email/);
     assert.throws(() => tools.buildVCardContact({ name: "Ava", website: "javascript:alert(1)" }), /valid contact website/);
@@ -699,9 +699,10 @@ test("image toolbox exposes rotate and flip controls and applies them to the can
     assert.match(html, /id="etImageRotation"/);
     assert.match(html, /id="etImageFlipHorizontal"/);
     assert.match(html, /id="etImageFlipVertical"/);
-    assert.match(uiSource, /context\\.rotate\\(rotation \\* Math\\.PI \\/ 180\\)/);
-    assert.match(uiSource, /etImageFlipHorizontal[\\s\\S]{0,100}etImageFlipVertical|etImageFlipVertical[\\s\\S]{0,100}etImageFlipHorizontal/);
-    assert.match(uiSource, /context\\.drawImage\\(imageBitmap, -drawWidth \\/ 2, -drawHeight \\/ 2, drawWidth, drawHeight\\)/);
+    assert.ok(uiSource.includes("context.rotate(rotation * Math.PI / 180)"));
+    assert.ok(uiSource.includes('$("etImageFlipHorizontal")?.checked'));
+    assert.ok(uiSource.includes('$("etImageFlipVertical")?.checked'));
+    assert.ok(uiSource.includes("context.drawImage(imageBitmap, -drawWidth / 2, -drawHeight / 2, drawWidth, drawHeight)"));
 });
 
 test("advanced utility options are present and PDF output branches are kept independent", () => {
@@ -709,7 +710,7 @@ test("advanced utility options are present and PDF output branches are kept inde
     assert.match(html, /id="navToolsSearch"/);
     assert.match(html, /id="navToolSearchResults"/);
     assert.match(html, /value="contact">Contact card/);
-    assert.match(html, /value="reorder">Reorder \\/ remove pages/);
+    assert.ok(html.includes('value="reorder">Reorder / remove pages'));
     assert.match(uiSource, /if \\(mode === "extract"\\)[\\s\\S]*?else if \\(mode === "rotate"\\)[\\s\\S]*?else if \\(mode === "reorder"\\)/);
     assert.match(uiSource, /function updateToolMenuSearch\\(\\)/);
     assert.match(uiSource, /content\\.includes\\(query\\)/);
