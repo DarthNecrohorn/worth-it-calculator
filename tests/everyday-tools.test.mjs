@@ -711,7 +711,11 @@ test("advanced utility options are present and PDF output branches are kept inde
     assert.match(html, /id="navToolSearchResults"/);
     assert.match(html, /value="contact">Contact card/);
     assert.ok(html.includes('value="reorder">Reorder / remove pages'));
-    assert.match(uiSource, /if \\(mode === "extract"\\)[\\s\\S]*?else if \\(mode === "rotate"\\)[\\s\\S]*?else if \\(mode === "reorder"\\)/);
+    const extractBranch = uiSource.indexOf('if (mode === "extract")');
+    const rotateBranch = uiSource.indexOf('else if (mode === "rotate")', extractBranch);
+    const reorderBranch = uiSource.indexOf('else if (mode === "reorder")', rotateBranch);
+    assert.ok(extractBranch >= 0 && rotateBranch > extractBranch && reorderBranch > rotateBranch,
+        "PDF extract, rotate and reorder operations must have distinct branches");
     assert.match(uiSource, /function updateToolMenuSearch\\(\\)/);
     assert.match(uiSource, /content\\.includes\\(query\\)/);
 });
