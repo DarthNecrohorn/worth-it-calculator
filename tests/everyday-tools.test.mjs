@@ -7,6 +7,9 @@ const coreSource = readFileSync(new URL("../everyday-tools.js", import.meta.url)
 const uiSource = readFileSync(new URL("../everyday-tools-ui.js", import.meta.url), "utf8");
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const routeSource = readFileSync(new URL("../routing.js", import.meta.url), "utf8");
+const everydayCss = readFileSync(new URL("../everyday-tools.css", import.meta.url), "utf8");
+const calculatorThemeCss = readFileSync(new URL("../community-features.css", import.meta.url), "utf8");
+const ugcCss = readFileSync(new URL("../ugc-calculators.css", import.meta.url), "utf8");
 
 function loadTools() {
     const window = {};
@@ -650,6 +653,18 @@ test("utility menu search filters tool titles and descriptions and supports clea
     assert.match(buttons.find(button => !button.hidden).textContent, /^PDF Toolkit/);
     assert.equal(status.textContent, "1 of 14 tools");
 
+    input("time");
+    const timeMatches = buttons.filter(button => !button.hidden);
+    assert.equal(timeMatches.length, 2);
+    assert.match(timeMatches[0].textContent, /^Time Zone Converter/);
+    assert.match(timeMatches[1].textContent, /^Timestamp Converter/);
+    assert.equal(status.textContent, "2 of 14 tools");
+
+    input("timestamp");
+    assert.equal(buttons.filter(button => !button.hidden).length, 1);
+    assert.match(buttons.find(button => !button.hidden).textContent, /^Timestamp Converter/);
+    assert.equal(status.textContent, "1 of 14 tools");
+
     input("resize");
     assert.equal(buttons.filter(button => !button.hidden).length, 1);
     assert.match(buttons.find(button => !button.hidden).textContent, /^Image Toolbox/);
@@ -718,4 +733,42 @@ test("advanced utility options are present and PDF output branches are kept inde
         "PDF extract, rotate and reorder operations must have distinct branches");
     assert.ok(uiSource.includes("function updateToolMenuSearch()"));
     assert.ok(uiSource.includes("content.includes(query)"));
+});
+
+
+test("desktop calculator catalogues scroll independently while phone pages keep normal scrolling", () => {
+    assert.ok(calculatorThemeCss.includes("#calculatorGrid.calculator-grid"));
+    assert.ok(calculatorThemeCss.includes("max-height: min(72vh, 760px);"));
+    assert.ok(calculatorThemeCss.includes("overflow-y: auto;"));
+    assert.ok(calculatorThemeCss.includes("@media (max-width: 780px)"));
+    assert.ok(calculatorThemeCss.includes("overflow: visible !important;"));
+
+    assert.ok(ugcCss.includes("#ugcCalculatorGrid.ugc-calculator-grid"));
+    assert.ok(ugcCss.includes("max-height: min(72vh, 760px);"));
+    assert.ok(ugcCss.includes("overflow-y: auto;"));
+    assert.ok(ugcCss.includes("@media (max-width: 780px)"));
+    assert.ok(ugcCss.includes("overflow: visible !important;"));
+
+    const basicGrid = html.indexOf('id="calculatorGrid"');
+    const basicToolbar = html.indexOf('class="calculator-toolbar"');
+    const communitySort = html.indexOf('class="ugc-sort-tabs"');
+    const communityGrid = html.indexOf('id="ugcCalculatorGrid"');
+    assert.ok(basicToolbar >= 0 && basicToolbar < basicGrid, "basic calculator filters remain outside the scrolling grid");
+    assert.ok(communitySort >= 0 && communitySort < communityGrid, "UGC sorting remains outside the scrolling grid");
+});
+
+test("Custom Theme contrast tokens cover built-in cards, UGC and every Everyday Tools page", () => {
+    assert.ok(calculatorThemeCss.includes("html[data-worth-it-custom-theme] #calculatorGrid > .calc-card"));
+    assert.ok(calculatorThemeCss.includes("var(--worth-it-theme-card-text"));
+    assert.ok(calculatorThemeCss.includes("html[data-worth-it-custom-theme] .et-tool-page .et-card"));
+    assert.ok(ugcCss.includes("html[data-worth-it-custom-theme] .ugc-calculator-card"));
+    assert.ok(ugcCss.includes("var(--worth-it-theme-card-heading"));
+    assert.ok(ugcCss.includes("html[data-worth-it-custom-theme] .ugc-maker-card"));
+});
+
+test("useful-tools search field has a clear, accessible touch target", () => {
+    assert.ok(everydayCss.includes(".nav-tools-search-wrap::before"));
+    assert.ok(everydayCss.includes("min-height: 46px;"));
+    assert.ok(everydayCss.includes("font-size: 14px;"));
+    assert.match(html, /aria-label="Search the useful tools"/);
 });
