@@ -356,7 +356,7 @@ test("News API migrates a renderable legacy edge backup into the empty shared D1
 
     assert.equal(response.status, 200);
     assert.equal(response.headers.get("X-News-Cache"), "D1_SHARED");
-    assert.equal(response.headers.get("Cache-Control"), "public, max-age=60, s-maxage=60");
+    assert.equal(response.headers.get("Cache-Control"), "public, max-age=60, s-maxage=300");
     assert.equal(
         response.headers.get("X-News-Generated-At"),
         stalePayload.__meta.generatedAt
