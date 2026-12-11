@@ -626,6 +626,15 @@ test("utility menu search runs on every page and filters matching buttons until 
     ];
     let buttons = labels.map(textContent => ({ textContent, hidden: false }));
     const handlers = {};
+    let mutationCallback;
+    const nav = {};
+    class MockMutationObserver {
+        constructor(callback) { mutationCallback = callback; }
+        observe(target, options) {
+            assert.equal(target, nav);
+            assert.deepEqual(options, { childList: true, subtree: true });
+        }
+    }
     let search = { id: "navToolsSearch", value: "", dataset: {} };
     const status = { textContent: "" };
     const document = {
@@ -636,14 +645,14 @@ test("utility menu search runs on every page and filters matching buttons until 
             if (id === "navToolSearchResults") return status;
             return null;
         },
-        querySelector() { return null; },
+        querySelector(selector) { return selector === ".nav-inner" ? nav : null; },
         querySelectorAll(selector) {
             return selector === ".nav-tool-item" ? buttons : [];
         }
     };
 
     // No Everyday Tools page is provided: navigation search must work globally.
-    vm.runInNewContext(searchSource, { document, String, Array });
+    vm.runInNewContext(searchSource, { document, String, Array, MutationObserver: MockMutationObserver });
 
     const emit = (type, target = search, extra = {}) => {
         for (const handler of handlers[type] || []) {
@@ -698,6 +707,15 @@ test("utility menu search runs on every page and filters matching buttons until 
     assert.equal(buttons.filter(button => !button.hidden).length, 1);
     assert.match(buttons.find(button => !button.hidden).textContent, /^Timestamp Converter/);
     assert.equal(status.textContent, "1 of 14 tools");
+
+    // The observer reapplies an active query when the open menu is redrawn.
+    search.value = "QR";
+    buttons = labels.map(textContent => ({ textContent, hidden: false }));
+    mutationCallback();
+    assert.equal(buttons.filter(button => !button.hidden).length, 1);
+    assert.match(buttons.find(button => !button.hidden).textContent, /^QR Code Generator/);
+    assert.equal(status.textContent, "1 of 14 tools");
+    assert.match(everydayCss, /\.nav-links\.open \.nav-tool-item\[hidden\]\s*\{\s*display:\s*none !important;/);
 });
 
 test("QR contact cards build escaped vCard data and validate optional details", () => {
