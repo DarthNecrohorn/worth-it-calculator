@@ -30,7 +30,7 @@
         "/cryptocurrencies": "openCrypto",
         "/water-levels": "openWaterLevels",
         "/ship-tracking": "openShipTracking",
-        "/wonderworld": "openWonderWorld",
+        "/tools": "openEverydayTools",
         "/settings": "openFullSettings",
         "/settings/account": "openSettingsAccount",
         "/settings/security": "openSettingsSecurity",
@@ -101,7 +101,7 @@
 
         originalFunctions[name] = original;
         window[name] = function () {
-            if (name !== "openWonderWorld" && typeof window.hideWonderWorldSection === "function") window.hideWonderWorldSection();
+            if (name !== "openEverydayTools" && typeof window.hideEverydayToolsSection === "function") window.hideEverydayToolsSection();
             if (name !== "openWorthItUGCCalculator") {
                 const ugcDetail = document.getElementById("ugcDetailSection");
                 if (ugcDetail) ugcDetail.hidden = true;
@@ -293,6 +293,8 @@
             return { kind: "invalid-calculator" };
         }
 
+        if (path === "/wonderworld") return { kind: "legacy-redirect", target: "/tools" };
+
         if (Object.prototype.hasOwnProperty.call(SECTION_PATHS, path)) {
             return { kind: "section", functionName: SECTION_PATHS[path] };
         }
@@ -305,6 +307,18 @@
 
         const route = resolveRoute(normalized);
         if (!route) return;
+        if (route.kind === "legacy-redirect") {
+            const prior = window.history.state && typeof window.history.state === "object"
+                ? window.history.state
+                : {};
+            window.history.replaceState({
+                ...prior,
+                worthItRoute: true,
+                worthItRoutePath: route.target
+            }, "", route.target);
+            applyRoute(route.target, { initial: false });
+            return;
+        }
 
         if (route.kind !== "ugc-calculator") {
             const ugcDetail = document.getElementById("ugcDetailSection");
