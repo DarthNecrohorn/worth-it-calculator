@@ -6,6 +6,55 @@ export async function onRequestGet(context) {
         return adminRequiredResponse();
     }
 
+    const requestUrl = new URL(context.request.url);
+    const environment = String(context.env?.ENVIRONMENT || "").toLowerCase();
+    const pagesBranch = String(context.env?.CF_PAGES_BRANCH || "").toLowerCase();
+    const isProduction =
+        requestUrl.hostname === "worth-it-calculator.pages.dev" ||
+        pagesBranch === "main" ||
+        environment === "production";
+
+    if (isProduction) {
+        return Response.json({
+            ok: false,
+            readOnly: true,
+            productionNewsSystemTouched: false,
+            diagnostic: "gdelt-doc-news-test",
+            error: "Direct upstream News diagnostics are disabled on production. Inspect /api/news instead."
+        }, {
+            status: 409,
+            headers: {
+                "Content-Type": "application/json; charset=utf-8",
+                "Cache-Control": "no-store"
+            }
+        });
+    }
+
+    const cache = caches.default;
+    const cacheKey = new Request(
+        requestUrl.origin + requestUrl.pathname + "?gdelt-test-cache=v2",
+        { method: "GET" }
+    );
+    const cachedDiagnostic = await cache.match(cacheKey);
+    if (cachedDiagnostic) {
+        const response = new Response(cachedDiagnostic.body, cachedDiagnostic);
+        response.headers.set("X-GDELT-Diagnostic-Cache", "HIT");
+        response.headers.set("Cache-Control", "no-store");
+        return response;
+    }
+
+    const cacheDiagnosticResponse = response => {
+        response.headers.set("X-GDELT-Diagnostic-Cache", "MISS");
+        const cached = new Response(response.body, response);
+        cached.headers.set("Cache-Control", "public, max-age=60, s-maxage=60");
+        const write = cache.put(cacheKey, cached).catch(error => {
+            console.warn("Could not cache the Preview GDELT diagnostic:", error);
+        });
+        if (typeof context?.waitUntil === "function") context.waitUntil(write);
+        else void write;
+        return response;
+    };
+
     const started = Date.now();
 
     try {
@@ -25,7 +74,7 @@ export async function onRequestGet(context) {
             now - Date.parse(article.pubDate) <= 24 * 60 * 60 * 1000
         ).length;
 
-        return Response.json({
+        return cacheDiagnosticResponse(Response.json({
             ok: articles.length > 0,
             readOnly: true,
             productionNewsSystemTouched: false,
@@ -56,9 +105,17 @@ export async function onRequestGet(context) {
                 "Content-Type": "application/json; charset=utf-8",
                 "Cache-Control": "no-store"
             }
-        });
+        }));
     } catch (error) {
-        return Response.json({
+        const retryAfterMs = Number(error?.retryAfterMs || 0);
+        const headers = {
+            "Content-Type": "application/json; charset=utf-8",
+            "Cache-Control": "no-store"
+        };
+        if (retryAfterMs > 0) {
+            headers["Retry-After"] = String(Math.max(1, Math.ceil(retryAfterMs / 1000)));
+        }
+        return cacheDiagnosticResponse(Response.json({
             ok: false,
             readOnly: true,
             productionNewsSystemTouched: false,
@@ -69,11 +126,8 @@ export async function onRequestGet(context) {
             elapsedMs: Date.now() - started,
             error: error instanceof Error ? error.message : String(error)
         }, {
-            status: 502,
-            headers: {
-                "Content-Type": "application/json; charset=utf-8",
-                "Cache-Control": "no-store"
-            }
-        });
+            status: error?.upstreamStatus === 429 ? 429 : 502,
+            headers
+        }));
     }
 }
