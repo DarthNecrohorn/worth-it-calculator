@@ -331,3 +331,58 @@
     white-space: nowrap !important;
     border: 0 !important;
 }
+
+
+/* Make the utility search immediately recognisable and comfortable to use. */
+.nav-tools-search-wrap {
+    position: relative;
+    gap: 10px;
+    padding: 10px 10px 12px;
+}
+.nav-tools-search-wrap::before {
+    content: "⌕";
+    position: absolute;
+    z-index: 1;
+    left: 22px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-size: 20px;
+    line-height: 1;
+    pointer-events: none;
+}
+.nav-tools-search {
+    min-height: 46px;
+    padding: 10px 12px 10px 40px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--card-solid, var(--bg2));
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+    box-shadow: 0 2px 9px rgba(0, 0, 0, .08);
+}
+.nav-tools-search:focus {
+    border-color: var(--primary, var(--accent, #9c8cff));
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary, var(--accent, #9c8cff)) 20%, transparent);
+}
+.nav-tools-search::placeholder {
+    color: var(--muted);
+    opacity: 1;
+}
+.nav-tools-search-count {
+    min-width: 54px;
+    padding: 7px 8px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--card2, var(--et-soft));
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 750;
+}
+@media (max-width: 420px) {
+    .nav-tools-search-wrap { gap: 7px; padding-left: 8px; padding-right: 8px; }
+    .nav-tools-search-wrap::before { left: 18px; }
+    .nav-tools-search { min-height: 44px; font-size: 13px; }
+    .nav-tools-search-count { min-width: 47px; padding-left: 6px; padding-right: 6px; font-size: 10px; }
+}
