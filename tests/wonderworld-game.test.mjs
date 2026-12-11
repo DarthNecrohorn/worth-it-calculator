@@ -56,7 +56,7 @@ test("progress normalization rejects unknown IDs and malformed saved experiments
         discoveredRecipes: ["fire+water", "unknown"],
         savedExperiments: [{first:"water",second:"fire",result:"not-steam"}]
     });
-    assert.deepEqual(Array.from(progress.discoveredItems), ["water", "fire", "earth", "air"]);
+    assert.deepEqual(Array.from(progress.discoveredItems), ["water", "fire", "earth", "air", "steam"]);
     assert.deepEqual(Array.from(progress.discoveredRecipes), ["fire+water"]);
     assert.equal(progress.savedExperiments.length, 0);
     assert.equal(progress.version, 1);
