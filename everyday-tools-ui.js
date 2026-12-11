@@ -1250,42 +1250,7 @@
     }
 
 
-    function updateToolMenuSearch() {
-        const search = $("navToolsSearch");
-        if (!search) return;
-        const query = String(search.value || "").trim().normalize("NFD")
-            .replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase();
-        const buttons = Array.from(document.querySelectorAll(".nav-tool-item"));
-        let visible = 0;
-        buttons.forEach(button => {
-            const content = String(button.textContent || "").normalize("NFD")
-                .replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase();
-            const matches = !query || content.includes(query);
-            button.hidden = !matches;
-            if (matches) visible += 1;
-        });
-        const status = $("navToolSearchResults");
-        showValue(status, query
-            ? (visible ? visible + " of " + buttons.length + " tools" : "No tools found")
-            : buttons.length + " tools");
-    }
-
-    function bindToolMenuSearch() {
-        const search = $("navToolsSearch");
-        if (!search) return;
-        search.addEventListener("input", updateToolMenuSearch);
-        search.addEventListener("keydown", event => {
-            if (event.key === "Escape" && search.value) {
-                search.value = "";
-                updateToolMenuSearch();
-                event.stopPropagation();
-            }
-        });
-        updateToolMenuSearch();
-    }
-
     function bind() {
-        bindToolMenuSearch();
         $("etUnitCategory")?.addEventListener("change", refreshUnitOptions);
         $("etUnitValue")?.addEventListener("input", updateUnitResult);
         $("etUnitFrom")?.addEventListener("change", updateUnitResult);
