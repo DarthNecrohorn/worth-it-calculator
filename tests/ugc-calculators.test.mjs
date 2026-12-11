@@ -873,9 +873,9 @@ test("community calculators use responsive 6-phone and 12-desktop pagination for
     assert.match(maker,/p_page:currentCatalogPage\(\)/);
     assert.match(maker,/function goToCatalogPage\(value\)/);
     assert.match(maker,/function switchCalculatorExploreView\(target\)/);
-    assert.match(maker,/to\.style\.transform="translateX\("\+\(direction\*100\)\+"%\)"/);
-    assert.match(maker,/from\.style\.transform="translateX\("\+\(-direction\*100\)\+"%\)"/);
-    assert.match(paginationCss,/\.calculator-explore-stage>\.calculator-explore-panel\[hidden\][\s\S]*?display:none!important/);
+    assert.match(maker,/from\.hidden=true;from\.inert=true/);
+    assert.match(maker,/to\.hidden=false;to\.inert=false/);
+    assert.match(paginationCss,/\.calculator-explore-stage > \.calculator-explore-panel\[hidden\][\s\S]*?display: none !important/);
     assert.ok(html.indexOf('id="calculators"')<html.indexOf('id="ugcCommunitySection"'));
     assert.match(paginationSql,/v_page_size integer := greatest\(1,least\(12,coalesce\(p_page_size,12\)\)\)/);
     assert.match(paginationSql,/limit v_page_size offset v_offset/);
@@ -911,25 +911,26 @@ test("community calculators use responsive 6-phone and 12-desktop pagination for
 });
 
 
-test("calculator explorer animates between Basic, UGC and Discovery while restoring one visible panel", () => {
-    assert.match(maker, /let pendingExploreTransitionFinish=null/);
+test("calculator explorer keeps page scrolling independent while switching Basic, UGC and Discovery", () => {
     assert.match(maker, /const EXPLORE_VIEWS=\["basic","community","discovery"\]/);
     assert.match(maker, /function explorePanel\(view\)/);
     assert.match(maker, /function reconcileExplorePanels\(\)/);
-    assert.match(maker, /pendingExploreTransitionFinish=finish/);
     assert.match(maker, /document\.addEventListener\("visibilitychange"/);
     assert.match(maker, /window\.addEventListener\("pageshow",reconcileExplorePanels\)/);
     assert.match(maker, /window\.addEventListener\("focus",\(\)=>\{reconcileExplorePanels\(\);refreshCreatorDiscoveryWhenVisible\(\);\}\)/);
     assert.match(maker, /panel\.hidden=name!==active;panel\.inert=name!==active/);
-    assert.match(maker, /state\[exploreScrollKey\(fromView\)\]=from\.scrollTop/);
-    assert.match(maker, /to\.scrollTop=state\[exploreScrollKey\(next\)\]\|\|0/);
-    assert.match(maker, /fallbackTimer=window\.setTimeout\(finish,duration\+160\)/);
-    assert.match(paginationCss, /visibility:\s*hidden\s*!important/);
-    assert.match(paginationCss, /pointer-events:\s*none\s*!important/);
-    assert.match(paginationCss, /data-transitioning="true"[\s\S]*?will-change: transform/);
+    assert.match(maker, /from\.hidden=true;from\.inert=true/);
+    assert.match(maker, /to\.hidden=false;to\.inert=false/);
+    assert.match(maker, /window\.scrollTo\(\{top:targetTop,behavior:"auto"\}\)/);
+    assert.doesNotMatch(maker, /state\[exploreScrollKey\(fromView\)\]/);
+    assert.doesNotMatch(maker, /to\.scrollTop=state\[/);
+    assert.doesNotMatch(maker, /fallbackTimer=window\.setTimeout\(finish,duration\+160\)/);
+    assert.ok(paginationCss.includes("The document owns page scrolling."));
+    assert.match(paginationCss, /\.calculator-explore-stage\s*\{[\s\S]*?overflow: visible !important/);
+    assert.match(paginationCss, /\.calculator-explore-stage > \.calculator-explore-panel\s*\{[\s\S]*?overflow-y: visible !important/);
+    assert.match(paginationCss, /#ugcCalculatorGrid\.ugc-calculator-grid\s*\{[\s\S]*?overflow-y:\s*auto/);
 });
-
-
+ 
 test("community catalogue is synchronously reset to Basic on sign-in and sign-out", () => {
     assert.match(maker, /onAuthStateChange\(\(event,session\)=>/);
     assert.match(maker, /state\.session=session\|\|null/);
