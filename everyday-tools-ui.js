@@ -459,6 +459,162 @@
         });
     }
 
+    function populateTimestampZones() {
+        const options = [{ value: "local", label: "Device local time" }, { value: "UTC", label: "UTC" }]
+            .concat(TOOLS.TIME_ZONES.filter(([zone]) => zone !== "UTC")
+                .map(([value, label]) => ({ value, label: label + " — " + value })));
+        setOptions($("etTimestampZone"), options, "local");
+    }
+
+    function timestampTimeZone() {
+        const selected = $("etTimestampZone")?.value || "local";
+        return selected === "local" ? Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC" : selected;
+    }
+
+    function updateTimestampTool() {
+        const raw = $("etTimestampInput")?.value.trim() || "";
+        if (!raw || !/^-?\d+(?:\.\d+)?$/u.test(raw)) {
+            showValue($("etTimestampResult"), "Enter a valid Unix timestamp");
+            showValue($("etTimestampDetail"), "Use seconds or milliseconds. Auto-detect uses the size of the number.");
+            return;
+        }
+        const numeric = Number(raw);
+        if (!Number.isFinite(numeric)) {
+            showValue($("etTimestampResult"), "Timestamp is outside the supported range");
+            return;
+        }
+        let unit = $("etTimestampUnit")?.value || "auto";
+        if (unit === "auto") unit = Math.abs(numeric) >= 1e12 ? "milliseconds" : "seconds";
+        const milliseconds = unit === "seconds" ? numeric * 1000 : numeric;
+        const date = new Date(milliseconds);
+        if (!Number.isFinite(date.getTime())) {
+            showValue($("etTimestampResult"), "Timestamp is outside the supported date range");
+            showValue($("etTimestampDetail"), "JavaScript supports dates up to approximately ±8.64 quadrillion milliseconds from 1970.");
+            return;
+        }
+        const zone = timestampTimeZone();
+        const display = TOOLS.formatInTimeZone(date, zone);
+        if (!display) {
+            showValue($("etTimestampResult"), "This time zone is not supported");
+            return;
+        }
+        showValue($("etTimestampResult"), display);
+        showValue($("etTimestampDetail"), "UTC: " + date.toISOString() + " · " +
+            (unit === "seconds" ? "Interpreted as seconds" : "Interpreted as milliseconds") +
+            " · Unix seconds: " + (milliseconds / 1000) + " · Unix milliseconds: " + milliseconds);
+        showValue($("etTimestampStatus"), "Displayed in " + (zone === "UTC" ? "UTC" : zone) + ".");
+    }
+
+    function convertDateToTimestamp() {
+        const value = $("etTimestampDateTime")?.value || "";
+        const instant = TOOLS.localDateTimeToInstant(value, timestampTimeZone());
+        if (!instant) {
+            showValue($("etTimestampStatus"), "Choose a valid date and time. Non-existent local times during a daylight-saving change cannot be converted.");
+            showValue($("etTimestampSeconds"), "—");
+            showValue($("etTimestampMilliseconds"), "—");
+            return;
+        }
+        const milliseconds = instant.getTime();
+        showValue($("etTimestampSeconds"), String(milliseconds / 1000));
+        showValue($("etTimestampMilliseconds"), String(milliseconds));
+        showValue($("etTimestampStatus"), "Converted from " + value + " in " + timestampTimeZone() + ".");
+    }
+
+    function convertUrl() {
+        const source = $("etUrlInput")?.value || "";
+        const mode = $("etUrlMode")?.value || "encode";
+        const type = $("etUrlType")?.value || "component";
+        let result = "";
+        try {
+            if (mode === "encode") {
+                result = type === "uri" ? encodeURI(source) : encodeURIComponent(source);
+            } else {
+                result = type === "uri" ? decodeURI(source) : decodeURIComponent(source);
+            }
+            showValue($("etUrlOutput"), result);
+            showValue($("etUrlStatus"), mode === "encode" ? "Text encoded successfully." : "Text decoded successfully.");
+        } catch (_) {
+            showValue($("etUrlOutput"), "");
+            showValue($("etUrlStatus"), "Could not decode this input. Check for incomplete or invalid percent-encoded characters.");
+        }
+    }
+
+    function convertCsvJson() {
+        const mode = $("etCsvJsonMode")?.value || "csvToJson";
+        const delimiter = $("etCsvDelimiter")?.value || "auto";
+        const source = $("etCsvJsonInput")?.value || "";
+        if (!source.trim()) {
+            showValue($("etCsvJsonStatus"), "Paste CSV or JSON input first.");
+            showValue($("etCsvJsonOutput"), "");
+            return;
+        }
+        try {
+            const result = mode === "csvToJson"
+                ? TOOLS.csvToJson(source, delimiter, $("etCsvHasHeaders")?.checked !== false, 2)
+                : TOOLS.jsonToCsv(source, delimiter === "auto" ? "," : delimiter === "tab" ? "\t" : delimiter);
+            showValue($("etCsvJsonOutput"), result);
+            const lines = result ? result.split(/\r\n|\r|\n/u).length : 0;
+            showValue($("etCsvJsonStatus"), mode === "csvToJson"
+                ? "CSV converted to JSON successfully · " + lines + " JSON line(s)."
+                : "JSON converted to CSV successfully · " + lines + " CSV row(s).");
+        } catch (error) {
+            showValue($("etCsvJsonOutput"), "");
+            showValue($("etCsvJsonStatus"), error?.message || "The input could not be converted. Check its format and try again.");
+        }
+    }
+
+    function bindTimestampTool() {
+        ["etTimestampInput", "etTimestampUnit", "etTimestampZone"].forEach(id => {
+            $(id)?.addEventListener("input", updateTimestampTool);
+            $(id)?.addEventListener("change", updateTimestampTool);
+        });
+        $("etTimestampNow")?.addEventListener("click", () => {
+            if ($("etTimestampInput")) $("etTimestampInput").value = String(Math.floor(Date.now() / 1000));
+            if ($("etTimestampUnit")) $("etTimestampUnit").value = "auto";
+            updateTimestampTool();
+        });
+        $("etTimestampClear")?.addEventListener("click", () => {
+            if ($("etTimestampInput")) $("etTimestampInput").value = "";
+            showValue($("etTimestampResult"), "Enter a timestamp");
+            showValue($("etTimestampDetail"), "The date, UTC value and timestamp precision will appear here.");
+            showValue($("etTimestampStatus"), "Timestamp input cleared.");
+        });
+        $("etTimestampConvertDate")?.addEventListener("click", convertDateToTimestamp);
+    }
+
+    function bindUrlTool() {
+        $("etUrlConvert")?.addEventListener("click", convertUrl);
+        ["etUrlMode", "etUrlType"].forEach(id => {
+            $(id)?.addEventListener("change", convertUrl);
+        });
+        $("etUrlCopy")?.addEventListener("click", () =>
+            copyText($("etUrlOutput")?.value || "", $("etUrlStatus"), "Result copied."));
+        $("etUrlClear")?.addEventListener("click", () => {
+            if ($("etUrlInput")) $("etUrlInput").value = "";
+            if ($("etUrlOutput")) $("etUrlOutput").value = "";
+            showValue($("etUrlStatus"), "Input and result cleared.");
+        });
+    }
+
+    function bindCsvJsonTool() {
+        $("etCsvJsonConvert")?.addEventListener("click", convertCsvJson);
+        ["etCsvJsonMode", "etCsvDelimiter", "etCsvHasHeaders"].forEach(id => {
+            $(id)?.addEventListener("change", () => {
+                $("etCsvHasHeaders")?.closest(".et-field")?.toggleAttribute("hidden",
+                    $("etCsvJsonMode")?.value !== "csvToJson");
+                $("etCsvDelimiter")?.closest(".et-field")?.toggleAttribute("hidden",
+                    $("etCsvJsonMode")?.value !== "csvToJson" && $("etCsvJsonMode")?.value !== "jsonToCsv");
+            });
+        });
+        $("etCsvJsonCopy")?.addEventListener("click", () =>
+            copyText($("etCsvJsonOutput")?.value || "", $("etCsvJsonStatus"), "Result copied."));
+        $("etCsvJsonClear")?.addEventListener("click", () => {
+            if ($("etCsvJsonInput")) $("etCsvJsonInput").value = "";
+            if ($("etCsvJsonOutput")) $("etCsvJsonOutput").value = "";
+            showValue($("etCsvJsonStatus"), "Input and result cleared.");
+        });
+    }
+
     function bind() {
         $("etUnitCategory")?.addEventListener("change", refreshUnitOptions);
         $("etUnitValue")?.addEventListener("input", updateUnitResult);
@@ -494,29 +650,65 @@
 
         bindTextToolkit();
         bindJsonToolkit();
+        bindTimestampTool();
+        bindUrlTool();
+        bindCsvJsonTool();
     }
 
-    function openEverydayTools() {
-        if (typeof window.openShipTracking === "function") {
-            window.openShipTracking({ preserveRoute: true });
-        } else {
-            const shipSection = $("shipTrackingSection");
-            if (shipSection) shipSection.style.display = "block";
-        }
-        window.requestAnimationFrame(() => {
-            $("littleToolsIntro")?.scrollIntoView({ behavior: "auto", block: "start" });
+    function openToolPage(sectionId) {
+        const section = $(sectionId);
+        if (!section) return;
+        document.documentElement.classList.remove("settings-open");
+        if ($("settingsPanel")) $("settingsPanel").style.display = "none";
+        if ($("settingsPage")) $("settingsPage").style.display = "none";
+        if ($("homePage")) $("homePage").style.display = "none";
+        document.querySelectorAll("#app > section").forEach(node => {
+            node.style.display = node === section ? "block" : "none";
         });
+        document.querySelectorAll("#app .app").forEach(node => {
+            node.classList.remove("active");
+            node.style.display = "none";
+        });
+        if ($("ugcDetailSection")) $("ugcDetailSection").hidden = true;
+        if (typeof window.hideWorthItProfileSection === "function") window.hideWorthItProfileSection();
+        if (typeof window.hideWaterLevelsSection === "function") window.hideWaterLevelsSection();
+        if (typeof window.hideShipTrackingSection === "function") window.hideShipTrackingSection();
+        if (typeof window.closeMoreMenu === "function") window.closeMoreMenu();
+        const navLinks = $("navLinks");
+        if (navLinks && typeof window.closeNavMenuUnlessPreserved === "function") {
+            window.closeNavMenuUnlessPreserved(navLinks);
+        }
+        document.documentElement.style.overflowY = "auto";
+        document.body.style.overflowY = "auto";
+        window.scrollTo({ top: 0, behavior: "auto" });
     }
 
     function hideEverydayToolsSection() {
-        // Legacy hook retained for the shared router. The tools now live below Ship Tracking.
+        document.querySelectorAll("#app > .et-tool-page").forEach(section => {
+            section.style.display = "none";
+        });
     }
 
-    window.openEverydayTools = openEverydayTools;
-    window.openEverydayToolsFromMenu = function () {
-        if (typeof window.closeMoreMenu === "function") window.closeMoreMenu();
-        window.openEverydayTools();
+    const toolRoutes = {
+        openTimeZoneTool: "timeZoneToolSection",
+        openDateCalculator: "dateCalculatorSection",
+        openTextToolkit: "textToolkitSection",
+        openUnitConverter: "unitConverterSection",
+        openJsonToolkit: "jsonToolkitSection",
+        openTimestampConverter: "timestampConverterSection",
+        openUrlEncoder: "urlEncoderSection",
+        openCsvJsonConverter: "csvJsonConverterSection"
     };
+
+    Object.entries(toolRoutes).forEach(([name, sectionId]) => {
+        window[name] = () => openToolPage(sectionId);
+        const fromMenuName = name + "FromMenu";
+        window[fromMenuName] = () => {
+            if (typeof window.closeMoreMenu === "function") window.closeMoreMenu();
+            window[name]();
+        };
+    });
+
     window.hideEverydayToolsSection = hideEverydayToolsSection;
 
     const today = new Date();
@@ -530,11 +722,15 @@
         $("etDateCountdown").value = localDateTimeValue(target);
     }
     if ($("etTimeInput")) $("etTimeInput").value = localDateTimeValue(today);
+    if ($("etTimestampDateTime")) $("etTimestampDateTime").value =
+        localDateTimeValue(today) + ":" + String(today.getSeconds()).padStart(2, "0");
 
     refreshUnitOptions();
     populateTimeZones();
+    populateTimestampZones();
     updateDateTool();
     updateTimeZoneResult();
     updateTextStats();
+    updateTimestampTool();
     bind();
 })();
