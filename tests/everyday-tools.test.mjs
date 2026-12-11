@@ -294,3 +294,53 @@ test("all utility assets load before routing and inputs are not transmitted or p
     assert.match(uiSource, /createElement\("details"\)/);
     assert.match(html, /Private by design/);
 });
+
+
+test("standalone tool UI initializes without the removed hub and each menu button opens its own page", () => {
+    const sectionIds = [
+        "timeZoneToolSection", "dateCalculatorSection", "textToolkitSection", "unitConverterSection",
+        "jsonToolkitSection", "timestampConverterSection", "urlEncoderSection", "csvJsonConverterSection"
+    ];
+    const sections = sectionIds.map(id => ({ id, style: { display: "none" } }));
+    const document = {
+        getElementById(id) {
+            return sections.find(section => section.id === id) || null;
+        },
+        querySelector(selector) {
+            return selector === "#app > .et-tool-page" ? sections[0] : null;
+        },
+        querySelectorAll(selector) {
+            return selector === "#app > section" ? sections : [];
+        },
+        documentElement: { classList: { remove() {} }, style: {} },
+        body: { style: {} }
+    };
+    const window = {
+        WorthItEverydayTools: loadTools(),
+        scrollTo() {}
+    };
+
+    vm.runInNewContext(uiSource, {
+        window, document, Intl, Date, Number, String, Array, Set, Object, Math
+    });
+
+    const menuOpeners = [
+        ["openTimeZoneToolFromMenu", "timeZoneToolSection"],
+        ["openDateCalculatorFromMenu", "dateCalculatorSection"],
+        ["openTextToolkitFromMenu", "textToolkitSection"],
+        ["openUnitConverterFromMenu", "unitConverterSection"],
+        ["openJsonToolkitFromMenu", "jsonToolkitSection"],
+        ["openTimestampConverterFromMenu", "timestampConverterSection"],
+        ["openUrlEncoderFromMenu", "urlEncoderSection"],
+        ["openCsvJsonConverterFromMenu", "csvJsonConverterSection"]
+    ];
+
+    for (const [opener, targetId] of menuOpeners) {
+        assert.equal(typeof window[opener], "function", opener + " must be registered after the UI initializes");
+        window[opener]();
+        for (const section of sections) {
+            assert.equal(section.style.display, section.id === targetId ? "block" : "none",
+                opener + " should show only " + targetId);
+        }
+    }
+});
