@@ -717,7 +717,7 @@ test("utility menu search runs on every page and filters matching buttons until 
     // The observer reapplies an active query when the open menu is redrawn.
     search.value = "QR";
     buttons = labels.map(textContent => ({ textContent, hidden: false }));
-    mutationCallback();
+    mutationCallback([{ target: nav }]);
     assert.equal(buttons.filter(button => !button.hidden).length, 1);
     assert.match(buttons.find(button => !button.hidden).textContent, /^QR Code Generator/);
     assert.equal(status.textContent, "1 of 14 tools");
@@ -781,7 +781,7 @@ test("advanced utility options are present and PDF output branches are kept inde
         "PDF extract, rotate and reorder operations must have distinct branches");
     assert.ok(searchSource.includes("function updateToolMenuSearch(search)"));
     assert.ok(searchSource.includes("text.includes(query)"));
-    assert.ok(html.includes('src="/tools-menu-search.js?v=global-live-tool-search-20261211b"'));
+    assert.ok(html.includes('src="/tools-menu-search.js?v=global-live-tool-search-20261211c"'));
 });
 
 
