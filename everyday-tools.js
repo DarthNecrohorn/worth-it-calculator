@@ -611,6 +611,33 @@
         return [...pages].sort((a, b) => a - b);
     }
 
+    function parsePageOrder(value, pageCount) {
+        if (!Number.isInteger(pageCount) || pageCount < 1) {
+            throw new Error("The PDF must contain at least one page.");
+        }
+        const raw = String(value || "").trim();
+        if (!raw) return Array.from({ length: pageCount }, (_, index) => index);
+        const pages = [];
+        const seen = new Set();
+        for (const piece of raw.split(/[\s,;]+/).filter(Boolean)) {
+            const match = piece.match(/^(\d+)(?:-(\d+))?$/);
+            if (!match) throw new Error("Use an explicit page order such as 3,1,2,4-6.");
+            const start = Number(match[1]);
+            const end = Number(match[2] || match[1]);
+            if (start < 1 || end < start || end > pageCount) {
+                throw new Error("Page selections must be between 1 and " + pageCount + ".");
+            }
+            for (let page = start; page <= end; page += 1) {
+                const index = page - 1;
+                if (seen.has(index)) throw new Error("Page " + page + " appears more than once. Each page can be used only once.");
+                seen.add(index);
+                pages.push(index);
+            }
+        }
+        if (!pages.length) throw new Error("Select at least one page.");
+        return pages;
+    }
+
     function diffText(beforeText, afterText, options = {}) {
         const before = String(beforeText ?? "").split(/\r\n|\r|\n/);
         const after = String(afterText ?? "").split(/\r\n|\r|\n/);
@@ -678,6 +705,7 @@
         contrastRatio,
         generatePassword,
         parsePageRanges,
+        parsePageOrder,
         diffText
     });
 })(window);
