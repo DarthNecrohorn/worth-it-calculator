@@ -303,7 +303,7 @@ test("Every loaded affiliate programme retains all validated feed products",t=>{
  }
 });
 
-test("Cloud of Goods Awin products are retained and validated",t=>{
+test("Cloud of Goods Awin feed reports upstream outages cleanly and validates loaded products",t=>{
  if(!snapshot){t.skip("Awin feed snapshot is not present in this checkout.");return;}
  const feed=snapshot.feeds.find(item=>item.partnerId==="cloud-of-goods");
  const products=snapshot.products.filter(item=>item.partnerId==="cloud-of-goods");
@@ -315,7 +315,6 @@ test("Cloud of Goods Awin products are retained and validated",t=>{
   assert.equal(feed.status,"error","Configured Cloud of Goods feed must report a clear importer error when unavailable");
   assert.equal(products.length,0,"A failed partner import must not leak incomplete Cloud of Goods products");
   assert.match(feed.error||"",/^HTTP [0-9]{3}:/,"The unavailable partner feed must retain its upstream HTTP status");
-  t.skip("Cloud of Goods Awin export is unavailable upstream; product validation resumes automatically when the feed loads.");
   return;
  }
  assert.ok(feed.rows>0);
