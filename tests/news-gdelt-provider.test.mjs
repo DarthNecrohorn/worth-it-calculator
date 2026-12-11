@@ -186,9 +186,9 @@ test("GDELT Article List RSS normalizes recent headlines and safely filters malf
     assert.equal(articles[0].dateLabel, "Seen by GDELT");
     assert.deepEqual(articles.diagnostics, {
         sourceRecords: 5,
-        validRecords: 2,
+        validRecords: 3,
         normalizedArticles: 2,
-        duplicateRecords: 0
+        duplicateRecords: 1
     });
     assert.throws(
         () => normalizeGdeltGalRssPayload("<html>not an RSS feed</html>", NOW),
