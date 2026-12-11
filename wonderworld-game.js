@@ -77,7 +77,7 @@
         ["metal","wind","compass"], ["wood","water","paper"], ["paper","compass","map"],
         ["earth","life","human"], ["human","paper","story"], ["moon","life","dream"],
         ["story","time","memory"], ["wind","lightning","aurora"], ["plant","house","garden"],
-        ["wind","metal","music"], ["stone","wood","bridge"]
+        ["paper","wind","music"], ["stone","wood","bridge"]
     ];
 
     function pairKey(first, second) {
