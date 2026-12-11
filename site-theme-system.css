@@ -1691,3 +1691,108 @@ body .settings-custom-theme-premium {
     white-space:nowrap !important;
     line-height:1.2;
 }
+
+
+/* Final Custom Theme coverage for the independent Everyday Tools pages and
+   the UGC detail header. This block is intentionally last because the shared
+   theme layer is loaded after section stylesheets. */
+html[data-worth-it-custom-theme] body .et-tool-page {
+    color: var(--worth-it-theme-page-text, var(--text)) !important;
+    font-family: var(--worth-it-theme-body-font-family, var(--worth-it-theme-font-family, inherit)) !important;
+}
+html[data-worth-it-custom-theme] body .et-tool-page .et-card {
+    border-color: var(--border) !important;
+    background-color: var(--card-solid) !important;
+    color: var(--worth-it-theme-card-text, var(--text)) !important;
+    border-radius: var(--radius) !important;
+}
+html[data-worth-it-custom-theme][data-worth-it-card-style="glass"] body .et-tool-page .et-card {
+    background-color: var(--card) !important;
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+}
+html[data-worth-it-custom-theme][data-worth-it-card-style="flat"] body .et-tool-page .et-card {
+    background-color: var(--surface-soft) !important;
+    box-shadow: none !important;
+}
+html[data-worth-it-custom-theme] body .et-tool-page .et-card :is(h1,h2,h3,h4,h5,h6) {
+    color: var(--worth-it-theme-card-heading, var(--worth-it-theme-card-text)) !important;
+    font-family: var(--worth-it-theme-heading-font-family, var(--worth-it-theme-body-font-family, inherit)) !important;
+}
+html[data-worth-it-custom-theme] body .et-tool-page .et-card :is(
+    .et-card-heading p,.et-field label,.et-field-label,.et-result-label,.et-result-detail,
+    .et-inline-note,.et-status:not(.is-error):not(.is-success),.et-check,
+    .et-stat span,.et-time-city-card small,.et-json-tree-leaf strong,.et-privacy-note
+) {
+    color: var(--worth-it-theme-card-muted, var(--muted)) !important;
+}
+html[data-worth-it-custom-theme] body .et-tool-page :is(
+    .et-result,.et-stat,.et-time-city-card,.et-date-holidays,.et-find-replace,
+    .et-password-options,.et-json-output-wrap,.et-json-output-heading,
+    .et-json-tree,.et-output-value,.et-diff-output,.et-diff-options,
+    .et-color-contrast-result,.et-privacy-note
+) {
+    border-color: var(--border) !important;
+    background-color: var(--card2) !important;
+    color: var(--worth-it-theme-surface-text, var(--text)) !important;
+}
+html[data-worth-it-custom-theme] body .et-tool-page :is(
+    .et-json-output,.et-json-tree,.et-output-value,.et-diff-output,
+    .et-diff-line,.et-diff-line code
+) {
+    color: var(--worth-it-theme-surface-text, var(--text)) !important;
+}
+html[data-worth-it-custom-theme] body .et-tool-page .et-button-primary {
+    border-color: transparent !important;
+    border-radius: var(--worth-it-theme-control-radius) !important;
+    background: var(--worth-it-theme-gradient) !important;
+    color: var(--worth-it-gradient-foreground) !important;
+}
+html[data-worth-it-custom-theme][data-worth-it-button-style="solid"] body .et-tool-page .et-button-primary {
+    background: var(--worth-it-button-primary-background) !important;
+    border-color: var(--worth-it-button-primary-background) !important;
+    color: var(--worth-it-primary-foreground) !important;
+}
+html[data-worth-it-custom-theme][data-worth-it-button-style="outline"] body .et-tool-page .et-button-primary {
+    background: transparent !important;
+    border: 1px solid var(--primary) !important;
+    color: var(--worth-it-primary-readable) !important;
+}
+html[data-worth-it-custom-theme] body .et-tool-page .et-button:not(.et-button-primary),
+html[data-worth-it-custom-theme] body .et-tool-page .et-swap {
+    border-color: var(--border) !important;
+    background: var(--surface-soft) !important;
+    color: var(--worth-it-theme-soft-text, var(--text)) !important;
+    border-radius: var(--worth-it-theme-control-radius) !important;
+}
+html[data-worth-it-custom-theme] body .ugc-detail-header {
+    border-color: var(--border) !important;
+    background: var(--card-solid) !important;
+    color: var(--worth-it-theme-card-text, var(--text)) !important;
+}
+html[data-worth-it-custom-theme][data-worth-it-card-style="glass"] body .ugc-detail-header {
+    background: var(--card) !important;
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+}
+html[data-worth-it-custom-theme][data-worth-it-card-style="flat"] body .ugc-detail-header {
+    background: var(--surface-soft) !important;
+    box-shadow: none !important;
+}
+html[data-worth-it-custom-theme] body .ugc-detail-header :is(h1,h2,h3,h4,h5,h6) {
+    color: var(--worth-it-theme-card-heading, var(--worth-it-theme-card-text)) !important;
+}
+html[data-worth-it-custom-theme] body .ugc-detail-header :is(p,small,.ugc-detail-stats) {
+    color: var(--worth-it-theme-card-muted, var(--muted)) !important;
+}
+html[data-worth-it-custom-theme] body .ugc-detail-header .ugc-detail-owner {
+    color: var(--worth-it-theme-card-link, var(--primary)) !important;
+}
+html[data-worth-it-custom-theme] body :is(.ugc-detail-title-editor,.ugc-detail-description-editor) {
+    border-color: var(--border) !important;
+    background: var(--surface-soft) !important;
+    color: var(--worth-it-theme-card-text, var(--text)) !important;
+}
+html[data-worth-it-custom-theme] body :is(.ugc-detail-title-editor,.ugc-detail-description-editor) label {
+    color: var(--worth-it-theme-card-muted, var(--muted)) !important;
+}

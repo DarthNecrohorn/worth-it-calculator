@@ -665,3 +665,231 @@ html[data-worth-it-custom-theme][data-worth-it-button-style="gradient"] :is(
     border-color: var(--primary);
   }
 }
+
+
+/* Independent catalogue scrolling: the heading and filters stay outside the
+   scroll viewport, while the page itself scrolls normally around it. */
+@media (min-width: 781px) {
+    #calculatorGrid.calculator-grid {
+        max-height: min(72vh, 760px);
+        overflow-x: hidden;
+        overflow-y: auto;
+        padding: 2px 10px 12px 2px;
+        scrollbar-gutter: stable;
+        scrollbar-width: thin;
+        scrollbar-color: var(--primary, #5275e7) var(--surface-soft, transparent);
+        overscroll-behavior-y: contain;
+        align-content: start;
+    }
+}
+@media (max-width: 780px) {
+    #calculatorGrid.calculator-grid {
+        height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
+        padding: 0 !important;
+        scrollbar-gutter: auto;
+    }
+}
+
+/* Give every built-in calculator an obvious, full-width primary action. */
+#calculatorGrid > .calc-card .open-calc {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 40px;
+    margin-top: auto;
+    padding: 9px 10px;
+    border: 1px solid transparent;
+    border-radius: var(--worth-it-theme-control-radius, 11px);
+    background: var(--worth-it-theme-gradient, linear-gradient(110deg, var(--primary, #3157d5), var(--primary2, #0ea5a4)));
+    color: var(--worth-it-gradient-foreground, #fff) !important;
+    font-size: 12px;
+    font-weight: 800;
+    line-height: 1.2;
+    text-align: center;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+}
+#calculatorGrid > .calc-card .open-calc:hover {
+    filter: brightness(1.06);
+    transform: translateY(-1px);
+}
+
+/* Custom Theme surfaces and accessible text colours for built-in calculators
+   and all 14 independent Everyday Tools pages. */
+html[data-worth-it-custom-theme] #calculatorGrid > .calc-card {
+    background: var(--card) !important;
+    border-color: var(--border) !important;
+    color: var(--worth-it-theme-card-text, var(--text)) !important;
+}
+html[data-worth-it-custom-theme] #calculatorGrid > .calc-card h3 {
+    color: var(--worth-it-theme-card-heading, var(--text)) !important;
+}
+html[data-worth-it-custom-theme] #calculatorGrid > .calc-card p {
+    color: var(--worth-it-theme-card-muted, var(--muted)) !important;
+}
+html[data-worth-it-custom-theme] .calculator-toolbar {
+    border-color: var(--border);
+    background: var(--surface-soft);
+}
+html[data-worth-it-custom-theme] .calculator-toolbar input,
+html[data-worth-it-custom-theme] .calculator-toolbar select {
+    border-color: var(--border);
+    background: var(--card-solid);
+    color: var(--worth-it-theme-surface-text, var(--text));
+}
+html[data-worth-it-custom-theme] .calculator-toolbar input::placeholder {
+    color: var(--worth-it-theme-surface-muted, var(--muted));
+    opacity: 1;
+}
+html[data-worth-it-custom-theme] .calculator-toolbar .filter-clear {
+    border-color: var(--border);
+    background: var(--card2);
+    color: var(--worth-it-theme-surface-text, var(--text));
+}
+
+/* Everyday Tools use the same selected palette, card surfaces, typography and
+   contrast-audited text as the rest of Worth It. */
+html[data-worth-it-custom-theme] .et-tool-page {
+    --et-accent: var(--primary);
+    --et-accent-2: var(--primary2);
+    color: var(--worth-it-theme-page-text, var(--text));
+}
+html[data-worth-it-custom-theme] .et-tool-page .et-card {
+    background: var(--card);
+    border-color: var(--border);
+    color: var(--worth-it-theme-card-text, var(--text));
+    border-radius: var(--radius);
+}
+html[data-worth-it-custom-theme] .et-tool-page .et-card-heading h2,
+html[data-worth-it-custom-theme] .et-tool-page .et-card h3,
+html[data-worth-it-custom-theme] .et-tool-page .et-color-palette-section h3,
+html[data-worth-it-custom-theme] .et-tool-page .et-color-contrast-section h3 {
+    color: var(--worth-it-theme-card-heading, var(--text));
+}
+html[data-worth-it-custom-theme] .et-tool-page .et-card-heading p,
+html[data-worth-it-custom-theme] .et-tool-page .et-field > label,
+html[data-worth-it-custom-theme] .et-tool-page .et-field-label,
+html[data-worth-it-custom-theme] .et-tool-page .et-inline-note,
+html[data-worth-it-custom-theme] .et-tool-page .et-status,
+html[data-worth-it-custom-theme] .et-tool-page .et-check,
+html[data-worth-it-custom-theme] .et-tool-page .et-stat span,
+html[data-worth-it-custom-theme] .et-tool-page .et-time-city-card small,
+html[data-worth-it-custom-theme] .et-tool-page .et-json-tree-leaf strong {
+    color: var(--worth-it-theme-card-muted, var(--muted));
+}
+html[data-worth-it-custom-theme] .et-tool-page .et-input,
+html[data-worth-it-custom-theme] .et-tool-page .et-select,
+html[data-worth-it-custom-theme] .et-tool-page .et-textarea {
+    border-color: var(--border);
+    background: var(--card2);
+    color: var(--worth-it-theme-surface-text, var(--text));
+}
+html[data-worth-it-custom-theme] .et-tool-page .et-button:not(.et-button-primary),
+html[data-worth-it-custom-theme] .et-tool-page .et-swap {
+    border-color: var(--border);
+    background: var(--card2);
+    color: var(--worth-it-theme-surface-text, var(--text));
+}
+html[data-worth-it-custom-theme] .et-tool-page .et-button-primary {
+    border-color: transparent;
+    background: var(--worth-it-theme-gradient);
+    color: var(--worth-it-gradient-foreground) !important;
+}
+html[data-worth-it-custom-theme] .et-tool-page .et-json-tree-node summary {
+    color: var(--worth-it-theme-card-link, var(--primary));
+}
+html[data-worth-it-custom-theme] .et-tool-page .et-json-tree-leaf span[data-type] {
+    color: var(--worth-it-theme-card-text, var(--text));
+}
+html[data-worth-it-custom-theme] .et-tool-page .et-diff-add,
+html[data-worth-it-custom-theme] .et-tool-page .et-diff-remove {
+    color: var(--worth-it-theme-card-text, var(--text));
+}
+
+/* On phones, use a clean two-column card layout and keep the main action
+   visible; descriptions are omitted here to prevent cramped, clipped text. */
+@media (max-width: 700px) {
+    #calculatorGrid.calculator-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 10px !important;
+        align-items: stretch;
+    }
+    #calculatorGrid > .calc-card {
+        display: flex !important;
+        flex-direction: column;
+        align-items: stretch;
+        width: auto !important;
+        min-width: 0;
+        min-height: 148px !important;
+        padding: 13px 11px 12px !important;
+    }
+    #calculatorGrid > .calc-card .calc-icon {
+        margin-bottom: 6px;
+        font-size: 25px;
+        line-height: 1.15;
+    }
+    #calculatorGrid > .calc-card h3 {
+        min-width: 0;
+        min-height: 2.35em;
+        margin: 0 0 8px;
+        font-size: 14px;
+        line-height: 1.2;
+        overflow-wrap: anywhere;
+    }
+    #calculatorGrid > .calc-card p {
+        display: none !important;
+    }
+    #calculatorGrid > .calc-card .open-calc {
+        min-height: 38px;
+        padding: 8px 5px;
+        font-size: 11px;
+    }
+}
+
+
+/* Keep the short built-in calculator descriptions visible on phones. */
+@media (max-width: 700px) {
+    #calculatorGrid > .calc-card {
+        aspect-ratio: auto !important;
+        min-height: 180px !important;
+        padding: 11px 10px 10px !important;
+    }
+    #calculatorGrid > .calc-card .calc-icon {
+        width: 29px;
+        height: 29px;
+        margin: 0 0 5px;
+        font-size: 22px;
+        line-height: 1.15;
+    }
+    #calculatorGrid > .calc-card h3 {
+        min-height: 2.2em;
+        margin: 0 0 5px;
+        font-size: 13px;
+        line-height: 1.18;
+    }
+    #calculatorGrid > .calc-card p {
+        display: -webkit-box !important;
+        flex: 1 1 auto;
+        min-height: 0;
+        margin: 0 0 7px;
+        color: var(--muted);
+        font-size: 10.5px;
+        line-height: 1.3;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 3;
+        overflow: hidden;
+        overflow-wrap: anywhere;
+    }
+    #calculatorGrid > .calc-card .open-calc {
+        min-height: 36px !important;
+        margin-top: auto;
+        padding: 7px 5px;
+        font-size: 10.5px !important;
+        line-height: 1.15;
+        white-space: nowrap;
+    }
+}

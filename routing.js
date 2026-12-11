@@ -30,7 +30,20 @@
         "/cryptocurrencies": "openCrypto",
         "/water-levels": "openWaterLevels",
         "/ship-tracking": "openShipTracking",
-        "/wonderworld": "openWonderWorld",
+        "/tools/time-zone-converter": "openTimeZoneTool",
+        "/tools/date-calculator": "openDateCalculator",
+        "/tools/text-toolkit": "openTextToolkit",
+        "/tools/unit-converter": "openUnitConverter",
+        "/tools/json-toolkit": "openJsonToolkit",
+        "/tools/timestamp-converter": "openTimestampConverter",
+        "/tools/url-encoder-decoder": "openUrlEncoder",
+        "/tools/csv-json-converter": "openCsvJsonConverter",
+        "/tools/qr-code-generator": "openQrCodeGenerator",
+        "/tools/image-toolbox": "openImageToolbox",
+        "/tools/password-generator": "openPasswordGenerator",
+        "/tools/pdf-toolkit": "openPdfToolkit",
+        "/tools/color-toolkit": "openColorToolkit",
+        "/tools/text-diff-checker": "openTextDiffChecker",
         "/settings": "openFullSettings",
         "/settings/account": "openSettingsAccount",
         "/settings/security": "openSettingsSecurity",
@@ -101,7 +114,7 @@
 
         originalFunctions[name] = original;
         window[name] = function () {
-            if (name !== "openWonderWorld" && typeof window.hideWonderWorldSection === "function") window.hideWonderWorldSection();
+            if (typeof window.hideEverydayToolsSection === "function") window.hideEverydayToolsSection();
             if (name !== "openWorthItUGCCalculator") {
                 const ugcDetail = document.getElementById("ugcDetailSection");
                 if (ugcDetail) ugcDetail.hidden = true;
@@ -293,6 +306,8 @@
             return { kind: "invalid-calculator" };
         }
 
+        if (path === "/wonderworld" || path === "/tools") return { kind: "legacy-redirect", target: "/tools/time-zone-converter" };
+
         if (Object.prototype.hasOwnProperty.call(SECTION_PATHS, path)) {
             return { kind: "section", functionName: SECTION_PATHS[path] };
         }
@@ -305,6 +320,18 @@
 
         const route = resolveRoute(normalized);
         if (!route) return;
+        if (route.kind === "legacy-redirect") {
+            const prior = window.history.state && typeof window.history.state === "object"
+                ? window.history.state
+                : {};
+            window.history.replaceState({
+                ...prior,
+                worthItRoute: true,
+                worthItRoutePath: route.target
+            }, "", route.target);
+            applyRoute(route.target, { initial: false });
+            return;
+        }
 
         if (route.kind !== "ugc-calculator") {
             const ugcDetail = document.getElementById("ugcDetailSection");

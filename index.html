@@ -184,7 +184,7 @@ html.worth-it-initial-paint::before {
 <link rel="stylesheet" href="chat-delete-confirm.css?v=chat-delete-confirm-20261028b">
 <link rel="stylesheet" href="chat-realtime.css?v=chat-realtime-typing-20261028b">
 <link rel="stylesheet" href="section-themes.css?v=section-themes-20261030a">
-<link rel="stylesheet" href="wonderworld.css?v=wonderworld-initial-20261211a">
+<link rel="stylesheet" href="everyday-tools.css?v=everyday-tools-independent-pages-20261211k">
     <link rel="stylesheet" href="web-shop.css?v=web-shop-heading-back-20261105a&amp;mobile-wallet-grid-20261108a&amp;phone-header-position=20261108b&amp;mobile-header-grid-layout=20261109a&amp;mobile-header-offsets=20261110e">
 <link rel="stylesheet" href="feedback-admin-overlays.css?v=feedback-admin-overlays-20261030b">
 <link rel="stylesheet" href="community-features.css?v=hamburger-instant-20261105a&amp;ugc-detail-favorite=20261106a&amp;mobile-theme-density-20261116a&amp;ugc-star-center-20261116a&amp;mobile-random-palette-20261123a">
@@ -320,15 +320,109 @@ html.worth-it-initial-paint::before {
             </span>
         </button>
 
-        <button
-            type="button"
-            class="nav-overflow-item"
-            onclick="openWonderWorldFromMenu()"
-        >
-            <span>✨</span>
+        <div class="nav-overflow-tools-heading" role="heading" aria-level="3">Little tools that you might find useful</div>
+        <hr class="nav-overflow-tools-divider">
+        <div class="nav-tools-search-wrap">
+            <label class="sr-only" for="navToolsSearch">Search useful tools</label>
+            <input type="search" class="nav-tools-search" id="navToolsSearch" placeholder="Search tools…" autocomplete="off" spellcheck="false" aria-label="Search the useful tools" >
+            <span class="nav-tools-search-count" id="navToolSearchResults" role="status" aria-live="polite">14 tools</span>
+        </div>
+        <button type="button" class="nav-overflow-item nav-tool-item" onclick="openTimeZoneToolFromMenu()">
+            <span aria-hidden="true">🌍</span>
             <span>
-                <strong>WonderWorld</strong>
-                <small>Explore, combine &amp; discover</small>
+                <strong>Time Zone Converter</strong>
+                <small>Compare world clocks</small>
+            </span>
+        </button>
+        <button type="button" class="nav-overflow-item nav-tool-item" onclick="openDateCalculatorFromMenu()">
+            <span aria-hidden="true">📅</span>
+            <span>
+                <strong>Date Calculator</strong>
+                <small>Plan dates and working days</small>
+            </span>
+        </button>
+        <button type="button" class="nav-overflow-item nav-tool-item" onclick="openTextToolkitFromMenu()">
+            <span aria-hidden="true">✍️</span>
+            <span>
+                <strong>Text Toolkit</strong>
+                <small>Clean and transform text</small>
+            </span>
+        </button>
+        <button type="button" class="nav-overflow-item nav-tool-item" onclick="openUnitConverterFromMenu()">
+            <span aria-hidden="true">📏</span>
+            <span>
+                <strong>Unit Converter</strong>
+                <small>Convert everyday measurements</small>
+            </span>
+        </button>
+        <button type="button" class="nav-overflow-item nav-tool-item" onclick="openJsonToolkitFromMenu()">
+            <span aria-hidden="true">{}</span>
+            <span>
+                <strong>JSON Toolkit</strong>
+                <small>Format and validate JSON</small>
+            </span>
+        </button>
+        <button type="button" class="nav-overflow-item nav-tool-item" onclick="openTimestampConverterFromMenu()">
+            <span aria-hidden="true">🕒</span>
+            <span>
+                <strong>Timestamp Converter</strong>
+                <small>Convert Unix timestamps</small>
+            </span>
+        </button>
+        <button type="button" class="nav-overflow-item nav-tool-item" onclick="openUrlEncoderFromMenu()">
+            <span aria-hidden="true">🔗</span>
+            <span>
+                <strong>URL Encoder / Decoder</strong>
+                <small>Encode and decode URL text</small>
+            </span>
+        </button>
+        <button type="button" class="nav-overflow-item nav-tool-item" onclick="openCsvJsonConverterFromMenu()">
+            <span aria-hidden="true">🔄</span>
+            <span>
+                <strong>CSV / JSON Converter</strong>
+                <small>Convert tables and JSON</small>
+            </span>
+        </button>
+        <button type="button" class="nav-overflow-item nav-tool-item" onclick="openQrCodeGeneratorFromMenu()">
+            <span aria-hidden="true">▦</span>
+            <span>
+                <strong>QR Code Generator</strong>
+                <small>Create QR codes for text, links and Wi-Fi</small>
+            </span>
+        </button>
+        <button type="button" class="nav-overflow-item nav-tool-item" onclick="openImageToolboxFromMenu()">
+            <span aria-hidden="true">🖼️</span>
+            <span>
+                <strong>Image Toolbox</strong>
+                <small>Resize and convert images</small>
+            </span>
+        </button>
+        <button type="button" class="nav-overflow-item nav-tool-item" onclick="openPasswordGeneratorFromMenu()">
+            <span aria-hidden="true">🔐</span>
+            <span>
+                <strong>Password Generator</strong>
+                <small>Create strong random passwords</small>
+            </span>
+        </button>
+        <button type="button" class="nav-overflow-item nav-tool-item" onclick="openPdfToolkitFromMenu()">
+            <span aria-hidden="true">📄</span>
+            <span>
+                <strong>PDF Toolkit</strong>
+                <small>Merge, extract and rotate pages</small>
+            </span>
+        </button>
+        <button type="button" class="nav-overflow-item nav-tool-item" onclick="openColorToolkitFromMenu()">
+            <span aria-hidden="true">🎨</span>
+            <span>
+                <strong>Color Toolkit</strong>
+                <small>Build palettes and check contrast</small>
+            </span>
+        </button>
+        <button type="button" class="nav-overflow-item nav-tool-item" onclick="openTextDiffCheckerFromMenu()">
+            <span aria-hidden="true">⇄</span>
+            <span>
+                <strong>Text Diff Checker</strong>
+                <small>Compare two versions of text</small>
             </span>
         </button>
     </div>
@@ -2356,121 +2450,6 @@ html.worth-it-initial-paint::before {
 </section>
 
 
-<section class="section wonderworld-section" id="wonderWorldSection" style="display:none;" aria-labelledby="wonderWorldTitle">
-    <div class="container">
-        <header class="ww-hero">
-            <div class="ww-hero-copy">
-                <span class="ww-eyebrow">A world made by curiosity</span>
-                <h1 id="wonderWorldTitle">WonderWorld</h1>
-                <p>Begin with four simple forces. Combine what you find, follow unexpected paths and build a world that is yours. No timers, no energy and no wrong turns.</p>
-            </div>
-            <div class="ww-hero-side" aria-hidden="true">
-                <div class="ww-orbit"><span class="ww-orbit-core">✦</span></div>
-            </div>
-        </header>
-
-        <div class="ww-account-row">
-            <div class="ww-account-status" id="wwAccountStatus" role="status" aria-live="polite">Preparing your world…</div>
-            <button type="button" class="ww-button ww-button-secondary" id="wwAccountAction" hidden>Sign in to save progress</button>
-        </div>
-
-        <nav class="ww-tabs" aria-label="WonderWorld areas">
-            <button type="button" class="ww-tab is-active" data-ww-view="playground" aria-pressed="true">🧪 Playground</button>
-            <button type="button" class="ww-tab" data-ww-view="book" aria-pressed="false">📖 WonderBook <span class="ww-tab-count" id="wwBookCount">4</span></button>
-            <button type="button" class="ww-tab" data-ww-view="saved" aria-pressed="false">⭐ My Experiments <span class="ww-tab-count" id="wwSavedCount">0</span></button>
-        </nav>
-
-        <div class="ww-progress-card" aria-label="Discovery progress">
-            <div class="ww-progress-head">
-                <strong><span id="wwDiscoveryCount">4 / 54</span> discoveries</strong>
-                <span id="wwProgressPercent">7% discovered</span><span><strong id="wwRemainingCount">50</strong> waiting to be found</span>
-            </div>
-            <div class="ww-progress-track" role="progressbar" aria-label="WonderWorld discoveries" aria-valuemin="0" aria-valuemax="54" aria-valuenow="4">
-                <div class="ww-progress-fill" id="wwProgressFill"></div>
-            </div>
-        </div>
-
-        <div data-ww-panel="playground">
-            <div class="ww-playground-grid">
-                <section class="ww-panel" aria-labelledby="wwInventoryHeading">
-                    <div class="ww-panel-head">
-                        <div>
-                            <h2 id="wwInventoryHeading">Your ingredients · 4</h2>
-                            <p>Choose two things from your world. New discoveries join this collection.</p>
-                        </div>
-                    </div>
-                    <input class="ww-inventory-search" id="wwInventorySearch" type="search" autocomplete="off" placeholder="Search your discoveries…" aria-label="Search discovered ingredients">
-                    <div class="ww-inventory-grid" id="wwInventoryGrid" aria-label="Discovered ingredients"></div>
-                </section>
-
-                <section class="ww-panel ww-combine-panel" aria-labelledby="wwCombineHeading">
-                    <div class="ww-panel-head">
-                        <div>
-                            <h2 id="wwCombineHeading">Make a discovery</h2>
-                            <p>Some things fit together in surprising ways.</p>
-                        </div>
-                        <span class="ww-eyebrow">Your next idea</span>
-                    </div>
-                    <div class="ww-selection-slots" aria-label="Selected ingredients">
-                        <div class="ww-slot" id="wwSlotOne"><span class="ww-slot-empty">Choose an element</span></div>
-                        <div class="ww-slot" id="wwSlotTwo"><span class="ww-slot-empty">Choose an element</span></div>
-                    </div>
-                    <div class="ww-combine-actions">
-                        <button type="button" class="ww-button ww-button-primary" id="wwCombineButton" disabled>Combine ✦</button>
-                        <button type="button" class="ww-button ww-button-secondary" id="wwClearButton" disabled>Clear</button>
-                    </div>
-                    <div class="ww-outcome" id="wwOutcome" aria-live="polite">
-                        <span class="ww-outcome-spark" aria-hidden="true">✦</span>
-                        <div><span class="ww-eyebrow">A world of possibilities</span><h3>Your next discovery starts here</h3><p>Choose two ingredients and see what the world makes of them.</p></div>
-                    </div>
-                    <button type="button" class="ww-button ww-button-secondary" id="wwSaveExperimentButton" hidden style="width:100%;margin-top:10px;">⭐ Save this experiment</button>
-                    <p class="ww-quiet-note">There is no penalty for trying a combination that does not work. Every experiment is just another way to explore.</p>
-                </section>
-            </div>
-        </div>
-
-        <section data-ww-panel="book" hidden aria-labelledby="wwBookHeading">
-            <div class="ww-panel">
-                <div class="ww-panel-head">
-                    <div><h2 id="wwBookHeading">WonderBook</h2><p>A little record of everything your curiosity has uncovered.</p></div>
-                    <p class="ww-remaining-note"><strong id="wwRemainingCountBook">50</strong> discoveries are still waiting.</p>
-                </div>
-                <div class="ww-book-toolbar">
-                    <span class="ww-remaining-note">Your discoveries</span>
-                    <label><span class="ww-eyebrow" style="display:inline;margin-right:8px;">Realm</span>
-                        <select class="ww-book-filter" id="wwBookFilter" aria-label="Filter WonderBook by realm">
-                            <option value="all">All realms</option>
-                            <option value="Primal">Primal</option>
-                            <option value="Elements">Elements</option>
-                            <option value="Nature">Nature</option>
-                            <option value="Materials">Materials</option>
-                            <option value="Sky">Sky</option>
-                            <option value="Places">Places</option>
-                            <option value="Tools">Tools</option>
-                            <option value="Wonder">Wonder</option>
-                        </select>
-                    </label>
-                </div>
-                <div class="ww-book-grid" id="wwBookGrid"></div>
-                <p class="ww-empty-state ww-book-empty" id="wwBookEmpty" hidden>No discoveries in this realm yet. Keep experimenting in the Playground.</p>
-            </div>
-        </section>
-
-        <section data-ww-panel="saved" hidden aria-labelledby="wwSavedHeading">
-            <div class="ww-panel">
-                <div class="ww-panel-head">
-                    <div><h2 id="wwSavedHeading">My Experiments</h2><p>Keep the combinations you want to revisit.</p></div>
-                </div>
-                <div class="ww-saved-list" id="wwSavedList"></div>
-                <p class="ww-empty-state ww-saved-empty" id="wwSavedEmpty">You have not saved an experiment yet. Discover something in the Playground and save it here.</p>
-            </div>
-        </section>
-
-        <div style="display:flex;justify-content:center;margin-top:20px;">
-            <button type="button" class="ww-button ww-button-secondary" onclick="showHome()">← Back to Worth It</button>
-        </div>
-    </div>
-</section>
 
 <section class="section" id="weatherSection" style="display:none;">
 
@@ -2674,6 +2653,530 @@ html.worth-it-initial-paint::before {
         <a href="https://pelyr.com/" target="_blank" rel="noopener noreferrer">
             View Pelyr AIS platform ↗
         </a>
+    </div>
+
+
+
+</section>
+
+<section class="section et-tool-page" id="timeZoneToolSection" style="display:none;" aria-labelledby="etTimeTitle">
+    <div class="et-tool-page-container">
+        <div class="et-page-toolbar">
+            <button type="button" class="et-button" onclick="window.backFromWorthItRoute ? window.backFromWorthItRoute('/') : showHome()">← Back to Worth It</button>
+            <span class="et-page-eyebrow">WORTH IT · TOOLS</span>
+        </div>
+        <article class="et-card">
+                <header class="et-card-header">
+                    <span class="et-card-icon" aria-hidden="true">🌍</span>
+                    <div class="et-card-heading">
+                        <h2 id="etTimeTitle">Time Zone Converter</h2>
+                        <p>Convert a local time and compare three or four cities at once.</p>
+                    </div>
+                </header>
+                <div class="et-fields">
+                    <div class="et-field et-field-full">
+                        <label for="etTimeInput">Date and time in the starting city</label>
+                        <input class="et-input" id="etTimeInput" type="datetime-local" step="60">
+                    </div>
+                    <div class="et-field et-field-full">
+                        <label for="etTimeCompareCount">Compare cities</label>
+                        <select class="et-select" id="etTimeCompareCount">
+                            <option value="3" selected>3 cities</option>
+                            <option value="4">4 cities</option>
+                        </select>
+                    </div>
+                    <div class="et-field et-field-full">
+                        <div class="et-conversion-row">
+                            <div class="et-field">
+                                <label for="etTimeFrom">City 1 · reference</label>
+                                <select class="et-select" id="etTimeFrom"></select>
+                            </div>
+                            <button class="et-swap" type="button" id="etTimeSwap" aria-label="Swap the first two cities" title="Swap the first two cities">⇄</button>
+                            <div class="et-field">
+                                <label for="etTimeTo">City 2</label>
+                                <select class="et-select" id="etTimeTo"></select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="et-field">
+                        <label for="etTimeCity3">City 3</label>
+                        <select class="et-select" id="etTimeCity3"></select>
+                    </div>
+                    <div class="et-field" id="etTimeCity4Wrap">
+                        <label for="etTimeCity4">City 4</label>
+                        <select class="et-select" id="etTimeCity4"></select>
+                    </div>
+                </div>
+                <div class="et-result" aria-live="polite">
+                    <span class="et-result-label">Converted local time · City 2</span>
+                    <strong class="et-result-value" id="etTimeResult">Choose a date and time</strong>
+                    <span class="et-result-detail" id="etTimeDetail">The matching time in the other cities will appear here.</span>
+                </div>
+                <div class="et-time-compare-grid" id="etTimeCompareGrid" aria-live="polite"></div>
+                <p class="et-status" id="etTimeCompareWarning" role="status" aria-live="polite"></p>
+                <p class="et-inline-note">Daylight-saving rules use your browser's time-zone database. Non-existent spring clock times are rejected; repeated autumn times use the earlier occurrence.</p>
+            </article>
+        <p class="et-privacy-note"><span aria-hidden="true">🔒</span><span><strong>Private by design.</strong> This tool runs in your browser. Your input is not sent to Worth It or saved to an account.</span></p>
+    </div>
+</section>
+
+<section class="section et-tool-page" id="dateCalculatorSection" style="display:none;" aria-labelledby="etDateTitle">
+    <div class="et-tool-page-container">
+        <div class="et-page-toolbar">
+            <button type="button" class="et-button" onclick="window.backFromWorthItRoute ? window.backFromWorthItRoute('/') : showHome()">← Back to Worth It</button>
+            <span class="et-page-eyebrow">WORTH IT · TOOLS</span>
+        </div>
+        <article class="et-card">
+                <header class="et-card-header">
+                    <span class="et-card-icon" aria-hidden="true">📅</span>
+                    <div class="et-card-heading">
+                        <h2 id="etDateTitle">Date Calculator</h2>
+                        <p>Calculate date differences, add calendar or working days, and count down to an event.</p>
+                    </div>
+                </header>
+                <div class="et-fields">
+                    <div class="et-field et-field-full">
+                        <label for="etDateMode">What would you like to do?</label>
+                        <select class="et-select" id="etDateMode">
+                            <option value="difference">Calculate the time between two dates</option>
+                            <option value="add">Add calendar days</option>
+                            <option value="subtract">Subtract calendar days</option>
+                            <option value="addWorking">Add working days</option>
+                            <option value="subtractWorking">Subtract working days</option>
+                            <option value="countdown">Countdown to a date and time</option>
+                        </select>
+                    </div>
+                    <div class="et-field">
+                        <label for="etDateStart">Start date</label>
+                        <input class="et-input" id="etDateStart" type="date">
+                    </div>
+                    <div class="et-field" id="etDateEndWrap">
+                        <label for="etDateEnd">End date</label>
+                        <input class="et-input" id="etDateEnd" type="date">
+                    </div>
+                    <div class="et-field et-field-full" id="etDateAmountWrap" hidden>
+                        <label for="etDateAmount">Number of days</label>
+                        <input class="et-input" id="etDateAmount" type="number" inputmode="numeric" step="1" min="0" max="100000" value="30">
+                    </div>
+                    <div class="et-field et-field-full" id="etDateCountdownWrap" hidden>
+                        <label for="etDateCountdown">Target date and time</label>
+                        <input class="et-input" id="etDateCountdown" type="datetime-local" step="60">
+                    </div>
+                </div>
+                <div class="et-date-options" id="etDateOptionsWrap">
+                    <label class="et-check"><input type="checkbox" id="etDateExcludeWeekends" checked> Exclude weekends</label>
+                    <label class="et-check"><input type="checkbox" id="etDateExcludeHolidays" checked> Exclude listed holidays</label>
+                </div>
+                <div class="et-field et-date-holidays" id="etDateHolidaysWrap">
+                    <label for="etHolidayDates">Your holiday dates (optional)</label>
+                    <textarea class="et-textarea et-textarea-compact" id="etHolidayDates" rows="2" placeholder="2026-12-25, 2027-01-01"></textarea>
+                    <span class="et-inline-note">Enter dates as YYYY-MM-DD, separated by commas or new lines. No country or public-holiday calendar is assumed.</span>
+                </div>
+                <div class="et-result et-date-result" aria-live="polite">
+                    <span class="et-result-label">Date result</span>
+                    <strong class="et-result-value" id="etDateResult">Choose your dates</strong>
+                    <span class="et-result-detail" id="etDateDetail">Your date calculation will appear here.</span>
+                </div>
+            </article>
+        <p class="et-privacy-note"><span aria-hidden="true">🔒</span><span><strong>Private by design.</strong> This tool runs in your browser. Your input is not sent to Worth It or saved to an account.</span></p>
+    </div>
+</section>
+
+<section class="section et-tool-page" id="textToolkitSection" style="display:none;" aria-labelledby="etTextTitle">
+    <div class="et-tool-page-container">
+        <div class="et-page-toolbar">
+            <button type="button" class="et-button" onclick="window.backFromWorthItRoute ? window.backFromWorthItRoute('/') : showHome()">← Back to Worth It</button>
+            <span class="et-page-eyebrow">WORTH IT · TOOLS</span>
+        </div>
+        <article class="et-card">
+                <header class="et-card-header">
+                    <span class="et-card-icon" aria-hidden="true">✍️</span>
+                    <div class="et-card-heading">
+                        <h2 id="etTextTitle">Text Toolkit</h2>
+                        <p>Analyze, clean, sort and transform text without uploading it.</p>
+                    </div>
+                </header>
+                <div class="et-field">
+                    <label for="etTextInput">Your text</label>
+                    <textarea class="et-textarea" id="etTextInput" placeholder="Paste or type your text here…" spellcheck="true"></textarea>
+                </div>
+                <div class="et-stat-grid" aria-live="polite">
+                    <div class="et-stat"><strong id="etTextWords">0</strong><span>Words</span></div>
+                    <div class="et-stat"><strong id="etTextCharacters">0</strong><span>Characters</span></div>
+                    <div class="et-stat"><strong id="etTextNoSpaces">0</strong><span>Without spaces</span></div>
+                    <div class="et-stat"><strong id="etTextSentences">0</strong><span>Sentences</span></div>
+                    <div class="et-stat"><strong id="etTextLines">0</strong><span>Lines</span></div>
+                    <div class="et-stat"><strong id="etTextReading">0 min</strong><span>Reading time</span></div>
+                </div>
+                <div class="et-fields et-find-replace">
+                    <div class="et-field">
+                        <label for="etTextFind">Find</label>
+                        <input class="et-input" id="etTextFind" type="text" placeholder="Text to find">
+                    </div>
+                    <div class="et-field">
+                        <label for="etTextReplace">Replace with</label>
+                        <input class="et-input" id="etTextReplace" type="text" placeholder="Replacement text">
+                    </div>
+                    <label class="et-check et-field-full"><input type="checkbox" id="etTextCaseSensitive"> Match case</label>
+                    <div class="et-field-full">
+                        <button class="et-button et-button-primary" type="button" id="etTextFindReplace">Find &amp; Replace</button>
+                    </div>
+                </div>
+                <div class="et-actions">
+                    <button class="et-button" type="button" data-et-text-action="uppercase">UPPERCASE</button>
+                    <button class="et-button" type="button" data-et-text-action="lowercase">lowercase</button>
+                    <button class="et-button" type="button" data-et-text-action="title">Title Case</button>
+                    <button class="et-button" type="button" data-et-text-action="clean">Clean spacing</button>
+                    <button class="et-button" type="button" data-et-text-action="duplicates">Remove duplicate lines</button>
+                    <button class="et-button" type="button" data-et-text-action="sortAZ">Sort A–Z</button>
+                    <button class="et-button" type="button" data-et-text-action="sortZA">Sort Z–A</button>
+                    <button class="et-button" type="button" data-et-text-action="slug">Generate slug</button>
+                    <button class="et-button et-button-primary" type="button" id="etTextCopy">Copy text</button>
+                    <button class="et-button" type="button" id="etTextClear">Clear</button>
+                </div>
+                <p class="et-status" id="etTextMessage" role="status" aria-live="polite"></p>
+            </article>
+        <p class="et-privacy-note"><span aria-hidden="true">🔒</span><span><strong>Private by design.</strong> This tool runs in your browser. Your input is not sent to Worth It or saved to an account.</span></p>
+    </div>
+</section>
+
+<section class="section et-tool-page" id="unitConverterSection" style="display:none;" aria-labelledby="etUnitTitle">
+    <div class="et-tool-page-container">
+        <div class="et-page-toolbar">
+            <button type="button" class="et-button" onclick="window.backFromWorthItRoute ? window.backFromWorthItRoute('/') : showHome()">← Back to Worth It</button>
+            <span class="et-page-eyebrow">WORTH IT · TOOLS</span>
+        </div>
+        <article class="et-card">
+                <header class="et-card-header">
+                    <span class="et-card-icon" aria-hidden="true">📏</span>
+                    <div class="et-card-heading">
+                        <h2 id="etUnitTitle">Unit Converter</h2>
+                        <p>Convert everyday measurements, from temperature to digital storage.</p>
+                    </div>
+                </header>
+                <div class="et-fields">
+                    <div class="et-field et-field-full">
+                        <label for="etUnitCategory">Measurement type</label>
+                        <select class="et-select" id="etUnitCategory">
+                            <option value="length">Length</option>
+                            <option value="mass">Weight / mass</option>
+                            <option value="temperature">Temperature</option>
+                            <option value="area">Area</option>
+                            <option value="volume">Volume</option>
+                            <option value="speed">Speed</option>
+                            <option value="digital">Digital storage</option>
+                        </select>
+                    </div>
+                    <div class="et-field et-field-full">
+                        <label for="etUnitValue">Value to convert</label>
+                        <input class="et-input" id="etUnitValue" type="number" inputmode="decimal" step="any" value="1" placeholder="Enter a number">
+                    </div>
+                    <div class="et-field et-field-full">
+                        <div class="et-conversion-row">
+                            <div class="et-field">
+                                <label for="etUnitFrom">From</label>
+                                <select class="et-select" id="etUnitFrom"></select>
+                            </div>
+                            <button class="et-swap" type="button" id="etUnitSwap" aria-label="Swap conversion units" title="Swap units">⇄</button>
+                            <div class="et-field">
+                                <label for="etUnitTo">To</label>
+                                <select class="et-select" id="etUnitTo"></select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="et-result" aria-live="polite">
+                    <span class="et-result-label">Converted value</span>
+                    <strong class="et-result-value" id="etUnitResult">1</strong>
+                    <span class="et-result-detail" id="etUnitFormula">The result will appear here.</span>
+                </div>
+            </article>
+        <p class="et-privacy-note"><span aria-hidden="true">🔒</span><span><strong>Private by design.</strong> This tool runs in your browser. Your input is not sent to Worth It or saved to an account.</span></p>
+    </div>
+</section>
+
+<section class="section et-tool-page" id="jsonToolkitSection" style="display:none;" aria-labelledby="etJsonTitle">
+    <div class="et-tool-page-container">
+        <div class="et-page-toolbar">
+            <button type="button" class="et-button" onclick="window.backFromWorthItRoute ? window.backFromWorthItRoute('/') : showHome()">← Back to Worth It</button>
+            <span class="et-page-eyebrow">WORTH IT · TOOLS</span>
+        </div>
+        <article class="et-card">
+                <header class="et-card-header">
+                    <span class="et-card-icon" aria-hidden="true">{ }</span>
+                    <div class="et-card-heading">
+                        <h2 id="etJsonTitle">JSON Toolkit</h2>
+                        <p>Format, minify, validate and explore JSON data in a tree view.</p>
+                    </div>
+                </header>
+                <div class="et-field">
+                    <label for="etJsonInput">JSON input</label>
+                    <textarea class="et-textarea et-json-input" id="etJsonInput" maxlength="2000000" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder='Paste JSON here, for example: {"name":"Worth It","active":true}'></textarea>
+                </div>
+                <div class="et-json-controls">
+                    <div class="et-field">
+                        <label for="etJsonIndent">Indentation</label>
+                        <select class="et-select" id="etJsonIndent">
+                            <option value="2" selected>2 spaces</option>
+                            <option value="4">4 spaces</option>
+                        </select>
+                    </div>
+                    <div class="et-actions">
+                        <button class="et-button et-button-primary" type="button" data-et-json-action="format">Format</button>
+                        <button class="et-button" type="button" data-et-json-action="minify">Minify</button>
+                        <button class="et-button" type="button" data-et-json-action="validate">Validate</button>
+                        <button class="et-button" type="button" data-et-json-action="tree">Tree View</button>
+                    </div>
+                </div>
+                <p class="et-status" id="etJsonStatus" role="status" aria-live="polite">Paste JSON and choose an operation.</p>
+                <div class="et-json-output-wrap">
+                    <div class="et-json-output-heading">
+                        <strong>Result</strong>
+                        <div class="et-actions">
+                            <button class="et-button" type="button" id="etJsonCopy">Copy result</button>
+                            <button class="et-button" type="button" id="etJsonClear">Clear</button>
+                        </div>
+                    </div>
+                    <pre class="et-json-output" id="etJsonOutput" tabindex="0" aria-label="Formatted JSON result"></pre>
+                    <div class="et-json-tree" id="etJsonTree" hidden aria-label="JSON tree view"></div>
+                </div>
+            </article>
+        <p class="et-privacy-note"><span aria-hidden="true">🔒</span><span><strong>Private by design.</strong> This tool runs in your browser. Your input is not sent to Worth It or saved to an account.</span></p>
+    </div>
+</section>
+
+<section class="section et-tool-page" id="timestampConverterSection" style="display:none;" aria-labelledby="etTimestampTitle">
+    <div class="et-tool-page-container">
+        <div class="et-page-toolbar"><button type="button" class="et-button" onclick="window.backFromWorthItRoute ? window.backFromWorthItRoute('/') : showHome()">← Back to Worth It</button><span class="et-page-eyebrow">WORTH IT · TOOLS</span></div>
+        <article class="et-card">
+            <header class="et-card-header"><span class="et-card-icon" aria-hidden="true">🕒</span><div class="et-card-heading"><h2 id="etTimestampTitle">Timestamp Converter</h2><p>Convert Unix timestamps to readable dates and convert dates back to timestamps.</p></div></header>
+            <div class="et-fields">
+                <div class="et-field et-field-full"><label for="etTimestampInput">Unix timestamp</label><input class="et-input" id="etTimestampInput" type="text" inputmode="numeric" placeholder="e.g. 1797000000"></div>
+                <div class="et-field"><label for="etTimestampUnit">Input format</label><select class="et-select" id="etTimestampUnit"><option value="auto" selected>Auto-detect seconds or milliseconds</option><option value="seconds">Seconds</option><option value="milliseconds">Milliseconds</option></select></div>
+                <div class="et-field"><label for="etTimestampZone">Display time zone</label><select class="et-select" id="etTimestampZone"><option value="local" selected>Device local time</option><option value="UTC">UTC</option></select></div>
+            </div>
+            <div class="et-actions"><button class="et-button et-button-primary" type="button" id="etTimestampNow">Use current time</button><button class="et-button" type="button" id="etTimestampClear">Clear</button></div>
+            <div class="et-result" aria-live="polite"><span class="et-result-label">Converted date and time</span><strong class="et-result-value" id="etTimestampResult">Enter a timestamp</strong><span class="et-result-detail" id="etTimestampDetail">The date, UTC value and timestamp precision will appear here.</span></div>
+            <div class="et-fields et-timestamp-reverse">
+                <div class="et-field et-field-full"><label for="etTimestampDateTime">Convert a date and time to Unix timestamp</label><input class="et-input" id="etTimestampDateTime" type="datetime-local" step="1"></div>
+                <div class="et-field-full"><button class="et-button et-button-primary" type="button" id="etTimestampConvertDate">Convert date to timestamp</button></div>
+                <div class="et-field et-field-full"><label>Unix seconds</label><output class="et-output-value" id="etTimestampSeconds">—</output></div>
+                <div class="et-field et-field-full"><label>Unix milliseconds</label><output class="et-output-value" id="etTimestampMilliseconds">—</output></div>
+            </div>
+            <p class="et-status" id="etTimestampStatus" role="status" aria-live="polite"></p>
+        </article>
+        <p class="et-privacy-note"><span aria-hidden="true">🔒</span><span><strong>Private by design.</strong> Timestamp conversions happen locally in your browser.</span></p>
+    </div>
+</section>
+
+<section class="section et-tool-page" id="urlEncoderSection" style="display:none;" aria-labelledby="etUrlTitle">
+    <div class="et-tool-page-container">
+        <div class="et-page-toolbar"><button type="button" class="et-button" onclick="window.backFromWorthItRoute ? window.backFromWorthItRoute('/') : showHome()">← Back to Worth It</button><span class="et-page-eyebrow">WORTH IT · TOOLS</span></div>
+        <article class="et-card">
+            <header class="et-card-header"><span class="et-card-icon" aria-hidden="true">🔗</span><div class="et-card-heading"><h2 id="etUrlTitle">URL Encoder / Decoder</h2><p>Encode or decode complete URLs and individual URL components safely.</p></div></header>
+            <div class="et-fields">
+                <div class="et-field"><label for="etUrlMode">Operation</label><select class="et-select" id="etUrlMode"><option value="encode">Encode</option><option value="decode">Decode</option></select></div>
+                <div class="et-field"><label for="etUrlType">Encoding type</label><select class="et-select" id="etUrlType"><option value="component">URL component</option><option value="uri">Complete URL</option></select></div>
+                <div class="et-field et-field-full"><label for="etUrlInput">Input</label><textarea class="et-textarea" id="etUrlInput" placeholder="Paste URL or text here…" spellcheck="false"></textarea></div>
+            </div>
+            <div class="et-actions"><button class="et-button et-button-primary" type="button" id="etUrlConvert">Convert</button><button class="et-button" type="button" id="etUrlCopy">Copy result</button><button class="et-button" type="button" id="etUrlClear">Clear</button></div>
+            <p class="et-status" id="etUrlStatus" role="status" aria-live="polite"></p>
+            <div class="et-field"><label for="etUrlOutput">Result</label><textarea class="et-textarea et-url-output" id="etUrlOutput" readonly spellcheck="false" placeholder="Your result will appear here…"></textarea></div>
+        </article>
+        <p class="et-privacy-note"><span aria-hidden="true">🔒</span><span><strong>Private by design.</strong> URLs and text are processed locally in your browser.</span></p>
+    </div>
+</section>
+
+<section class="section et-tool-page" id="csvJsonConverterSection" style="display:none;" aria-labelledby="etCsvJsonTitle">
+    <div class="et-tool-page-container">
+        <div class="et-page-toolbar"><button type="button" class="et-button" onclick="window.backFromWorthItRoute ? window.backFromWorthItRoute('/') : showHome()">← Back to Worth It</button><span class="et-page-eyebrow">WORTH IT · TOOLS</span></div>
+        <article class="et-card">
+            <header class="et-card-header"><span class="et-card-icon" aria-hidden="true">🔄</span><div class="et-card-heading"><h2 id="etCsvJsonTitle">CSV / JSON Converter</h2><p>Convert CSV rows into JSON and JSON arrays into downloadable-ready CSV text.</p></div></header>
+            <div class="et-fields">
+                <div class="et-field"><label for="etCsvJsonMode">Conversion</label><select class="et-select" id="etCsvJsonMode"><option value="csvToJson">CSV to JSON</option><option value="jsonToCsv">JSON to CSV</option></select></div>
+                <div class="et-field"><label for="etCsvDelimiter">CSV delimiter</label><select class="et-select" id="etCsvDelimiter"><option value="auto" selected>Auto-detect</option><option value=",">Comma (,)</option><option value=";">Semicolon (;)</option><option value="tab">Tab</option></select></div>
+                <div class="et-field et-field-full"><label class="et-check"><input type="checkbox" id="etCsvHasHeaders" checked> First CSV row contains column headers</label></div>
+                <div class="et-field et-field-full"><label for="etCsvJsonInput">Input</label><textarea class="et-textarea et-json-input" id="etCsvJsonInput" spellcheck="false" placeholder="Paste CSV or a JSON array here…"></textarea></div>
+            </div>
+            <div class="et-actions"><button class="et-button et-button-primary" type="button" id="etCsvJsonConvert">Convert</button><button class="et-button" type="button" id="etCsvJsonCopy">Copy result</button><button class="et-button" type="button" id="etCsvJsonClear">Clear</button></div>
+            <p class="et-status" id="etCsvJsonStatus" role="status" aria-live="polite"></p>
+            <div class="et-field"><label for="etCsvJsonOutput">Result</label><textarea class="et-textarea et-json-input" id="etCsvJsonOutput" readonly spellcheck="false" placeholder="Your converted result will appear here…"></textarea></div>
+        </article>
+        <p class="et-privacy-note"><span aria-hidden="true">🔒</span><span><strong>Private by design.</strong> CSV and JSON data are processed locally in your browser.</span></p>
+    </div>
+</section>
+
+
+<section class="section et-tool-page" id="qrCodeGeneratorSection" style="display:none;" aria-labelledby="etQrTitle">
+    <div class="et-tool-page-container">
+        <div class="et-page-toolbar"><button type="button" class="et-button" onclick="window.backFromWorthItRoute ? window.backFromWorthItRoute('/') : showHome()">← Back to Worth It</button><span class="et-page-eyebrow">WORTH IT · TOOLS</span></div>
+        <article class="et-card">
+            <header class="et-card-header"><span class="et-card-icon" aria-hidden="true">▦</span><div class="et-card-heading"><h2 id="etQrTitle">QR Code Generator</h2><p>Create downloadable QR codes for links, plain text, Wi-Fi, email, phone numbers and shareable contact cards.</p></div></header>
+            <div class="et-fields">
+                <div class="et-field et-field-full"><label for="etQrType">What should the QR code contain?</label><select class="et-select" id="etQrType"><option value="text">Text or website URL</option><option value="wifi">Wi-Fi connection</option><option value="email">Email address</option><option value="phone">Phone number</option><option value="contact">Contact card (vCard)</option></select></div>
+                <div class="et-field et-field-full" id="etQrTextWrap"><label for="etQrText">Text or URL</label><textarea class="et-textarea" id="etQrText" maxlength="2800" placeholder="https://example.com"></textarea></div>
+                <div class="et-field et-field-full" id="etQrWifiWrap" hidden>
+                    <label for="etQrWifiSsid">Wi-Fi network name (SSID)</label><input class="et-input" id="etQrWifiSsid" maxlength="128" placeholder="Network name">
+                    <div class="et-fields et-qr-subfields">
+                        <div class="et-field"><label for="etQrWifiSecurity">Security</label><select class="et-select" id="etQrWifiSecurity"><option value="WPA">WPA / WPA2 / WPA3</option><option value="WEP">WEP</option><option value="nopass">Open network</option></select></div>
+                        <div class="et-field" id="etQrWifiPasswordWrap"><label for="etQrWifiPassword">Wi-Fi password</label><input class="et-input" id="etQrWifiPassword" type="password" maxlength="128" autocomplete="new-password" placeholder="Network password"></div>
+                    </div>
+                    <label class="et-check"><input type="checkbox" id="etQrWifiHidden"> Hidden network</label>
+                </div>
+                <div class="et-field et-field-full" id="etQrEmailWrap" hidden>
+                    <label for="etQrEmail">Email address</label><input class="et-input" id="etQrEmail" type="email" placeholder="hello@example.com">
+                    <div class="et-field"><label for="etQrEmailSubject">Subject (optional)</label><input class="et-input" id="etQrEmailSubject" maxlength="120" placeholder="Hello"></div>
+                    <div class="et-field"><label for="etQrEmailBody">Message (optional)</label><textarea class="et-textarea et-textarea-compact" id="etQrEmailBody" maxlength="500" placeholder="Write a short message"></textarea></div>
+                </div>
+                <div class="et-field et-field-full" id="etQrPhoneWrap" hidden><label for="etQrPhone">Phone number</label><input class="et-input" id="etQrPhone" type="tel" placeholder="+381 60 123 4567"></div>
+                <div class="et-field et-field-full" id="etQrContactWrap" hidden>
+                    <div class="et-fields et-qr-subfields">
+                        <div class="et-field"><label for="etQrContactName">Full name</label><input class="et-input" id="etQrContactName" maxlength="120" placeholder="Alex Morgan"></div>
+                        <div class="et-field"><label for="etQrContactOrganization">Organization (optional)</label><input class="et-input" id="etQrContactOrganization" maxlength="120" placeholder="Company or team"></div>
+                        <div class="et-field"><label for="etQrContactPhone">Phone (optional)</label><input class="et-input" id="etQrContactPhone" type="tel" maxlength="32" placeholder="+381 60 123 4567"></div>
+                        <div class="et-field"><label for="etQrContactEmail">Email (optional)</label><input class="et-input" id="etQrContactEmail" type="email" maxlength="120" placeholder="alex@example.com"></div>
+                        <div class="et-field et-field-full"><label for="etQrContactWebsite">Website (optional)</label><input class="et-input" id="etQrContactWebsite" type="url" maxlength="200" placeholder="https://example.com"></div>
+                    </div>
+                </div>
+                <div class="et-field"><label for="etQrSize">Image size</label><select class="et-select" id="etQrSize"><option value="256">256 px</option><option value="512" selected>512 px</option><option value="768">768 px</option></select></div>
+            </div>
+            <div class="et-actions"><button class="et-button et-button-primary" type="button" id="etQrGenerate">Generate QR code</button></div>
+            <p class="et-status" id="etQrStatus" role="status" aria-live="polite">Choose a QR type and enter its content.</p>
+            <div class="et-qr-preview-wrap" id="etQrDownloads" hidden>
+                <img id="etQrImage" class="et-qr-preview" alt="Generated QR code" hidden>
+                <div class="et-actions"><button class="et-button" type="button" id="etQrDownloadPng">Download PNG</button><button class="et-button" type="button" id="etQrDownloadSvg">Download SVG</button></div>
+            </div>
+        </article>
+        <p class="et-privacy-note"><span aria-hidden="true">🔒</span><span><strong>Private by design.</strong> QR contents are encoded locally in your browser. Wi-Fi passwords and other text are not sent to Worth It or saved.</span></p>
+    </div>
+</section>
+
+<section class="section et-tool-page" id="imageToolboxSection" style="display:none;" aria-labelledby="etImageTitle">
+    <div class="et-tool-page-container">
+        <div class="et-page-toolbar"><button type="button" class="et-button" onclick="window.backFromWorthItRoute ? window.backFromWorthItRoute('/') : showHome()">← Back to Worth It</button><span class="et-page-eyebrow">WORTH IT · TOOLS</span></div>
+        <article class="et-card">
+            <header class="et-card-header"><span class="et-card-icon" aria-hidden="true">🖼️</span><div class="et-card-heading"><h2 id="etImageTitle">Image Toolbox</h2><p>Resize, rotate, flip and convert PNG, JPG, WebP and GIF images.</p></div></header>
+            <div class="et-field">
+                <label for="etImageInput">Choose an image</label><input class="et-input" id="etImageInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+                <span class="et-inline-note">Maximum 30 MB and 50 megapixels. Animated GIF files use their first frame.</span>
+                <span class="et-status" id="etImageOriginalInfo">No image selected.</span>
+            </div>
+            <div class="et-fields">
+                <div class="et-field"><label for="etImageWidth">Width (px)</label><input class="et-input" id="etImageWidth" type="number" min="1" max="8192" value="1200"></div>
+                <div class="et-field"><label for="etImageHeight">Height (px)</label><input class="et-input" id="etImageHeight" type="number" min="1" max="8192" value="800"></div>
+                <div class="et-field et-field-full"><label class="et-check"><input type="checkbox" id="etImageKeepRatio" checked> Keep original aspect ratio</label></div>
+                <div class="et-field"><label for="etImageRotation">Rotation</label><select class="et-select" id="etImageRotation"><option value="0">No rotation</option><option value="90">90° clockwise</option><option value="180">180°</option><option value="270">270° clockwise</option></select></div>
+                <div class="et-field et-field-full"><div class="et-image-transform-options">
+                    <label class="et-check"><input type="checkbox" id="etImageFlipHorizontal"> Flip horizontally</label>
+                    <label class="et-check"><input type="checkbox" id="etImageFlipVertical"> Flip vertically</label>
+                </div></div>
+                <div class="et-field"><label for="etImageFormat">Output format</label><select class="et-select" id="etImageFormat"><option value="image/webp" selected>WebP</option><option value="image/jpeg">JPG</option><option value="image/png">PNG</option></select></div>
+                <div class="et-field"><label for="etImageQuality">Quality <span id="etImageQualityValue">85%</span></label><input class="et-input" id="etImageQuality" type="range" min="40" max="100" value="85"></div>
+            </div>
+            <div class="et-actions"><button class="et-button et-button-primary" type="button" id="etImageConvert">Convert image</button></div>
+            <p class="et-status" id="etImageStatus" role="status" aria-live="polite">Choose an image to begin.</p>
+            <div class="et-image-result-wrap" id="etImageResultWrap" hidden>
+                <img id="etImagePreview" class="et-image-preview" alt="Converted image preview" hidden>
+                <p class="et-status" id="etImageResultInfo"></p>
+                <a class="et-button et-button-primary" id="etImageDownload" href="#" download hidden>Download converted image</a>
+            </div>
+        </article>
+        <p class="et-privacy-note"><span aria-hidden="true">🔒</span><span><strong>Private by design.</strong> Images are decoded and converted locally in your browser. No image is uploaded or saved to an account.</span></p>
+    </div>
+</section>
+
+<section class="section et-tool-page" id="passwordGeneratorSection" style="display:none;" aria-labelledby="etPasswordTitle">
+    <div class="et-tool-page-container">
+        <div class="et-page-toolbar"><button type="button" class="et-button" onclick="window.backFromWorthItRoute ? window.backFromWorthItRoute('/') : showHome()">← Back to Worth It</button><span class="et-page-eyebrow">WORTH IT · TOOLS</span></div>
+        <article class="et-card">
+            <header class="et-card-header"><span class="et-card-icon" aria-hidden="true">🔐</span><div class="et-card-heading"><h2 id="etPasswordTitle">Password Generator</h2><p>Generate strong random passwords using your browser's cryptographically secure random number generator.</p></div></header>
+            <div class="et-field">
+                <label for="etPasswordLength">Password length <strong id="etPasswordLengthValue">20</strong></label><input class="et-input" id="etPasswordLength" type="range" min="8" max="128" value="20">
+            </div>
+            <div class="et-password-options">
+                <label class="et-check"><input type="checkbox" id="etPasswordLowercase" checked> Lowercase letters (a–z)</label>
+                <label class="et-check"><input type="checkbox" id="etPasswordUppercase" checked> Uppercase letters (A–Z)</label>
+                <label class="et-check"><input type="checkbox" id="etPasswordNumbers" checked> Numbers (0–9)</label>
+                <label class="et-check"><input type="checkbox" id="etPasswordSymbols" checked> Symbols (!@#$…)</label>
+            </div>
+            <div class="et-field"><label for="etPasswordOutput">Generated password</label><input class="et-input et-password-output" id="etPasswordOutput" type="text" readonly autocomplete="off" spellcheck="false" placeholder="Your password will appear here"></div>
+            <div class="et-actions"><button class="et-button et-button-primary" type="button" id="etPasswordGenerate">Generate password</button><button class="et-button" type="button" id="etPasswordCopy">Copy password</button></div>
+            <p class="et-status" id="etPasswordStatus" role="status" aria-live="polite">Choose your options and generate a password.</p>
+        </article>
+        <p class="et-privacy-note"><span aria-hidden="true">🔒</span><span><strong>Private by design.</strong> Passwords are generated locally and are never transmitted or saved. Worth It cannot recover a password after you leave this page; save it in a trusted password manager.</span></p>
+    </div>
+</section>
+
+<section class="section et-tool-page" id="pdfToolkitSection" style="display:none;" aria-labelledby="etPdfTitle">
+    <div class="et-tool-page-container">
+        <div class="et-page-toolbar"><button type="button" class="et-button" onclick="window.backFromWorthItRoute ? window.backFromWorthItRoute('/') : showHome()">← Back to Worth It</button><span class="et-page-eyebrow">WORTH IT · TOOLS</span></div>
+        <article class="et-card">
+            <header class="et-card-header"><span class="et-card-icon" aria-hidden="true">📄</span><div class="et-card-heading"><h2 id="etPdfTitle">PDF Toolkit</h2><p>Merge PDFs, extract or rotate pages, and reorder or remove pages without uploading your documents.</p></div></header>
+            <div class="et-fields">
+                <div class="et-field et-field-full"><label for="etPdfMode">What would you like to do?</label><select class="et-select" id="etPdfMode"><option value="merge">Merge multiple PDF files</option><option value="extract">Extract selected pages</option><option value="rotate">Rotate selected pages</option><option value="reorder">Reorder / remove pages</option></select></div>
+                <div class="et-field et-field-full"><label for="etPdfFiles">Choose PDF file(s)</label><input class="et-input" id="etPdfFiles" type="file" accept="application/pdf,.pdf" multiple><span class="et-status" id="etPdfFileInfo">No PDF files selected.</span></div>
+                <div class="et-field et-field-full" id="etPdfPagesWrap" hidden><label for="etPdfPages">Page numbers / ranges / order</label><input class="et-input" id="etPdfPages" type="text" placeholder="1-3,5,8-10"><span class="et-inline-note" id="etPdfPagesHint">Page numbers start at 1. Leave blank to use all pages.</span></div>
+                <div class="et-field" id="etPdfRotationWrap" hidden><label for="etPdfRotation">Rotation</label><select class="et-select" id="etPdfRotation"><option value="90">90° clockwise</option><option value="180">180°</option><option value="270">270° clockwise</option></select></div>
+            </div>
+            <p class="et-inline-note" id="etPdfModeNote">PDFs are combined in the order shown by the file picker.</p>
+            <div class="et-actions"><button class="et-button et-button-primary" type="button" id="etPdfProcess">Process PDF</button></div>
+            <p class="et-status" id="etPdfStatus" role="status" aria-live="polite">Choose an operation and PDF files.</p>
+            <div class="et-image-result-wrap" id="etPdfResultWrap" hidden><p class="et-status" id="etPdfResultInfo"></p><a class="et-button et-button-primary" id="etPdfDownload" href="#" download hidden>Download processed PDF</a></div>
+        </article>
+        <p class="et-privacy-note"><span aria-hidden="true">🔒</span><span><strong>Private by design.</strong> Your PDF files are processed locally and are never uploaded to Worth It. The PDF processing library is downloaded from a pinned jsDelivr address the first time you use this tool; only the library code is requested, not your documents.</span></p>
+    </div>
+</section>
+
+<section class="section et-tool-page" id="colorToolkitSection" style="display:none;" aria-labelledby="etColorTitle">
+    <div class="et-tool-page-container">
+        <div class="et-page-toolbar"><button type="button" class="et-button" onclick="window.backFromWorthItRoute ? window.backFromWorthItRoute('/') : showHome()">← Back to Worth It</button><span class="et-page-eyebrow">WORTH IT · TOOLS</span></div>
+        <article class="et-card">
+            <header class="et-card-header"><span class="et-card-icon" aria-hidden="true">🎨</span><div class="et-card-heading"><h2 id="etColorTitle">Color Toolkit</h2><p>Explore HEX, RGB and HSL values, build harmonious palettes, and check text contrast.</p></div></header>
+            <div class="et-color-main">
+                <div class="et-color-preview" id="etColorPreview" aria-label="Selected colour preview"></div>
+                <div class="et-fields">
+                    <div class="et-field"><label for="etColorPicker">Pick a colour</label><input class="et-input et-color-picker" id="etColorPicker" type="color" value="#7567DC"></div>
+                    <div class="et-field"><label for="etColorHex">HEX value</label><input class="et-input" id="etColorHex" type="text" value="#7567DC" maxlength="7" spellcheck="false"></div>
+                </div>
+                <p><strong id="etColorRgb">rgb(117, 103, 220)</strong></p><p><strong id="etColorHsl">hsl(247°, 61%, 63%)</strong></p>
+                <div class="et-actions"><button class="et-button" type="button" id="etColorCopy">Copy HEX</button></div>
+                <p class="et-status" id="etColorStatus" role="status" aria-live="polite"></p>
+            </div>
+            <div class="et-color-palette-section"><h3>Color harmonies</h3><div class="et-color-palette" id="etColorPalette"></div></div>
+            <div class="et-color-contrast-section">
+                <h3>Text contrast checker</h3>
+                <div class="et-fields">
+                    <div class="et-field"><label for="etColorForeground">Text colour</label><input class="et-input et-color-picker" id="etColorForeground" type="color" value="#000000"></div>
+                    <div class="et-field"><label for="etColorBackground">Background colour</label><input class="et-input et-color-picker" id="etColorBackground" type="color" value="#FFFFFF"></div>
+                </div>
+                <p class="et-color-contrast-result" id="etColorContrast" role="status" aria-live="polite"></p>
+                <span class="et-inline-note">Based on WCAG contrast ratios: 4.5:1 for normal text, 3:1 for large text, and 7:1 for AAA normal text.</span>
+            </div>
+        </article>
+        <p class="et-privacy-note"><span aria-hidden="true">🔒</span><span><strong>Private by design.</strong> Colour values and palettes are calculated locally in your browser.</span></p>
+    </div>
+</section>
+
+<section class="section et-tool-page" id="textDiffCheckerSection" style="display:none;" aria-labelledby="etDiffTitle">
+    <div class="et-tool-page-container">
+        <div class="et-page-toolbar"><button type="button" class="et-button" onclick="window.backFromWorthItRoute ? window.backFromWorthItRoute('/') : showHome()">← Back to Worth It</button><span class="et-page-eyebrow">WORTH IT · TOOLS</span></div>
+        <article class="et-card">
+            <header class="et-card-header"><span class="et-card-icon" aria-hidden="true">⇄</span><div class="et-card-heading"><h2 id="etDiffTitle">Text Diff Checker</h2><p>Compare two versions of text line by line and see what was added, removed or left unchanged.</p></div></header>
+            <div class="et-fields et-diff-inputs">
+                <div class="et-field"><label for="etDiffBefore">Original text</label><textarea class="et-textarea et-diff-textarea" id="etDiffBefore" placeholder="Paste the original version here…" spellcheck="false"></textarea></div>
+                <div class="et-field"><label for="etDiffAfter">Updated text</label><textarea class="et-textarea et-diff-textarea" id="etDiffAfter" placeholder="Paste the new version here…" spellcheck="false"></textarea></div>
+            </div>
+            <div class="et-diff-options">
+                <label class="et-check"><input type="checkbox" id="etDiffIgnoreWhitespace"> Ignore leading/trailing and repeated spaces</label>
+                <label class="et-check"><input type="checkbox" id="etDiffIgnoreCase"> Ignore letter case</label>
+            </div>
+            <div class="et-actions"><button class="et-button et-button-primary" type="button" id="etDiffCompare">Compare texts</button><button class="et-button" type="button" id="etDiffSwap">Swap sides</button><button class="et-button" type="button" id="etDiffClear">Clear</button></div>
+            <p class="et-status" id="etDiffStatus" role="status" aria-live="polite">Paste two versions and compare them. Up to 800 lines per side, with a 300,000 line-pair comparison limit.</p>
+            <p class="et-diff-summary" id="etDiffSummary" aria-live="polite"></p>
+            <div class="et-diff-output" id="etDiffOutput" aria-label="Text comparison result"></div>
+            <div class="et-diff-legend"><span class="et-diff-add">+ Added</span><span class="et-diff-remove">− Removed</span><span>Unchanged</span></div>
+        </article>
+        <p class="et-privacy-note"><span aria-hidden="true">🔒</span><span><strong>Private by design.</strong> Text comparisons are processed locally. Your text is not uploaded or saved.</span></p>
     </div>
 </section>
 
@@ -5968,8 +6471,10 @@ if($("carResults")){
 <script src="/ugc-calculator-currency-data.js?v=shared-currency-data-20261113a"></script>
 <script src="/ugc-calculator-engine.js?v=shared-v1-extraction-20261113a"></script>
 <script src="/ugc-calculators.js?v=blueprint-count-dimension-fence-fix-20261113a&amp;rev=page-count-description-20261104a&amp;visibility-restore=20261105a&amp;rev=ugc-publish-detail-routing-20261106a&amp;rev=ugc-square-card-pricing-favorites-20261106a-creator-username-label-20261106a-currency-units-stats-20261108a-save-currency-check-20261108a-owner-reaction-controls-20261108a-catalogue-inline-tags-20261108a&amp;card-preview-ellipsis-20261109a&amp;live-stat-sync-20261109a&amp;creator-discovery-slide-100=20261109a&amp;subscription-card-spacing=20261109a&amp;discovery-search-follow=20261109a&amp;ugc-card-description-120=20261109b&amp;reaction-policy=20261110a&amp;mobile-mode-guide-drawer=20261116a&amp;ugc-edit-details=20261116a&amp;ugc-title-edit-75-cooldown=20261116a"></script>
-<script src="/wonderworld-game.js?v=wonderworld-catalog-20261211a"></script>
-<script src="/wonderworld-ui.js?v=wonderworld-playground-20261211a"></script>
+<script src="/vendor/qrcode-generator.js?v=qrcode-generator-mit-20261211a"></script>
+<script src="/everyday-tools.js?v=everyday-tools-independent-pages-20261211j"></script>
+<script src="/everyday-tools-ui.js?v=everyday-tools-independent-pages-20261211j"></script>
+<script src="/tools-menu-search.js?v=global-live-tool-search-20261211c"></script>
 <script src="/routing.js?v=profile-navigation-hardening-20261028b&amp;rev=ugc-calculator-profile-route-20261031a&amp;theme-preview-close=20261104b&amp;web-shop-settings-back=20261105a&amp;generic-route-back-20261109a&amp;hide-ugc-detail-on-route-20261109a"></script>
 
     <section class="worth-it-chat-call-overlay" id="worthItChatCallOverlay" role="dialog" aria-modal="true" aria-labelledby="worthItChatCallTitle" aria-hidden="true" hidden>
