@@ -328,6 +328,16 @@ test("standalone tool UI initializes without the removed hub and each menu butto
         body: { style: {} }
     };
     const window = {
+        location: { pathname: "/", search: "", hash: "" },
+        history: {
+            state: {},
+            pushState(state, _title, path) {
+                this.state = state;
+                window.location.pathname = path;
+                window.location.search = "";
+                window.location.hash = "";
+            }
+        },
         WorthItEverydayTools: loadTools(),
         scrollTo() {}
     };
@@ -337,25 +347,26 @@ test("standalone tool UI initializes without the removed hub and each menu butto
     });
 
     const menuOpeners = [
-        ["openTimeZoneToolFromMenu", "timeZoneToolSection"],
-        ["openDateCalculatorFromMenu", "dateCalculatorSection"],
-        ["openTextToolkitFromMenu", "textToolkitSection"],
-        ["openUnitConverterFromMenu", "unitConverterSection"],
-        ["openJsonToolkitFromMenu", "jsonToolkitSection"],
-        ["openTimestampConverterFromMenu", "timestampConverterSection"],
-        ["openUrlEncoderFromMenu", "urlEncoderSection"],
-        ["openCsvJsonConverterFromMenu", "csvJsonConverterSection"],
-        ["openQrCodeGeneratorFromMenu", "qrCodeGeneratorSection"],
-        ["openImageToolboxFromMenu", "imageToolboxSection"],
-        ["openPasswordGeneratorFromMenu", "passwordGeneratorSection"],
-        ["openPdfToolkitFromMenu", "pdfToolkitSection"],
-        ["openColorToolkitFromMenu", "colorToolkitSection"],
-        ["openTextDiffCheckerFromMenu", "textDiffCheckerSection"]
+        ["openTimeZoneToolFromMenu", "timeZoneToolSection", "/tools/time-zone-converter"],
+        ["openDateCalculatorFromMenu", "dateCalculatorSection", "/tools/date-calculator"],
+        ["openTextToolkitFromMenu", "textToolkitSection", "/tools/text-toolkit"],
+        ["openUnitConverterFromMenu", "unitConverterSection", "/tools/unit-converter"],
+        ["openJsonToolkitFromMenu", "jsonToolkitSection", "/tools/json-toolkit"],
+        ["openTimestampConverterFromMenu", "timestampConverterSection", "/tools/timestamp-converter"],
+        ["openUrlEncoderFromMenu", "urlEncoderSection", "/tools/url-encoder-decoder"],
+        ["openCsvJsonConverterFromMenu", "csvJsonConverterSection", "/tools/csv-json-converter"],
+        ["openQrCodeGeneratorFromMenu", "qrCodeGeneratorSection", "/tools/qr-code-generator"],
+        ["openImageToolboxFromMenu", "imageToolboxSection", "/tools/image-toolbox"],
+        ["openPasswordGeneratorFromMenu", "passwordGeneratorSection", "/tools/password-generator"],
+        ["openPdfToolkitFromMenu", "pdfToolkitSection", "/tools/pdf-toolkit"],
+        ["openColorToolkitFromMenu", "colorToolkitSection", "/tools/color-toolkit"],
+        ["openTextDiffCheckerFromMenu", "textDiffCheckerSection", "/tools/text-diff-checker"]
     ];
 
-    for (const [opener, targetId] of menuOpeners) {
+    for (const [opener, targetId, expectedPath] of menuOpeners) {
         assert.equal(typeof window[opener], "function", opener + " must be registered after the UI initializes");
         window[opener]();
+        assert.equal(window.location.pathname, expectedPath, opener + " should set its own URL");
         for (const section of sections) {
             assert.equal(section.style.display, section.id === targetId ? "block" : "none",
                 opener + " should show only " + targetId);
