@@ -292,7 +292,7 @@ test("policy upgrades make the exact old CheckNews generation due without resett
     );
 });
 
-test("News API serves a renderable edge backup when the shared D1 feed is empty and cooling down", async () => {
+test("News API migrates a renderable legacy edge backup into the empty shared D1 feed during cooldown", async () => {
     const now = Date.now();
     const lastAttempt = now - 60_000;
     const db = new FakeD1();
@@ -355,7 +355,7 @@ test("News API serves a renderable edge backup when the shared D1 feed is empty 
     }
 
     assert.equal(response.status, 200);
-    assert.equal(response.headers.get("X-News-Cache"), "EDGE_STALE_D1_COOLDOWN");
+    assert.equal(response.headers.get("X-News-Cache"), "D1_SHARED");
     assert.equal(response.headers.get("Cache-Control"), "public, max-age=60, s-maxage=60");
     assert.equal(
         response.headers.get("X-News-Generated-At"),
