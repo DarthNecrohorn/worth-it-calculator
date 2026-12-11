@@ -1238,6 +1238,21 @@
     function openToolPage(sectionId) {
         const section = $(sectionId);
         if (!section) return;
+        const routeEntry = Object.entries(toolRoutes).find(([, id]) => id === sectionId);
+        const targetPath = routeEntry ? toolPaths[routeEntry[0]] : null;
+        if (targetPath && window.location && window.history && typeof window.history.pushState === "function" &&
+            window.location.pathname !== targetPath) {
+            const previousPath = window.location.pathname + window.location.search + window.location.hash;
+            const previousState = window.history.state && typeof window.history.state === "object"
+                ? window.history.state
+                : {};
+            window.history.pushState({
+                ...previousState,
+                worthItRoute: true,
+                worthItRoutePath: targetPath,
+                worthItRoutePrevious: previousPath
+            }, "", targetPath);
+        }
         document.documentElement.classList.remove("settings-open");
         if ($("settingsPanel")) $("settingsPanel").style.display = "none";
         if ($("settingsPage")) $("settingsPage").style.display = "none";
@@ -1285,6 +1300,23 @@
         openColorToolkit: "colorToolkitSection",
         openTextDiffChecker: "textDiffCheckerSection"
     };
+    const toolPaths = {
+        openTimeZoneTool: "/tools/time-zone-converter",
+        openDateCalculator: "/tools/date-calculator",
+        openTextToolkit: "/tools/text-toolkit",
+        openUnitConverter: "/tools/unit-converter",
+        openJsonToolkit: "/tools/json-toolkit",
+        openTimestampConverter: "/tools/timestamp-converter",
+        openUrlEncoder: "/tools/url-encoder-decoder",
+        openCsvJsonConverter: "/tools/csv-json-converter",
+        openQrCodeGenerator: "/tools/qr-code-generator",
+        openImageToolbox: "/tools/image-toolbox",
+        openPasswordGenerator: "/tools/password-generator",
+        openPdfToolkit: "/tools/pdf-toolkit",
+        openColorToolkit: "/tools/color-toolkit",
+        openTextDiffChecker: "/tools/text-diff-checker"
+    };
+
 
     Object.entries(toolRoutes).forEach(([name, sectionId]) => {
         window[name] = () => openToolPage(sectionId);
