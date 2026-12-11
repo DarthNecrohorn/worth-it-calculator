@@ -184,7 +184,7 @@ html.worth-it-initial-paint::before {
 <link rel="stylesheet" href="chat-delete-confirm.css?v=chat-delete-confirm-20261028b">
 <link rel="stylesheet" href="chat-realtime.css?v=chat-realtime-typing-20261028b">
 <link rel="stylesheet" href="section-themes.css?v=section-themes-20261030a">
-<link rel="stylesheet" href="everyday-tools.css?v=everyday-tools-20261211a">
+<link rel="stylesheet" href="everyday-tools.css?v=everyday-tools-sections-20261211b">
     <link rel="stylesheet" href="web-shop.css?v=web-shop-heading-back-20261105a&amp;mobile-wallet-grid-20261108a&amp;phone-header-position=20261108b&amp;mobile-header-grid-layout=20261109a&amp;mobile-header-offsets=20261110e">
 <link rel="stylesheet" href="feedback-admin-overlays.css?v=feedback-admin-overlays-20261030b">
 <link rel="stylesheet" href="community-features.css?v=hamburger-instant-20261105a&amp;ugc-detail-favorite=20261106a&amp;mobile-theme-density-20261116a&amp;ugc-star-center-20261116a&amp;mobile-random-palette-20261123a">
@@ -2356,180 +2356,6 @@ html.worth-it-initial-paint::before {
 </section>
 
 
-<section class="section everyday-tools-section" id="everydayToolsSection" style="display:none;" aria-labelledby="everydayToolsTitle">
-    <div class="container">
-        <header class="et-hero">
-            <div class="et-hero-copy">
-                <span class="et-eyebrow">Simple tools for everyday tasks</span>
-                <h1 id="everydayToolsTitle">Everyday Tools</h1>
-                <p>Useful little tools, ready when you need them. Convert measurements, plan dates, compare time zones and work with text — all in one place.</p>
-            </div>
-            <div class="et-hero-icon" aria-hidden="true">🧰</div>
-        </header>
-
-        <div class="et-privacy-note">
-            <span aria-hidden="true">🔒</span>
-            <span><strong>Private by design.</strong> Everything on this page runs in your browser. Your numbers, dates and text are not sent to Worth It or stored in an account.</span>
-        </div>
-
-        <div class="et-grid">
-            <article class="et-card" aria-labelledby="etUnitTitle">
-                <header class="et-card-header">
-                    <span class="et-card-icon" aria-hidden="true">📏</span>
-                    <div class="et-card-heading">
-                        <h2 id="etUnitTitle">Unit Converter</h2>
-                        <p>Convert everyday measurements in seconds.</p>
-                    </div>
-                </header>
-                <div class="et-fields">
-                    <div class="et-field et-field-full">
-                        <label for="etUnitCategory">Measurement type</label>
-                        <select class="et-select" id="etUnitCategory">
-                            <option value="length">Length</option>
-                            <option value="mass">Weight / mass</option>
-                            <option value="temperature">Temperature</option>
-                            <option value="area">Area</option>
-                            <option value="volume">Volume</option>
-                            <option value="speed">Speed</option>
-                            <option value="digital">Digital storage</option>
-                        </select>
-                    </div>
-                    <div class="et-field et-field-full">
-                        <label for="etUnitValue">Value to convert</label>
-                        <input class="et-input" id="etUnitValue" type="number" inputmode="decimal" step="any" value="1" placeholder="Enter a number">
-                    </div>
-                    <div class="et-field et-field-full">
-                        <div class="et-conversion-row">
-                            <div class="et-field">
-                                <label for="etUnitFrom">From</label>
-                                <select class="et-select" id="etUnitFrom"></select>
-                            </div>
-                            <button class="et-swap" type="button" id="etUnitSwap" aria-label="Swap conversion units" title="Swap units">⇄</button>
-                            <div class="et-field">
-                                <label for="etUnitTo">To</label>
-                                <select class="et-select" id="etUnitTo"></select>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="et-result" aria-live="polite">
-                    <span class="et-result-label">Converted value</span>
-                    <strong class="et-result-value" id="etUnitResult">1</strong>
-                    <span class="et-result-detail" id="etUnitFormula">The result will appear here.</span>
-                </div>
-            </article>
-
-            <article class="et-card" aria-labelledby="etDateTitle">
-                <header class="et-card-header">
-                    <span class="et-card-icon" aria-hidden="true">📅</span>
-                    <div class="et-card-heading">
-                        <h2 id="etDateTitle">Date Calculator</h2>
-                        <p>Count the days between dates or find a date in the future or past.</p>
-                    </div>
-                </header>
-                <div class="et-fields">
-                    <div class="et-field et-field-full">
-                        <label for="etDateMode">What would you like to do?</label>
-                        <select class="et-select" id="etDateMode">
-                            <option value="difference">Calculate the time between two dates</option>
-                            <option value="add">Add days to a date</option>
-                            <option value="subtract">Subtract days from a date</option>
-                        </select>
-                    </div>
-                    <div class="et-field">
-                        <label for="etDateStart">Start date</label>
-                        <input class="et-input" id="etDateStart" type="date">
-                    </div>
-                    <div class="et-field" id="etDateEndWrap">
-                        <label for="etDateEnd">End date</label>
-                        <input class="et-input" id="etDateEnd" type="date">
-                    </div>
-                    <div class="et-field et-field-full" id="etDateAmountWrap" hidden>
-                        <label for="etDateAmount">Number of calendar days</label>
-                        <input class="et-input" id="etDateAmount" type="number" inputmode="numeric" step="1" min="0" max="100000" value="30">
-                    </div>
-                </div>
-                <div class="et-result et-date-result" aria-live="polite">
-                    <span class="et-result-label">Date result</span>
-                    <strong class="et-result-value" id="etDateResult">Choose two dates</strong>
-                    <span class="et-result-detail" id="etDateDetail">Calendar days and working days will be calculated here.</span>
-                </div>
-                <p class="et-inline-note">Working days are Monday to Friday. Public holidays are not excluded.</p>
-            </article>
-
-            <article class="et-card" aria-labelledby="etTimeTitle">
-                <header class="et-card-header">
-                    <span class="et-card-icon" aria-hidden="true">🌍</span>
-                    <div class="et-card-heading">
-                        <h2 id="etTimeTitle">Time Zone Converter</h2>
-                        <p>Find the matching local time in another city.</p>
-                    </div>
-                </header>
-                <div class="et-fields">
-                    <div class="et-field et-field-full">
-                        <label for="etTimeInput">Date and time in the starting city</label>
-                        <input class="et-input" id="etTimeInput" type="datetime-local" step="60">
-                    </div>
-                    <div class="et-field et-field-full">
-                        <div class="et-conversion-row">
-                            <div class="et-field">
-                                <label for="etTimeFrom">Starting time zone</label>
-                                <select class="et-select" id="etTimeFrom"></select>
-                            </div>
-                            <button class="et-swap" type="button" id="etTimeSwap" aria-label="Swap time zones" title="Swap time zones">⇄</button>
-                            <div class="et-field">
-                                <label for="etTimeTo">Convert to</label>
-                                <select class="et-select" id="etTimeTo"></select>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="et-result" aria-live="polite">
-                    <span class="et-result-label">Converted local time</span>
-                    <strong class="et-result-value" id="etTimeResult">Choose a date and time</strong>
-                    <span class="et-result-detail" id="etTimeDetail">The matching time in the other city will appear here.</span>
-                </div>
-                <p class="et-inline-note">Daylight-saving rules are applied using your browser's time-zone database. For a repeated clock hour, the earlier occurrence is selected.</p>
-            </article>
-
-            <article class="et-card" aria-labelledby="etTextTitle">
-                <header class="et-card-header">
-                    <span class="et-card-icon" aria-hidden="true">✍️</span>
-                    <div class="et-card-heading">
-                        <h2 id="etTextTitle">Text Toolkit</h2>
-                        <p>Count words and characters, estimate reading time and tidy up text.</p>
-                    </div>
-                </header>
-                <div class="et-field">
-                    <label for="etTextInput">Your text</label>
-                    <textarea class="et-textarea" id="etTextInput" placeholder="Paste or type your text here…" spellcheck="true"></textarea>
-                </div>
-                <div class="et-stat-grid" aria-live="polite">
-                    <div class="et-stat"><strong id="etTextWords">0</strong><span>Words</span></div>
-                    <div class="et-stat"><strong id="etTextCharacters">0</strong><span>Characters</span></div>
-                    <div class="et-stat"><strong id="etTextNoSpaces">0</strong><span>Without spaces</span></div>
-                    <div class="et-stat"><strong id="etTextSentences">0</strong><span>Sentences</span></div>
-                    <div class="et-stat"><strong id="etTextLines">0</strong><span>Lines</span></div>
-                    <div class="et-stat"><strong id="etTextReading">0 min</strong><span>Reading time</span></div>
-                </div>
-                <div class="et-actions">
-                    <button class="et-button" type="button" data-et-text-action="uppercase">UPPERCASE</button>
-                    <button class="et-button" type="button" data-et-text-action="lowercase">lowercase</button>
-                    <button class="et-button" type="button" data-et-text-action="title">Title Case</button>
-                    <button class="et-button" type="button" data-et-text-action="clean">Clean spacing</button>
-                    <button class="et-button et-button-primary" type="button" id="etTextCopy">Copy text</button>
-                    <button class="et-button" type="button" id="etTextClear">Clear</button>
-                </div>
-                <p class="et-status" id="etTextMessage" role="status" aria-live="polite"></p>
-            </article>
-        </div>
-
-        <p class="et-footer">Everyday Tools are free to use and work without signing in. No calculator credits, account permissions or external services are required.</p>
-        <div style="display:flex;justify-content:center;margin-top:18px;">
-            <button type="button" class="et-button" onclick="showHome()">← Back to Worth It</button>
-        </div>
-    </div>
-</section>
 
 <section class="section" id="weatherSection" style="display:none;">
 
@@ -2734,6 +2560,267 @@ html.worth-it-initial-paint::before {
             View Pelyr AIS platform ↗
         </a>
     </div>
+
+    <div class="et-tools-area" id="everydayToolsArea">
+        <header class="et-tools-intro" id="littleToolsIntro">
+            <h2>Little tools that you might be useful</h2>
+            <hr class="et-tools-divider">
+        </header>
+
+        <section class="et-tool-section" id="timeZoneToolSection" aria-labelledby="etTimeTitle">
+            <article class="et-card">
+                <header class="et-card-header">
+                    <span class="et-card-icon" aria-hidden="true">🌍</span>
+                    <div class="et-card-heading">
+                        <h2 id="etTimeTitle">Time Zone Converter</h2>
+                        <p>Convert a local time and compare three or four cities at once.</p>
+                    </div>
+                </header>
+                <div class="et-fields">
+                    <div class="et-field et-field-full">
+                        <label for="etTimeInput">Date and time in the starting city</label>
+                        <input class="et-input" id="etTimeInput" type="datetime-local" step="60">
+                    </div>
+                    <div class="et-field et-field-full">
+                        <label for="etTimeCompareCount">Compare cities</label>
+                        <select class="et-select" id="etTimeCompareCount">
+                            <option value="3" selected>3 cities</option>
+                            <option value="4">4 cities</option>
+                        </select>
+                    </div>
+                    <div class="et-field et-field-full">
+                        <div class="et-conversion-row">
+                            <div class="et-field">
+                                <label for="etTimeFrom">City 1 · reference</label>
+                                <select class="et-select" id="etTimeFrom"></select>
+                            </div>
+                            <button class="et-swap" type="button" id="etTimeSwap" aria-label="Swap the first two cities" title="Swap the first two cities">⇄</button>
+                            <div class="et-field">
+                                <label for="etTimeTo">City 2</label>
+                                <select class="et-select" id="etTimeTo"></select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="et-field">
+                        <label for="etTimeCity3">City 3</label>
+                        <select class="et-select" id="etTimeCity3"></select>
+                    </div>
+                    <div class="et-field" id="etTimeCity4Wrap">
+                        <label for="etTimeCity4">City 4</label>
+                        <select class="et-select" id="etTimeCity4"></select>
+                    </div>
+                </div>
+                <div class="et-result" aria-live="polite">
+                    <span class="et-result-label">Converted local time · City 2</span>
+                    <strong class="et-result-value" id="etTimeResult">Choose a date and time</strong>
+                    <span class="et-result-detail" id="etTimeDetail">The matching time in the other cities will appear here.</span>
+                </div>
+                <div class="et-time-compare-grid" id="etTimeCompareGrid" aria-live="polite"></div>
+                <p class="et-status" id="etTimeCompareWarning" role="status" aria-live="polite"></p>
+                <p class="et-inline-note">Daylight-saving rules use your browser's time-zone database. Non-existent spring clock times are rejected; repeated autumn times use the earlier occurrence.</p>
+            </article>
+        </section>
+
+        <section class="et-tool-section" id="dateCalculatorSection" aria-labelledby="etDateTitle">
+            <article class="et-card">
+                <header class="et-card-header">
+                    <span class="et-card-icon" aria-hidden="true">📅</span>
+                    <div class="et-card-heading">
+                        <h2 id="etDateTitle">Date Calculator</h2>
+                        <p>Calculate date differences, add calendar or working days, and count down to an event.</p>
+                    </div>
+                </header>
+                <div class="et-fields">
+                    <div class="et-field et-field-full">
+                        <label for="etDateMode">What would you like to do?</label>
+                        <select class="et-select" id="etDateMode">
+                            <option value="difference">Calculate the time between two dates</option>
+                            <option value="add">Add calendar days</option>
+                            <option value="subtract">Subtract calendar days</option>
+                            <option value="addWorking">Add working days</option>
+                            <option value="subtractWorking">Subtract working days</option>
+                            <option value="countdown">Countdown to a date and time</option>
+                        </select>
+                    </div>
+                    <div class="et-field">
+                        <label for="etDateStart">Start date</label>
+                        <input class="et-input" id="etDateStart" type="date">
+                    </div>
+                    <div class="et-field" id="etDateEndWrap">
+                        <label for="etDateEnd">End date</label>
+                        <input class="et-input" id="etDateEnd" type="date">
+                    </div>
+                    <div class="et-field et-field-full" id="etDateAmountWrap" hidden>
+                        <label for="etDateAmount">Number of days</label>
+                        <input class="et-input" id="etDateAmount" type="number" inputmode="numeric" step="1" min="0" max="100000" value="30">
+                    </div>
+                    <div class="et-field et-field-full" id="etDateCountdownWrap" hidden>
+                        <label for="etDateCountdown">Target date and time</label>
+                        <input class="et-input" id="etDateCountdown" type="datetime-local" step="60">
+                    </div>
+                </div>
+                <div class="et-date-options" id="etDateOptionsWrap">
+                    <label class="et-check"><input type="checkbox" id="etDateExcludeWeekends" checked> Exclude weekends</label>
+                    <label class="et-check"><input type="checkbox" id="etDateExcludeHolidays" checked> Exclude listed holidays</label>
+                </div>
+                <div class="et-field et-date-holidays" id="etDateHolidaysWrap">
+                    <label for="etHolidayDates">Your holiday dates (optional)</label>
+                    <textarea class="et-textarea et-textarea-compact" id="etHolidayDates" rows="2" placeholder="2026-12-25, 2027-01-01"></textarea>
+                    <span class="et-inline-note">Enter dates as YYYY-MM-DD, separated by commas or new lines. No country or public-holiday calendar is assumed.</span>
+                </div>
+                <div class="et-result et-date-result" aria-live="polite">
+                    <span class="et-result-label">Date result</span>
+                    <strong class="et-result-value" id="etDateResult">Choose your dates</strong>
+                    <span class="et-result-detail" id="etDateDetail">Your date calculation will appear here.</span>
+                </div>
+            </article>
+        </section>
+
+        <section class="et-tool-section" id="textToolkitSection" aria-labelledby="etTextTitle">
+            <article class="et-card">
+                <header class="et-card-header">
+                    <span class="et-card-icon" aria-hidden="true">✍️</span>
+                    <div class="et-card-heading">
+                        <h2 id="etTextTitle">Text Toolkit</h2>
+                        <p>Analyze, clean, sort and transform text without uploading it.</p>
+                    </div>
+                </header>
+                <div class="et-field">
+                    <label for="etTextInput">Your text</label>
+                    <textarea class="et-textarea" id="etTextInput" placeholder="Paste or type your text here…" spellcheck="true"></textarea>
+                </div>
+                <div class="et-stat-grid" aria-live="polite">
+                    <div class="et-stat"><strong id="etTextWords">0</strong><span>Words</span></div>
+                    <div class="et-stat"><strong id="etTextCharacters">0</strong><span>Characters</span></div>
+                    <div class="et-stat"><strong id="etTextNoSpaces">0</strong><span>Without spaces</span></div>
+                    <div class="et-stat"><strong id="etTextSentences">0</strong><span>Sentences</span></div>
+                    <div class="et-stat"><strong id="etTextLines">0</strong><span>Lines</span></div>
+                    <div class="et-stat"><strong id="etTextReading">0 min</strong><span>Reading time</span></div>
+                </div>
+                <div class="et-fields et-find-replace">
+                    <div class="et-field">
+                        <label for="etTextFind">Find</label>
+                        <input class="et-input" id="etTextFind" type="text" placeholder="Text to find">
+                    </div>
+                    <div class="et-field">
+                        <label for="etTextReplace">Replace with</label>
+                        <input class="et-input" id="etTextReplace" type="text" placeholder="Replacement text">
+                    </div>
+                    <label class="et-check et-field-full"><input type="checkbox" id="etTextCaseSensitive"> Match case</label>
+                    <div class="et-field-full">
+                        <button class="et-button et-button-primary" type="button" id="etTextFindReplace">Find &amp; Replace</button>
+                    </div>
+                </div>
+                <div class="et-actions">
+                    <button class="et-button" type="button" data-et-text-action="uppercase">UPPERCASE</button>
+                    <button class="et-button" type="button" data-et-text-action="lowercase">lowercase</button>
+                    <button class="et-button" type="button" data-et-text-action="title">Title Case</button>
+                    <button class="et-button" type="button" data-et-text-action="clean">Clean spacing</button>
+                    <button class="et-button" type="button" data-et-text-action="duplicates">Remove duplicate lines</button>
+                    <button class="et-button" type="button" data-et-text-action="sortAZ">Sort A–Z</button>
+                    <button class="et-button" type="button" data-et-text-action="sortZA">Sort Z–A</button>
+                    <button class="et-button" type="button" data-et-text-action="slug">Generate slug</button>
+                    <button class="et-button et-button-primary" type="button" id="etTextCopy">Copy text</button>
+                    <button class="et-button" type="button" id="etTextClear">Clear</button>
+                </div>
+                <p class="et-status" id="etTextMessage" role="status" aria-live="polite"></p>
+            </article>
+        </section>
+
+        <section class="et-tool-section" id="jsonToolkitSection" aria-labelledby="etJsonTitle">
+            <article class="et-card">
+                <header class="et-card-header">
+                    <span class="et-card-icon" aria-hidden="true">{ }</span>
+                    <div class="et-card-heading">
+                        <h2 id="etJsonTitle">JSON Toolkit</h2>
+                        <p>Format, minify, validate and explore JSON data in a tree view.</p>
+                    </div>
+                </header>
+                <div class="et-field">
+                    <label for="etJsonInput">JSON input</label>
+                    <textarea class="et-textarea et-json-input" id="etJsonInput" maxlength="2000000" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder='Paste JSON here, for example: {"name":"Worth It","active":true}'></textarea>
+                </div>
+                <div class="et-json-controls">
+                    <div class="et-field">
+                        <label for="etJsonIndent">Indentation</label>
+                        <select class="et-select" id="etJsonIndent">
+                            <option value="2" selected>2 spaces</option>
+                            <option value="4">4 spaces</option>
+                        </select>
+                    </div>
+                    <div class="et-actions">
+                        <button class="et-button et-button-primary" type="button" data-et-json-action="format">Format</button>
+                        <button class="et-button" type="button" data-et-json-action="minify">Minify</button>
+                        <button class="et-button" type="button" data-et-json-action="validate">Validate</button>
+                        <button class="et-button" type="button" data-et-json-action="tree">Tree View</button>
+                    </div>
+                </div>
+                <p class="et-status" id="etJsonStatus" role="status" aria-live="polite">Paste JSON and choose an operation.</p>
+                <div class="et-json-output-wrap">
+                    <div class="et-json-output-heading">
+                        <strong>Result</strong>
+                        <div class="et-actions">
+                            <button class="et-button" type="button" id="etJsonCopy">Copy result</button>
+                            <button class="et-button" type="button" id="etJsonClear">Clear</button>
+                        </div>
+                    </div>
+                    <pre class="et-json-output" id="etJsonOutput" tabindex="0" aria-label="Formatted JSON result"></pre>
+                    <div class="et-json-tree" id="etJsonTree" hidden aria-label="JSON tree view"></div>
+                </div>
+            </article>
+        </section>
+
+        <section class="et-tool-section" id="unitConverterSection" aria-labelledby="etUnitTitle">
+            <article class="et-card">
+                <header class="et-card-header">
+                    <span class="et-card-icon" aria-hidden="true">📏</span>
+                    <div class="et-card-heading">
+                        <h2 id="etUnitTitle">Unit Converter</h2>
+                        <p>Convert everyday measurements, from temperature to digital storage.</p>
+                    </div>
+                </header>
+                <div class="et-fields">
+                    <div class="et-field et-field-full">
+                        <label for="etUnitCategory">Measurement type</label>
+                        <select class="et-select" id="etUnitCategory">
+                            <option value="length">Length</option>
+                            <option value="mass">Weight / mass</option>
+                            <option value="temperature">Temperature</option>
+                            <option value="area">Area</option>
+                            <option value="volume">Volume</option>
+                            <option value="speed">Speed</option>
+                            <option value="digital">Digital storage</option>
+                        </select>
+                    </div>
+                    <div class="et-field et-field-full">
+                        <label for="etUnitValue">Value to convert</label>
+                        <input class="et-input" id="etUnitValue" type="number" inputmode="decimal" step="any" value="1" placeholder="Enter a number">
+                    </div>
+                    <div class="et-field et-field-full">
+                        <div class="et-conversion-row">
+                            <div class="et-field">
+                                <label for="etUnitFrom">From</label>
+                                <select class="et-select" id="etUnitFrom"></select>
+                            </div>
+                            <button class="et-swap" type="button" id="etUnitSwap" aria-label="Swap conversion units" title="Swap units">⇄</button>
+                            <div class="et-field">
+                                <label for="etUnitTo">To</label>
+                                <select class="et-select" id="etUnitTo"></select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="et-result" aria-live="polite">
+                    <span class="et-result-label">Converted value</span>
+                    <strong class="et-result-value" id="etUnitResult">1</strong>
+                    <span class="et-result-detail" id="etUnitFormula">The result will appear here.</span>
+                </div>
+            </article>
+        </section>
+
+        <p class="et-privacy-note"><span aria-hidden="true">🔒</span><span><strong>Private by design.</strong> These tools work in your browser. Your text, dates and JSON are not sent to Worth It or saved to an account.</span></p>
+    </div>
+
 </section>
 
 <section id="profileSection" class="worth-it-profile-section" style="display:none;" aria-label="Worth It profile">
@@ -6027,8 +6114,8 @@ if($("carResults")){
 <script src="/ugc-calculator-currency-data.js?v=shared-currency-data-20261113a"></script>
 <script src="/ugc-calculator-engine.js?v=shared-v1-extraction-20261113a"></script>
 <script src="/ugc-calculators.js?v=blueprint-count-dimension-fence-fix-20261113a&amp;rev=page-count-description-20261104a&amp;visibility-restore=20261105a&amp;rev=ugc-publish-detail-routing-20261106a&amp;rev=ugc-square-card-pricing-favorites-20261106a-creator-username-label-20261106a-currency-units-stats-20261108a-save-currency-check-20261108a-owner-reaction-controls-20261108a-catalogue-inline-tags-20261108a&amp;card-preview-ellipsis-20261109a&amp;live-stat-sync-20261109a&amp;creator-discovery-slide-100=20261109a&amp;subscription-card-spacing=20261109a&amp;discovery-search-follow=20261109a&amp;ugc-card-description-120=20261109b&amp;reaction-policy=20261110a&amp;mobile-mode-guide-drawer=20261116a&amp;ugc-edit-details=20261116a&amp;ugc-title-edit-75-cooldown=20261116a"></script>
-<script src="/everyday-tools.js?v=everyday-tools-core-20261211a"></script>
-<script src="/everyday-tools-ui.js?v=everyday-tools-ui-20261211a"></script>
+<script src="/everyday-tools.js?v=everyday-tools-core-20261211b"></script>
+<script src="/everyday-tools-ui.js?v=everyday-tools-ui-sections-20261211b"></script>
 <script src="/routing.js?v=profile-navigation-hardening-20261028b&amp;rev=ugc-calculator-profile-route-20261031a&amp;theme-preview-close=20261104b&amp;web-shop-settings-back=20261105a&amp;generic-route-back-20261109a&amp;hide-ugc-detail-on-route-20261109a"></script>
 
     <section class="worth-it-chat-call-overlay" id="worthItChatCallOverlay" role="dialog" aria-modal="true" aria-labelledby="worthItChatCallTitle" aria-hidden="true" hidden>
