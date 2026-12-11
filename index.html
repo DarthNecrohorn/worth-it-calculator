@@ -184,7 +184,7 @@ html.worth-it-initial-paint::before {
 <link rel="stylesheet" href="chat-delete-confirm.css?v=chat-delete-confirm-20261028b">
 <link rel="stylesheet" href="chat-realtime.css?v=chat-realtime-typing-20261028b">
 <link rel="stylesheet" href="section-themes.css?v=section-themes-20261030a">
-<link rel="stylesheet" href="everyday-tools.css?v=everyday-tools-sections-20261211b">
+<link rel="stylesheet" href="everyday-tools.css?v=everyday-tools-independent-pages-20261211c">
     <link rel="stylesheet" href="web-shop.css?v=web-shop-heading-back-20261105a&amp;mobile-wallet-grid-20261108a&amp;phone-header-position=20261108b&amp;mobile-header-grid-layout=20261109a&amp;mobile-header-offsets=20261110e">
 <link rel="stylesheet" href="feedback-admin-overlays.css?v=feedback-admin-overlays-20261030b">
 <link rel="stylesheet" href="community-features.css?v=hamburger-instant-20261105a&amp;ugc-detail-favorite=20261106a&amp;mobile-theme-density-20261116a&amp;ugc-star-center-20261116a&amp;mobile-random-palette-20261123a">
@@ -320,15 +320,62 @@ html.worth-it-initial-paint::before {
             </span>
         </button>
 
-        <button
-            type="button"
-            class="nav-overflow-item"
-            onclick="openEverydayToolsFromMenu()"
-        >
-            <span>✨</span>
+        <div class="nav-overflow-tools-heading" role="heading" aria-level="3">Little tools that you might be useful</div>
+        <hr class="nav-overflow-tools-divider">
+        <button type="button" class="nav-overflow-item nav-tool-item" onclick="openTimeZoneToolFromMenu()">
+            <span aria-hidden="true">🌍</span>
             <span>
-                <strong>Everyday Tools</strong>
-                <small>Quick tools for everyday tasks</small>
+                <strong>Time Zone Converter</strong>
+                <small>Compare world clocks</small>
+            </span>
+        </button>
+        <button type="button" class="nav-overflow-item nav-tool-item" onclick="openDateCalculatorFromMenu()">
+            <span aria-hidden="true">📅</span>
+            <span>
+                <strong>Date Calculator</strong>
+                <small>Plan dates and working days</small>
+            </span>
+        </button>
+        <button type="button" class="nav-overflow-item nav-tool-item" onclick="openTextToolkitFromMenu()">
+            <span aria-hidden="true">✍️</span>
+            <span>
+                <strong>Text Toolkit</strong>
+                <small>Clean and transform text</small>
+            </span>
+        </button>
+        <button type="button" class="nav-overflow-item nav-tool-item" onclick="openUnitConverterFromMenu()">
+            <span aria-hidden="true">📏</span>
+            <span>
+                <strong>Unit Converter</strong>
+                <small>Convert everyday measurements</small>
+            </span>
+        </button>
+        <button type="button" class="nav-overflow-item nav-tool-item" onclick="openJsonToolkitFromMenu()">
+            <span aria-hidden="true">{}</span>
+            <span>
+                <strong>JSON Toolkit</strong>
+                <small>Format and validate JSON</small>
+            </span>
+        </button>
+        <button type="button" class="nav-overflow-item nav-tool-item" onclick="openTimestampConverterFromMenu()">
+            <span aria-hidden="true">🕒</span>
+            <span>
+                <strong>Timestamp Converter</strong>
+                <small>Convert Unix timestamps</small>
+            </span>
+        </button>
+        <button type="button" class="nav-overflow-item nav-tool-item" onclick="openUrlEncoderFromMenu()">
+            <span aria-hidden="true">🔗</span>
+            <span>
+                <strong>URL Encoder / Decoder</strong>
+                <small>Encode and decode URL text</small>
+            </span>
+        </button>
+        <button type="button" class="nav-overflow-item nav-tool-item" onclick="openCsvJsonConverterFromMenu()">
+            <span aria-hidden="true">🔄</span>
+            <span>
+                <strong>CSV / JSON Converter</strong>
+                <small>Convert tables and JSON</small>
             </span>
         </button>
     </div>
@@ -2561,14 +2608,17 @@ html.worth-it-initial-paint::before {
         </a>
     </div>
 
-    <div class="et-tools-area" id="everydayToolsArea">
-        <header class="et-tools-intro" id="littleToolsIntro">
-            <h2>Little tools that you might be useful</h2>
-            <hr class="et-tools-divider">
-        </header>
 
-        <section class="et-tool-section" id="timeZoneToolSection" aria-labelledby="etTimeTitle">
-            <article class="et-card">
+
+</section>
+
+<section class="section et-tool-page" id="timeZoneToolSection" style="display:none;" aria-labelledby="etTimeTitle">
+    <div class="et-tool-page-container">
+        <div class="et-page-toolbar">
+            <button type="button" class="et-button" onclick="showHome()">← Back to Worth It</button>
+            <span class="et-page-eyebrow">WORTH IT · TOOLS</span>
+        </div>
+        <article class="et-card">
                 <header class="et-card-header">
                     <span class="et-card-icon" aria-hidden="true">🌍</span>
                     <div class="et-card-heading">
@@ -2619,10 +2669,17 @@ html.worth-it-initial-paint::before {
                 <p class="et-status" id="etTimeCompareWarning" role="status" aria-live="polite"></p>
                 <p class="et-inline-note">Daylight-saving rules use your browser's time-zone database. Non-existent spring clock times are rejected; repeated autumn times use the earlier occurrence.</p>
             </article>
-        </section>
+        <p class="et-privacy-note"><span aria-hidden="true">🔒</span><span><strong>Private by design.</strong> This tool runs in your browser. Your input is not sent to Worth It or saved to an account.</span></p>
+    </div>
+</section>
 
-        <section class="et-tool-section" id="dateCalculatorSection" aria-labelledby="etDateTitle">
-            <article class="et-card">
+<section class="section et-tool-page" id="dateCalculatorSection" style="display:none;" aria-labelledby="etDateTitle">
+    <div class="et-tool-page-container">
+        <div class="et-page-toolbar">
+            <button type="button" class="et-button" onclick="showHome()">← Back to Worth It</button>
+            <span class="et-page-eyebrow">WORTH IT · TOOLS</span>
+        </div>
+        <article class="et-card">
                 <header class="et-card-header">
                     <span class="et-card-icon" aria-hidden="true">📅</span>
                     <div class="et-card-heading">
@@ -2674,10 +2731,17 @@ html.worth-it-initial-paint::before {
                     <span class="et-result-detail" id="etDateDetail">Your date calculation will appear here.</span>
                 </div>
             </article>
-        </section>
+        <p class="et-privacy-note"><span aria-hidden="true">🔒</span><span><strong>Private by design.</strong> This tool runs in your browser. Your input is not sent to Worth It or saved to an account.</span></p>
+    </div>
+</section>
 
-        <section class="et-tool-section" id="textToolkitSection" aria-labelledby="etTextTitle">
-            <article class="et-card">
+<section class="section et-tool-page" id="textToolkitSection" style="display:none;" aria-labelledby="etTextTitle">
+    <div class="et-tool-page-container">
+        <div class="et-page-toolbar">
+            <button type="button" class="et-button" onclick="showHome()">← Back to Worth It</button>
+            <span class="et-page-eyebrow">WORTH IT · TOOLS</span>
+        </div>
+        <article class="et-card">
                 <header class="et-card-header">
                     <span class="et-card-icon" aria-hidden="true">✍️</span>
                     <div class="et-card-heading">
@@ -2725,53 +2789,17 @@ html.worth-it-initial-paint::before {
                 </div>
                 <p class="et-status" id="etTextMessage" role="status" aria-live="polite"></p>
             </article>
-        </section>
+        <p class="et-privacy-note"><span aria-hidden="true">🔒</span><span><strong>Private by design.</strong> This tool runs in your browser. Your input is not sent to Worth It or saved to an account.</span></p>
+    </div>
+</section>
 
-        <section class="et-tool-section" id="jsonToolkitSection" aria-labelledby="etJsonTitle">
-            <article class="et-card">
-                <header class="et-card-header">
-                    <span class="et-card-icon" aria-hidden="true">{ }</span>
-                    <div class="et-card-heading">
-                        <h2 id="etJsonTitle">JSON Toolkit</h2>
-                        <p>Format, minify, validate and explore JSON data in a tree view.</p>
-                    </div>
-                </header>
-                <div class="et-field">
-                    <label for="etJsonInput">JSON input</label>
-                    <textarea class="et-textarea et-json-input" id="etJsonInput" maxlength="2000000" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder='Paste JSON here, for example: {"name":"Worth It","active":true}'></textarea>
-                </div>
-                <div class="et-json-controls">
-                    <div class="et-field">
-                        <label for="etJsonIndent">Indentation</label>
-                        <select class="et-select" id="etJsonIndent">
-                            <option value="2" selected>2 spaces</option>
-                            <option value="4">4 spaces</option>
-                        </select>
-                    </div>
-                    <div class="et-actions">
-                        <button class="et-button et-button-primary" type="button" data-et-json-action="format">Format</button>
-                        <button class="et-button" type="button" data-et-json-action="minify">Minify</button>
-                        <button class="et-button" type="button" data-et-json-action="validate">Validate</button>
-                        <button class="et-button" type="button" data-et-json-action="tree">Tree View</button>
-                    </div>
-                </div>
-                <p class="et-status" id="etJsonStatus" role="status" aria-live="polite">Paste JSON and choose an operation.</p>
-                <div class="et-json-output-wrap">
-                    <div class="et-json-output-heading">
-                        <strong>Result</strong>
-                        <div class="et-actions">
-                            <button class="et-button" type="button" id="etJsonCopy">Copy result</button>
-                            <button class="et-button" type="button" id="etJsonClear">Clear</button>
-                        </div>
-                    </div>
-                    <pre class="et-json-output" id="etJsonOutput" tabindex="0" aria-label="Formatted JSON result"></pre>
-                    <div class="et-json-tree" id="etJsonTree" hidden aria-label="JSON tree view"></div>
-                </div>
-            </article>
-        </section>
-
-        <section class="et-tool-section" id="unitConverterSection" aria-labelledby="etUnitTitle">
-            <article class="et-card">
+<section class="section et-tool-page" id="unitConverterSection" style="display:none;" aria-labelledby="etUnitTitle">
+    <div class="et-tool-page-container">
+        <div class="et-page-toolbar">
+            <button type="button" class="et-button" onclick="showHome()">← Back to Worth It</button>
+            <span class="et-page-eyebrow">WORTH IT · TOOLS</span>
+        </div>
+        <article class="et-card">
                 <header class="et-card-header">
                     <span class="et-card-icon" aria-hidden="true">📏</span>
                     <div class="et-card-heading">
@@ -2816,11 +2844,119 @@ html.worth-it-initial-paint::before {
                     <span class="et-result-detail" id="etUnitFormula">The result will appear here.</span>
                 </div>
             </article>
-        </section>
-
-        <p class="et-privacy-note"><span aria-hidden="true">🔒</span><span><strong>Private by design.</strong> These tools work in your browser. Your text, dates and JSON are not sent to Worth It or saved to an account.</span></p>
+        <p class="et-privacy-note"><span aria-hidden="true">🔒</span><span><strong>Private by design.</strong> This tool runs in your browser. Your input is not sent to Worth It or saved to an account.</span></p>
     </div>
+</section>
 
+<section class="section et-tool-page" id="jsonToolkitSection" style="display:none;" aria-labelledby="etJsonTitle">
+    <div class="et-tool-page-container">
+        <div class="et-page-toolbar">
+            <button type="button" class="et-button" onclick="showHome()">← Back to Worth It</button>
+            <span class="et-page-eyebrow">WORTH IT · TOOLS</span>
+        </div>
+        <article class="et-card">
+                <header class="et-card-header">
+                    <span class="et-card-icon" aria-hidden="true">{ }</span>
+                    <div class="et-card-heading">
+                        <h2 id="etJsonTitle">JSON Toolkit</h2>
+                        <p>Format, minify, validate and explore JSON data in a tree view.</p>
+                    </div>
+                </header>
+                <div class="et-field">
+                    <label for="etJsonInput">JSON input</label>
+                    <textarea class="et-textarea et-json-input" id="etJsonInput" maxlength="2000000" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder='Paste JSON here, for example: {"name":"Worth It","active":true}'></textarea>
+                </div>
+                <div class="et-json-controls">
+                    <div class="et-field">
+                        <label for="etJsonIndent">Indentation</label>
+                        <select class="et-select" id="etJsonIndent">
+                            <option value="2" selected>2 spaces</option>
+                            <option value="4">4 spaces</option>
+                        </select>
+                    </div>
+                    <div class="et-actions">
+                        <button class="et-button et-button-primary" type="button" data-et-json-action="format">Format</button>
+                        <button class="et-button" type="button" data-et-json-action="minify">Minify</button>
+                        <button class="et-button" type="button" data-et-json-action="validate">Validate</button>
+                        <button class="et-button" type="button" data-et-json-action="tree">Tree View</button>
+                    </div>
+                </div>
+                <p class="et-status" id="etJsonStatus" role="status" aria-live="polite">Paste JSON and choose an operation.</p>
+                <div class="et-json-output-wrap">
+                    <div class="et-json-output-heading">
+                        <strong>Result</strong>
+                        <div class="et-actions">
+                            <button class="et-button" type="button" id="etJsonCopy">Copy result</button>
+                            <button class="et-button" type="button" id="etJsonClear">Clear</button>
+                        </div>
+                    </div>
+                    <pre class="et-json-output" id="etJsonOutput" tabindex="0" aria-label="Formatted JSON result"></pre>
+                    <div class="et-json-tree" id="etJsonTree" hidden aria-label="JSON tree view"></div>
+                </div>
+            </article>
+        <p class="et-privacy-note"><span aria-hidden="true">🔒</span><span><strong>Private by design.</strong> This tool runs in your browser. Your input is not sent to Worth It or saved to an account.</span></p>
+    </div>
+</section>
+
+<section class="section et-tool-page" id="timestampConverterSection" style="display:none;" aria-labelledby="etTimestampTitle">
+    <div class="et-tool-page-container">
+        <div class="et-page-toolbar"><button type="button" class="et-button" onclick="showHome()">← Back to Worth It</button><span class="et-page-eyebrow">WORTH IT · TOOLS</span></div>
+        <article class="et-card">
+            <header class="et-card-header"><span class="et-card-icon" aria-hidden="true">🕒</span><div class="et-card-heading"><h2 id="etTimestampTitle">Timestamp Converter</h2><p>Convert Unix timestamps to readable dates and convert dates back to timestamps.</p></div></header>
+            <div class="et-fields">
+                <div class="et-field et-field-full"><label for="etTimestampInput">Unix timestamp</label><input class="et-input" id="etTimestampInput" type="text" inputmode="numeric" placeholder="e.g. 1797000000"></div>
+                <div class="et-field"><label for="etTimestampUnit">Input format</label><select class="et-select" id="etTimestampUnit"><option value="auto" selected>Auto-detect seconds or milliseconds</option><option value="seconds">Seconds</option><option value="milliseconds">Milliseconds</option></select></div>
+                <div class="et-field"><label for="etTimestampZone">Display time zone</label><select class="et-select" id="etTimestampZone"><option value="local" selected>Device local time</option><option value="UTC">UTC</option></select></div>
+            </div>
+            <div class="et-actions"><button class="et-button et-button-primary" type="button" id="etTimestampNow">Use current time</button><button class="et-button" type="button" id="etTimestampClear">Clear</button></div>
+            <div class="et-result" aria-live="polite"><span class="et-result-label">Converted date and time</span><strong class="et-result-value" id="etTimestampResult">Enter a timestamp</strong><span class="et-result-detail" id="etTimestampDetail">The date, UTC value and timestamp precision will appear here.</span></div>
+            <div class="et-fields et-timestamp-reverse">
+                <div class="et-field et-field-full"><label for="etTimestampDateTime">Convert a date and time to Unix timestamp</label><input class="et-input" id="etTimestampDateTime" type="datetime-local" step="1"></div>
+                <div class="et-field-full"><button class="et-button et-button-primary" type="button" id="etTimestampConvertDate">Convert date to timestamp</button></div>
+                <div class="et-field et-field-full"><label>Unix seconds</label><output class="et-output-value" id="etTimestampSeconds">—</output></div>
+                <div class="et-field et-field-full"><label>Unix milliseconds</label><output class="et-output-value" id="etTimestampMilliseconds">—</output></div>
+            </div>
+            <p class="et-status" id="etTimestampStatus" role="status" aria-live="polite"></p>
+        </article>
+        <p class="et-privacy-note"><span aria-hidden="true">🔒</span><span><strong>Private by design.</strong> Timestamp conversions happen locally in your browser.</span></p>
+    </div>
+</section>
+
+<section class="section et-tool-page" id="urlEncoderSection" style="display:none;" aria-labelledby="etUrlTitle">
+    <div class="et-tool-page-container">
+        <div class="et-page-toolbar"><button type="button" class="et-button" onclick="showHome()">← Back to Worth It</button><span class="et-page-eyebrow">WORTH IT · TOOLS</span></div>
+        <article class="et-card">
+            <header class="et-card-header"><span class="et-card-icon" aria-hidden="true">🔗</span><div class="et-card-heading"><h2 id="etUrlTitle">URL Encoder / Decoder</h2><p>Encode or decode complete URLs and individual URL components safely.</p></div></header>
+            <div class="et-fields">
+                <div class="et-field"><label for="etUrlMode">Operation</label><select class="et-select" id="etUrlMode"><option value="encode">Encode</option><option value="decode">Decode</option></select></div>
+                <div class="et-field"><label for="etUrlType">Encoding type</label><select class="et-select" id="etUrlType"><option value="component">URL component</option><option value="uri">Complete URL</option></select></div>
+                <div class="et-field et-field-full"><label for="etUrlInput">Input</label><textarea class="et-textarea" id="etUrlInput" placeholder="Paste URL or text here…" spellcheck="false"></textarea></div>
+            </div>
+            <div class="et-actions"><button class="et-button et-button-primary" type="button" id="etUrlConvert">Convert</button><button class="et-button" type="button" id="etUrlCopy">Copy result</button><button class="et-button" type="button" id="etUrlClear">Clear</button></div>
+            <p class="et-status" id="etUrlStatus" role="status" aria-live="polite"></p>
+            <div class="et-field"><label for="etUrlOutput">Result</label><textarea class="et-textarea et-url-output" id="etUrlOutput" readonly spellcheck="false" placeholder="Your result will appear here…"></textarea></div>
+        </article>
+        <p class="et-privacy-note"><span aria-hidden="true">🔒</span><span><strong>Private by design.</strong> URLs and text are processed locally in your browser.</span></p>
+    </div>
+</section>
+
+<section class="section et-tool-page" id="csvJsonConverterSection" style="display:none;" aria-labelledby="etCsvJsonTitle">
+    <div class="et-tool-page-container">
+        <div class="et-page-toolbar"><button type="button" class="et-button" onclick="showHome()">← Back to Worth It</button><span class="et-page-eyebrow">WORTH IT · TOOLS</span></div>
+        <article class="et-card">
+            <header class="et-card-header"><span class="et-card-icon" aria-hidden="true">🔄</span><div class="et-card-heading"><h2 id="etCsvJsonTitle">CSV / JSON Converter</h2><p>Convert CSV rows into JSON and JSON arrays into downloadable-ready CSV text.</p></div></header>
+            <div class="et-fields">
+                <div class="et-field"><label for="etCsvJsonMode">Conversion</label><select class="et-select" id="etCsvJsonMode"><option value="csvToJson">CSV to JSON</option><option value="jsonToCsv">JSON to CSV</option></select></div>
+                <div class="et-field"><label for="etCsvDelimiter">CSV delimiter</label><select class="et-select" id="etCsvDelimiter"><option value="auto" selected>Auto-detect</option><option value=",">Comma (,)</option><option value=";">Semicolon (;)</option><option value="tab">Tab</option></select></div>
+                <div class="et-field et-field-full"><label class="et-check"><input type="checkbox" id="etCsvHasHeaders" checked> First CSV row contains column headers</label></div>
+                <div class="et-field et-field-full"><label for="etCsvJsonInput">Input</label><textarea class="et-textarea et-json-input" id="etCsvJsonInput" spellcheck="false" placeholder="Paste CSV or a JSON array here…"></textarea></div>
+            </div>
+            <div class="et-actions"><button class="et-button et-button-primary" type="button" id="etCsvJsonConvert">Convert</button><button class="et-button" type="button" id="etCsvJsonCopy">Copy result</button><button class="et-button" type="button" id="etCsvJsonClear">Clear</button></div>
+            <p class="et-status" id="etCsvJsonStatus" role="status" aria-live="polite"></p>
+            <div class="et-field"><label for="etCsvJsonOutput">Result</label><textarea class="et-textarea et-json-input" id="etCsvJsonOutput" readonly spellcheck="false" placeholder="Your converted result will appear here…"></textarea></div>
+        </article>
+        <p class="et-privacy-note"><span aria-hidden="true">🔒</span><span><strong>Private by design.</strong> CSV and JSON data are processed locally in your browser.</span></p>
+    </div>
 </section>
 
 <section id="profileSection" class="worth-it-profile-section" style="display:none;" aria-label="Worth It profile">
@@ -6114,8 +6250,8 @@ if($("carResults")){
 <script src="/ugc-calculator-currency-data.js?v=shared-currency-data-20261113a"></script>
 <script src="/ugc-calculator-engine.js?v=shared-v1-extraction-20261113a"></script>
 <script src="/ugc-calculators.js?v=blueprint-count-dimension-fence-fix-20261113a&amp;rev=page-count-description-20261104a&amp;visibility-restore=20261105a&amp;rev=ugc-publish-detail-routing-20261106a&amp;rev=ugc-square-card-pricing-favorites-20261106a-creator-username-label-20261106a-currency-units-stats-20261108a-save-currency-check-20261108a-owner-reaction-controls-20261108a-catalogue-inline-tags-20261108a&amp;card-preview-ellipsis-20261109a&amp;live-stat-sync-20261109a&amp;creator-discovery-slide-100=20261109a&amp;subscription-card-spacing=20261109a&amp;discovery-search-follow=20261109a&amp;ugc-card-description-120=20261109b&amp;reaction-policy=20261110a&amp;mobile-mode-guide-drawer=20261116a&amp;ugc-edit-details=20261116a&amp;ugc-title-edit-75-cooldown=20261116a"></script>
-<script src="/everyday-tools.js?v=everyday-tools-core-20261211b"></script>
-<script src="/everyday-tools-ui.js?v=everyday-tools-ui-sections-20261211b"></script>
+<script src="/everyday-tools.js?v=everyday-tools-independent-pages-20261211c"></script>
+<script src="/everyday-tools-ui.js?v=everyday-tools-independent-pages-20261211c"></script>
 <script src="/routing.js?v=profile-navigation-hardening-20261028b&amp;rev=ugc-calculator-profile-route-20261031a&amp;theme-preview-close=20261104b&amp;web-shop-settings-back=20261105a&amp;generic-route-back-20261109a&amp;hide-ugc-detail-on-route-20261109a"></script>
 
     <section class="worth-it-chat-call-overlay" id="worthItChatCallOverlay" role="dialog" aria-modal="true" aria-labelledby="worthItChatCallTitle" aria-hidden="true" hidden>
