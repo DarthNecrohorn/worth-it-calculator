@@ -776,7 +776,7 @@
                 (options.lowercase ? 25 : 0) +
                 (options.uppercase ? 24 : 0) +
                 (options.numbers ? 8 : 0) +
-                (options.symbols ? 25 : 0);
+                (options.symbols ? 22 : 0);
             const entropy = Math.round(options.length * Math.log2(alphabetSize));
             const strength = entropy >= 100 ? "Very strong" : entropy >= 70 ? "Strong" : "Moderate";
             showValue($("etPasswordStatus"), strength + " · approximately " + entropy + " bits of entropy. Generated with the browser's cryptographic random-number generator.");
@@ -886,7 +886,8 @@
             showValue($("etImageStatus"), "Choose an image to begin.");
             return;
         }
-        if (!/^image\/(png|jpeg|webp|gif)$/i.test(file.type) || file.size > 30 * 1024 * 1024) {
+        const acceptedImage = /^image\/(png|jpeg|webp|gif)$/i.test(file.type) || /\.(png|jpe?g|webp|gif)$/i.test(file.name);
+        if (!acceptedImage || file.size > 30 * 1024 * 1024) {
             showValue($("etImageStatus"), "Choose a PNG, JPG, WebP or GIF image up to 30 MB.");
             return;
         }
@@ -994,6 +995,7 @@
             script.src = "https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js";
             script.async = true;
             script.crossOrigin = "anonymous";
+            script.referrerPolicy = "no-referrer";
             script.onload = () => {
                 if (window.PDFLib?.PDFDocument) resolve(window.PDFLib);
                 else {
