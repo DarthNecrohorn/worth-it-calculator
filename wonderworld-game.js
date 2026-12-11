@@ -32,7 +32,7 @@
         ["forest","Forest","🌲","Nature","Many trees becoming one place."],
         ["rain","Rain","🌧️","Sky","Clouds sharing their gathered water."],
         ["snow","Snow","❄️","Sky","Rain transformed by a colder wind."],
-        ["ice","🧊 Ice","🧊","Materials","Water resting in a solid form."],
+        ["ice","Ice","🧊","Materials","Water resting in a solid form."],
         ["lightning","Lightning","🌩️","Sky","A sudden bright path through a cloud."],
         ["rainbow","Rainbow","🌈","Sky","Sunlight finding colour in the rain."],
         ["star","Star","✨","Sky","A distant light to guide a curious mind."],
