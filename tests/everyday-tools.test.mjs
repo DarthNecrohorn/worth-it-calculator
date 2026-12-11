@@ -563,6 +563,15 @@ test("password generator uses a secure random source and includes selected chara
     assert.throws(() => tools.generatePassword({ length: 20 }, null), /secure random-number generator/);
 });
 
+test("PDF page range parser validates, expands and de-duplicates page selections", () => {
+    const tools = loadTools();
+    assert.deepEqual(tools.parsePageRanges("1-3,5,5,8-10", 10), [0, 1, 2, 4, 7, 8, 9]);
+    assert.deepEqual(tools.parsePageRanges("", 3), [0, 1, 2]);
+    assert.throws(() => tools.parsePageRanges("4-2", 5), /between 1 and 5/);
+    assert.throws(() => tools.parsePageRanges("1,6", 5), /between 1 and 5/);
+    assert.throws(() => tools.parsePageRanges("abc", 5), /page numbers/);
+});
+
 test("text diff checker identifies added, removed and unchanged lines", () => {
     const tools = loadTools();
     const result = tools.diffText("alpha\nsame\nremoved", "alpha\nsame\nadded\nlast");
