@@ -619,6 +619,579 @@
         });
     }
 
+
+    let generatedQrPng = "";
+    let generatedQrSvg = "";
+    let imageBitmap = null;
+    let imageOutputUrl = "";
+    let pdfOutputUrl = "";
+    let pdfLibraryPromise = null;
+
+    function downloadBlob(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement("a");
+        anchor.href = url;
+        anchor.download = filename;
+        anchor.style.display = "none";
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function downloadDataUrl(dataUrl, filename) {
+        const anchor = document.createElement("a");
+        anchor.href = dataUrl;
+        anchor.download = filename;
+        anchor.style.display = "none";
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+    }
+
+    function qrEscapeWifi(value) {
+        return String(value || "").replace(/([\\;,:"])/g, "\\$1");
+    }
+
+    function buildQrPayload() {
+        const mode = $("etQrType")?.value || "text";
+        if (mode === "wifi") {
+            const ssid = $("etQrWifiSsid")?.value || "";
+            const security = $("etQrWifiSecurity")?.value || "WPA";
+            const password = $("etQrWifiPassword")?.value || "";
+            if (!ssid.trim()) throw new Error("Enter the Wi-Fi network name (SSID).");
+            if (security !== "nopass" && !password) throw new Error("Enter the Wi-Fi password or choose an open network.");
+            const hidden = $("etQrWifiHidden")?.checked === true;
+            return "WIFI:T:" + security + ";S:" + qrEscapeWifi(ssid) +
+                (security === "nopass" ? "" : ";P:" + qrEscapeWifi(password)) +
+                ";H:" + (hidden ? "true" : "false") + ";;";
+        }
+        if (mode === "email") {
+            const email = ($("etQrEmail")?.value || "").trim();
+            if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new Error("Enter a valid email address.");
+            const params = new URLSearchParams();
+            const subject = $("etQrEmailSubject")?.value || "";
+            const body = $("etQrEmailBody")?.value || "";
+            if (subject) params.set("subject", subject);
+            if (body) params.set("body", body);
+            return "mailto:" + email + (params.size ? "?" + params.toString() : "");
+        }
+        if (mode === "phone") {
+            const phone = ($("etQrPhone")?.value || "").trim();
+            if (!/^\\+?[\\d\\s().-]{5,24}$/.test(phone)) throw new Error("Enter a valid phone number.");
+            return "tel:" + phone.replace(/[\\s().-]/g, "");
+        }
+        const text = $("etQrText")?.value || "";
+        if (!text.trim()) throw new Error("Enter text or a URL to create a QR code.");
+        return text;
+    }
+
+    function updateQrMode() {
+        const mode = $("etQrType")?.value || "text";
+        $("etQrTextWrap")?.toggleAttribute("hidden", mode !== "text");
+        $("etQrWifiWrap")?.toggleAttribute("hidden", mode !== "wifi");
+        $("etQrEmailWrap")?.toggleAttribute("hidden", mode !== "email");
+        $("etQrPhoneWrap")?.toggleAttribute("hidden", mode !== "phone");
+        $("etQrWifiPasswordWrap")?.toggleAttribute("hidden", $("etQrWifiSecurity")?.value === "nopass");
+    }
+
+    function generateQrCode() {
+        const status = $("etQrStatus");
+        const image = $("etQrImage");
+        try {
+            if (typeof window.qrcode !== "function") throw new Error("The QR generator could not be loaded. Refresh the page and try again.");
+            const payload = buildQrPayload();
+            if (payload.length > 2800) throw new Error("This content is too long for this QR tool. Shorten it and try again.");
+            const qr = window.qrcode(0, "M");
+            qr.addData(payload);
+            qr.make();
+            const moduleCount = qr.getModuleCount();
+            const requested = Number($("etQrSize")?.value || 512);
+            const cellSize = Math.max(3, Math.floor(requested / (moduleCount + 8)));
+            const margin = 4;
+            const canvas = document.createElement("canvas");
+            canvas.width = canvas.height = (moduleCount + margin * 2) * cellSize;
+            const context = canvas.getContext("2d");
+            if (!context) throw new Error("Canvas is not available in this browser.");
+            context.fillStyle = "#ffffff";
+            context.fillRect(0, 0, canvas.width, canvas.height);
+            context.fillStyle = "#000000";
+            for (let row = 0; row < moduleCount; row += 1) {
+                for (let column = 0; column < moduleCount; column += 1) {
+                    if (qr.isDark(row, column)) {
+                        context.fillRect((column + margin) * cellSize, (row + margin) * cellSize, cellSize, cellSize);
+                    }
+                }
+            }
+            generatedQrPng = canvas.toDataURL("image/png");
+            generatedQrSvg = qr.createSvgTag({ cellSize: 8, margin, scalable: true });
+            if (image) {
+                image.src = generatedQrPng;
+                image.alt = "Generated QR code";
+                image.hidden = false;
+            }
+            $("etQrDownloads")?.toggleAttribute("hidden", false);
+            showValue(status, "QR code ready · " + moduleCount + " × " + moduleCount + " modules · " + payload.length + " characters.");
+        } catch (error) {
+            generatedQrPng = "";
+            generatedQrSvg = "";
+            if (image) {
+                image.removeAttribute("src");
+                image.hidden = true;
+            }
+            $("etQrDownloads")?.toggleAttribute("hidden", true);
+            showValue(status, error?.message || "The QR code could not be generated.");
+        }
+    }
+
+    function bindQrTool() {
+        $("etQrType")?.addEventListener("change", updateQrMode);
+        $("etQrWifiSecurity")?.addEventListener("change", updateQrMode);
+        $("etQrGenerate")?.addEventListener("click", generateQrCode);
+        $("etQrDownloadPng")?.addEventListener("click", () => {
+            if (generatedQrPng) downloadDataUrl(generatedQrPng, "worth-it-qr-code.png");
+        });
+        $("etQrDownloadSvg")?.addEventListener("click", () => {
+            if (generatedQrSvg) downloadBlob(new Blob([generatedQrSvg], { type: "image/svg+xml;charset=utf-8" }), "worth-it-qr-code.svg");
+        });
+        updateQrMode();
+    }
+
+    function securePasswordOptions() {
+        return {
+            length: Number($("etPasswordLength")?.value || 20),
+            lowercase: $("etPasswordLowercase")?.checked === true,
+            uppercase: $("etPasswordUppercase")?.checked === true,
+            numbers: $("etPasswordNumbers")?.checked === true,
+            symbols: $("etPasswordSymbols")?.checked === true
+        };
+    }
+
+    function generatePasswordFromForm() {
+        const options = securePasswordOptions();
+        try {
+            const password = TOOLS.generatePassword(options, window.crypto);
+            setInputValue($("etPasswordOutput"), password);
+            const alphabetSize =
+                (options.lowercase ? 25 : 0) +
+                (options.uppercase ? 24 : 0) +
+                (options.numbers ? 8 : 0) +
+                (options.symbols ? 25 : 0);
+            const entropy = Math.round(options.length * Math.log2(alphabetSize));
+            const strength = entropy >= 100 ? "Very strong" : entropy >= 70 ? "Strong" : "Moderate";
+            showValue($("etPasswordStatus"), strength + " · approximately " + entropy + " bits of entropy. Generated with the browser's cryptographic random-number generator.");
+        } catch (error) {
+            setInputValue($("etPasswordOutput"), "");
+            showValue($("etPasswordStatus"), error?.message || "A secure password could not be generated.");
+        }
+    }
+
+    function bindPasswordTool() {
+        $("etPasswordGenerate")?.addEventListener("click", generatePasswordFromForm);
+        $("etPasswordCopy")?.addEventListener("click", () => {
+            const output = $("etPasswordOutput")?.value || "";
+            if (!output) {
+                showValue($("etPasswordStatus"), "Generate a password first.");
+                return;
+            }
+            copyText(output, $("etPasswordStatus"), "Password copied to the clipboard.");
+        });
+        $("etPasswordLength")?.addEventListener("input", () =>
+            showValue($("etPasswordLengthValue"), $("etPasswordLength")?.value || "20"));
+        ["etPasswordLowercase", "etPasswordUppercase", "etPasswordNumbers", "etPasswordSymbols"].forEach(id => {
+            $(id)?.addEventListener("change", () => {
+                if (!["etPasswordLowercase", "etPasswordUppercase", "etPasswordNumbers", "etPasswordSymbols"]
+                    .some(key => $(key)?.checked)) showValue($("etPasswordStatus"), "Choose at least one character type.");
+            });
+        });
+    }
+
+    function updateColorTool() {
+        const hexInput = $("etColorHex")?.value || $("etColorPicker")?.value || "";
+        const rgb = TOOLS.hexToRgb(hexInput);
+        if (!rgb) {
+            showValue($("etColorStatus"), "Enter a valid 3- or 6-digit HEX colour.");
+            return;
+        }
+        const hex = TOOLS.rgbToHex(rgb);
+        const hsl = TOOLS.rgbToHsl(rgb);
+        if ($("etColorPicker")) $("etColorPicker").value = hex.toLowerCase();
+        if ($("etColorHex")) $("etColorHex").value = hex;
+        if ($("etColorPreview")) $("etColorPreview").style.backgroundColor = hex;
+        showValue($("etColorRgb"), "rgb(" + rgb.r + ", " + rgb.g + ", " + rgb.b + ")");
+        showValue($("etColorHsl"), "hsl(" + Math.round(hsl.h) + "°, " + Math.round(hsl.s) + "%, " + Math.round(hsl.l) + "%)");
+        const palette = $("etColorPalette");
+        if (palette) {
+            palette.replaceChildren();
+            TOOLS.colorPalette(hex).forEach(color => {
+                const button = document.createElement("button");
+                button.type = "button";
+                button.className = "et-color-swatch";
+                button.style.backgroundColor = color.hex;
+                button.title = color.name + " · " + color.hex;
+                button.setAttribute("aria-label", "Use " + color.name + " " + color.hex);
+                const label = document.createElement("span");
+                label.textContent = color.hex;
+                button.appendChild(label);
+                button.addEventListener("click", () => {
+                    setInputValue($("etColorHex"), color.hex);
+                    updateColorTool();
+                });
+                palette.appendChild(button);
+            });
+        }
+        updateColorContrast();
+        showValue($("etColorStatus"), "Colour values and harmony palette updated.");
+    }
+
+    function updateColorContrast() {
+        const foreground = $("etColorForeground")?.value || "#000000";
+        const background = $("etColorBackground")?.value || "#ffffff";
+        const ratio = TOOLS.contrastRatio(foreground, background);
+        if (ratio === null) {
+            showValue($("etColorContrast"), "Enter valid foreground and background colours.");
+            return;
+        }
+        const aa = ratio >= 4.5;
+        const aaLarge = ratio >= 3;
+        const aaa = ratio >= 7;
+        showValue($("etColorContrast"), ratio.toFixed(2) + ":1 · " +
+            (aa ? "WCAG AA normal text passes" : "WCAG AA normal text does not pass") + " · " +
+            (aaLarge ? "large text passes" : "large text does not pass") + " · " +
+            (aaa ? "WCAG AAA normal text passes" : "WCAG AAA normal text does not pass"));
+    }
+
+    function bindColorTool() {
+        $("etColorPicker")?.addEventListener("input", () => {
+            setInputValue($("etColorHex"), $("etColorPicker").value);
+            updateColorTool();
+        });
+        $("etColorHex")?.addEventListener("change", updateColorTool);
+        $("etColorHex")?.addEventListener("keydown", event => {
+            if (event.key === "Enter") updateColorTool();
+        });
+        ["etColorForeground", "etColorBackground"].forEach(id => {
+            $(id)?.addEventListener("input", updateColorContrast);
+        });
+        $("etColorCopy")?.addEventListener("click", () =>
+            copyText($("etColorHex")?.value || "", $("etColorStatus"), "HEX colour copied."));
+        updateColorTool();
+    }
+
+    async function loadSelectedImage() {
+        const file = $("etImageInput")?.files?.[0];
+        if (imageBitmap?.close) imageBitmap.close();
+        imageBitmap = null;
+        if (!file) {
+            showValue($("etImageStatus"), "Choose an image to begin.");
+            return;
+        }
+        if (!/^image\\/(png|jpeg|webp|gif)$/i.test(file.type) || file.size > 30 * 1024 * 1024) {
+            showValue($("etImageStatus"), "Choose a PNG, JPG, WebP or GIF image up to 30 MB.");
+            return;
+        }
+        try {
+            if (typeof window.createImageBitmap !== "function") {
+                throw new Error("This browser does not support local image editing. Try a recent version of Chrome, Edge, Firefox or Safari.");
+            }
+            imageBitmap = await window.createImageBitmap(file);
+            if (!imageBitmap.width || !imageBitmap.height) throw new Error("The image dimensions could not be read.");
+            if (imageBitmap.width * imageBitmap.height > 50000000) throw new Error("This image is too large to process safely (maximum 50 megapixels).");
+            setInputValue($("etImageWidth"), String(imageBitmap.width));
+            setInputValue($("etImageHeight"), String(imageBitmap.height));
+            const sizeNote = imageBitmap.width + " × " + imageBitmap.height + " px · " + numberFormat.format(file.size / 1024) + " KB";
+            showValue($("etImageOriginalInfo"), sizeNote);
+            showValue($("etImageStatus"), "Image ready. Adjust the size or format, then convert.");
+        } catch (error) {
+            showValue($("etImageStatus"), error?.message || "This image could not be opened.");
+        }
+    }
+
+    function bindImageTool() {
+        let aspectRatio = 1;
+        $("etImageInput")?.addEventListener("change", async () => {
+            await loadSelectedImage();
+            if (imageBitmap) aspectRatio = imageBitmap.width / imageBitmap.height;
+        });
+        $("etImageWidth")?.addEventListener("input", () => {
+            const width = Number($("etImageWidth")?.value);
+            if ($("etImageKeepRatio")?.checked && width > 0 && aspectRatio > 0) {
+                setInputValue($("etImageHeight"), String(Math.max(1, Math.round(width / aspectRatio))));
+            }
+        });
+        $("etImageHeight")?.addEventListener("input", () => {
+            const height = Number($("etImageHeight")?.value);
+            if ($("etImageKeepRatio")?.checked && height > 0 && aspectRatio > 0) {
+                setInputValue($("etImageWidth"), String(Math.max(1, Math.round(height * aspectRatio))));
+            }
+        });
+        $("etImageConvert")?.addEventListener("click", async () => {
+            const file = $("etImageInput")?.files?.[0];
+            if (!file || !imageBitmap) {
+                showValue($("etImageStatus"), "Choose a valid image first.");
+                return;
+            }
+            const width = Number($("etImageWidth")?.value);
+            const height = Number($("etImageHeight")?.value);
+            if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1 ||
+                width > 8192 || height > 8192 || width * height > 50000000) {
+                showValue($("etImageStatus"), "Use dimensions from 1 to 8,192 pixels and no more than 50 megapixels.");
+                return;
+            }
+            const format = $("etImageFormat")?.value || "image/webp";
+            const quality = Math.max(0.4, Math.min(1, Number($("etImageQuality")?.value || 0.85)));
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+            const context = canvas.getContext("2d");
+            if (!context) {
+                showValue($("etImageStatus"), "Canvas is not available in this browser.");
+                return;
+            }
+            if (format === "image/jpeg") {
+                context.fillStyle = "#ffffff";
+                context.fillRect(0, 0, width, height);
+            }
+            context.drawImage(imageBitmap, 0, 0, width, height);
+            try {
+                const blob = await new Promise((resolve, reject) => {
+                    canvas.toBlob(result => result ? resolve(result) : reject(new Error("This image format could not be created in your browser.")), format, quality);
+                });
+                if (imageOutputUrl) URL.revokeObjectURL(imageOutputUrl);
+                imageOutputUrl = URL.createObjectURL(blob);
+                const preview = $("etImagePreview");
+                if (preview) {
+                    preview.src = imageOutputUrl;
+                    preview.hidden = false;
+                }
+                const extension = format === "image/jpeg" ? "jpg" : format === "image/png" ? "png" : "webp";
+                const base = file.name.replace(/\\.[^.]+$/, "").replace(/[^a-z0-9_-]+/gi, "-") || "image";
+                const download = $("etImageDownload");
+                if (download) {
+                    download.href = imageOutputUrl;
+                    download.download = base + "-converted." + extension;
+                    download.hidden = false;
+                }
+                $("etImageResultWrap")?.toggleAttribute("hidden", false);
+                showValue($("etImageResultInfo"), width + " × " + height + " px · " +
+                    numberFormat.format(blob.size / 1024) + " KB · " +
+                    (blob.size <= file.size ? "saved " : "increased ") +
+                    Math.abs(Math.round((1 - blob.size / file.size) * 100)) + "% compared with the original");
+                showValue($("etImageStatus"), "Image converted successfully. The original file has not been changed.");
+            } catch (error) {
+                showValue($("etImageStatus"), error?.message || "Image conversion failed.");
+            }
+        });
+        $("etImageQuality")?.addEventListener("input", () =>
+            showValue($("etImageQualityValue"), Math.round(Number($("etImageQuality")?.value || 0.85) * 100) + "%"));
+    }
+
+    function ensurePdfLibrary() {
+        if (window.PDFLib?.PDFDocument) return Promise.resolve(window.PDFLib);
+        if (pdfLibraryPromise) return pdfLibraryPromise;
+        pdfLibraryPromise = new Promise((resolve, reject) => {
+            const script = document.createElement("script");
+            script.src = "https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js";
+            script.async = true;
+            script.crossOrigin = "anonymous";
+            script.onload = () => {
+                if (window.PDFLib?.PDFDocument) resolve(window.PDFLib);
+                else {
+                    pdfLibraryPromise = null;
+                    reject(new Error("The PDF engine loaded without its expected API."));
+                }
+            };
+            script.onerror = () => {
+                pdfLibraryPromise = null;
+                reject(new Error("The PDF engine could not be downloaded. Check your connection and try again."));
+            };
+            document.head.appendChild(script);
+        });
+        return pdfLibraryPromise;
+    }
+
+    function parsePdfPageRanges(value, pageCount) {
+        const raw = String(value || "").trim();
+        if (!raw) return Array.from({ length: pageCount }, (_, index) => index);
+        const pages = new Set();
+        for (const piece of raw.split(/[\\s,;]+/).filter(Boolean)) {
+            const match = piece.match(/^(\\d+)(?:-(\\d+))?$/);
+            if (!match) throw new Error("Use page numbers such as 1-3,5,8-10.");
+            const start = Number(match[1]);
+            const end = Number(match[2] || match[1]);
+            if (start < 1 || end < start || end > pageCount) {
+                throw new Error("Page selections must be between 1 and " + pageCount + ".");
+            }
+            for (let page = start; page <= end; page += 1) pages.add(page - 1);
+        }
+        if (!pages.size) throw new Error("Select at least one page.");
+        return [...pages].sort((a, b) => a - b);
+    }
+
+    function updatePdfMode() {
+        const mode = $("etPdfMode")?.value || "merge";
+        $("etPdfPagesWrap")?.toggleAttribute("hidden", mode === "merge");
+        $("etPdfRotationWrap")?.toggleAttribute("hidden", mode !== "rotate");
+        showValue($("etPdfModeNote"), mode === "merge"
+            ? "PDFs are combined in the order shown by the file picker."
+            : mode === "extract"
+                ? "Enter page numbers or ranges, for example 1-3,5. Leave blank to copy every page."
+                : "Choose pages to rotate, or leave blank to rotate every page.");
+    }
+
+    function bindPdfTool() {
+        $("etPdfMode")?.addEventListener("change", updatePdfMode);
+        $("etPdfFiles")?.addEventListener("change", () => {
+            const files = Array.from($("etPdfFiles")?.files || []);
+            const total = files.reduce((sum, file) => sum + file.size, 0);
+            showValue($("etPdfFileInfo"), files.length
+                ? files.length + " PDF file(s) selected · " + numberFormat.format(total / 1024 / 1024) + " MB"
+                : "No PDF files selected.");
+        });
+        $("etPdfProcess")?.addEventListener("click", async () => {
+            const files = Array.from($("etPdfFiles")?.files || []);
+            const mode = $("etPdfMode")?.value || "merge";
+            if (!files.length) {
+                showValue($("etPdfStatus"), "Choose one or more PDF files first.");
+                return;
+            }
+            if (files.some(file => file.type !== "application/pdf" && !/\\.pdf$/i.test(file.name))) {
+                showValue($("etPdfStatus"), "Only PDF files are supported.");
+                return;
+            }
+            if (files.reduce((sum, file) => sum + file.size, 0) > 120 * 1024 * 1024) {
+                showValue($("etPdfStatus"), "The combined PDF input is larger than the 120 MB limit.");
+                return;
+            }
+            if (mode === "merge" && files.length < 2) {
+                showValue($("etPdfStatus"), "Select at least two PDFs to merge.");
+                return;
+            }
+            if (mode !== "merge" && files.length !== 1) {
+                showValue($("etPdfStatus"), "Select exactly one PDF for page extraction or rotation.");
+                return;
+            }
+            const button = $("etPdfProcess");
+            if (button) button.disabled = true;
+            showValue($("etPdfStatus"), "Preparing the PDF engine and processing your files locally…");
+            try {
+                const PDFLib = await ensurePdfLibrary();
+                const output = await PDFLib.PDFDocument.create();
+                let outputName = "worth-it-pdf-toolkit.pdf";
+                if (mode === "merge") {
+                    for (const file of files) {
+                        const source = await PDFLib.PDFDocument.load(await file.arrayBuffer());
+                        const copied = await output.copyPages(source, source.getPageIndices());
+                        copied.forEach(page => output.addPage(page));
+                    }
+                    outputName = "worth-it-merged.pdf";
+                } else {
+                    const source = await PDFLib.PDFDocument.load(await files[0].arrayBuffer());
+                    const pageCount = source.getPageCount();
+                    const selected = parsePdfPageRanges($("etPdfPages")?.value, pageCount);
+                    if (mode === "extract") {
+                        const copied = await output.copyPages(source, selected);
+                        copied.forEach(page => output.addPage(page));
+                        outputName = "worth-it-extracted-pages.pdf";
+                    } else {
+                        const rotation = Number($("etPdfRotation")?.value || 90);
+                        selected.forEach(index => {
+                            const page = source.getPage(index);
+                            page.setRotation(PDFLib.degrees(((page.getRotation().angle || 0) + rotation) % 360));
+                        });
+                        const copied = await output.copyPages(source, source.getPageIndices());
+                        copied.forEach(page => output.addPage(page));
+                        outputName = "worth-it-rotated.pdf";
+                    }
+                }
+                const bytes = await output.save();
+                const blob = new Blob([bytes], { type: "application/pdf" });
+                if (pdfOutputUrl) URL.revokeObjectURL(pdfOutputUrl);
+                pdfOutputUrl = URL.createObjectURL(blob);
+                const link = $("etPdfDownload");
+                if (link) {
+                    link.href = pdfOutputUrl;
+                    link.download = outputName;
+                    link.hidden = false;
+                }
+                const resultInfo = $("etPdfResultInfo");
+                showValue(resultInfo, "Ready to download · " + numberFormat.format(blob.size / 1024) + " KB.");
+                $("etPdfResultWrap")?.toggleAttribute("hidden", false);
+                showValue($("etPdfStatus"), mode === "merge"
+                    ? files.length + " PDF files merged successfully."
+                    : mode === "extract"
+                        ? selected.length + " page(s) extracted successfully."
+                        : selected.length + " page(s) rotated successfully.");
+            } catch (error) {
+                showValue($("etPdfStatus"), error?.message || "The PDF could not be processed. It may be damaged or password-protected.");
+            } finally {
+                if (button) button.disabled = false;
+            }
+        });
+        updatePdfMode();
+    }
+
+    function renderTextDiff() {
+        const before = $("etDiffBefore")?.value || "";
+        const after = $("etDiffAfter")?.value || "";
+        try {
+            const result = TOOLS.diffText(before, after, {
+                ignoreWhitespace: $("etDiffIgnoreWhitespace")?.checked === true,
+                ignoreCase: $("etDiffIgnoreCase")?.checked === true
+            });
+            const output = $("etDiffOutput");
+            if (output) {
+                output.replaceChildren();
+                result.changes.forEach(change => {
+                    const row = document.createElement("div");
+                    row.className = "et-diff-line et-diff-" + change.type;
+                    const marker = document.createElement("span");
+                    marker.className = "et-diff-marker";
+                    marker.textContent = change.type === "add" ? "+" : change.type === "remove" ? "−" : " ";
+                    const text = document.createElement("code");
+                    text.textContent = change.value || " ";
+                    row.append(marker, text);
+                    output.appendChild(row);
+                });
+            }
+            showValue($("etDiffSummary"), "+" + result.added + " added · −" + result.removed +
+                " removed · " + result.unchanged + " unchanged line(s).");
+            showValue($("etDiffStatus"), "Comparison complete.");
+        } catch (error) {
+            $("etDiffOutput")?.replaceChildren();
+            showValue($("etDiffSummary"), "");
+            showValue($("etDiffStatus"), error?.message || "The text could not be compared.");
+        }
+    }
+
+    function bindTextDiffTool() {
+        $("etDiffCompare")?.addEventListener("click", renderTextDiff);
+        $("etDiffSwap")?.addEventListener("click", () => {
+            const before = $("etDiffBefore"), after = $("etDiffAfter");
+            if (!before || !after) return;
+            const value = before.value;
+            before.value = after.value;
+            after.value = value;
+            renderTextDiff();
+        });
+        $("etDiffClear")?.addEventListener("click", () => {
+            setInputValue($("etDiffBefore"), "");
+            setInputValue($("etDiffAfter"), "");
+            $("etDiffOutput")?.replaceChildren();
+            showValue($("etDiffSummary"), "");
+            showValue($("etDiffStatus"), "Both text fields cleared.");
+        });
+    }
+
+    function bindExtraTools() {
+        bindQrTool();
+        bindPasswordTool();
+        bindColorTool();
+        bindImageTool();
+        bindPdfTool();
+        bindTextDiffTool();
+    }
+
     function bind() {
         $("etUnitCategory")?.addEventListener("change", refreshUnitOptions);
         $("etUnitValue")?.addEventListener("input", updateUnitResult);
@@ -657,6 +1230,7 @@
         bindTimestampTool();
         bindUrlTool();
         bindCsvJsonTool();
+        bindExtraTools();
     }
 
     function openToolPage(sectionId) {
@@ -701,7 +1275,13 @@
         openJsonToolkit: "jsonToolkitSection",
         openTimestampConverter: "timestampConverterSection",
         openUrlEncoder: "urlEncoderSection",
-        openCsvJsonConverter: "csvJsonConverterSection"
+        openCsvJsonConverter: "csvJsonConverterSection",
+        openQrCodeGenerator: "qrCodeGeneratorSection",
+        openImageToolbox: "imageToolboxSection",
+        openPasswordGenerator: "passwordGeneratorSection",
+        openPdfToolkit: "pdfToolkitSection",
+        openColorToolkit: "colorToolkitSection",
+        openTextDiffChecker: "textDiffCheckerSection"
     };
 
     Object.entries(toolRoutes).forEach(([name, sectionId]) => {
