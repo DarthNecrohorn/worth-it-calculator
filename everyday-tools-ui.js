@@ -1013,21 +1013,7 @@
     }
 
     function parsePdfPageRanges(value, pageCount) {
-        const raw = String(value || "").trim();
-        if (!raw) return Array.from({ length: pageCount }, (_, index) => index);
-        const pages = new Set();
-        for (const piece of raw.split(/[\s,;]+/).filter(Boolean)) {
-            const match = piece.match(/^(\d+)(?:-(\d+))?$/);
-            if (!match) throw new Error("Use page numbers such as 1-3,5,8-10.");
-            const start = Number(match[1]);
-            const end = Number(match[2] || match[1]);
-            if (start < 1 || end < start || end > pageCount) {
-                throw new Error("Page selections must be between 1 and " + pageCount + ".");
-            }
-            for (let page = start; page <= end; page += 1) pages.add(page - 1);
-        }
-        if (!pages.size) throw new Error("Select at least one page.");
-        return [...pages].sort((a, b) => a - b);
+        return TOOLS.parsePageRanges(value, pageCount);
     }
 
     function updatePdfMode() {
