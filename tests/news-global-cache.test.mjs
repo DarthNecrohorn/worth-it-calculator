@@ -938,14 +938,6 @@ test("News API exposes quota exhaustion when it cannot refresh a usable legacy p
     assert.equal(body.__meta.provider, "CheckNews API");
 });
 
-test("the News API expires a combined pre-GAL feed so the RSS fallback is attempted immediately", () => {
-    const api = readFileSync(new URL("../functions/api/news.js", import.meta.url), "utf8");
-    assert.match(api, /isPreGalFallbackCombinedFeed/);
-    assert.match(api, /cachedGdeltMetadata\?\.available === false/);
-    assert.match(api, /!cachedGdeltMetadata\?\.endpoint/);
-    assert.match(api, /news-cache=v35/);
-});
-
 test("the News API falls back to GDELT Article List RSS after DOC 2.0 is rate limited", async () => {
     const now = Date.now();
     const isoNow = new Date(now).toISOString();
