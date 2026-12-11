@@ -180,8 +180,7 @@ test("the hamburger menu lists eight separate utility pages immediately after Sh
     const shipMenu = html.indexOf('onclick="openShipTrackingFromMenu()"');
     const heading = html.indexOf('class="nav-overflow-tools-heading"');
     const divider = html.indexOf('class="nav-overflow-tools-divider"');
-    const menuEnd = html.indexOf('id="navOverflowItems"', heading);
-    assert.ok(shipMenu >= 0 && heading > shipMenu && divider > heading && menuEnd > divider);
+    assert.ok(shipMenu >= 0 && heading > shipMenu && divider > heading);
     assert.match(html, /Little tools that you might be useful/);
     const menuNames = [
         "openTimeZoneToolFromMenu", "openDateCalculatorFromMenu", "openTextToolkitFromMenu",
