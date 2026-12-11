@@ -184,7 +184,7 @@ html.worth-it-initial-paint::before {
 <link rel="stylesheet" href="chat-delete-confirm.css?v=chat-delete-confirm-20261028b">
 <link rel="stylesheet" href="chat-realtime.css?v=chat-realtime-typing-20261028b">
 <link rel="stylesheet" href="section-themes.css?v=section-themes-20261030a">
-<link rel="stylesheet" href="everyday-tools.css?v=everyday-tools-independent-pages-20261211i">
+<link rel="stylesheet" href="everyday-tools.css?v=everyday-tools-independent-pages-20261211j">
     <link rel="stylesheet" href="web-shop.css?v=web-shop-heading-back-20261105a&amp;mobile-wallet-grid-20261108a&amp;phone-header-position=20261108b&amp;mobile-header-grid-layout=20261109a&amp;mobile-header-offsets=20261110e">
 <link rel="stylesheet" href="feedback-admin-overlays.css?v=feedback-admin-overlays-20261030b">
 <link rel="stylesheet" href="community-features.css?v=hamburger-instant-20261105a&amp;ugc-detail-favorite=20261106a&amp;mobile-theme-density-20261116a&amp;ugc-star-center-20261116a&amp;mobile-random-palette-20261123a">
@@ -324,7 +324,7 @@ html.worth-it-initial-paint::before {
         <hr class="nav-overflow-tools-divider">
         <div class="nav-tools-search-wrap">
             <label class="sr-only" for="navToolsSearch">Search useful tools</label>
-            <input type="search" class="nav-tools-search" id="navToolsSearch" placeholder="Search tools…" autocomplete="off" spellcheck="false" aria-label="Search the useful tools" aria-controls="navToolSearchResults">
+            <input type="search" class="nav-tools-search" id="navToolsSearch" placeholder="Search tools…" autocomplete="off" spellcheck="false" aria-label="Search the useful tools" >
             <span class="nav-tools-search-count" id="navToolSearchResults" role="status" aria-live="polite">14 tools</span>
         </div>
         <button type="button" class="nav-overflow-item nav-tool-item" onclick="openTimeZoneToolFromMenu()">
@@ -3011,7 +3011,7 @@ html.worth-it-initial-paint::before {
     <div class="et-tool-page-container">
         <div class="et-page-toolbar"><button type="button" class="et-button" onclick="window.backFromWorthItRoute ? window.backFromWorthItRoute('/') : showHome()">← Back to Worth It</button><span class="et-page-eyebrow">WORTH IT · TOOLS</span></div>
         <article class="et-card">
-            <header class="et-card-header"><span class="et-card-icon" aria-hidden="true">▦</span><div class="et-card-heading"><h2 id="etQrTitle">QR Code Generator</h2><p>Create downloadable QR codes for links, plain text, Wi-Fi networks, email addresses and phone numbers.</p></div></header>
+            <header class="et-card-header"><span class="et-card-icon" aria-hidden="true">▦</span><div class="et-card-heading"><h2 id="etQrTitle">QR Code Generator</h2><p>Create downloadable QR codes for links, plain text, Wi-Fi, email, phone numbers and shareable contact cards.</p></div></header>
             <div class="et-fields">
                 <div class="et-field et-field-full"><label for="etQrType">What should the QR code contain?</label><select class="et-select" id="etQrType"><option value="text">Text or website URL</option><option value="wifi">Wi-Fi connection</option><option value="email">Email address</option><option value="phone">Phone number</option><option value="contact">Contact card (vCard)</option></select></div>
                 <div class="et-field et-field-full" id="etQrTextWrap"><label for="etQrText">Text or URL</label><textarea class="et-textarea" id="etQrText" maxlength="2800" placeholder="https://example.com"></textarea></div>
@@ -3055,7 +3055,7 @@ html.worth-it-initial-paint::before {
     <div class="et-tool-page-container">
         <div class="et-page-toolbar"><button type="button" class="et-button" onclick="window.backFromWorthItRoute ? window.backFromWorthItRoute('/') : showHome()">← Back to Worth It</button><span class="et-page-eyebrow">WORTH IT · TOOLS</span></div>
         <article class="et-card">
-            <header class="et-card-header"><span class="et-card-icon" aria-hidden="true">🖼️</span><div class="et-card-heading"><h2 id="etImageTitle">Image Toolbox</h2><p>Resize images and convert PNG, JPG, WebP and GIF files to PNG, JPG or WebP.</p></div></header>
+            <header class="et-card-header"><span class="et-card-icon" aria-hidden="true">🖼️</span><div class="et-card-heading"><h2 id="etImageTitle">Image Toolbox</h2><p>Resize, rotate, flip and convert PNG, JPG, WebP and GIF images.</p></div></header>
             <div class="et-field">
                 <label for="etImageInput">Choose an image</label><input class="et-input" id="etImageInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
                 <span class="et-inline-note">Maximum 30 MB and 50 megapixels. Animated GIF files use their first frame.</span>
@@ -3111,7 +3111,7 @@ html.worth-it-initial-paint::before {
     <div class="et-tool-page-container">
         <div class="et-page-toolbar"><button type="button" class="et-button" onclick="window.backFromWorthItRoute ? window.backFromWorthItRoute('/') : showHome()">← Back to Worth It</button><span class="et-page-eyebrow">WORTH IT · TOOLS</span></div>
         <article class="et-card">
-            <header class="et-card-header"><span class="et-card-icon" aria-hidden="true">📄</span><div class="et-card-heading"><h2 id="etPdfTitle">PDF Toolkit</h2><p>Merge PDF files, extract selected pages, or rotate pages without uploading your documents.</p></div></header>
+            <header class="et-card-header"><span class="et-card-icon" aria-hidden="true">📄</span><div class="et-card-heading"><h2 id="etPdfTitle">PDF Toolkit</h2><p>Merge PDFs, extract or rotate pages, and reorder or remove pages without uploading your documents.</p></div></header>
             <div class="et-fields">
                 <div class="et-field et-field-full"><label for="etPdfMode">What would you like to do?</label><select class="et-select" id="etPdfMode"><option value="merge">Merge multiple PDF files</option><option value="extract">Extract selected pages</option><option value="rotate">Rotate selected pages</option><option value="reorder">Reorder / remove pages</option></select></div>
                 <div class="et-field et-field-full"><label for="etPdfFiles">Choose PDF file(s)</label><input class="et-input" id="etPdfFiles" type="file" accept="application/pdf,.pdf" multiple><span class="et-status" id="etPdfFileInfo">No PDF files selected.</span></div>
@@ -6472,8 +6472,8 @@ if($("carResults")){
 <script src="/ugc-calculator-engine.js?v=shared-v1-extraction-20261113a"></script>
 <script src="/ugc-calculators.js?v=blueprint-count-dimension-fence-fix-20261113a&amp;rev=page-count-description-20261104a&amp;visibility-restore=20261105a&amp;rev=ugc-publish-detail-routing-20261106a&amp;rev=ugc-square-card-pricing-favorites-20261106a-creator-username-label-20261106a-currency-units-stats-20261108a-save-currency-check-20261108a-owner-reaction-controls-20261108a-catalogue-inline-tags-20261108a&amp;card-preview-ellipsis-20261109a&amp;live-stat-sync-20261109a&amp;creator-discovery-slide-100=20261109a&amp;subscription-card-spacing=20261109a&amp;discovery-search-follow=20261109a&amp;ugc-card-description-120=20261109b&amp;reaction-policy=20261110a&amp;mobile-mode-guide-drawer=20261116a&amp;ugc-edit-details=20261116a&amp;ugc-title-edit-75-cooldown=20261116a"></script>
 <script src="/vendor/qrcode-generator.js?v=qrcode-generator-mit-20261211a"></script>
-<script src="/everyday-tools.js?v=everyday-tools-independent-pages-20261211i"></script>
-<script src="/everyday-tools-ui.js?v=everyday-tools-independent-pages-20261211i"></script>
+<script src="/everyday-tools.js?v=everyday-tools-independent-pages-20261211j"></script>
+<script src="/everyday-tools-ui.js?v=everyday-tools-independent-pages-20261211j"></script>
 <script src="/routing.js?v=profile-navigation-hardening-20261028b&amp;rev=ugc-calculator-profile-route-20261031a&amp;theme-preview-close=20261104b&amp;web-shop-settings-back=20261105a&amp;generic-route-back-20261109a&amp;hide-ugc-detail-on-route-20261109a"></script>
 
     <section class="worth-it-chat-call-overlay" id="worthItChatCallOverlay" role="dialog" aria-modal="true" aria-labelledby="worthItChatCallTitle" aria-hidden="true" hidden>
