@@ -3,7 +3,7 @@
     "use strict";
     const TOOLS = window.WorthItEverydayTools;
     const $ = id => document.getElementById(id);
-    if (!TOOLS || !$("shipTrackingSection") || !$("everydayToolsArea")) return;
+    if (!TOOLS || !document.querySelector("#app > .et-tool-page")) return;
 
     const numberFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 8 });
     const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "long", timeZone: "UTC" });
