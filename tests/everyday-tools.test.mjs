@@ -176,7 +176,7 @@ test("time-zone offset helper reports seasonal UTC offsets", () => {
     assert.equal(tools.getTimeZoneOffsetMinutes(winter, "Invalid/Zone"), null);
 });
 
-test("the hamburger menu lists eight separate utility pages immediately after Ship Tracking", () => {
+test("the hamburger menu lists fourteen separate utility pages immediately after Ship Tracking", () => {
     const shipMenu = html.indexOf('onclick="openShipTrackingFromMenu()"');
     const heading = html.indexOf('class="nav-overflow-tools-heading"');
     const divider = html.indexOf('class="nav-overflow-tools-divider"');
@@ -185,7 +185,9 @@ test("the hamburger menu lists eight separate utility pages immediately after Sh
     const menuNames = [
         "openTimeZoneToolFromMenu", "openDateCalculatorFromMenu", "openTextToolkitFromMenu",
         "openUnitConverterFromMenu", "openJsonToolkitFromMenu", "openTimestampConverterFromMenu",
-        "openUrlEncoderFromMenu", "openCsvJsonConverterFromMenu"
+        "openUrlEncoderFromMenu", "openCsvJsonConverterFromMenu", "openQrCodeGeneratorFromMenu",
+        "openImageToolboxFromMenu", "openPasswordGeneratorFromMenu", "openPdfToolkitFromMenu",
+        "openColorToolkitFromMenu", "openTextDiffCheckerFromMenu"
     ];
     let previous = divider;
     for (const name of menuNames) {
@@ -195,13 +197,15 @@ test("the hamburger menu lists eight separate utility pages immediately after Sh
     }
 });
 
-test("all eight tools are standalone sections outside Ship Tracking", () => {
+test("all fourteen tools are standalone sections outside Ship Tracking", () => {
     const shipStart = html.indexOf('<section class="ship-tracking-section" id="shipTrackingSection"');
     const shipEnd = html.indexOf("</section>", shipStart);
     const profile = html.indexOf('id="profileSection"');
     const ids = [
         "timeZoneToolSection", "dateCalculatorSection", "textToolkitSection", "unitConverterSection",
-        "jsonToolkitSection", "timestampConverterSection", "urlEncoderSection", "csvJsonConverterSection"
+        "jsonToolkitSection", "timestampConverterSection", "urlEncoderSection", "csvJsonConverterSection",
+        "qrCodeGeneratorSection", "imageToolboxSection", "passwordGeneratorSection",
+        "pdfToolkitSection", "colorToolkitSection", "textDiffCheckerSection"
     ];
     assert.ok(shipStart >= 0 && shipEnd > shipStart && profile > shipEnd);
     assert.doesNotMatch(html.slice(shipStart, shipEnd), /et-tool-page|et-tools-area|Little tools that you might be useful/);
@@ -235,7 +239,13 @@ test("each utility has its own shareable route and the old tools routes redirect
         ["/tools/json-toolkit", "openJsonToolkit"],
         ["/tools/timestamp-converter", "openTimestampConverter"],
         ["/tools/url-encoder-decoder", "openUrlEncoder"],
-        ["/tools/csv-json-converter", "openCsvJsonConverter"]
+        ["/tools/csv-json-converter", "openCsvJsonConverter"],
+        ["/tools/qr-code-generator", "openQrCodeGenerator"],
+        ["/tools/image-toolbox", "openImageToolbox"],
+        ["/tools/password-generator", "openPasswordGenerator"],
+        ["/tools/pdf-toolkit", "openPdfToolkit"],
+        ["/tools/color-toolkit", "openColorToolkit"],
+        ["/tools/text-diff-checker", "openTextDiffChecker"]
     ];
     for (const [path, opener] of routes) {
         assert.match(routeSource, new RegExp('"' + path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + '"\\s*:\\s*"' + opener + '"'));
@@ -299,7 +309,9 @@ test("all utility assets load before routing and inputs are not transmitted or p
 test("standalone tool UI initializes without the removed hub and each menu button opens its own page", () => {
     const sectionIds = [
         "timeZoneToolSection", "dateCalculatorSection", "textToolkitSection", "unitConverterSection",
-        "jsonToolkitSection", "timestampConverterSection", "urlEncoderSection", "csvJsonConverterSection"
+        "jsonToolkitSection", "timestampConverterSection", "urlEncoderSection", "csvJsonConverterSection",
+        "qrCodeGeneratorSection", "imageToolboxSection", "passwordGeneratorSection",
+        "pdfToolkitSection", "colorToolkitSection", "textDiffCheckerSection"
     ];
     const sections = sectionIds.map(id => ({ id, style: { display: "none" } }));
     const document = {
@@ -332,7 +344,13 @@ test("standalone tool UI initializes without the removed hub and each menu butto
         ["openJsonToolkitFromMenu", "jsonToolkitSection"],
         ["openTimestampConverterFromMenu", "timestampConverterSection"],
         ["openUrlEncoderFromMenu", "urlEncoderSection"],
-        ["openCsvJsonConverterFromMenu", "csvJsonConverterSection"]
+        ["openCsvJsonConverterFromMenu", "csvJsonConverterSection"],
+        ["openQrCodeGeneratorFromMenu", "qrCodeGeneratorSection"],
+        ["openImageToolboxFromMenu", "imageToolboxSection"],
+        ["openPasswordGeneratorFromMenu", "passwordGeneratorSection"],
+        ["openPdfToolkitFromMenu", "pdfToolkitSection"],
+        ["openColorToolkitFromMenu", "colorToolkitSection"],
+        ["openTextDiffCheckerFromMenu", "textDiffCheckerSection"]
     ];
 
     for (const [opener, targetId] of menuOpeners) {
@@ -492,4 +510,72 @@ test("utility controls execute real text, unit, date, time-zone, JSON, timestamp
     getElement("etCsvJsonConvert").dispatch("click");
     assert.match(getElement("etCsvJsonOutput").value, /"name": "Ada"/);
     assert.match(getElement("etCsvJsonStatus").textContent, /successfully/);
+});
+
+
+test("color toolkit converts HEX, RGB and HSL and calculates WCAG contrast", () => {
+    const tools = loadTools();
+    assert.deepEqual(tools.hexToRgb("#fff"), { r: 255, g: 255, b: 255 });
+    assert.deepEqual(tools.hexToRgb("#123456"), { r: 18, g: 52, b: 86 });
+    assert.equal(tools.hexToRgb("invalid"), null);
+    assert.equal(tools.rgbToHex({ r: 255, g: 0, b: 16 }), "#FF0010");
+    const hsl = tools.rgbToHsl({ r: 255, g: 0, b: 0 });
+    assert.equal(Math.round(hsl.h), 0);
+    assert.equal(Math.round(hsl.s), 100);
+    assert.equal(Math.round(hsl.l), 50);
+    assert.equal(tools.contrastRatio("#000000", "#FFFFFF"), 21);
+    assert.equal(tools.contrastRatio("#FFFFFF", "#FFFFFF"), 1);
+    assert.equal(tools.colorPalette("#7567DC").length, 8);
+});
+
+test("password generator uses a secure random source and includes selected character groups", () => {
+    const tools = loadTools();
+    let next = 11;
+    const secureSource = {
+        getRandomValues(buffer) {
+            buffer[0] = next++ % 100;
+            return buffer;
+        }
+    };
+    const password = tools.generatePassword({
+        length: 40, lowercase: true, uppercase: true, numbers: true, symbols: true
+    }, secureSource);
+    assert.equal(password.length, 40);
+    assert.match(password, /[a-z]/);
+    assert.match(password, /[A-Z]/);
+    assert.match(password, /[2-9]/);
+    assert.match(password, /[!@#$%^&*()_+=\[\]{}:,.?\-]/);
+    assert.throws(() => tools.generatePassword({ length: 6 }, secureSource), /between 8 and 128/);
+    assert.throws(() => tools.generatePassword({
+        length: 20, lowercase: false, uppercase: false, numbers: false, symbols: false
+    }, secureSource), /at least one/);
+    assert.throws(() => tools.generatePassword({ length: 20 }, null), /secure random-number generator/);
+});
+
+test("text diff checker identifies added, removed and unchanged lines", () => {
+    const tools = loadTools();
+    const result = tools.diffText("alpha\nsame\nremoved", "alpha\nsame\nadded\nlast");
+    assert.equal(result.added, 2);
+    assert.equal(result.removed, 1);
+    assert.equal(result.unchanged, 2);
+    assert.deepEqual(result.changes.map(change => change.type), ["equal", "equal", "remove", "add", "add"]);
+    const ignored = tools.diffText("Hello   world", "hello world", {
+        ignoreWhitespace: true, ignoreCase: true
+    });
+    assert.equal(ignored.added, 0);
+    assert.equal(ignored.removed, 0);
+    assert.equal(ignored.unchanged, 1);
+    assert.throws(() => tools.diffText("a\n".repeat(801), "b"), /too large/);
+});
+
+test("vendored QR code generator creates a real QR matrix and SVG output", () => {
+    const source = readFileSync(new URL("../vendor/qrcode-generator.js", import.meta.url), "utf8");
+    const sandbox = {};
+    vm.runInNewContext(source, sandbox);
+    assert.equal(typeof sandbox.qrcode, "function");
+    const qr = sandbox.qrcode(0, "M");
+    qr.addData("https://worth-it-calculator.pages.dev");
+    qr.make();
+    assert.ok(qr.getModuleCount() >= 21);
+    assert.match(qr.createSvgTag({ cellSize: 8, margin: 4, scalable: true }), /<svg/);
 });
