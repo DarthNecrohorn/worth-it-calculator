@@ -341,7 +341,14 @@ export async function seedGlobalNewsFeedIfMissing(
     return Number(result?.meta?.changes ?? result?.changes ?? 0) > 0;
 }
 
-export async function saveGlobalNewsFeed(db, token, payload, now = Date.now(), cacheKey = NEWS_CACHE_KEY) {
+export async function saveGlobalNewsFeed(
+    db,
+    token,
+    payload,
+    now = Date.now(),
+    cacheKey = NEWS_CACHE_KEY,
+    providerRetryAfterMs = 0
+) {
     requireD1(db);
     if (!token) throw new Error("A News refresh lock token is required to save the shared feed.");
     if (!isNewsFeedPayloadUsable(payload, now)) {
@@ -349,11 +356,20 @@ export async function saveGlobalNewsFeed(db, token, payload, now = Date.now(), c
     }
     const serialized = JSON.stringify(payload);
     const generatedAt = Date.parse(String(payload?.__meta?.generatedAt || "")) || now;
+    const boundedRetryAfterMs = Math.min(
+        6 * 60 * 60 * 1000,
+        Math.max(0, Number.isFinite(Number(providerRetryAfterMs)) ? Number(providerRetryAfterMs) : 0)
+    );
+    const nextRefreshAt = Math.max(
+        now + NEWS_REFRESH_INTERVAL_MS,
+        now + boundedRetryAfterMs
+    );
     const result = await db.prepare(
         `UPDATE ${NEWS_CACHE_TABLE}
          SET payload_json = ?,
              generated_at_ms = ?,
              last_success_at_ms = ?,
+             next_refresh_at_ms = MAX(next_refresh_at_ms, ?),
              refresh_lock_until_ms = 0,
              refresh_lock_token = NULL,
              last_error = NULL
@@ -362,13 +378,14 @@ export async function saveGlobalNewsFeed(db, token, payload, now = Date.now(), c
         serialized,
         generatedAt,
         now,
+        now + boundedRetryAfterMs,
         cacheKey,
         token
     ).run();
 
     const changes = Number(result?.meta?.changes ?? result?.changes ?? 0);
     if (changes < 1) throw new Error("The shared News refresh lock expired before the feed could be saved.");
-    return { generatedAt, savedAt: now, nextRefreshAt: now + NEWS_REFRESH_INTERVAL_MS };
+    return { generatedAt, savedAt: now, nextRefreshAt };
 }
 
 export async function releaseGlobalNewsRefresh(
