@@ -203,7 +203,7 @@ test("GDELT Article List RSS fetch makes one request and parses the official fee
         fetchImpl: async (url, options) => {
             calls++;
             assert.equal(url, "https://data.gdeltproject.org/gdeltv3/gal/feed.rss");
-            assert.match(options.headers.Accept, /application\\/rss\\+xml/);
+            assert.match(options.headers.Accept, /application\/rss\+xml/);
             return {
                 ok: true,
                 status: 200,
