@@ -14,6 +14,7 @@ on:
       - "tests/news-global-cache.test.mjs"
       - "tests/news-gdelt-provider.test.mjs"
       - "tests/news-checknews-provider.test.mjs"
+      - "news-ui.js"
       - "tests/news-freshness.test.mjs"
       - "tests/markets-last-updated.test.mjs"
 
@@ -34,7 +35,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for file in functions/api/news.js functions/lib/news-checknews.js functions/lib/news-cache.js functions/api/markets.js markets-ui.js; do
+          for file in functions/api/news.js functions/lib/news-checknews.js functions/lib/news-cache.js functions/api/markets.js markets-ui.js news-ui.js; do
             echo "Checking $file"
             node --input-type=module --check < "$file"
           done

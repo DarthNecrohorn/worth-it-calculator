@@ -430,10 +430,16 @@ const NEWS_SAVED_ARTICLES_MAX = 200;
  * Avoid refetching the same news payload every time visitors switch
  * away from and back to News. The snapshot remains available locally;
  * a fresh API check is allowed at most once per five minutes per tab.
+ *
+ * While News stays open, check once per minute. loadNews() applies the
+ * five-minute request cooldown, and the shared server cache controls
+ * the actual upstream refresh cadence and daily quota.
  */
 let newsLoadInProgress = false;
 let newsLastSuccessfulLoadAt = 0;
+let newsAutoRefreshTimer = null;
 const NEWS_MIN_REFRESH_INTERVAL_MS = 5 * 60 * 1000;
+const NEWS_AUTO_REFRESH_CHECK_INTERVAL_MS = 60 * 1000;
 const NEWS_MAX_AGE_MS = 72 * 60 * 60 * 1000;
 const NEWS_MAX_CATEGORY_ARTICLES = 12;
 const NEWS_MAX_FUTURE_SKEW_MS = 6 * 60 * 60 * 1000;
@@ -1493,6 +1499,24 @@ async function loadNews() {
 
 
 /* =========================================================
+   VISIBLE NEWS AUTO-REFRESH
+========================================================= */
+
+function ensureNewsAutoRefresh() {
+    if (newsAutoRefreshTimer !== null) return;
+
+    newsAutoRefreshTimer = window.setInterval(() => {
+        if (document.visibilityState === "hidden") return;
+
+        const section = document.getElementById("newsSection");
+        if (!section || section.style.display === "none") return;
+
+        void loadNews();
+    }, NEWS_AUTO_REFRESH_CHECK_INTERVAL_MS);
+}
+
+
+/* =========================================================
    NEWS
 ========================================================= */
 
@@ -1627,6 +1651,7 @@ function openNews() {
 
     initNewsCategoryButtons();
 
+    ensureNewsAutoRefresh();
     loadNews();
 
 }

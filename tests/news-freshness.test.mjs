@@ -831,3 +831,72 @@ test("News search and Saved controls are present and saving is browser-local", (
     assert.match(style, /\.news-card-save/);
 });
 
+
+
+test("News checks for a refreshed shared feed while open, but not while the tab or section is hidden", () => {
+    const start = newsUi.indexOf("function ensureNewsAutoRefresh()");
+    const end = newsUi.indexOf("\n}\n", start);
+    assert.ok(start >= 0 && end > start, "visible News auto-refresh helper exists");
+
+    const helperSource = newsUi.slice(start, end + 3);
+    let intervalCallback = null;
+    let intervalDelay = 0;
+    let intervalCount = 0;
+    let loadCount = 0;
+    const section = { style: { display: "block" } };
+    const fakeDocument = {
+        visibilityState: "visible",
+        getElementById(id) {
+            assert.equal(id, "newsSection");
+            return section;
+        }
+    };
+
+    const helpers = vm.runInNewContext(
+        "let newsAutoRefreshTimer = null; " +
+        "const NEWS_AUTO_REFRESH_CHECK_INTERVAL_MS = 60 * 1000; " +
+        helperSource +
+        "; ({ ensureNewsAutoRefresh });",
+        {
+            window: {
+                setInterval(callback, delay) {
+                    intervalCount += 1;
+                    intervalCallback = callback;
+                    intervalDelay = delay;
+                    return 42;
+                }
+            },
+            document: fakeDocument,
+            loadNews() { loadCount += 1; }
+        }
+    );
+
+    helpers.ensureNewsAutoRefresh();
+    helpers.ensureNewsAutoRefresh();
+    assert.equal(intervalCount, 1, "only one polling timer is created");
+    assert.equal(intervalDelay, 60 * 1000);
+
+    fakeDocument.visibilityState = "hidden";
+    intervalCallback();
+    assert.equal(loadCount, 0, "hidden browser tabs do not poll News");
+
+    fakeDocument.visibilityState = "visible";
+    section.style.display = "none";
+    intervalCallback();
+    assert.equal(loadCount, 0, "hidden News sections do not poll");
+
+    section.style.display = "block";
+    intervalCallback();
+    assert.equal(loadCount, 1, "visible News sections check for updated stories");
+
+    const openNewsStart = newsUi.indexOf("function openNews()");
+    assert.ok(openNewsStart >= 0);
+    const openNewsBody = newsUi.slice(openNewsStart);
+    assert.ok(
+        openNewsBody.indexOf("ensureNewsAutoRefresh();") < openNewsBody.indexOf("loadNews();"),
+        "opening News starts the single auto-refresh timer before the initial fetch"
+    );
+    assert.ok(newsUi.includes("const NEWS_MIN_REFRESH_INTERVAL_MS = 5 * 60 * 1000"));
+    assert.ok(newsUi.includes("const NEWS_AUTO_REFRESH_CHECK_INTERVAL_MS = 60 * 1000"));
+    assert.ok(html.includes("news-visible-auto-refresh=20261211a"));
+});
