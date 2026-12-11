@@ -1214,7 +1214,10 @@ begin
         raise exception 'A draft leaked into My Calculators.';
     end if;
     if not exists(select 1 from jsonb_array_elements(drafts->'items') x where x->>'id'=current_setting('test.ugc_draft_id')) then
-        raise exception 'My Drafts did not include the saved draft.';
+        raise exception 'My Drafts did not include the saved draft. Saved row: %; returned page: %',
+            (select row_to_json(c) from private.worth_it_user_calculators c
+              where c.id=current_setting('test.ugc_draft_id')::uuid),
+            drafts;
     end if;
     private_detail:=public.get_worth_it_ugc_calculator(current_setting('test.ugc_private_id')::uuid);
     if private_detail->>'visibility'<>'private' then raise exception 'Private visibility was not saved.'; end if;
