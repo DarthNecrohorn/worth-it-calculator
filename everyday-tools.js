@@ -133,7 +133,19 @@
         ].join("-");
     }
 
-    function dateDifference(startInput, endInput) {
+    function normalizeHolidaySet(holidays) {
+        if (!Array.isArray(holidays)) return new Set();
+        return new Set(holidays.filter(value => parseDateOnly(value) !== null));
+    }
+
+    function isIncludedDate(stamp, options, holidaySet) {
+        const weekday = new Date(stamp).getUTCDay();
+        if (options.excludeWeekends !== false && (weekday === 0 || weekday === 6)) return false;
+        if (options.excludeHolidays !== false && holidaySet.has(formatDateOnly(stamp))) return false;
+        return true;
+    }
+
+    function dateDifference(startInput, endInput, options = {}) {
         const start = parseDateOnly(startInput);
         const end = parseDateOnly(endInput);
         if (start === null || end === null) return null;
@@ -141,14 +153,15 @@
         const earlier = Math.min(start, end);
         const later = Math.max(start, end);
         const calendarDays = Math.round((later - earlier) / DAY_MS);
-        let businessDays = 0;
+        const holidaySet = normalizeHolidaySet(options.holidays);
+        let workingDays = 0;
         for (let stamp = earlier + DAY_MS; stamp <= later; stamp += DAY_MS) {
-            const weekday = new Date(stamp).getUTCDay();
-            if (weekday >= 1 && weekday <= 5) businessDays += 1;
+            if (isIncludedDate(stamp, options, holidaySet)) workingDays += 1;
         }
         return {
             calendarDays,
-            businessDays,
+            businessDays: workingDays,
+            workingDays,
             weeks: Math.floor(calendarDays / 7),
             remainingDays: calendarDays % 7,
             direction
@@ -162,6 +175,24 @@
         const date = new Date(start);
         date.setUTCDate(date.getUTCDate() + amount);
         return formatDateOnly(date.getTime());
+    }
+
+    function addWorkingDays(startInput, amountInput, options = {}) {
+        const start = parseDateOnly(startInput);
+        const amount = finiteNumber(amountInput);
+        if (start === null || amount === null || !Number.isInteger(amount) || Math.abs(amount) > 100000) return null;
+        if (amount === 0) return formatDateOnly(start);
+        const holidaySet = normalizeHolidaySet(options.holidays);
+        const direction = amount > 0 ? 1 : -1;
+        let remaining = Math.abs(amount);
+        let stamp = start;
+        let attempts = 0;
+        while (remaining > 0 && attempts < 700000) {
+            stamp += direction * DAY_MS;
+            attempts += 1;
+            if (isIncludedDate(stamp, options, holidaySet)) remaining -= 1;
+        }
+        return remaining === 0 ? formatDateOnly(stamp) : null;
     }
 
     function countText(textInput) {
@@ -185,13 +216,46 @@
         if (action === "uppercase") return text.toLocaleUpperCase();
         if (action === "lowercase") return text.toLocaleLowerCase();
         if (action === "title") {
-            return text.toLocaleLowerCase().replace(/(^|[\s([{])([\p{L}\p{N}])/gu, (match, prefix, character) =>
+            return text.toLocaleLowerCase().replace(/(^|[\\s([{])([\\p{L}\\p{N}])/gu, (match, prefix, character) =>
                 prefix + character.toLocaleUpperCase());
         }
         if (action === "clean") {
-            return text.split(/\r\n|\r|\n/).map(line => line.replace(/[ \t]+/g, " ").trim()).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+            return text.split(/\\r\\n|\\r|\\n/).map(line => line.replace(/[ \\t]+/g, " ").trim()).join("\\n").replace(/\\n{3,}/g, "\\n\\n").trim();
+        }
+        if (action === "duplicates") {
+            const seen = new Set();
+            return text.split(/\\r\\n|\\r|\\n/).filter(line => {
+                const key = line.trim().toLocaleLowerCase();
+                if (seen.has(key)) return false;
+                seen.add(key);
+                return true;
+            }).join("\\n");
+        }
+        if (action === "sortAZ" || action === "sortZA") {
+            const collator = new Intl.Collator(undefined, { sensitivity: "base", numeric: true });
+            return text.split(/\\r\\n|\\r|\\n/).sort((a, b) =>
+                action === "sortZA" ? collator.compare(b, a) : collator.compare(a, b)).join("\\n");
+        }
+        if (action === "slug") {
+            return text.normalize("NFD").replace(/\\p{M}/gu, "").toLocaleLowerCase()
+                .replace(/[^\\p{L}\\p{N}]+/gu, "-").replace(/^-+|-+$/g, "");
         }
         return text;
+    }
+
+    function findReplaceText(textInput, searchInput, replacementInput, caseSensitive = false) {
+        const text = String(textInput == null ? "" : textInput);
+        const search = String(searchInput == null ? "" : searchInput);
+        const replacement = String(replacementInput == null ? "" : replacementInput);
+        if (!search) return { text, replacements: 0 };
+        const escaped = search.replace(/[.*+?^\\x24{}()|[\\]\\\\]/g, "\\\\$&");
+        const matcher = new RegExp(escaped, caseSensitive ? "gu" : "giu");
+        let replacements = 0;
+        const output = text.replace(matcher, () => {
+            replacements += 1;
+            return replacement;
+        });
+        return { text: output, replacements };
     }
 
     function dateTimeParts(date, timeZone) {
@@ -249,6 +313,18 @@
         }
     }
 
+    function getTimeZoneOffsetMinutes(date, timeZone) {
+        if (!(date instanceof Date) || !Number.isFinite(date.getTime())) return null;
+        try {
+            const parts = dateTimeParts(date, timeZone);
+            const localAsUtc = dateTimeStampFromParts(parts);
+            const instantToSecond = date.getTime() - date.getUTCMilliseconds();
+            return Math.round((localAsUtc - instantToSecond) / 60000);
+        } catch (_) {
+            return null;
+        }
+    }
+
     function formatInTimeZone(date, timeZone) {
         try {
             return new Intl.DateTimeFormat("en-GB", {
@@ -269,9 +345,13 @@
         convertUnit,
         dateDifference,
         addCalendarDays,
+        addWorkingDays,
+        isValidDateOnly: value => parseDateOnly(value) !== null,
         countText,
         transformText,
+        findReplaceText,
         localDateTimeToInstant,
+        getTimeZoneOffsetMinutes,
         formatInTimeZone
     });
 })(window);
