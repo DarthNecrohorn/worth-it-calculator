@@ -66,8 +66,8 @@
     });
 
     const TIME_ZONES = Object.freeze([
-        ["UTC","UTC"],["Europe/Belgrade","Belgrade"],["Europe/London","London"],
-        ["Europe/Paris","Paris"],["Europe/Berlin","Berlin"],["Europe/Istanbul","Istanbul"],
+        ["UTC","UTC"],["Europe/London","London"],["Europe/Paris","Paris"],
+        ["Europe/Berlin","Berlin"],["Europe/Istanbul","Istanbul"],["Europe/Belgrade","Belgrade"],
         ["America/New_York","New York"],["America/Chicago","Chicago"],
         ["America/Denver","Denver"],["America/Los_Angeles","Los Angeles"],
         ["America/Toronto","Toronto"],["America/Sao_Paulo","São Paulo"],
