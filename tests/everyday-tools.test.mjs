@@ -10,6 +10,7 @@ const routeSource = readFileSync(new URL("../routing.js", import.meta.url), "utf
 const everydayCss = readFileSync(new URL("../everyday-tools.css", import.meta.url), "utf8");
 const calculatorThemeCss = readFileSync(new URL("../community-features.css", import.meta.url), "utf8");
 const ugcCss = readFileSync(new URL("../ugc-calculators.css", import.meta.url), "utf8");
+const siteThemeCss = readFileSync(new URL("../site-theme-system.css", import.meta.url), "utf8");
 
 function loadTools() {
     const window = {};
@@ -764,6 +765,10 @@ test("Custom Theme contrast tokens cover built-in cards, UGC and every Everyday 
     assert.ok(ugcCss.includes("html[data-worth-it-custom-theme] .ugc-calculator-card"));
     assert.ok(ugcCss.includes("var(--worth-it-theme-card-heading"));
     assert.ok(ugcCss.includes("html[data-worth-it-custom-theme] .ugc-maker-card"));
+    assert.ok(siteThemeCss.includes("body .et-tool-page .et-card"));
+    assert.ok(siteThemeCss.includes("body .et-tool-page .et-button-primary"));
+    assert.ok(siteThemeCss.includes("body .ugc-detail-header"));
+    assert.ok(siteThemeCss.includes('data-worth-it-card-style="glass"'));
 });
 
 test("useful-tools search field has a clear, accessible touch target", () => {
