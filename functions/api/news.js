@@ -812,8 +812,6 @@ export async function onRequestGet(context) {
             );
             gdeltArticleDiagnostics.categoryMatches[category] =
                 categorizedArticles.filter(article => article.provider === "GDELT DOC 2.0").length;
-            checkNewsArticleDiagnostics.categoryMatches[category] =
-                categorizedArticles.filter(article => article.provider === "CheckNews API").length;
 
             return { articles: categorizedArticles };
         }

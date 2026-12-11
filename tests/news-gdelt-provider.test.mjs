@@ -323,6 +323,15 @@ test("News article pipeline diagnostics expose bounded counts only", () => {
     );
 });
 
+test("combined News refresh has no dangling CheckNews diagnostics reference", () => {
+    const api = readFileSync(new URL("../functions/api/news.js", import.meta.url), "utf8");
+    assert.doesNotMatch(
+        api,
+        /checkNewsArticleDiagnostics/,
+        "the unused CheckNews diagnostics object must not be referenced without a declaration"
+    );
+});
+
 test("each shared News refresh combines both providers and retains global cache recovery", () => {
     const api = readFileSync(new URL("../functions/api/news.js", import.meta.url), "utf8");
     const diagnostic = readFileSync(new URL("../functions/api/news-gdelt-test.js", import.meta.url), "utf8");
