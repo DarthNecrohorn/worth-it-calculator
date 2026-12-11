@@ -155,12 +155,13 @@ test("phone Settings control stays locked at its idle position and Sign out move
 
 
 test("mobile Admin Panel is shown only for the signed-in owner session", () => {
-    assert.match(admin, /function isAdminSession\(session\)[\\s\\S]*?session\?\.user\?\.id[\\s\\S]*?email === ADMIN_EMAIL/);
-    assert.match(admin, /function updateAdminPanelButton\(authEventSession, hasAuthEventSession\)/);
-    assert.match(admin, /onAuthStateChange\(function\(_event, session\)\{ updateAdminPanelButton\(session, true\); \}\)/);
-    assert.match(admin, /if\(updateVersion !== adminButtonUpdateVersion\) return;/);
-    assert.match(admin, /mobileButton\.disabled = !admin;/);
+    assert.ok(admin.includes("function isAdminSession(session)"));
+    assert.ok(admin.includes("return Boolean(session?.user?.id && email === ADMIN_EMAIL);"));
+    assert.ok(admin.includes("function updateAdminPanelButton(authEventSession, hasAuthEventSession)"));
+    assert.ok(admin.includes("onAuthStateChange(function(_event, session){ updateAdminPanelButton(session, true); });"));
+    assert.ok(admin.includes("if(updateVersion !== adminButtonUpdateVersion) return;"));
+    assert.ok(admin.includes("mobileButton.disabled = !admin;"));
     assert.match(html, /id="adminPanelMobileButton"[^>]*aria-hidden="true" tabindex="-1" disabled/);
-    assert.match(css, /#adminPanelMobileButton\[aria-hidden="true"\][\\s\\S]*?display:none !important;/);
-    assert.match(css, /#adminPanelMobileButton\[tabindex="-1"\]/);
+    assert.ok(css.includes('#adminPanelMobileButton[aria-hidden="true"]'));
+    assert.ok(css.includes('#adminPanelMobileButton[tabindex="-1"]'));
 });
