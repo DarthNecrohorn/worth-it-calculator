@@ -148,12 +148,13 @@ class FakeD1 {
                     return { meta: { changes: 0 } };
                 }
                 if (sql.startsWith("UPDATE") && sql.includes("SET payload_json")) {
-                    const [json, generated, success, key, token] = values;
+                    const [json, generated, success, nextRefresh, key, token] = values;
                     if (db.row?.cache_key === key && db.row.refresh_lock_token === token) {
                         Object.assign(db.row, {
                             payload_json: json,
                             generated_at_ms: generated,
                             last_success_at_ms: success,
+                            next_refresh_at_ms: Math.max(db.row.next_refresh_at_ms, nextRefresh),
                             refresh_lock_until_ms: 0,
                             refresh_lock_token: null,
                             last_error: null
@@ -594,6 +595,31 @@ test("a saved global feed is reused by all requests until the shared interval ex
 
     const next = await claimGlobalNewsRefresh(db, 10_000 + NEWS_REFRESH_INTERVAL_MS);
     assert.ok(next);
+});
+
+test("a successful CheckNews feed still respects GDELT Retry-After before trying GDELT again", async () => {
+    const db = new FakeD1();
+    const now = 80_000;
+    await ensureGlobalNewsCache(db, "production", now);
+    const token = await claimGlobalNewsRefresh(db, now);
+    assert.ok(token);
+
+    const payload = {
+        world: [{
+            title: "A CheckNews story while GDELT is rate limited",
+            publishedAt: new Date(now).toISOString(),
+            provider: "CheckNews API"
+        }],
+        __meta: { generatedAt: new Date(now).toISOString() }
+    };
+    const upstreamRetryAfter = 2 * 60 * 60 * 1000;
+    await saveGlobalNewsFeed(db, token, payload, now, "production", upstreamRetryAfter);
+
+    assert.equal(db.row.refresh_lock_token, null);
+    assert.equal(db.row.last_error, null, "the usable CheckNews feed is still a successful refresh");
+    assert.equal(db.row.next_refresh_at_ms, now + upstreamRetryAfter);
+    assert.equal(await claimGlobalNewsRefresh(db, now + NEWS_REFRESH_INTERVAL_MS), null);
+    assert.ok(await claimGlobalNewsRefresh(db, now + upstreamRetryAfter));
 });
 
 test("a failed 429 attempt releases the lock and can retry after five minutes", async () => {
