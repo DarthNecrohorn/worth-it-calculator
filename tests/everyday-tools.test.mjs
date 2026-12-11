@@ -208,6 +208,8 @@ test("tool code is loaded before the router and safely handles local JSON and te
     assert.ok(html.indexOf("everyday-tools.js") < html.indexOf("everyday-tools-ui.js"));
     assert.ok(html.indexOf("everyday-tools-ui.js") < html.indexOf("routing.js"));
     assert.match(routeSource, /"\/tools"\s*:\s*"openEverydayTools"/);
+    assert.match(routeSource, /preserveCurrentRoute = name === "openShipTracking"[\s\S]{0,160}preserveRoute === true/);
+    assert.match(uiSource, /openShipTracking\(\{ preserveRoute: true \}\)/);
     assert.match(routeSource, /path === "\/wonderworld"[\s\S]{0,80}legacy-redirect/);
     assert.match(uiSource, /openEverydayTools/);
     assert.match(uiSource, /JSON\.parse\(source\)/);
