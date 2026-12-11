@@ -104,6 +104,10 @@ test("time-zone menus default to neutral UTC without reading device location", (
         "the UI must not inspect the visitor's device time zone");
     assert.match(uiSource, /setOptions\(\$\("etTimeFrom"\), zones, "UTC"\)/,
         "the starting time zone should default to UTC");
+    assert.match(uiSource, /function utcDateTimeValue\(date\) \{\s*return date\.toISOString\(\)\.slice\(0, 16\);/,
+        "the initial clock value should also be UTC, not the device's local clock");
+    assert.match(uiSource, /\$\("etTimeInput"\)\.value = utcDateTimeValue\(today\)/,
+        "the time converter should initialize with its UTC clock helper");
 });
 
 test("time zone conversion applies offsets and daylight-saving rules", () => {
