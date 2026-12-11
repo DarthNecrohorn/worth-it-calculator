@@ -653,6 +653,13 @@
         return String(value || "").replace(/([\\;,:"])/g, "\\$1");
     }
 
+
+    function escapeVCardValue(value) {
+        return String(value || "").replace(/\\/g, "\\\\")
+            .replace(/\r\n|\r|\n/g, "\\n")
+            .replace(/([,;])/g, "\\$1");
+    }
+
     function buildQrPayload() {
         const mode = $("etQrType")?.value || "text";
         if (mode === "wifi") {
@@ -681,6 +688,33 @@
             if (!/^\+?[\d\s().-]{5,24}$/.test(phone)) throw new Error("Enter a valid phone number.");
             return "tel:" + phone.replace(/[\s().-]/g, "");
         }
+        if (mode === "contact") {
+            const name = ($("etQrContactName")?.value || "").trim();
+            const organization = ($("etQrContactOrganization")?.value || "").trim();
+            const phone = ($("etQrContactPhone")?.value || "").trim();
+            const email = ($("etQrContactEmail")?.value || "").trim();
+            const website = ($("etQrContactWebsite")?.value || "").trim();
+            if (!name) throw new Error("Enter the contact's full name.");
+            if (phone && !/^\+?[\d\s().-]{5,32}$/.test(phone)) throw new Error("Enter a valid contact phone number.");
+            if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Enter a valid contact email address.");
+            let safeWebsite = "";
+            if (website) {
+                try {
+                    const parsed = new URL(website);
+                    if (!["http:", "https:"].includes(parsed.protocol)) throw new Error("unsupported protocol");
+                    safeWebsite = parsed.href;
+                } catch (_) {
+                    throw new Error("Enter a valid contact website starting with https:// or http://.");
+                }
+            }
+            const lines = ["BEGIN:VCARD", "VERSION:3.0", "FN:" + escapeVCardValue(name)];
+            if (organization) lines.push("ORG:" + escapeVCardValue(organization));
+            if (phone) lines.push("TEL;TYPE=VOICE:" + phone.replace(/[\s().-]/g, ""));
+            if (email) lines.push("EMAIL:" + email);
+            if (safeWebsite) lines.push("URL:" + safeWebsite);
+            lines.push("END:VCARD");
+            return lines.join("\r\n");
+        }
         const text = $("etQrText")?.value || "";
         if (!text.trim()) throw new Error("Enter text or a URL to create a QR code.");
         return text;
@@ -692,6 +726,7 @@
         $("etQrWifiWrap")?.toggleAttribute("hidden", mode !== "wifi");
         $("etQrEmailWrap")?.toggleAttribute("hidden", mode !== "email");
         $("etQrPhoneWrap")?.toggleAttribute("hidden", mode !== "phone");
+        $("etQrContactWrap")?.toggleAttribute("hidden", mode !== "contact");
         $("etQrWifiPasswordWrap")?.toggleAttribute("hidden", $("etQrWifiSecurity")?.value === "nopass");
     }
 
@@ -910,10 +945,36 @@
 
     function bindImageTool() {
         let aspectRatio = 1;
+        let lastQuarterTurn = false;
+        const syncImageOrientation = () => {
+            if (!imageBitmap) return;
+            const quarterTurn = [90, 270].includes(Number($("etImageRotation")?.value || 0));
+            if (quarterTurn !== lastQuarterTurn) {
+                const width = $("etImageWidth"), height = $("etImageHeight");
+                if (width && height) {
+                    const oldWidth = width.value;
+                    width.value = height.value;
+                    height.value = oldWidth;
+                }
+                lastQuarterTurn = quarterTurn;
+            }
+            const width = Number($("etImageWidth")?.value);
+            const height = Number($("etImageHeight")?.value);
+            if (width > 0 && height > 0) aspectRatio = width / height;
+        };
         $("etImageInput")?.addEventListener("change", async () => {
             await loadSelectedImage();
-            if (imageBitmap) aspectRatio = imageBitmap.width / imageBitmap.height;
+            if (imageBitmap) {
+                const quarterTurn = [90, 270].includes(Number($("etImageRotation")?.value || 0));
+                const width = quarterTurn ? imageBitmap.height : imageBitmap.width;
+                const height = quarterTurn ? imageBitmap.width : imageBitmap.height;
+                setInputValue($("etImageWidth"), String(width));
+                setInputValue($("etImageHeight"), String(height));
+                lastQuarterTurn = quarterTurn;
+                aspectRatio = width / height;
+            }
         });
+        $("etImageRotation")?.addEventListener("change", syncImageOrientation);
         $("etImageWidth")?.addEventListener("input", () => {
             const width = Number($("etImageWidth")?.value);
             if ($("etImageKeepRatio")?.checked && width > 0 && aspectRatio > 0) {
@@ -953,7 +1014,19 @@
                 context.fillStyle = "#ffffff";
                 context.fillRect(0, 0, width, height);
             }
-            context.drawImage(imageBitmap, 0, 0, width, height);
+            const rotation = Number($("etImageRotation")?.value || 0);
+            const quarterTurn = rotation === 90 || rotation === 270;
+            const drawWidth = quarterTurn ? height : width;
+            const drawHeight = quarterTurn ? width : height;
+            context.save();
+            context.translate(width / 2, height / 2);
+            context.rotate(rotation * Math.PI / 180);
+            context.scale(
+                $("etImageFlipHorizontal")?.checked ? -1 : 1,
+                $("etImageFlipVertical")?.checked ? -1 : 1
+            );
+            context.drawImage(imageBitmap, -drawWidth / 2, -drawHeight / 2, drawWidth, drawHeight);
+            context.restore();
             try {
                 const blob = await new Promise((resolve, reject) => {
                     canvas.toBlob(result => result ? resolve(result) : reject(new Error("This image format could not be created in your browser.")), format, quality);
@@ -1016,15 +1089,26 @@
         return TOOLS.parsePageRanges(value, pageCount);
     }
 
+    function parsePdfPageOrder(value, pageCount) {
+        return TOOLS.parsePageOrder(value, pageCount);
+    }
+
     function updatePdfMode() {
         const mode = $("etPdfMode")?.value || "merge";
-        $("etPdfPagesWrap")?.toggleAttribute("hidden", mode === "merge");
+        const usesPages = mode === "extract" || mode === "rotate" || mode === "reorder";
+        $("etPdfPagesWrap")?.toggleAttribute("hidden", !usesPages);
         $("etPdfRotationWrap")?.toggleAttribute("hidden", mode !== "rotate");
+        const hint = $("etPdfPagesHint");
+        if (hint) hint.textContent = mode === "reorder"
+            ? "Enter the exact new order, e.g. 3,1,2,4-6. Any page you omit will be removed. Duplicate pages are not allowed."
+            : "Page numbers start at 1. Use ranges such as 1-3,5. Leave blank to use all pages.";
         showValue($("etPdfModeNote"), mode === "merge"
             ? "PDFs are combined in the order shown by the file picker."
             : mode === "extract"
-                ? "Enter page numbers or ranges, for example 1-3,5. Leave blank to copy every page."
-                : "Choose pages to rotate, or leave blank to rotate every page.");
+                ? "Copy only the selected pages into a new PDF."
+                : mode === "rotate"
+                    ? "Choose pages to rotate, or leave blank to rotate every page."
+                    : "Set a custom page order. Unlisted pages will not appear in the output PDF.");
     }
 
     function bindPdfTool() {
@@ -1043,7 +1127,7 @@
                 showValue($("etPdfStatus"), "Choose one or more PDF files first.");
                 return;
             }
-            if (files.some(file => file.type !== "application/pdf" && !/\\.pdf$/i.test(file.name))) {
+            if (files.some(file => file.type !== "application/pdf" && !/\.pdf$/i.test(file.name))) {
                 showValue($("etPdfStatus"), "Only PDF files are supported.");
                 return;
             }
@@ -1056,7 +1140,7 @@
                 return;
             }
             if (mode !== "merge" && files.length !== 1) {
-                showValue($("etPdfStatus"), "Select exactly one PDF for page extraction or rotation.");
+                showValue($("etPdfStatus"), "Select exactly one PDF for page extraction, rotation or reordering.");
                 return;
             }
             const button = $("etPdfProcess");
@@ -1076,7 +1160,9 @@
                 } else {
                     const source = await PDFLib.PDFDocument.load(await files[0].arrayBuffer());
                     const pageCount = source.getPageCount();
-                    const selected = parsePdfPageRanges($("etPdfPages")?.value, pageCount);
+                    const selected = mode === "reorder"
+                        ? parsePdfPageOrder($("etPdfPages")?.value, pageCount)
+                        : parsePdfPageRanges($("etPdfPages")?.value, pageCount);
                     if (mode === "extract") {
                         const copied = await output.copyPages(source, selected);
                         copied.forEach(page => output.addPage(page));
@@ -1090,6 +1176,11 @@
                         const copied = await output.copyPages(source, source.getPageIndices());
                         copied.forEach(page => output.addPage(page));
                         outputName = "worth-it-rotated.pdf";
+                    }
+                    if (mode === "reorder") {
+                        const copied = await output.copyPages(source, selected);
+                        copied.forEach(page => output.addPage(page));
+                        outputName = "worth-it-reordered.pdf";
                     }
                 }
                 const bytes = await output.save();
@@ -1109,7 +1200,9 @@
                     ? files.length + " PDF files merged successfully."
                     : mode === "extract"
                         ? selected.length + " page(s) extracted successfully."
-                        : selected.length + " page(s) rotated successfully.");
+                        : mode === "rotate"
+                            ? selected.length + " page(s) rotated successfully."
+                            : selected.length + " page(s) reordered successfully; unlisted pages were removed.");
             } catch (error) {
                 showValue($("etPdfStatus"), error?.message || "The PDF could not be processed. It may be damaged or password-protected.");
             } finally {
@@ -1180,7 +1273,43 @@
         bindTextDiffTool();
     }
 
+
+    function updateToolMenuSearch() {
+        const search = $("navToolsSearch");
+        if (!search) return;
+        const query = String(search.value || "").trim().normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase();
+        const buttons = Array.from(document.querySelectorAll(".nav-tool-item"));
+        let visible = 0;
+        buttons.forEach(button => {
+            const content = String(button.textContent || "").normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase();
+            const matches = !query || content.includes(query);
+            button.hidden = !matches;
+            if (matches) visible += 1;
+        });
+        const status = $("navToolSearchResults");
+        showValue(status, query
+            ? (visible ? visible + " of " + buttons.length + " tools" : "No tools found")
+            : buttons.length + " tools");
+    }
+
+    function bindToolMenuSearch() {
+        const search = $("navToolsSearch");
+        if (!search) return;
+        search.addEventListener("input", updateToolMenuSearch);
+        search.addEventListener("keydown", event => {
+            if (event.key === "Escape" && search.value) {
+                search.value = "";
+                updateToolMenuSearch();
+                event.stopPropagation();
+            }
+        });
+        updateToolMenuSearch();
+    }
+
     function bind() {
+        bindToolMenuSearch();
         $("etUnitCategory")?.addEventListener("change", refreshUnitOptions);
         $("etUnitValue")?.addEventListener("input", updateUnitResult);
         $("etUnitFrom")?.addEventListener("change", updateUnitResult);
