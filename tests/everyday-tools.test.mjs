@@ -123,12 +123,12 @@ test("text toolkit removes duplicate lines, sorts and creates URL-friendly slugs
 
 test("find and replace treats special characters literally and supports case sensitivity", () => {
     const tools = loadTools();
-    assert.deepEqual(tools.findReplaceText("Price $5.00 and $5.00", "$5.00", "€7"), {
-        text: "Price €7 and €7", replacements: 2
-    });
-    assert.deepEqual(tools.findReplaceText("Apple apple", "apple", "pear", true), {
-        text: "Apple pear", replacements: 1
-    });
+    const first = tools.findReplaceText("Price $5.00 and $5.00", "$5.00", "€7");
+    assert.equal(first.text, "Price €7 and €7");
+    assert.equal(first.replacements, 2);
+    const second = tools.findReplaceText("Apple apple", "apple", "pear", true);
+    assert.equal(second.text, "Apple pear");
+    assert.equal(second.replacements, 1);
     assert.equal(tools.findReplaceText("unchanged", "", "x").replacements, 0);
 });
 
