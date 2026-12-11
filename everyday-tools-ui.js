@@ -1,23 +1,22 @@
-/* Everyday Tools UI — input stays in the current browser session. */
+/* Everyday Tools UI — all user-entered content stays in the browser. */
 (function () {
     "use strict";
     const TOOLS = window.WorthItEverydayTools;
     const $ = id => document.getElementById(id);
-    const SECTION_ID = "everydayToolsSection";
-    if (!TOOLS || !$(SECTION_ID)) return;
+    if (!TOOLS || !$("shipTrackingSection") || !$("everydayToolsArea")) return;
 
     const numberFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 8 });
     const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "long", timeZone: "UTC" });
+    let jsonOutputValue = "";
 
     function showValue(node, value) {
         if (node) node.textContent = value;
     }
 
     function localDateValue(date) {
-        const year = date.getFullYear();
-        const month = String(date.getMonth() + 1).padStart(2, "0");
-        const day = String(date.getDate()).padStart(2, "0");
-        return year + "-" + month + "-" + day;
+        return date.getFullYear() + "-" +
+            String(date.getMonth() + 1).padStart(2, "0") + "-" +
+            String(date.getDate()).padStart(2, "0");
     }
 
     function localDateTimeValue(date) {
@@ -36,6 +35,28 @@
             select.appendChild(option);
         });
         if (options.some(option => option.value === selectedValue)) select.value = selectedValue;
+    }
+
+    async function copyText(value, statusNode, successMessage) {
+        try {
+            if (navigator.clipboard?.writeText) {
+                await navigator.clipboard.writeText(value);
+            } else {
+                const temporary = document.createElement("textarea");
+                temporary.value = value;
+                temporary.setAttribute("readonly", "");
+                temporary.style.position = "fixed";
+                temporary.style.opacity = "0";
+                document.body.appendChild(temporary);
+                temporary.select();
+                const copied = document.execCommand("copy");
+                temporary.remove();
+                if (!copied) throw new Error("Copy unavailable");
+            }
+            showValue(statusNode, successMessage);
+        } catch (_) {
+            showValue(statusNode, "Copy is unavailable in this browser. Select the result and copy it manually.");
+        }
     }
 
     function unitsFor(category) {
@@ -78,43 +99,90 @@
             numberFormat.format(result) + " " + (to ? to.label.match(/\(([^)]+)\)$/)?.[1] : ""));
     }
 
+    function getHolidayDates() {
+        const raw = $("etHolidayDates")?.value || "";
+        const tokens = raw.split(/[,;\s]+/).map(value => value.trim()).filter(Boolean);
+        const valid = tokens.filter(value => TOOLS.isValidDateOnly(value));
+        return { dates: [...new Set(valid)], invalidCount: tokens.length - valid.length };
+    }
+
+    function getDateOptions() {
+        const holidays = getHolidayDates();
+        return {
+            excludeWeekends: $("etDateExcludeWeekends")?.checked !== false,
+            excludeHolidays: $("etDateExcludeHolidays")?.checked !== false,
+            holidays: holidays.dates,
+            invalidHolidayCount: holidays.invalidCount
+        };
+    }
+
     function updateDateTool() {
         const mode = $("etDateMode")?.value || "difference";
-        $("etDateEndWrap")?.toggleAttribute("hidden", mode !== "difference");
-        $("etDateAmountWrap")?.toggleAttribute("hidden", mode === "difference");
+        const isDifference = mode === "difference";
+        const isCountdown = mode === "countdown";
+        const isWorking = mode === "addWorking" || mode === "subtractWorking";
+        $("etDateEndWrap")?.toggleAttribute("hidden", !isDifference);
+        $("etDateAmountWrap")?.toggleAttribute("hidden", isDifference || isCountdown);
+        $("etDateCountdownWrap")?.toggleAttribute("hidden", !isCountdown);
+        $("etDateOptionsWrap")?.toggleAttribute("hidden", isCountdown || (!isDifference && !isWorking));
+        $("etDateHolidaysWrap")?.toggleAttribute("hidden", isCountdown || (!isDifference && !isWorking));
         const start = $("etDateStart")?.value || "";
         const result = $("etDateResult");
         const detail = $("etDateDetail");
-        if (mode === "difference") {
-            const difference = TOOLS.dateDifference(start, $("etDateEnd")?.value || "");
-            if (!difference) {
-                showValue(result, "Choose two valid dates");
-                showValue(detail, "Calendar days and weekdays will be calculated here.");
+        const options = getDateOptions();
+        if (isCountdown) {
+            const targetValue = $("etDateCountdown")?.value || "";
+            const target = targetValue ? new Date(targetValue) : null;
+            if (!target || !Number.isFinite(target.getTime())) {
+                showValue(result, "Choose a valid target date and time");
+                showValue(detail, "The countdown uses the local time on this device.");
                 return;
             }
-            showValue(result, numberFormat.format(difference.calendarDays) + " days");
+            let delta = target.getTime() - Date.now();
+            const past = delta < 0;
+            delta = Math.abs(delta);
+            const days = Math.floor(delta / 86400000);
+            const hours = Math.floor((delta % 86400000) / 3600000);
+            const minutes = Math.floor((delta % 3600000) / 60000);
+            showValue(result, (past ? " " : "") + days + " days · " + hours + " hours · " + minutes + " minutes");
+            showValue(detail, past ? "This date and time has already passed." : "Time remaining until " + target.toLocaleString() + ".");
+            return;
+        }
+        if (isDifference) {
+            const difference = TOOLS.dateDifference(start, $("etDateEnd")?.value || "", options);
+            if (!difference) {
+                showValue(result, "Choose two valid dates");
+                showValue(detail, "Calendar days and working days will be calculated here.");
+                return;
+            }
+            showValue(result, numberFormat.format(difference.calendarDays) + " calendar days");
             const weekText = difference.weeks ? difference.weeks + " weeks and " + difference.remainingDays + " days" : difference.remainingDays + " days";
-            showValue(detail, weekText + " · " + difference.businessDays + " working days (Monday–Friday, excluding the first date).");
+            const ruleText = options.excludeWeekends ? "weekends excluded" : "weekends included";
+            const holidayText = options.excludeHolidays ? "listed holidays excluded" : "listed holidays included";
+            showValue(detail, weekText + " · " + difference.workingDays + " counted days (" + ruleText + ", " + holidayText + ")." +
+                (options.invalidHolidayCount ? " " + options.invalidHolidayCount + " invalid holiday date(s) ignored." : ""));
             return;
         }
         const rawAmount = $("etDateAmount")?.value ?? "";
         const amount = Number(rawAmount);
         if (String(rawAmount).trim() === "" || !Number.isFinite(amount) || !Number.isInteger(amount) || Math.abs(amount) > 100000) {
             showValue(result, "Enter a whole number of days");
-            showValue(detail, "Use a value between −100,000 and 100,000.");
+            showValue(detail, "Use a value between 0 and 100,000.");
             return;
         }
-        const signed = mode === "subtract" ? -amount : amount;
-        const output = TOOLS.addCalendarDays(start, signed);
+        const signed = mode === "subtract" || mode === "subtractWorking" ? -amount : amount;
+        const output = isWorking
+            ? TOOLS.addWorkingDays(start, signed, options)
+            : TOOLS.addCalendarDays(start, signed);
         if (!output) {
             showValue(result, "Choose a valid start date");
-            showValue(detail, "The resulting calendar date will appear here.");
+            showValue(detail, "The resulting date could not be calculated.");
             return;
         }
-        const stamp = Date.parse(output + "T00:00:00Z");
-        showValue(result, dateFormat.format(new Date(stamp)));
-        showValue(detail, (signed >= 0 ? "Added " : "Subtracted ") + Math.abs(signed) +
-            " calendar days · " + output);
+        showValue(result, dateFormat.format(new Date(Date.parse(output + "T00:00:00Z"))));
+        const unit = isWorking ? "working days" : "calendar days";
+        showValue(detail, (signed >= 0 ? "Added " : "Subtracted ") + Math.abs(signed) + " " + unit + " · " + output +
+            (options.invalidHolidayCount ? " · " + options.invalidHolidayCount + " invalid holiday date(s) ignored." : ""));
     }
 
     function populateTimeZones() {
@@ -122,7 +190,62 @@
         const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
         const startingZone = zones.some(zone => zone.value === localZone) ? localZone : "UTC";
         setOptions($("etTimeFrom"), zones, startingZone);
-        setOptions($("etTimeTo"), zones, zones.some(zone => zone.value === "America/New_York") ? "America/New_York" : "UTC");
+        setOptions($("etTimeTo"), zones, "America/New_York");
+        setOptions($("etTimeCity3"), zones, "Asia/Tokyo");
+        setOptions($("etTimeCity4"), zones, "Australia/Sydney");
+    }
+
+    function formatOffset(minutes) {
+        const sign = minutes > 0 ? "+" : minutes < 0 ? "−" : "";
+        const absolute = Math.abs(minutes);
+        const hours = Math.floor(absolute / 60);
+        const remainder = absolute % 60;
+        return minutes === 0 ? "Same as reference" : sign + hours + (remainder ? "h " + remainder + "m" : "h");
+    }
+
+    function cityName(zone) {
+        return TOOLS.TIME_ZONES.find(item => item[0] === zone)?.[1] || zone;
+    }
+
+    function renderTimeComparison(instant, zones) {
+        const grid = $("etTimeCompareGrid");
+        if (!grid) return;
+        grid.replaceChildren();
+        const uniqueZones = [...new Set(zones)];
+        const baseZone = uniqueZones[0];
+        const baseOffset = TOOLS.getTimeZoneOffsetMinutes(instant, baseZone);
+        const formatter = new Intl.DateTimeFormat(undefined, {
+            timeZone: "UTC", weekday: "short", day: "2-digit", month: "short",
+            hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+        });
+        uniqueZones.forEach((zone, index) => {
+            const offset = TOOLS.getTimeZoneOffsetMinutes(instant, zone);
+            const card = document.createElement("div");
+            card.className = "et-time-city-card";
+            const city = document.createElement("strong");
+            city.textContent = cityName(zone);
+            const time = document.createElement("span");
+            const dateInZone = new Intl.DateTimeFormat(undefined, {
+                timeZone: zone, weekday: "short", day: "2-digit", month: "short",
+                hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+            }).format(instant);
+            time.textContent = dateInZone;
+            const difference = document.createElement("small");
+            difference.textContent = index === 0 ? "Reference city · " + zone : formatOffset(offset - baseOffset) + " vs. " + cityName(baseZone);
+            card.append(city, time, difference);
+            grid.appendChild(card);
+        });
+        const sampleOffsets = [-180, 180, 365].map(days => {
+            const sample = new Date(instant.getTime() + days * 86400000);
+            return uniqueZones.map(zone => TOOLS.getTimeZoneOffsetMinutes(sample, zone));
+        });
+        const changes = sampleOffsets.some(offsets =>
+            offsets.some((offset, index) => index > 0 &&
+                (offset - offsets[0]) !== (baseOffset === null ? offset - offsets[0] :
+                    TOOLS.getTimeZoneOffsetMinutes(instant, uniqueZones[index]) - baseOffset)));
+        showValue($("etTimeCompareWarning"), changes
+            ? "Daylight-saving changes can alter the time difference between these cities during the year. The cards show the difference for the selected date."
+            : "The displayed time differences are based on the selected date. Some regions may still change their clocks on dates not shown here.");
     }
 
     function updateTimeZoneResult() {
@@ -133,8 +256,15 @@
         if (!instant) {
             showValue($("etTimeResult"), "Choose a valid local date and time");
             showValue($("etTimeDetail"), "Times that do not exist during the daylight-saving clock change cannot be converted.");
+            $("etTimeCompareGrid")?.replaceChildren();
+            showValue($("etTimeCompareWarning"), "");
             return;
         }
+        const count = Number($("etTimeCompareCount")?.value || 3);
+        $("etTimeCity4Wrap")?.toggleAttribute("hidden", count !== 4);
+        const zones = [fromZone, toZone, $("etTimeCity3")?.value || "Asia/Tokyo"];
+        if (count === 4) zones.push($("etTimeCity4")?.value || "Australia/Sydney");
+        const uniqueZones = [...new Set(zones)];
         const converted = TOOLS.formatInTimeZone(instant, toZone);
         const sourceFormatted = TOOLS.formatInTimeZone(instant, fromZone);
         if (!converted || !sourceFormatted) {
@@ -143,7 +273,12 @@
             return;
         }
         showValue($("etTimeResult"), converted);
-        showValue($("etTimeDetail"), sourceFormatted + " in " + fromZone + " is the same moment as " + converted + " in " + toZone + ".");
+        showValue($("etTimeDetail"), sourceFormatted + " in " + cityName(fromZone) +
+            " is the same moment as " + converted + " in " + cityName(toZone) + ".");
+        renderTimeComparison(instant, uniqueZones);
+        if (uniqueZones.length !== zones.length) {
+            showValue($("etTimeCompareWarning"), "Each city should be different. Duplicate selections are shown only once.");
+        }
     }
 
     function updateTextStats() {
@@ -156,8 +291,168 @@
         showValue($("etTextReading"), stats.readingMinutes ? stats.readingMinutes + " min" : "0 min");
     }
 
-    function setMessage(message) {
+    function setTextMessage(message) {
         showValue($("etTextMessage"), message);
+    }
+
+    function bindTextToolkit() {
+        $("etTextInput")?.addEventListener("input", updateTextStats);
+        document.querySelectorAll("[data-et-text-action]").forEach(button => {
+            button.addEventListener("click", () => {
+                const input = $("etTextInput");
+                if (!input) return;
+                input.value = TOOLS.transformText(input.value, button.dataset.etTextAction);
+                updateTextStats();
+                input.focus();
+                setTextMessage("Text updated in this browser.");
+            });
+        });
+        $("etTextFindReplace")?.addEventListener("click", () => {
+            const input = $("etTextInput");
+            if (!input) return;
+            const result = TOOLS.findReplaceText(
+                input.value,
+                $("etTextFind")?.value || "",
+                $("etTextReplace")?.value || "",
+                $("etTextCaseSensitive")?.checked === true
+            );
+            if (!$("etTextFind")?.value) {
+                setTextMessage("Enter text to find first.");
+                return;
+            }
+            input.value = result.text;
+            updateTextStats();
+            setTextMessage(result.replacements + " replacement(s) made.");
+        });
+        $("etTextCopy")?.addEventListener("click", () =>
+            copyText($("etTextInput")?.value || "", $("etTextMessage"), "Text copied."));
+        $("etTextClear")?.addEventListener("click", () => {
+            if ($("etTextInput")) $("etTextInput").value = "";
+            updateTextStats();
+            setTextMessage("Text cleared.");
+        });
+    }
+
+    function appendJsonNode(parent, label, value, depth, counter) {
+        counter.nodes += 1;
+        if (counter.nodes > 1800 || depth > 30) return false;
+        const isContainer = value !== null && typeof value === "object";
+        if (!isContainer) {
+            const leaf = document.createElement("div");
+            leaf.className = "et-json-tree-leaf";
+            const key = document.createElement("strong");
+            key.textContent = label + ": ";
+            const content = document.createElement("span");
+            content.textContent = value === null ? "null" : String(value);
+            content.dataset.type = value === null ? "null" : typeof value;
+            leaf.append(key, content);
+            parent.appendChild(leaf);
+            return true;
+        }
+        const entries = Array.isArray(value) ? value.map((item, index) => [String(index), item]) : Object.entries(value);
+        const details = document.createElement("details");
+        details.className = "et-json-tree-node";
+        details.open = depth < 1;
+        const summary = document.createElement("summary");
+        summary.textContent = label + (Array.isArray(value) ? "  [ " + entries.length + " ]" : "  { " + entries.length + " }");
+        details.appendChild(summary);
+        const children = document.createElement("div");
+        children.className = "et-json-tree-children";
+        details.appendChild(children);
+        parent.appendChild(details);
+        for (const [childLabel, childValue] of entries) {
+            if (!appendJsonNode(children, childLabel, childValue, depth + 1, counter)) {
+                const limit = document.createElement("p");
+                limit.className = "et-inline-note";
+                limit.textContent = "Tree preview stopped at its safety limit. The JSON result is still available above.";
+                children.appendChild(limit);
+                break;
+            }
+        }
+        return true;
+    }
+
+    function showJsonError(source, error) {
+        let position = null;
+        let message = String(error?.message || "Invalid JSON");
+        const positionMatch = message.match(/position\s+(\d+)/i);
+        const lineMatch = message.match(/line\s+(\d+)\s+column\s+(\d+)/i);
+        if (positionMatch) position = Number(positionMatch[1]);
+        if (lineMatch) {
+            showValue($("etJsonStatus"), "Invalid JSON · line " + lineMatch[1] + ", column " + lineMatch[2] + ". " + message);
+            return;
+        }
+        if (position !== null && Number.isFinite(position)) {
+            const before = source.slice(0, position);
+            const line = before.split(/\r\n|\r|\n/).length;
+            const lastBreak = Math.max(before.lastIndexOf("\n"), before.lastIndexOf("\r"));
+            const column = before.length - lastBreak;
+            showValue($("etJsonStatus"), "Invalid JSON · line " + line + ", column " + column + ". " + message);
+            return;
+        }
+        showValue($("etJsonStatus"), "Invalid JSON. " + message);
+    }
+
+    function processJson(action) {
+        const source = $("etJsonInput")?.value || "";
+        if (!source.trim()) {
+            showValue($("etJsonStatus"), "Paste JSON first.");
+            return;
+        }
+        let parsed;
+        try {
+            parsed = JSON.parse(source);
+        } catch (error) {
+            $("etJsonOutput")?.toggleAttribute("hidden", false);
+            $("etJsonTree")?.toggleAttribute("hidden", true);
+            showValue($("etJsonOutput"), "");
+            jsonOutputValue = "";
+            showJsonError(source, error);
+            return;
+        }
+        const indent = Number($("etJsonIndent")?.value || 2);
+        const formatted = JSON.stringify(parsed, null, indent);
+        const minified = JSON.stringify(parsed);
+        jsonOutputValue = action === "minify" ? minified : formatted;
+        if ($("etJsonOutput")) {
+            $("etJsonOutput").textContent = action === "minify" ? minified : formatted;
+            $("etJsonOutput").hidden = action === "tree";
+        }
+        if ($("etJsonTree")) {
+            $("etJsonTree").replaceChildren();
+            $("etJsonTree").hidden = action !== "tree";
+            if (action === "tree") {
+                const counter = { nodes: 0 };
+                appendJsonNode($("etJsonTree"), "root", parsed, 0, counter);
+            }
+        }
+        const size = new Blob([source]).size;
+        if (action === "validate") {
+            showValue($("etJsonStatus"), "Valid JSON · " + numberFormat.format(size) + " bytes.");
+        } else if (action === "minify") {
+            showValue($("etJsonStatus"), "JSON minified · " + numberFormat.format(size) + " bytes in the input.");
+        } else if (action === "tree") {
+            showValue($("etJsonStatus"), "Valid JSON · interactive tree view.");
+        } else {
+            showValue($("etJsonStatus"), "Valid JSON · formatted with " + indent + " spaces.");
+        }
+    }
+
+    function bindJsonToolkit() {
+        document.querySelectorAll("[data-et-json-action]").forEach(button => {
+            button.addEventListener("click", () => processJson(button.dataset.etJsonAction));
+        });
+        $("etJsonCopy")?.addEventListener("click", () =>
+            copyText(jsonOutputValue, $("etJsonStatus"), "Result copied."));
+        $("etJsonClear")?.addEventListener("click", () => {
+            if ($("etJsonInput")) $("etJsonInput").value = "";
+            if ($("etJsonOutput")) $("etJsonOutput").textContent = "";
+            $("etJsonTree")?.replaceChildren();
+            $("etJsonTree")?.toggleAttribute("hidden", true);
+            $("etJsonOutput")?.toggleAttribute("hidden", false);
+            jsonOutputValue = "";
+            showValue($("etJsonStatus"), "JSON input and result cleared.");
+        });
     }
 
     function bind() {
@@ -174,12 +469,13 @@
             updateUnitResult();
         });
 
-        ["etDateMode", "etDateStart", "etDateEnd", "etDateAmount"].forEach(id => {
+        ["etDateMode", "etDateStart", "etDateEnd", "etDateAmount", "etDateCountdown",
+            "etDateExcludeWeekends", "etDateExcludeHolidays", "etHolidayDates"].forEach(id => {
             $(id)?.addEventListener("input", updateDateTool);
             $(id)?.addEventListener("change", updateDateTool);
         });
 
-        ["etTimeInput", "etTimeFrom", "etTimeTo"].forEach(id => {
+        ["etTimeInput", "etTimeFrom", "etTimeTo", "etTimeCity3", "etTimeCity4", "etTimeCompareCount"].forEach(id => {
             $(id)?.addEventListener("input", updateTimeZoneResult);
             $(id)?.addEventListener("change", updateTimeZoneResult);
         });
@@ -192,65 +488,24 @@
             updateTimeZoneResult();
         });
 
-        $("etTextInput")?.addEventListener("input", updateTextStats);
-        document.querySelectorAll("[data-et-text-action]").forEach(button => {
-            button.addEventListener("click", () => {
-                const input = $("etTextInput");
-                if (!input) return;
-                input.value = TOOLS.transformText(input.value, button.dataset.etTextAction);
-                updateTextStats();
-                input.focus();
-                setMessage("Text updated in this browser.");
-            });
-        });
-        $("etTextCopy")?.addEventListener("click", async () => {
-            const input = $("etTextInput");
-            if (!input) return;
-            try {
-                if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(input.value);
-                else {
-                    input.focus();
-                    input.select();
-                    if (!document.execCommand("copy")) throw new Error("Copy was not available.");
-                }
-                setMessage("Text copied.");
-            } catch (_) {
-                setMessage("Copy is not available in this browser. Select the text and copy it manually.");
-            }
-        });
-        $("etTextClear")?.addEventListener("click", () => {
-            if ($("etTextInput")) $("etTextInput").value = "";
-            updateTextStats();
-            setMessage("Text cleared.");
-        });
+        bindTextToolkit();
+        bindJsonToolkit();
     }
 
     function openEverydayTools() {
-        const section = $(SECTION_ID);
-        if (!section) return;
-        document.documentElement.classList.remove("settings-open");
-        if ($("settingsPanel")) $("settingsPanel").style.display = "none";
-        if ($("settingsPage")) $("settingsPage").style.display = "none";
-        if ($("homePage")) $("homePage").style.display = "none";
-        document.querySelectorAll("#app > section").forEach(node => {
-            if (node !== section) node.style.display = "none";
+        if (typeof window.openShipTracking === "function") {
+            window.openShipTracking();
+        } else {
+            const shipSection = $("shipTrackingSection");
+            if (shipSection) shipSection.style.display = "block";
+        }
+        window.requestAnimationFrame(() => {
+            $("littleToolsIntro")?.scrollIntoView({ behavior: "auto", block: "start" });
         });
-        document.querySelectorAll("#app .app").forEach(node => {
-            node.classList.remove("active");
-            node.style.display = "none";
-        });
-        $("ugcDetailSection")?.setAttribute("hidden", "");
-        if (typeof window.hideWorthItProfileSection === "function") window.hideWorthItProfileSection();
-        if (typeof window.hideWaterLevelsSection === "function") window.hideWaterLevelsSection();
-        if (typeof window.hideShipTrackingSection === "function") window.hideShipTrackingSection();
-        if (typeof window.closeMoreMenu === "function") window.closeMoreMenu();
-        section.style.display = "block";
-        window.scrollTo({ top: 0, behavior: "instant" });
     }
 
     function hideEverydayToolsSection() {
-        const section = $(SECTION_ID);
-        if (section) section.style.display = "none";
+        // Legacy hook retained for the shared router. The tools now live below Ship Tracking.
     }
 
     window.openEverydayTools = openEverydayTools;
@@ -265,6 +520,10 @@
     if ($("etDateEnd")) {
         const nextWeek = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 7);
         $("etDateEnd").value = localDateValue(nextWeek);
+    }
+    if ($("etDateCountdown")) {
+        const target = new Date(today.getTime() + 7 * 86400000);
+        $("etDateCountdown").value = localDateTimeValue(target);
     }
     if ($("etTimeInput")) $("etTimeInput").value = localDateTimeValue(today);
 
