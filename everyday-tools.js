@@ -217,29 +217,29 @@
         if (action === "uppercase") return text.toLocaleUpperCase();
         if (action === "lowercase") return text.toLocaleLowerCase();
         if (action === "title") {
-            return text.toLocaleLowerCase().replace(/(^|[\\s([{])([\\p{L}\\p{N}])/gu, (match, prefix, character) =>
+            return text.toLocaleLowerCase().replace(/(^|[\s([{])([\p{L}\p{N}])/gu, (match, prefix, character) =>
                 prefix + character.toLocaleUpperCase());
         }
         if (action === "clean") {
-            return text.split(/\\r\\n|\\r|\\n/).map(line => line.replace(/[ \\t]+/g, " ").trim()).join("\\n").replace(/\\n{3,}/g, "\\n\\n").trim();
+            return text.split(/\r\n|\r|\n/).map(line => line.replace(/[ \t]+/g, " ").trim()).join("\n").replace(/\n{3,}/g, "\n\n").trim();
         }
         if (action === "duplicates") {
             const seen = new Set();
-            return text.split(/\\r\\n|\\r|\\n/).filter(line => {
+            return text.split(/\r\n|\r|\n/).filter(line => {
                 const key = line.trim().toLocaleLowerCase();
                 if (seen.has(key)) return false;
                 seen.add(key);
                 return true;
-            }).join("\\n");
+            }).join("\n");
         }
         if (action === "sortAZ" || action === "sortZA") {
             const collator = new Intl.Collator(undefined, { sensitivity: "base", numeric: true });
-            return text.split(/\\r\\n|\\r|\\n/).sort((a, b) =>
-                action === "sortZA" ? collator.compare(b, a) : collator.compare(a, b)).join("\\n");
+            return text.split(/\r\n|\r|\n/).sort((a, b) =>
+                action === "sortZA" ? collator.compare(b, a) : collator.compare(a, b)).join("\n");
         }
         if (action === "slug") {
-            return text.normalize("NFD").replace(/\\p{M}/gu, "").toLocaleLowerCase()
-                .replace(/[^\\p{L}\\p{N}]+/gu, "-").replace(/^-+|-+$/g, "");
+            return text.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase()
+                .replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "");
         }
         return text;
     }
