@@ -208,7 +208,7 @@ test("all fourteen tools are standalone sections outside Ship Tracking", () => {
         "pdfToolkitSection", "colorToolkitSection", "textDiffCheckerSection"
     ];
     assert.ok(shipStart >= 0 && shipEnd > shipStart && profile > shipEnd);
-    assert.doesNotMatch(html.slice(shipStart, shipEnd), /et-tool-page|et-tools-area|Little tools that you might be useful/);
+    assert.doesNotMatch(html.slice(shipStart, shipEnd), /et-tool-page|et-tools-area|Little tools that you might find useful/);
     let previous = shipEnd;
     for (const id of ids) {
         const position = html.indexOf('id="' + id + '"');
