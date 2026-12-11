@@ -333,17 +333,22 @@ test("CheckNews rate-limit and network failures have sanitized stage codes", asy
     );
 });
 
-test("News endpoint uses CheckNews when GDELT rejects the shared request and exposes provider attribution", async () => {
+test("News fetches GDELT and CheckNews together and preserves provider-specific attribution", async () => {
     const { readFileSync } = await import("node:fs");
     const api = readFileSync(new URL("../functions/api/news.js", import.meta.url), "utf8");
+    const ui = readFileSync(new URL("../news-ui.js", import.meta.url), "utf8");
 
-    assert.match(api, /fetchCheckNewsArticles/);
-    assert.match(api, /GDELT primary source failed/);
-    assert.match(api, /CheckNews fallback failed/);
-    assert.match(api, /activeNewsProvider/);
+    assert.match(api, /Promise\.allSettled/);
+    assert.match(api, /fetchGdeltDocArticles\(\)/);
+    assert.match(api, /fetchCheckNewsArticles\(\)/);
+    assert.match(api, /provider: "GDELT DOC 2\.0 \+ CheckNews API"/);
+    assert.match(api, /provider:\s*article\.provider/);
     assert.match(api, /storyUrl:\s*article\.storyUrl/);
-    assert.match(api, /dateLabel:\s*article\.dateLabel\s*\|\|\s*"Seen by GDELT"/);
-    assert.match(api, /CheckNews API/);
+    assert.match(api, /article\.dateLabel\s*\|\|\s*"Seen by GDELT"/);
+    assert.match(ui, /Coverage via CheckNews/);
+    assert.match(ui, /Metadata via GDELT/);
+    assert.match(ui, /key: "gdelt"/);
+    assert.match(ui, /key: "checknews"/);
 });
 
 test("News classifies CheckNews fallback failures separately from GDELT failures", () => {
@@ -357,7 +362,7 @@ test("News classifies CheckNews fallback failures separately from GDELT failures
     );
     assert.equal(
         classifyNewsRefreshError(
-            "GDELT primary source failed (GDELT_RATE_LIMIT); CheckNews fallback failed (CHECKNEWS_RATE_LIMIT)."
+            "GDELT source failed (GDELT_RATE_LIMIT); CheckNews source failed (CHECKNEWS_RATE_LIMIT)."
         ),
         "CHECKNEWS_RATE_LIMIT"
     );
