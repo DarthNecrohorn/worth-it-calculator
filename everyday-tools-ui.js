@@ -484,7 +484,7 @@
             return;
         }
         let unit = $("etTimestampUnit")?.value || "auto";
-        if (unit === "auto") unit = Math.abs(numeric) >= 1e12 ? "milliseconds" : "seconds";
+        if (unit === "auto") unit = Math.abs(numeric) >= 1e11 ? "milliseconds" : "seconds";
         const milliseconds = unit === "seconds" ? numeric * 1000 : numeric;
         const date = new Date(milliseconds);
         if (!Number.isFinite(date.getTime())) {
