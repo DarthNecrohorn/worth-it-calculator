@@ -138,27 +138,32 @@
 
     function discover(progressInput, combo) {
         const progress = normalizeProgress(progressInput);
-        if (!combo || !RECIPE_BY_PAIR.has(combo.key)) return {progress,isNew:false};
-        const isNew = !progress.discoveredItems.includes(combo.result);
-        if (isNew) progress.discoveredItems.push(combo.result);
-        if (!progress.discoveredRecipes.includes(combo.key)) progress.discoveredRecipes.push(combo.key);
+        const recipe = combo && RECIPE_BY_PAIR.get(combo.key);
+        if (!recipe) return {progress,isNew:false};
+        const isNew = !progress.discoveredItems.includes(recipe.result);
+        if (isNew) progress.discoveredItems.push(recipe.result);
+        if (!progress.discoveredRecipes.includes(recipe.key)) progress.discoveredRecipes.push(recipe.key);
         return {progress:normalizeProgress(progress),isNew};
     }
 
     function saveExperiment(progressInput, combo, now) {
         const progress = normalizeProgress(progressInput);
-        if (!combo || !RECIPE_BY_PAIR.has(combo.key)) return {progress,saved:false};
-        const existing = progress.savedExperiments.find(item => item.first === combo.first && item.second === combo.second);
+        const recipe = combo && RECIPE_BY_PAIR.get(combo.key);
+        if (!recipe) return {progress,saved:false};
+        const firstItem = ITEM_BY_ID.get(recipe.first);
+        const secondItem = ITEM_BY_ID.get(recipe.second);
+        const resultItem = ITEM_BY_ID.get(recipe.result);
+        const existing = progress.savedExperiments.find(item => item.first === recipe.first && item.second === recipe.second);
         if (existing) return {progress,saved:false};
         if (progress.savedExperiments.length >= 60) progress.savedExperiments.shift();
         const savedAt = typeof now === "string" ? now : new Date().toISOString();
         progress.savedExperiments.push({
-            id: combo.key + ":" + savedAt,
-            first: combo.first,
-            second: combo.second,
-            result: combo.result,
+            id: recipe.key + ":" + savedAt,
+            first: recipe.first,
+            second: recipe.second,
+            result: recipe.result,
             savedAt,
-            title: combo.firstItem.name + " + " + combo.secondItem.name + " → " + combo.resultItem.name
+            title: firstItem.name + " + " + secondItem.name + " → " + resultItem.name
         });
         return {progress:normalizeProgress(progress),saved:true};
     }
