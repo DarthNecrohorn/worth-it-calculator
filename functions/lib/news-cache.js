@@ -371,24 +371,32 @@ export async function saveGlobalNewsFeed(db, token, payload, now = Date.now(), c
     return { generatedAt, savedAt: now, nextRefreshAt: now + NEWS_REFRESH_INTERVAL_MS };
 }
 
-export async function releaseGlobalNewsRefresh(db, token, errorMessage = "News refresh failed.", cacheKey = NEWS_CACHE_KEY) {
+export async function releaseGlobalNewsRefresh(
+    db,
+    token,
+    errorMessage = "News refresh failed.",
+    cacheKey = NEWS_CACHE_KEY,
+    retryAfterMs = NEWS_FAILED_RETRY_INTERVAL_MS
+) {
     if (!db || !token) return false;
     const safeMessage = String(errorMessage || "News refresh failed.").slice(0, 500);
+    const retryDelayMs = Math.min(
+        6 * 60 * 60 * 1000,
+        Math.max(
+            NEWS_FAILED_RETRY_INTERVAL_MS,
+            Number.isFinite(Number(retryAfterMs)) ? Number(retryAfterMs) : 0
+        )
+    );
     try {
         const result = await db.prepare(
             `UPDATE ${NEWS_CACHE_TABLE}
-             SET next_refresh_at_ms = CASE
-                     WHEN next_refresh_at_ms > last_attempt_at_ms + ?
-                     THEN last_attempt_at_ms + ?
-                     ELSE next_refresh_at_ms
-                 END,
+             SET next_refresh_at_ms = last_attempt_at_ms + ?,
                  refresh_lock_until_ms = 0,
                  refresh_lock_token = NULL,
                  last_error = ?
              WHERE cache_key = ? AND refresh_lock_token = ?`
         ).bind(
-            NEWS_FAILED_RETRY_INTERVAL_MS,
-            NEWS_FAILED_RETRY_INTERVAL_MS,
+            retryDelayMs,
             safeMessage,
             cacheKey,
             token
