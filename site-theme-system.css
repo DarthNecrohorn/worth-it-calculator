@@ -1668,3 +1668,26 @@ html[data-worth-it-custom-theme] body .nav .nav-inner > .menu-btn:active:not(:di
         display:none !important;
     }
 }
+
+
+/* Keep the Settings Custom Themes promo heading and Premium label on
+   separate, predictable lines on desktop, tablet and phone. */
+body .settings-custom-theme-promo-head {
+    display:flex !important;
+    flex-direction:column !important;
+    align-items:flex-start !important;
+    gap:4px !important;
+}
+body .settings-custom-theme-promo-title {
+    display:flex !important;
+    align-items:center !important;
+    gap:6px !important;
+    min-width:0;
+}
+body .settings-custom-theme-premium {
+    display:block !important;
+    width:max-content;
+    max-width:100%;
+    white-space:nowrap !important;
+    line-height:1.2;
+}

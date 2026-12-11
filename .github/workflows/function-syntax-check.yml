@@ -96,6 +96,9 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Run Settings Custom Themes promo layout regression
+        run: node --test tests/settings-ui-copy.test.mjs
+
       - name: Run Shop affiliate feed, pagination and API tests
         run: node --test tests/awin-cloud-of-goods-feed.test.mjs
 
