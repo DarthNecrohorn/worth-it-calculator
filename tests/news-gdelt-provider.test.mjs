@@ -406,7 +406,7 @@ test("each shared News refresh combines both providers and retains global cache 
         "newsProviderDiagnostics.gdelt",
         "newsProviderDiagnostics.checknews",
         "newsUpstreamRequestCounts.checknews",
-        "news-cache=v35",
+        "news-cache=v36",
         "news-cache-stale=v27",
         "seedGlobalNewsFeedIfMissing",
         "findUsableEdgeNewsBackup(",
