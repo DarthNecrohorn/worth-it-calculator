@@ -177,7 +177,7 @@ html.worth-it-initial-paint::before {
 })();
 </script>
 
-<link rel="stylesheet" href="style.css?v=worth-it-custom-palette-20261104c&news-search-saved-relative-time-20261210a&rev=auth-modal-compact-remember-me-20261115&shop-responsive-mobile-grid-20261207a&shop-availability-ellipsis-20261207a&shop-affiliate-directory-toggle-20261207a&signup-close-right-standard-hover=20261115b&desktop-profile-avatar=20261109a&chat-media-compact=20261116a&group-roster-header-mobile-nav=20261116b&chat-overlay-visible-nav-hide=20261116a&chat-mobile-list-drawer=20261116a&settings-gear-glyph=20261116a&mobile-menu-autofill-fix=20261126a&chat-group-dialog-flags=20261127a&news-mobile-two-column=20261210a&own-profile-stats-ac-flag=20261127a&own-profile-offset-v2=20261127b&own-profile-badge-hover=20261127a&mobile-logged-out-signin-label=20261207d&mobile-admin-signout-polish=20261211c&phone-touch-positioning=20261211b">
+<link rel="stylesheet" href="style.css?v=worth-it-custom-palette-20261104c&rev=auth-modal-compact-remember-me-20261115&shop-responsive-mobile-grid-20261207a&shop-availability-ellipsis-20261207a&shop-affiliate-directory-toggle-20261207a&signup-close-right-standard-hover=20261115b&desktop-profile-avatar=20261109a&chat-media-compact=20261116a&group-roster-header-mobile-nav=20261116b&chat-overlay-visible-nav-hide=20261116a&chat-mobile-list-drawer=20261116a&settings-gear-glyph=20261116a&mobile-menu-autofill-fix=20261126a&chat-group-dialog-flags=20261127a&news-mobile-two-column=20261210a&own-profile-stats-ac-flag=20261127a&own-profile-offset-v2=20261127b&own-profile-badge-hover=20261127a&mobile-logged-out-signin-label=20261207d&mobile-admin-signout-polish=20261211c&phone-touch-positioning=20261211b">
 <link rel="stylesheet" href="chat-enhancements.css?v=chat-safety-note-wallpaper-density-20261029a">
 <link rel="stylesheet" href="chat-ux-polish.css?v=chat-message-profile-hit-targets-20261029a">
 <link rel="stylesheet" href="chat-actions.css?v=chat-message-actions-20261028c">
@@ -238,14 +238,6 @@ html.worth-it-initial-paint::before {
         <span>
             <strong>Weather</strong>
             <small>Current weather &amp; forecast</small>
-        </span>
-    </button>
-
-    <button type="button" class="nav-secondary-item" onclick="openNews()">
-        <span>📰</span>
-        <span>
-            <strong>News</strong>
-            <small>Latest news &amp; stories</small>
         </span>
     </button>
 
@@ -619,14 +611,6 @@ html.worth-it-initial-paint::before {
             <span>
                 <strong>Weather</strong>
                 <small>Current conditions &amp; forecast</small>
-            </span>
-        </button>
-
-        <button type="button" class="more-menu-item" onclick="closeMoreMenu();openNews()">
-            <span>📰</span>
-            <span>
-                <strong>News</strong>
-                <small>Latest news &amp; stories</small>
             </span>
         </button>
 
@@ -2464,211 +2448,7 @@ html.worth-it-initial-paint::before {
 
 </section>
 
-<style>
-.news-category-header-updated {
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    flex-wrap:wrap;
-    gap:10px 16px;
-}
-.news-category-header-meta {
-    display:flex;
-    align-items:center;
-    justify-content:flex-end;
-    flex-wrap:wrap;
-    gap:4px 14px;
-    min-width:0;
-}
-.news-last-updated {
-    display:block;
-    color:var(--muted, #64748b);
-    font-size:.78rem;
-    line-height:1.4;
-    font-variant-numeric:tabular-nums;
-}
-@media (max-width:640px) {
-    .news-category-header-updated {
-        align-items:flex-start;
-    }
-    .news-category-header-meta {
-        flex-basis:100%;
-        justify-content:flex-start;
-    }
-}
-</style>
 
-<!-- =========================================================
-     NEWS
-========================================================= -->
-
-<section class="section" id="newsSection" style="display:none;">
-
-    <div class="container">
-
-        <div class="section-header">
-            <h2>📰 News</h2>
-            <p>Interesting stories, unusual events and things worth knowing.</p>
-            <p class="news-data-attribution" id="newsDataAttribution">
-                Headlines and article metadata are provided by the active news provider. Stories link to their original publishers; third-party article text and images are not republished.
-            </p>
-        </div>
-
-        <!-- NEWS CATEGORIES -->
-
-        <div class="news-category-nav">
-
-            <button
-                type="button"
-                class="news-category-btn active"
-                data-news-category="all"
-            >
-                All
-            </button>
-
-            <button
-                type="button"
-                class="news-category-btn"
-                data-news-category="world"
-            >
-                World
-            </button>
-
-            <button
-                type="button"
-                class="news-category-btn"
-                data-news-category="technology"
-            >
-                Technology
-            </button>
-
-            <button
-                type="button"
-                class="news-category-btn"
-                data-news-category="business"
-            >
-                Business
-            </button>
-
-            <button
-                type="button"
-                class="news-category-btn"
-                data-news-category="science"
-            >
-                Science
-            </button>
-
-            <button
-                type="button"
-                class="news-category-btn"
-                data-news-category="sports"
-            >
-                Sports
-            </button>
-
-            <button
-                type="button"
-                class="news-category-btn"
-                data-news-category="crime"
-            >
-                Crime
-            </button>
-
-            <button
-                type="button"
-                class="news-category-btn"
-                data-news-category="entertainment"
-            >
-                Entertainment
-            </button>
-
-            <button
-                type="button"
-                class="news-category-btn"
-                data-news-category="culture"
-            >
-                Culture
-            </button>
-
-            <button
-                type="button"
-                class="news-category-btn"
-                data-news-category="health"
-            >
-                Health
-            </button>
-
-            <button
-                type="button"
-                class="news-category-btn"
-                data-news-category="environment"
-            >
-                Environment
-            </button>
-
-            <button
-                type="button"
-                class="news-category-btn"
-                data-news-category="food"
-            >
-                Food
-            </button>
-
-            <button
-                type="button"
-                class="news-category-btn"
-                data-news-category="education"
-            >
-                Education
-            </button>
-
-        </div>
-
-        <div class="news-toolbar" role="search" aria-label="Search and saved News articles">
-            <div class="news-search-field">
-                <label for="newsSearchInput">Search articles</label>
-                <input
-                    id="newsSearchInput"
-                    type="search"
-                    autocomplete="off"
-                    placeholder="Search headlines, publishers or topics…"
-                >
-            </div>
-
-            <button
-                type="button"
-                id="newsSavedToggle"
-                class="news-saved-toggle"
-                aria-pressed="false"
-            >🔖 Saved</button>
-
-            <span class="news-toolbar-note">Saved articles stay in this browser.</span>
-        </div>
-
-        <div class="news-category">
-
-            <div class="news-category-header news-category-header-updated">
-                <h3 id="newsCategoryTitle">📰 All News</h3>
-                <div class="news-category-header-meta">
-                    <span id="newsCategoryCount">12 stories</span>
-                    <time
-                        id="newsLastUpdated"
-                        class="news-last-updated"
-                        aria-live="polite"
-                        title="Time when the shared News feed was last successfully generated."
-                    >Last updated: loading…</time>
-                </div>
-            </div>
-
-            <div class="news-grid" id="newsGrid">
-                <!-- News articles will be loaded here -->
-            </div>
-
-        </div>
-
-    </div>
-
-</section>
 
 <!-- =========================================================
      SHIP TRACKING
@@ -3908,7 +3688,7 @@ try{
             <section class="worth-it-guest-list worth-it-guest-restricted">
                 <h3><span aria-hidden="true">🔒</span> Requires a Worth It account</h3>
                 <ul>
-                    <li><strong>Website sections:</strong> Weather, News, Shop, Web Shop, Compare Cars, Markets, Currencies, Cryptocurrencies, Water Levels and Ship Tracking.</li>
+                    <li><strong>Website sections:</strong> Weather, Shop, Web Shop, Compare Cars, Markets, Currencies, Cryptocurrencies, Water Levels and Ship Tracking.</li>
                     <li><strong>Community calculators:</strong> creating, editing, publishing, opening, using, favouriting, liking, disliking or reporting user-created calculators.</li>
                     <li><strong>People and social features:</strong> searching for users, viewing profiles, sending or receiving friend requests, following members, and viewing friends, followers or following lists. Guest users do not have a public profile.</li>
                     <li><strong>Community chat:</strong> Global Chat, private one-to-one chats, group chats, sending messages, joining groups and using group invitations.</li>
@@ -4036,7 +3816,6 @@ try{
 ,<script src="calculators.js"></script>
 <script src="calc-economy.js?v=calc-premium-lite-history-purchases-20261104c"></script>
 <script src="weather-ui.js?v=weather-details-back-to-top-20261030a"></script>
-<script src="news-ui.js?v=news-search-saved-relative-time-20261210a&amp;news-visible-auto-refresh=20261211a"></script>
 <script src="shop-affiliates.js?v=shop-cloud-of-goods-destinations-20261207c"></script>
 <script src="shop.js?v=shop-responsive-page-sizes-20261207a&amp;shop-mobile-affiliate-directory=20261207a"></script>
 <script src="settings.js?v=appearance-custom-reset-direct-theme-20261104e&amp;theme-editor-open-state=20261123a&amp;preview=custom-theme-free-preview-20261105b&amp;ugc-detail-layer-20261109a&amp;persist-theme-reset=20261116a"></script>
