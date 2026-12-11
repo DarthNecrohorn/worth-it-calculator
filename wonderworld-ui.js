@@ -9,7 +9,7 @@
 
     let progress = GAME.defaultProgress();
     let currentUser = null;
-    let loadedUserId = "";
+    let loadedUserId = "__initial__";
     let activeView = "playground";
     let selected = ["", ""];
     let lastCombo = null;
@@ -292,7 +292,7 @@
         section.style.display = "block";
         window.scrollTo({top:0,behavior:"instant"});
         setView(activeView);
-        if (!loadedUserId && window.worthItCurrentAuthUser?.id) void loadAccountProgress(window.worthItCurrentAuthUser);
+        if (loadedUserId === "__initial__" && window.worthItCurrentAuthUser?.id) void loadAccountProgress(window.worthItCurrentAuthUser);
     }
     function hideWonderWorldSection() {
         const section = $("wonderWorldSection");
