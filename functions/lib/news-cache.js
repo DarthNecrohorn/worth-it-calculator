@@ -181,14 +181,16 @@ export async function expireGlobalNewsFeedForPolicyChange(
     // The attempt ledger, daily quota and existing payload remain untouched.
     const result = await db.prepare(
         `UPDATE ${NEWS_CACHE_TABLE}
-         SET next_refresh_at_ms = ?
+         SET next_refresh_at_ms = ?,
+             refresh_lock_until_ms = 0,
+             refresh_lock_token = NULL
          WHERE cache_key = ?
            AND generated_at_ms = ?
            AND payload_json IS NOT NULL
-           AND refresh_lock_token IS NULL
+           AND (refresh_lock_token IS NULL OR refresh_lock_until_ms <= ?)
            AND last_error IS NULL
            AND next_refresh_at_ms > ?`
-    ).bind(now, cacheKey, generatedAt, now).run();
+    ).bind(now, cacheKey, generatedAt, now, now).run();
 
     return Number(result?.meta?.changes ?? result?.changes ?? 0) > 0;
 }

@@ -52,11 +52,13 @@ export function buildSharedNewsResponse(payload, cacheState, diagnostics = {}) {
             cacheRow?.last_attempt_at_ms || quota?.newestAttemptAtMs || 0
         );
         const lastSuccessAtMs = Number(cacheRow?.last_success_at_ms || 0);
-        const nextAttemptAtMs = Number(
-            diagnostics.nextAttemptAtMs ||
-            cacheRow?.next_refresh_at_ms ||
-            quota?.nextAvailableAtMs ||
-            0
+        const nextAttemptAtMs = Math.max(
+            Number(diagnostics.nextAttemptAtMs || 0),
+            Number(cacheRow?.next_refresh_at_ms || 0),
+            Number(quota?.nextAvailableAtMs || 0),
+            cacheRow?.refresh_lock_token && Number(cacheRow?.refresh_lock_until_ms || 0) > now
+                ? Number(cacheRow.refresh_lock_until_ms)
+                : 0
         );
         const lastErrorCode = classifyNewsRefreshError(
             diagnostics.lastError ?? cacheRow?.last_error,
@@ -404,46 +406,50 @@ export async function onRequestGet(context) {
     let gdeltRetryAfterMs = 0;
 
     const sharedNewsCacheKey = isPagesPreview ? "preview" : "production";
-    const cacheKeyUrl = `${requestUrl.origin}${requestUrl.pathname}/?news-cache=v35`;
+    const cacheKeyUrl = `${requestUrl.origin}${requestUrl.pathname}/?news-cache=v36`;
     const cacheKey = new Request(cacheKeyUrl, { method: "GET" });
     const staleCacheKey = new Request(
-        `${requestUrl.origin}${requestUrl.pathname}/?news-cache-stale=v35`,
+        `${requestUrl.origin}${requestUrl.pathname}/?news-cache-stale=v36`,
         { method: "GET" }
     );
     const previousStaleCacheKey = new Request(
-        `${requestUrl.origin}${requestUrl.pathname}/?news-cache-stale=v34`,
+        `${requestUrl.origin}${requestUrl.pathname}/?news-cache-stale=v35`,
         { method: "GET" }
     );
     const olderStaleCacheKey = new Request(
-        `${requestUrl.origin}${requestUrl.pathname}/?news-cache-stale=v33`,
+        `${requestUrl.origin}${requestUrl.pathname}/?news-cache-stale=v34`,
         { method: "GET" }
     );
     const previousGenerationStaleCacheKey = new Request(
-        `${requestUrl.origin}${requestUrl.pathname}/?news-cache-stale=v32`,
+        `${requestUrl.origin}${requestUrl.pathname}/?news-cache-stale=v33`,
         { method: "GET" }
     );
     const olderGenerationStaleCacheKey = new Request(
-        `${requestUrl.origin}${requestUrl.pathname}/?news-cache-stale=v31`,
+        `${requestUrl.origin}${requestUrl.pathname}/?news-cache-stale=v32`,
         { method: "GET" }
     );
     const previousLegacyStaleCacheKey = new Request(
-        `${requestUrl.origin}${requestUrl.pathname}/?news-cache-stale=v30`,
+        `${requestUrl.origin}${requestUrl.pathname}/?news-cache-stale=v31`,
         { method: "GET" }
     );
     const legacyStaleCacheKey = new Request(
-        `${requestUrl.origin}${requestUrl.pathname}/?news-cache-stale=v29`,
+        `${requestUrl.origin}${requestUrl.pathname}/?news-cache-stale=v30`,
         { method: "GET" }
     );
     const oldestLegacyStaleCacheKey = new Request(
-        `${requestUrl.origin}${requestUrl.pathname}/?news-cache-stale=v28`,
+        `${requestUrl.origin}${requestUrl.pathname}/?news-cache-stale=v29`,
         { method: "GET" }
     );
     const oldestPreviousLegacyStaleCacheKey = new Request(
+        `${requestUrl.origin}${requestUrl.pathname}/?news-cache-stale=v28`,
+        { method: "GET" }
+    );
+    const oldestHistoricalStaleCacheKey = new Request(
         `${requestUrl.origin}${requestUrl.pathname}/?news-cache-stale=v27`,
         { method: "GET" }
     );
     const refreshCooldownKey = new Request(
-        `${requestUrl.origin}${requestUrl.pathname}/?news-refresh-cooldown=v35`,
+        `${requestUrl.origin}${requestUrl.pathname}/?news-refresh-cooldown=v36`,
         { method: "GET" }
     );
 
@@ -461,7 +467,7 @@ export async function onRequestGet(context) {
         if (cooldownMarker) {
             const staleBackup = await findUsableEdgeNewsBackup(
                 cache,
-                [staleCacheKey, previousStaleCacheKey, olderStaleCacheKey, previousGenerationStaleCacheKey, olderGenerationStaleCacheKey, previousLegacyStaleCacheKey, legacyStaleCacheKey, oldestLegacyStaleCacheKey, oldestPreviousLegacyStaleCacheKey],
+                [staleCacheKey, previousStaleCacheKey, olderStaleCacheKey, previousGenerationStaleCacheKey, olderGenerationStaleCacheKey, previousLegacyStaleCacheKey, legacyStaleCacheKey, oldestLegacyStaleCacheKey, oldestPreviousLegacyStaleCacheKey, oldestHistoricalStaleCacheKey],
                 now
             );
             if (staleBackup) {
@@ -483,7 +489,7 @@ export async function onRequestGet(context) {
     if (!newsDb && !isPagesPreview) {
         const staleBackup = await findUsableEdgeNewsBackup(
             cache,
-            [staleCacheKey, previousStaleCacheKey, olderStaleCacheKey, previousGenerationStaleCacheKey, olderGenerationStaleCacheKey, previousLegacyStaleCacheKey, legacyStaleCacheKey, oldestLegacyStaleCacheKey, oldestPreviousLegacyStaleCacheKey],
+            [staleCacheKey, previousStaleCacheKey, olderStaleCacheKey, previousGenerationStaleCacheKey, olderGenerationStaleCacheKey, previousLegacyStaleCacheKey, legacyStaleCacheKey, oldestLegacyStaleCacheKey, oldestPreviousLegacyStaleCacheKey, oldestHistoricalStaleCacheKey],
             now
         );
         if (staleBackup) {
@@ -592,7 +598,10 @@ export async function onRequestGet(context) {
             const hasActiveRefreshLock = Boolean(
                 newsCacheRow?.refresh_lock_token && activeLockUntilMs > now
             );
-            const refreshIsDue = Number(newsCacheRow?.next_refresh_at_ms || 0) <= now;
+            const hasExpiredRefreshLock = hasExpiredGlobalNewsRefreshLock(newsCacheRow, now);
+            const refreshIsDue =
+                Number(newsCacheRow?.next_refresh_at_ms || 0) <= now ||
+                hasExpiredRefreshLock;
             const dailyQuotaBlocksRefresh = Boolean(
                 refreshIsDue &&
                 !hasActiveRefreshLock &&
@@ -606,11 +615,15 @@ export async function onRequestGet(context) {
                         ? "D1_DAILY_QUOTA_EXHAUSTED"
                         : "D1_STALE_REFRESH_CLAIM_UNAVAILABLE";
                 const nextAttemptAtMs = hasActiveRefreshLock
-                    ? activeLockUntilMs
+                    ? Math.max(activeLockUntilMs, Number(latestQuota.nextAvailableAtMs || 0))
                     : dailyQuotaBlocksRefresh
-                        ? latestQuota.nextAvailableAtMs
+                        ? Math.max(
+                            Number(newsCacheRow?.next_refresh_at_ms || 0),
+                            Number(latestQuota.nextAvailableAtMs || 0)
+                        )
                         : Math.max(
                             Number(newsCacheRow?.next_refresh_at_ms || 0),
+                            Number(latestQuota.nextAvailableAtMs || 0),
                             now + 60 * 1000
                         );
                 const response = buildSharedNewsResponse(
@@ -640,7 +653,7 @@ export async function onRequestGet(context) {
             // may still be available in this POP's 96-hour edge backup.
             const staleBackup = await findUsableEdgeNewsBackup(
                 cache,
-                [staleCacheKey, previousStaleCacheKey, olderStaleCacheKey, previousGenerationStaleCacheKey, olderGenerationStaleCacheKey, previousLegacyStaleCacheKey, legacyStaleCacheKey, oldestLegacyStaleCacheKey, oldestPreviousLegacyStaleCacheKey],
+                [staleCacheKey, previousStaleCacheKey, olderStaleCacheKey, previousGenerationStaleCacheKey, olderGenerationStaleCacheKey, previousLegacyStaleCacheKey, legacyStaleCacheKey, oldestLegacyStaleCacheKey, oldestPreviousLegacyStaleCacheKey, oldestHistoricalStaleCacheKey],
                 now
             );
             if (staleBackup) {
@@ -668,7 +681,7 @@ export async function onRequestGet(context) {
         console.error("Could not read or claim the shared D1 News cache:", error);
         const staleBackup = await findUsableEdgeNewsBackup(
             cache,
-            [staleCacheKey, previousStaleCacheKey, olderStaleCacheKey, previousGenerationStaleCacheKey, olderGenerationStaleCacheKey, previousLegacyStaleCacheKey, legacyStaleCacheKey, oldestLegacyStaleCacheKey, oldestPreviousLegacyStaleCacheKey],
+            [staleCacheKey, previousStaleCacheKey, olderStaleCacheKey, previousGenerationStaleCacheKey, olderGenerationStaleCacheKey, previousLegacyStaleCacheKey, legacyStaleCacheKey, oldestLegacyStaleCacheKey, oldestPreviousLegacyStaleCacheKey, oldestHistoricalStaleCacheKey],
             now
         );
         if (staleBackup) {
@@ -2867,7 +2880,7 @@ export async function onRequestGet(context) {
 
         const staleBackup = await findUsableEdgeNewsBackup(
             cache,
-            [staleCacheKey, previousStaleCacheKey, olderStaleCacheKey, previousGenerationStaleCacheKey, olderGenerationStaleCacheKey, previousLegacyStaleCacheKey, legacyStaleCacheKey, oldestLegacyStaleCacheKey, oldestPreviousLegacyStaleCacheKey],
+            [staleCacheKey, previousStaleCacheKey, olderStaleCacheKey, previousGenerationStaleCacheKey, olderGenerationStaleCacheKey, previousLegacyStaleCacheKey, legacyStaleCacheKey, oldestLegacyStaleCacheKey, oldestPreviousLegacyStaleCacheKey, oldestHistoricalStaleCacheKey],
             Date.now()
         );
         if (staleBackup) {
