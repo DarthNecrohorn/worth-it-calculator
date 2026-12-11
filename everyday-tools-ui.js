@@ -119,8 +119,8 @@
 
     function populateTimeZones() {
         const zones = TOOLS.TIME_ZONES.map(([value, label]) => ({ value, label: label + " — " + value }));
-        const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-        setOptions($("etTimeFrom"), zones, zones.some(zone => zone.value === localZone) ? localZone : "Europe/Belgrade");
+        // Keep the default neutral: never infer or reveal the visitor's device time zone.
+        setOptions($("etTimeFrom"), zones, "UTC");
         setOptions($("etTimeTo"), zones, zones.some(zone => zone.value === "America/New_York") ? "America/New_York" : "UTC");
     }
 
