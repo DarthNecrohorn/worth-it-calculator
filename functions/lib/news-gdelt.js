@@ -228,13 +228,13 @@ const GDELT_GAL_MAX_RECORDS = 1500;
 
 function decodeGdeltXmlText(value) {
     return String(value || "")
-        .replace(/^\\s*<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>\\s*$/i, "$1")
+        .replace(/^\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*$/i, "$1")
         .replace(/&amp;/gi, "&")
         .replace(/&lt;/gi, "<")
         .replace(/&gt;/gi, ">")
         .replace(/&quot;/gi, '"')
         .replace(/&apos;/gi, "'")
-        .replace(/&#(\\d+);/g, (match, code) => {
+        .replace(/&#(\d+);/g, (match, code) => {
             const point = Number(code);
             return Number.isInteger(point) && point >= 0 && point <= 0x10ffff
                 ? String.fromCodePoint(point)
@@ -250,16 +250,16 @@ function decodeGdeltXmlText(value) {
 }
 
 function extractGdeltRssTag(block, tagName) {
-    const escapedTag = tagName.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\$&");
+    // tagName is selected internally from the fixed RSS fields title/link/pubDate.
     const match = String(block || "").match(
-        new RegExp("<" + escapedTag + "(?:\\\\s[^>]*)?>([\\\\s\\\\S]*?)</" + escapedTag + ">", "i")
+        new RegExp("<" + tagName + "(?:\\s[^>]*)?>([\\s\\S]*?)</" + tagName + ">", "i")
     );
     return match ? decodeGdeltXmlText(match[1]) : "";
 }
 
 export function normalizeGdeltGalRssPayload(xml, now = Date.now()) {
     const source = String(xml || "");
-    if (!/<rss[\\s>]/i.test(source) || !/<channel[\\s>]/i.test(source)) {
+    if (!/<rss[\s>]/i.test(source) || !/<channel[\s>]/i.test(source)) {
         throw new Error("GDELT GAL RSS returned an unexpected feed response.");
     }
 
@@ -267,13 +267,13 @@ export function normalizeGdeltGalRssPayload(xml, now = Date.now()) {
     const seenUrls = new Set();
     let sourceRecords = 0;
     let validRecords = 0;
-    const itemPattern = /<item\\b[^>]*>([\\s\\S]*?)<\\/item>/gi;
+    const itemPattern = /<item\b[^>]*>([\s\S]*?)<\/item>/gi;
     let match;
 
     while ((match = itemPattern.exec(source)) && sourceRecords < GDELT_GAL_MAX_RECORDS) {
         sourceRecords++;
         const item = match[1];
-        const title = extractGdeltRssTag(item, "title").replace(/\\s+/g, " ").trim();
+        const title = extractGdeltRssTag(item, "title").replace(/\s+/g, " ").trim();
         const rawUrl = extractGdeltRssTag(item, "link");
         const rawDate = extractGdeltRssTag(item, "pubDate");
         const timestamp = Date.parse(rawDate);
@@ -305,12 +305,12 @@ export function normalizeGdeltGalRssPayload(xml, now = Date.now()) {
         articles.push({
             title,
             description: "",
-            topicText: topicText.replace(/^\\/+|\\/+$/g, "").replace(/[\\/_-]+/g, " "),
+            topicText: topicText.replace(/^\/+|\/+$/g, "").replace(/[\/_-]+/g, " "),
             link: articleUrl.toString(),
             image_url: "",
             pubDate: new Date(timestamp).toISOString(),
             dateLabel: "Seen by GDELT",
-            source_name: articleUrl.hostname.replace(/^www\\./i, ""),
+            source_name: articleUrl.hostname.replace(/^www\./i, ""),
             language: "",
             source_language: "",
             source_country: "",
