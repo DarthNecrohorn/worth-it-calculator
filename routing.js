@@ -114,7 +114,10 @@
             if (name !== "openWorthItProfile" && typeof window.hideWorthItProfileSection === "function") {
                 window.hideWorthItProfileSection();
             }
-            if (!applyingRoute) {
+            const preserveCurrentRoute = name === "openShipTracking" &&
+                arguments[0] && typeof arguments[0] === "object" &&
+                arguments[0].preserveRoute === true;
+            if (!applyingRoute && !preserveCurrentRoute) {
                 const path = typeof getPath === "function"
                     ? getPath.apply(this, arguments)
                     : getPath;
