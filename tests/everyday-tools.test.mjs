@@ -181,7 +181,7 @@ test("the hamburger menu lists fourteen separate utility pages immediately after
     const heading = html.indexOf('class="nav-overflow-tools-heading"');
     const divider = html.indexOf('class="nav-overflow-tools-divider"');
     assert.ok(shipMenu >= 0 && heading > shipMenu && divider > heading);
-    assert.match(html, /Little tools that you might be useful/);
+    assert.match(html, /Little tools that you might find useful/);
     const menuNames = [
         "openTimeZoneToolFromMenu", "openDateCalculatorFromMenu", "openTextToolkitFromMenu",
         "openUnitConverterFromMenu", "openJsonToolkitFromMenu", "openTimestampConverterFromMenu",
@@ -598,4 +598,119 @@ test("vendored QR code generator creates a real QR matrix and SVG output", () =>
     qr.make();
     assert.ok(qr.getModuleCount() >= 21);
     assert.match(qr.createSvgTag({ cellSize: 8, margin: 4, scalable: true }), /<svg/);
+});
+
+
+test("utility menu search filters tool titles and descriptions and supports clearing with Escape", () => {
+    const tools = [
+        "Time Zone Converter Compare world clocks",
+        "Date Calculator Plan dates and working days",
+        "Text Toolkit Clean and transform text",
+        "Unit Converter Convert everyday measurements",
+        "JSON Toolkit Format and validate JSON",
+        "Timestamp Converter Convert Unix timestamps",
+        "URL Encoder / Decoder Encode and decode URL text",
+        "CSV / JSON Converter Convert tables and JSON",
+        "QR Code Generator Create QR codes for text, links and Wi-Fi",
+        "Image Toolbox Resize and convert images",
+        "Password Generator Create strong random passwords",
+        "PDF Toolkit Merge, extract, reorder and rotate pages",
+        "Color Toolkit Build palettes and check contrast",
+        "Text Diff Checker Compare two versions of text"
+    ];
+    const buttons = tools.map(textContent => ({ textContent, hidden: false }));
+    const handlers = {};
+    const search = {
+        value: "",
+        addEventListener(type, callback) { (handlers[type] ||= []).push(callback); }
+    };
+    const status = { textContent: "" };
+    const document = {
+        getElementById(id) {
+            if (id === "navToolsSearch") return search;
+            if (id === "navToolSearchResults") return status;
+            return null;
+        },
+        querySelector() { return {}; },
+        querySelectorAll(selector) {
+            return selector === ".nav-tool-item" ? buttons : [];
+        },
+        documentElement: { classList: { remove() {} }, style: {} },
+        body: { style: {} }
+    };
+    const window = { WorthItEverydayTools: loadTools(), scrollTo() {} };
+    vm.runInNewContext(uiSource, { window, document, Intl, Date, Number, String, Array, Set, Object, Math, URL });
+
+    const input = value => {
+        search.value = value;
+        for (const handler of handlers.input || []) handler({ target: search });
+    };
+    input("PDF");
+    assert.equal(buttons.filter(button => !button.hidden).length, 1);
+    assert.match(buttons.find(button => !button.hidden).textContent, /^PDF Toolkit/);
+    assert.equal(status.textContent, "1 of 14 tools");
+
+    input("resize");
+    assert.equal(buttons.filter(button => !button.hidden).length, 1);
+    assert.match(buttons.find(button => !button.hidden).textContent, /^Image Toolbox/);
+
+    input("not-a-tool");
+    assert.equal(buttons.filter(button => !button.hidden).length, 0);
+    assert.equal(status.textContent, "No tools found");
+
+    search.value = "pdf";
+    for (const handler of handlers.keydown || []) handler({ key: "Escape", stopPropagation() {} });
+    assert.equal(search.value, "");
+    assert.equal(buttons.filter(button => !button.hidden).length, 14);
+    assert.equal(status.textContent, "14 tools");
+});
+
+test("QR contact cards build escaped vCard data and validate optional details", () => {
+    const tools = loadTools();
+    const card = tools.buildVCardContact({
+        name: "Ava, Smith",
+        organization: "Worth; It",
+        phone: "+381 (60) 123-4567",
+        email: "ava@example.com",
+        website: "https://example.com/contact"
+    });
+    assert.match(card, /^BEGIN:VCARD\\r\\nVERSION:3\\.0\\r\\n/);
+    assert.match(card, /FN:Ava\\\\, Smith/);
+    assert.match(card, /ORG:Worth\\\\; It/);
+    assert.match(card, /TEL;TYPE=VOICE:\\+381601234567/);
+    assert.match(card, /EMAIL:ava@example\\.com/);
+    assert.match(card, /URL:https:\\/\\/example\\.com\\/contact/);
+    assert.match(card, /END:VCARD$/);
+    assert.throws(() => tools.buildVCardContact({}), /full name/);
+    assert.throws(() => tools.buildVCardContact({ name: "Ava", email: "not-an-email" }), /valid contact email/);
+    assert.throws(() => tools.buildVCardContact({ name: "Ava", website: "javascript:alert(1)" }), /valid contact website/);
+});
+
+test("PDF custom page order preserves the requested sequence and rejects duplicates", () => {
+    const tools = loadTools();
+    assert.equal(Array.from(tools.parsePageOrder("3,1,2,4-6", 6)).join(","), "2,0,1,3,4,5");
+    assert.equal(Array.from(tools.parsePageOrder("", 3)).join(","), "0,1,2");
+    assert.throws(() => tools.parsePageOrder("3,1,3", 5), /appears more than once/);
+    assert.throws(() => tools.parsePageOrder("1,7", 6), /between 1 and 6/);
+    assert.throws(() => tools.parsePageOrder("2-x", 6), /explicit page order/);
+});
+
+test("image toolbox exposes rotate and flip controls and applies them to the canvas transform", () => {
+    assert.match(html, /id="etImageRotation"/);
+    assert.match(html, /id="etImageFlipHorizontal"/);
+    assert.match(html, /id="etImageFlipVertical"/);
+    assert.match(uiSource, /context\\.rotate\\(rotation \\* Math\\.PI \\/ 180\\)/);
+    assert.match(uiSource, /etImageFlipHorizontal[\\s\\S]{0,100}etImageFlipVertical|etImageFlipVertical[\\s\\S]{0,100}etImageFlipHorizontal/);
+    assert.match(uiSource, /context\\.drawImage\\(imageBitmap, -drawWidth \\/ 2, -drawHeight \\/ 2, drawWidth, drawHeight\\)/);
+});
+
+test("advanced utility options are present and PDF output branches are kept independent", () => {
+    assert.match(html, /Little tools that you might find useful/);
+    assert.match(html, /id="navToolsSearch"/);
+    assert.match(html, /id="navToolSearchResults"/);
+    assert.match(html, /value="contact">Contact card/);
+    assert.match(html, /value="reorder">Reorder \\/ remove pages/);
+    assert.match(uiSource, /if \\(mode === "extract"\\)[\\s\\S]*?else if \\(mode === "rotate"\\)[\\s\\S]*?else if \\(mode === "reorder"\\)/);
+    assert.match(uiSource, /function updateToolMenuSearch\\(\\)/);
+    assert.match(uiSource, /content\\.includes\\(query\\)/);
 });
