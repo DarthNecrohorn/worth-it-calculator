@@ -173,13 +173,11 @@ class FakeD1 {
                     }
                     return { meta: { changes: 0 } };
                 }
-                if (sql.startsWith("UPDATE") && sql.includes("SET next_refresh_at_ms = CASE")) {
-                    const [retryMs, , message, key, token] = values;
+                if (sql.startsWith("UPDATE") && sql.includes("SET next_refresh_at_ms = last_attempt_at_ms + ?")) {
+                    const [retryMs, message, key, token] = values;
                     if (db.row?.cache_key === key && db.row.refresh_lock_token === token) {
-                        db.row.next_refresh_at_ms = Math.min(
-                            db.row.next_refresh_at_ms,
-                            db.row.last_attempt_at_ms + retryMs
-                        );
+                        db.row.next_refresh_at_ms =
+                            db.row.last_attempt_at_ms + retryMs;
                         db.row.refresh_lock_until_ms = 0;
                         db.row.refresh_lock_token = null;
                         db.row.last_error = message;
@@ -611,6 +609,28 @@ test("a failed 429 attempt releases the lock and can retry after five minutes", 
     assert.equal(db.row.next_refresh_at_ms, now + NEWS_FAILED_RETRY_INTERVAL_MS);
     assert.equal(await claimGlobalNewsRefresh(db, now + 60_000), null);
     assert.ok(await claimGlobalNewsRefresh(db, now + NEWS_FAILED_RETRY_INTERVAL_MS));
+});
+
+test("GDELT Retry-After cooldown is retained by the shared D1 refresh lock", async () => {
+    const db = new FakeD1();
+    const now = 50_000;
+    await ensureGlobalNewsCache(db, "production", now);
+    const token = await claimGlobalNewsRefresh(db, now);
+    assert.ok(token);
+
+    const upstreamRetryAfter = 20 * 60 * 1000;
+    await releaseGlobalNewsRefresh(
+        db,
+        token,
+        "GDELT HTTP 429",
+        "production",
+        upstreamRetryAfter
+    );
+
+    assert.equal(db.row.refresh_lock_token, null);
+    assert.equal(db.row.next_refresh_at_ms, now + upstreamRetryAfter);
+    assert.equal(await claimGlobalNewsRefresh(db, now + NEWS_FAILED_RETRY_INTERVAL_MS), null);
+    assert.ok(await claimGlobalNewsRefresh(db, now + upstreamRetryAfter));
 });
 
 test("a concurrent legacy backfill of the claimed timestamp does not cancel the refresh", async () => {
