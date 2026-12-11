@@ -191,9 +191,11 @@ function renderNewsCategory(
                 ${key ? "" : "disabled"}
             >🔖</button>
 
-            ${article.storyUrl
-                ? `<div class="news-card-attribution"><a href="${escapeNewsHtml(article.storyUrl)}" target="_blank" rel="noopener noreferrer">Coverage via CheckNews</a></div>`
-                : ""}
+            ${String(article.provider || (article.storyUrl ? "CheckNews API" : "GDELT DOC 2.0")) === "CheckNews API"
+                ? (article.storyUrl
+                    ? `<div class="news-card-attribution"><a href="${escapeNewsHtml(article.storyUrl)}" target="_blank" rel="noopener noreferrer">Coverage via CheckNews</a></div>`
+                    : "")
+                : `<div class="news-card-attribution"><a href="https://www.gdeltproject.org/" target="_blank" rel="noopener noreferrer">Metadata via GDELT</a></div>`}
         `;
 
         container.appendChild(card);
@@ -441,7 +443,7 @@ let newsAutoRefreshTimer = null;
 const NEWS_MIN_REFRESH_INTERVAL_MS = 5 * 60 * 1000;
 const NEWS_AUTO_REFRESH_CHECK_INTERVAL_MS = 60 * 1000;
 const NEWS_MAX_AGE_MS = 72 * 60 * 60 * 1000;
-const NEWS_MAX_CATEGORY_ARTICLES = 12;
+const NEWS_MAX_CATEGORY_ARTICLES = 20;
 const NEWS_MAX_FUTURE_SKEW_MS = 6 * 60 * 60 * 1000;
 
 function newsPublishedAtTimestamp(article) {
@@ -490,7 +492,7 @@ function filterRecentNewsData(data, now = Date.now()) {
         );
 
         // All News is an aggregate, so keep all eligible stories; individual
-        // categories retain only their newest twelve within the same 72h window.
+        // categories retain only their newest twenty within the same 72h window.
         filtered[category] = category === "all"
             ? recentArticles
             : recentArticles.slice(0, NEWS_MAX_CATEGORY_ARTICLES);
@@ -500,7 +502,7 @@ function filterRecentNewsData(data, now = Date.now()) {
 }
 
 const NEWS_FEED_CACHE_PREFIX =
-    "worth-it-news-feed-v9:";
+    "worth-it-news-feed-v10:";
 
 
 let newsFeedAccountScope =
@@ -1019,7 +1021,7 @@ function showNewsCategory(categoryName) {
         articles = articles.filter(
             article => !isLowQualityNewsArticle(article)
         );
-        articles = balanceCategoryNewsSources(articles, 12);
+        articles = balanceCategoryNewsSources(articles, NEWS_MAX_CATEGORY_ARTICLES);
     }
 
     if (newsShowSavedOnly) {
@@ -1188,10 +1190,10 @@ function mergeRollingNewsCategory(
 
     /*
      * Every category follows the same rolling rule, whether it currently has
-     * fewer than twelve stories or is full:
+     * fewer than twenty stories or is full:
      * - accept only stories published within the last 72 hours;
      * - add fresh stories to the saved category;
-     * - sort newest-first and keep at most twelve.
+     * - sort newest-first and keep at most twenty.
      *
      * New stories naturally replace the oldest entries when the category is
      * full. When no new stories arrive, existing entries remain until they
@@ -1242,7 +1244,7 @@ function mergeRollingNewsData(
                 mergeRollingNewsCategory(
                     previousData?.[category],
                     freshData?.[category],
-                    12
+                    NEWS_MAX_CATEGORY_ARTICLES
                 );
         }
     );
@@ -1263,40 +1265,47 @@ function updateNewsDataAttribution(meta = {}) {
     const attribution = document.getElementById("newsDataAttribution");
     if (!attribution) return;
 
-    const providers = {
-        "GDELT DOC 2.0": {
+    const providers = [
+        {
+            key: "gdelt",
             label: "The GDELT Project",
             url: "https://www.gdeltproject.org/"
         },
-        "CheckNews API": {
+        {
+            key: "checknews",
             label: "CheckNews",
             url: "https://www.checknews.org/desarrolladores.php?ui=en"
         }
-    };
-    const provider = providers[String(meta?.provider || "").trim()];
+    ];
+    const statuses = meta?.providers || {};
 
     attribution.replaceChildren(
-        document.createTextNode("Headlines and article metadata provided by ")
+        document.createTextNode("News sources: ")
     );
 
-    if (provider) {
+    providers.forEach((provider, index) => {
+        if (index) attribution.append(document.createTextNode(" · "));
+
+        const status = statuses[provider.key] || {};
         const link = document.createElement("a");
         link.href = provider.url;
         link.target = "_blank";
         link.rel = "noopener noreferrer";
         link.textContent = provider.label;
         attribution.append(link);
-    } else {
-        attribution.append(
-            document.createTextNode("the active news provider")
-        );
-    }
 
-    attribution.append(
-        document.createTextNode(
-            ". Stories link to their original publishers; third-party article text and images are not republished."
-        )
-    );
+        if (status.available === false) {
+            attribution.append(document.createTextNode(" (temporarily unavailable)"));
+        } else if (Number.isFinite(Number(status.articleCount))) {
+            attribution.append(document.createTextNode(
+                " (" + Number(status.articleCount) + " stories)"
+            ));
+        }
+    });
+
+    attribution.append(document.createTextNode(
+        ". Stories link to their original publishers; third-party article text and images are not republished."
+    ));
 }
 
 
