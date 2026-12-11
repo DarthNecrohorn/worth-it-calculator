@@ -401,6 +401,7 @@ export async function onRequestGet(context) {
         gdelt: { available: false, articleCount: 0, errorCode: null },
         checknews: { available: false, articleCount: 0, errorCode: null }
     };
+    let gdeltRetryAfterMs = 0;
 
     const sharedNewsCacheKey = isPagesPreview ? "preview" : "production";
     const cacheKeyUrl = `${requestUrl.origin}${requestUrl.pathname}/?news-cache=v34`;
@@ -753,6 +754,10 @@ export async function onRequestGet(context) {
                             classifyNewsRefreshError(gdeltResult.reason?.message) ||
                             "UPSTREAM_REFRESH_ERROR";
                         newsProviderDiagnostics.gdelt.errorCode = errorCode;
+                        gdeltRetryAfterMs = Math.max(
+                            0,
+                            Number(gdeltResult.reason?.retryAfterMs || 0)
+                        );
                         console.warn("GDELT source unavailable for this News refresh (" + errorCode + ").");
                     }
 
@@ -2641,7 +2646,14 @@ export async function onRequestGet(context) {
         // write fails, keep the valid response and release the lock safely.
         if (newsDb && newsRefreshLockToken) {
             try {
-                await saveGlobalNewsFeed(newsDb, newsRefreshLockToken, newsPayload, Date.now(), sharedNewsCacheKey);
+                await saveGlobalNewsFeed(
+                    newsDb,
+                    newsRefreshLockToken,
+                    newsPayload,
+                    Date.now(),
+                    sharedNewsCacheKey,
+                    gdeltRetryAfterMs
+                );
                 newsRefreshLockToken = null;
             } catch (error) {
                 console.error("Could not persist the successful global News feed:", error);
