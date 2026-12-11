@@ -11,18 +11,27 @@ create table if not exists public.worth_it_wonderworld_progress (
         check (jsonb_typeof(progress) = 'object'),
     constraint worth_it_wonderworld_progress_discoveries
         check (
-            coalesce(jsonb_typeof(progress -> 'discoveredItems'), '') = 'array'
-            and jsonb_array_length(progress -> 'discoveredItems') between 4 and 54
+            case
+                when jsonb_typeof(progress -> 'discoveredItems') = 'array'
+                    then jsonb_array_length(progress -> 'discoveredItems') between 4 and 54
+                else false
+            end
         ),
     constraint worth_it_wonderworld_progress_recipes
         check (
-            coalesce(jsonb_typeof(progress -> 'discoveredRecipes'), '') = 'array'
-            and jsonb_array_length(progress -> 'discoveredRecipes') <= 50
+            case
+                when jsonb_typeof(progress -> 'discoveredRecipes') = 'array'
+                    then jsonb_array_length(progress -> 'discoveredRecipes') <= 50
+                else false
+            end
         ),
     constraint worth_it_wonderworld_progress_experiments
         check (
-            coalesce(jsonb_typeof(progress -> 'savedExperiments'), '') = 'array'
-            and jsonb_array_length(progress -> 'savedExperiments') <= 60
+            case
+                when jsonb_typeof(progress -> 'savedExperiments') = 'array'
+                    then jsonb_array_length(progress -> 'savedExperiments') <= 60
+                else false
+            end
         ),
     constraint worth_it_wonderworld_progress_size
         check (octet_length(progress::text) <= 65536)
