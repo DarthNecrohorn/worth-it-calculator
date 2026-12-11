@@ -140,6 +140,9 @@
         if ($("wwBookCount")) $("wwBookCount").textContent = String(count);
         if ($("wwSavedCount")) $("wwSavedCount").textContent = String(progress.savedExperiments.length);
         if ($("wwRemainingCount")) $("wwRemainingCount").textContent = String(Math.max(0, total - count));
+        if ($("wwRemainingCountBook")) $("wwRemainingCountBook").textContent = String(Math.max(0, total - count));
+        const track = $("wwProgressFill")?.parentElement;
+        if (track) track.setAttribute("aria-valuenow", String(count));
     }
     function renderSelection() {
         const first = item(selected[0]);
