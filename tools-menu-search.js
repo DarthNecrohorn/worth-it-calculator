@@ -55,7 +55,9 @@
     if (typeof MutationObserver === "function") {
         const nav = document.querySelector(".nav-inner");
         if (nav) {
-            new MutationObserver(() => {
+            new MutationObserver(records => {
+                const status = document.getElementById("navToolSearchResults");
+                if (records.length && records.every(record => record.target === status)) return;
                 updateToolMenuSearch(document.getElementById("navToolsSearch"));
             }).observe(nav, { childList: true, subtree: true });
         }
