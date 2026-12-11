@@ -8,6 +8,8 @@ const uiSource = readFileSync(new URL("../everyday-tools-ui.js", import.meta.url
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const routeSource = readFileSync(new URL("../routing.js", import.meta.url), "utf8");
 const everydayCss = readFileSync(new URL("../everyday-tools.css", import.meta.url), "utf8");
+const communityCss = readFileSync(new URL("../community-features.css", import.meta.url), "utf8");
+const searchSource = readFileSync(new URL("../tools-menu-search.js", import.meta.url), "utf8");
 const calculatorThemeCss = readFileSync(new URL("../community-features.css", import.meta.url), "utf8");
 const ugcCss = readFileSync(new URL("../ugc-calculators.css", import.meta.url), "utf8");
 const siteThemeCss = readFileSync(new URL("../site-theme-system.css", import.meta.url), "utf8");
@@ -605,8 +607,8 @@ test("vendored QR code generator creates a real QR matrix and SVG output", () =>
 });
 
 
-test("utility menu search filters tool titles and descriptions and supports clearing with Escape", () => {
-    const tools = [
+test("utility menu search runs on every page and filters matching buttons until cleared", () => {
+    const labels = [
         "Time Zone Converter Compare world clocks",
         "Date Calculator Plan dates and working days",
         "Text Toolkit Clean and transform text",
@@ -622,10 +624,11 @@ test("utility menu search filters tool titles and descriptions and supports clea
         "Color Toolkit Build palettes and check contrast",
         "Text Diff Checker Compare two versions of text"
     ];
-    const buttons = tools.map(textContent => ({ textContent, hidden: false }));
+    const buttons = labels.map(textContent => ({ textContent, hidden: false }));
     const handlers = {};
     const search = {
         value: "",
+        dataset: {},
         addEventListener(type, callback) { (handlers[type] ||= []).push(callback); }
     };
     const status = { textContent: "" };
@@ -635,23 +638,22 @@ test("utility menu search filters tool titles and descriptions and supports clea
             if (id === "navToolSearchResults") return status;
             return null;
         },
-        querySelector() { return {}; },
         querySelectorAll(selector) {
             return selector === ".nav-tool-item" ? buttons : [];
-        },
-        documentElement: { classList: { remove() {} }, style: {} },
-        body: { style: {} }
+        }
     };
-    const window = { WorthItEverydayTools: loadTools(), scrollTo() {} };
-    vm.runInNewContext(uiSource, { window, document, Intl, Date, Number, String, Array, Set, Object, Math, URL });
+
+    // No Everyday Tools page is provided: navigation search must work globally.
+    vm.runInNewContext(searchSource, { document, String, Array });
 
     const input = value => {
         search.value = value;
         for (const handler of handlers.input || []) handler({ target: search });
     };
-    input("PDF");
+
+    input("QR");
     assert.equal(buttons.filter(button => !button.hidden).length, 1);
-    assert.match(buttons.find(button => !button.hidden).textContent, /^PDF Toolkit/);
+    assert.match(buttons.find(button => !button.hidden).textContent, /^QR Code Generator/);
     assert.equal(status.textContent, "1 of 14 tools");
 
     input("time");
@@ -674,7 +676,7 @@ test("utility menu search filters tool titles and descriptions and supports clea
     assert.equal(buttons.filter(button => !button.hidden).length, 0);
     assert.equal(status.textContent, "No tools found");
 
-    search.value = "pdf";
+    search.value = "qr";
     for (const handler of handlers.keydown || []) handler({ key: "Escape", stopPropagation() {} });
     assert.equal(search.value, "");
     assert.equal(buttons.filter(button => !button.hidden).length, 14);
@@ -732,8 +734,9 @@ test("advanced utility options are present and PDF output branches are kept inde
     const reorderBranch = uiSource.indexOf('else if (mode === "reorder")', rotateBranch);
     assert.ok(extractBranch >= 0 && rotateBranch > extractBranch && reorderBranch > rotateBranch,
         "PDF extract, rotate and reorder operations must have distinct branches");
-    assert.ok(uiSource.includes("function updateToolMenuSearch()"));
-    assert.ok(uiSource.includes("content.includes(query)"));
+    assert.ok(searchSource.includes("function updateToolMenuSearch()"));
+    assert.ok(searchSource.includes("text.includes(query)"));
+    assert.ok(html.includes('src="/tools-menu-search.js?v=global-live-tool-search-20261211a"'));
 });
 
 
@@ -749,6 +752,9 @@ test("desktop calculator catalogues scroll independently while phone pages keep 
     assert.ok(ugcCss.includes("overflow-y: auto;"));
     assert.ok(ugcCss.includes("@media (max-width: 780px)"));
     assert.ok(ugcCss.includes("overflow: visible !important;"));
+    assert.ok(ugcCss.includes(".calculator-explore-stage > .calculator-explore-panel"));
+    assert.ok(ugcCss.includes("height: auto !important;"));
+    assert.ok(ugcCss.includes("overflow-y: visible !important;"));
 
     const basicGrid = html.indexOf('id="calculatorGrid"');
     const basicToolbar = html.indexOf('class="calculator-toolbar"');
@@ -776,4 +782,13 @@ test("useful-tools search field has a clear, accessible touch target", () => {
     assert.ok(everydayCss.includes("min-height: 46px;"));
     assert.ok(everydayCss.includes("font-size: 14px;"));
     assert.match(html, /aria-label="Search the useful tools"/);
+});
+
+
+test("built-in calculator descriptions remain readable on phones above the primary action", () => {
+    assert.ok(communityCss.includes("#calculatorGrid > .calc-card p"));
+    assert.ok(communityCss.includes("display: -webkit-box !important;"));
+    assert.ok(communityCss.includes("-webkit-line-clamp: 3;"));
+    assert.ok(communityCss.includes("min-height: 180px !important;"));
+    assert.ok(communityCss.includes("min-height: 36px !important;"));
 });
