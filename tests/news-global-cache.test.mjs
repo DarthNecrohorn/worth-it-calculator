@@ -864,6 +864,128 @@ test("a saved payload is no longer eligible for stale fallback after 96 hours", 
     assert.equal(isGlobalNewsPayloadUsable(row, 1001 + NEWS_MAX_STALE_MS), false);
 });
 
+test("the News API fetches, combines, attributes and saves both providers end to end", async () => {
+    const now = Date.now();
+    const isoNow = new Date(now).toISOString();
+    const db = new FakeD1();
+    await ensureGlobalNewsCache(db, "production", now);
+
+    const previousFetch = globalThis.fetch;
+    const previousCaches = globalThis.caches;
+    const entries = new Map();
+    const pendingWrites = [];
+    let gdeltCalls = 0;
+    let checkNewsCalls = 0;
+
+    globalThis.caches = {
+        default: {
+            async match(request) {
+                const response = entries.get(request.url);
+                return response ? response.clone() : null;
+            },
+            async put(request, response) {
+                entries.set(request.url, response.clone());
+            },
+            async delete(request) {
+                return entries.delete(request.url);
+            }
+        }
+    };
+
+    globalThis.fetch = async input => {
+        const url = String(input);
+        if (url.includes("api.gdeltproject.org/api/v2/doc/doc")) {
+            gdeltCalls++;
+            return new Response(JSON.stringify({
+                articles: [{
+                    title: "International diplomats announce ceasefire agreement after negotiations",
+                    url: "https://gdelt.example/world/diplomatic-ceasefire-agreement",
+                    domain: "gdelt.example",
+                    seendate: isoNow
+                }]
+            }), {
+                status: 200,
+                headers: { "Content-Type": "application/json" }
+            });
+        }
+
+        if (url.includes("checknews.org/api/v1/search.php")) {
+            checkNewsCalls++;
+            return new Response(JSON.stringify({
+                results: [{
+                    id: 987654,
+                    title: "Parliament approves new international trade agreement",
+                    permalink: "https://checknews.org/historia.php?id=987654",
+                    category: "politics",
+                    country: "GB",
+                    language: "en",
+                    first_seen_at: isoNow,
+                    last_activity_at: isoNow,
+                    articles: [{
+                        title: "Parliament approves new international trade agreement",
+                        publisher: "Example CheckNews Publisher",
+                        url: "https://publisher.example/world/trade-agreement",
+                        country: "GB",
+                        language: "en",
+                        published_at: isoNow,
+                        rights: { category: "enlace", ai_use: "headline_link" }
+                    }]
+                }]
+            }), {
+                status: 200,
+                headers: { "Content-Type": "application/json" }
+            });
+        }
+
+        throw new Error("Unexpected upstream request: " + url);
+    };
+
+    let response;
+    try {
+        response = await onRequestNewsGet({
+            request: new Request("https://worth-it-calculator.pages.dev/api/news"),
+            env: { DB: db },
+            waitUntil(promise) {
+                pendingWrites.push(promise);
+            }
+        });
+        await Promise.all(pendingWrites);
+    } finally {
+        globalThis.fetch = previousFetch;
+        if (previousCaches === undefined) delete globalThis.caches;
+        else globalThis.caches = previousCaches;
+    }
+
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("X-News-Cache"), "D1_REFRESHED");
+    assert.equal(response.headers.get("X-News-Provider"), "GDELT DOC 2.0 + CheckNews API");
+    assert.equal(gdeltCalls, 1, "one shared GDELT request should serve all categories");
+    assert.equal(checkNewsCalls, 1, "one shared CheckNews request should serve all categories");
+
+    const payload = await response.json();
+    assert.equal(payload.__meta.provider, "GDELT DOC 2.0 + CheckNews API");
+    assert.equal(payload.__meta.providers.gdelt.available, true);
+    assert.equal(payload.__meta.providers.gdelt.articleCount, 1);
+    assert.equal(payload.__meta.providers.checknews.available, true);
+    assert.equal(payload.__meta.providers.checknews.articleCount, 1);
+
+    const world = payload.world || [];
+    assert.equal(world.length, 2, "the world category should retain one story from each provider");
+    assert.deepEqual(
+        world.map(article => article.provider).sort(),
+        ["CheckNews API", "GDELT DOC 2.0"]
+    );
+    assert.ok(world.some(article => article.storyUrl === "https://checknews.org/historia.php?id=987654"));
+    assert.ok(world.some(article => article.url === "https://gdelt.example/world/diplomatic-ceasefire-agreement"));
+
+    const saved = parseGlobalNewsPayload(await ensureGlobalNewsCache(db, "production", now));
+    assert.equal(saved.__meta.provider, "GDELT DOC 2.0 + CheckNews API");
+    assert.deepEqual(
+        saved.world.map(article => article.provider).sort(),
+        ["CheckNews API", "GDELT DOC 2.0"]
+    );
+});
+
 test("the previous 96-hour edge backup can seed an empty D1 feed without resetting its age", async () => {
     const db = new FakeD1();
     await ensureGlobalNewsCache(db);
