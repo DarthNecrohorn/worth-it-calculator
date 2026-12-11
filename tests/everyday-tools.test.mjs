@@ -10,7 +10,7 @@ const routeSource = readFileSync(new URL("../routing.js", import.meta.url), "utf
 
 function loadTools() {
     const window = {};
-    vm.runInNewContext(coreSource, { window, Intl, Date, Number, String, Array, Set, Object, Math });
+    vm.runInNewContext(coreSource, { window, Intl, Date, Number, String, Array, Set, Object, Math, URL });
     return window.WorthItEverydayTools;
 }
 
