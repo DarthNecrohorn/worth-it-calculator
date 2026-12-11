@@ -20,10 +20,8 @@
         return year + "-" + month + "-" + day;
     }
 
-    function localDateTimeValue(date) {
-        return localDateValue(date) + "T" +
-            String(date.getHours()).padStart(2, "0") + ":" +
-            String(date.getMinutes()).padStart(2, "0");
+    function utcDateTimeValue(date) {
+        return date.toISOString().slice(0, 16);
     }
 
     function setOptions(select, options, selectedValue) {
@@ -265,7 +263,7 @@
         const nextWeek = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 7);
         $("etDateEnd").value = localDateValue(nextWeek);
     }
-    if ($("etTimeInput")) $("etTimeInput").value = localDateTimeValue(today);
+    if ($("etTimeInput")) $("etTimeInput").value = utcDateTimeValue(today);
 
     refreshUnitOptions();
     populateTimeZones();
