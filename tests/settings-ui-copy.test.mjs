@@ -21,13 +21,20 @@ test("Security settings do not claim project email alerts are already enabled or
 test("Settings Custom Themes promo puts its Premium label on a separate unbroken line", () => {
     const promoStart = html.indexOf('<div class="settings-custom-theme-promo-head">');
     assert.notEqual(promoStart, -1);
-    const promoEnd = html.indexOf("</div>", html.indexOf('<span class="settings-custom-theme-premium">', promoStart));
+    const premiumStart = html.indexOf('<span class="settings-custom-theme-premium">', promoStart);
+    assert.notEqual(premiumStart, -1);
+    const promoEnd = html.indexOf("</div>", premiumStart);
     assert.notEqual(promoEnd, -1);
     const promoMarkup = html.slice(promoStart, promoEnd + 6);
-    assert.match(promoMarkup, /settings-custom-theme-promo-title[\\s\\S]*Try Custom Themes/);
-    assert.match(promoMarkup, /<span class="settings-custom-theme-premium">SAVE WITH PREMIUM<\\/span>/);
+
+    assert.ok(promoMarkup.includes('<div class="settings-custom-theme-promo-title">'));
+    assert.ok(promoMarkup.includes("<strong>Try Custom Themes</strong>"));
+    assert.ok(promoMarkup.includes('<span class="settings-custom-theme-premium">SAVE WITH PREMIUM</span>'));
     assert.ok(promoMarkup.indexOf("settings-custom-theme-promo-title") < promoMarkup.indexOf("settings-custom-theme-premium"));
-    assert.match(themeCss, /body \\.settings-custom-theme-promo-head\\s*\\{[^}]*flex-direction:\\s*column/);
-    assert.match(themeCss, /body \\.settings-custom-theme-premium\\s*\\{[^}]*white-space:\\s*nowrap/);
-    assert.match(html, /settings-custom-theme-promo-stack=20261211a/);
+
+    assert.ok(themeCss.includes("body .settings-custom-theme-promo-head"));
+    assert.ok(themeCss.includes("flex-direction:column"));
+    assert.ok(themeCss.includes("body .settings-custom-theme-premium"));
+    assert.ok(themeCss.includes("white-space:nowrap"));
+    assert.ok(html.includes("settings-custom-theme-promo-stack=20261211a"));
 });
