@@ -108,7 +108,7 @@
 
         originalFunctions[name] = original;
         window[name] = function () {
-            if (name !== "openEverydayTools" && typeof window.hideEverydayToolsSection === "function") window.hideEverydayToolsSection();
+            if (typeof window.hideEverydayToolsSection === "function") window.hideEverydayToolsSection();
             if (name !== "openWorthItUGCCalculator") {
                 const ugcDetail = document.getElementById("ugcDetailSection");
                 if (ugcDetail) ugcDetail.hidden = true;
