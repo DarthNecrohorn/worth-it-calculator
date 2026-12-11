@@ -944,6 +944,46 @@ test("the News API falls back to GDELT Article List RSS after DOC 2.0 is rate li
     const db = new FakeD1();
     await ensureGlobalNewsCache(db, "production", now);
 
+    // Simulate the combined CheckNews feed saved before the GDELT RSS
+    // fallback existed. Its normal refresh timestamp is still in the future.
+    const legacyGeneratedAt = now - 60 * 1000;
+    const legacyCombinedPayload = {
+        world: [{
+            title: "Previously saved CheckNews story",
+            publishedAt: new Date(legacyGeneratedAt).toISOString(),
+            storyUrl: "https://checknews.org/historia.php?id=legacy-1",
+            provider: "CheckNews API"
+        }],
+        __meta: {
+            generatedAt: new Date(legacyGeneratedAt).toISOString(),
+            provider: "GDELT DOC 2.0 + CheckNews API",
+            providers: {
+                gdelt: {
+                    name: "GDELT DOC 2.0",
+                    available: false,
+                    articleCount: 0,
+                    errorCode: "GDELT_RATE_LIMIT"
+                },
+                checknews: {
+                    name: "CheckNews API",
+                    available: true,
+                    articleCount: 1,
+                    errorCode: null
+                }
+            },
+            checkNewsLanguage: "en-v2"
+        }
+    };
+    Object.assign(db.row, {
+        payload_json: JSON.stringify(legacyCombinedPayload),
+        generated_at_ms: legacyGeneratedAt,
+        last_success_at_ms: legacyGeneratedAt,
+        next_refresh_at_ms: now + 10 * 60 * 1000,
+        refresh_lock_until_ms: 0,
+        refresh_lock_token: null,
+        last_error: null
+    });
+
     const previousFetch = globalThis.fetch;
     const previousCaches = globalThis.caches;
     const entries = new Map();
