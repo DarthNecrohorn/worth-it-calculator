@@ -115,7 +115,7 @@ test("the saved News snapshot is sanitized before it can be rendered", () => {
     assert.match(readBody, /parsed\.data = filterRecentNewsData\(parsed\.data\)/);
     assert.match(readBody, /if \(!hasRecentStories\)/);
     assert.match(readBody, /localStorage\.removeItem\(/);
-    assert.match(newsUi, /worth-it-news-feed-v9:/);
+    assert.match(newsUi, /worth-it-news-feed-v10:/);
 });
 
 test("all categories use the same 72-hour retention window whether full or underfilled", () => {
@@ -126,7 +126,8 @@ test("all categories use the same 72-hour retention window whether full or under
     } = getClientFreshnessHelpers();
 
     assert.equal(NEWS_MAX_AGE_MS, 72 * 60 * 60 * 1000);
-    assert.equal(NEWS_MAX_CATEGORY_ARTICLES, 12);
+    assert.equal(NEWS_MAX_CATEGORY_ARTICLES, 20);
+    assert.match(newsUi, /mergeRollingNewsCategory\([\s\S]*?NEWS_MAX_CATEGORY_ARTICLES/);
 
     const story = (title, ageHours) => ({
         title,
@@ -145,7 +146,7 @@ test("all categories use the same 72-hour retention window whether full or under
         science: Array.from({ length: 12 }, (_, index) =>
             story("Science " + index, 73 + index)
         ),
-        business: Array.from({ length: 15 }, (_, index) =>
+        business: Array.from({ length: 25 }, (_, index) =>
             story("Business " + index, index + 1)
         ),
         all: [
@@ -163,10 +164,39 @@ test("all categories use the same 72-hour retention window whether full or under
         "even a previously full category drops its entries once they pass 72 hours");
     assert.equal(filtered.science.length, 0,
         "a full category is not allowed to keep stale 73-hour stories");
-    assert.equal(filtered.business.length, 12,
-        "individual categories remain capped at twelve");
+    assert.equal(filtered.business.length, 20,
+        "individual categories remain capped at twenty");
     assert.equal(filtered.all.length, 2,
         "the All News aggregate also excludes stories older than 72 hours");
+});
+
+test("the default rolling category cap keeps twenty newest stories from the combined providers", () => {
+    const duplicateStart = newsUi.indexOf("function canonicalNewsUrl(");
+    const duplicateEnd = newsUi.indexOf("/* =========================================================", duplicateStart);
+    const freshnessStart = newsUi.indexOf("const NEWS_MIN_REFRESH_INTERVAL_MS");
+    const freshnessEnd = newsUi.indexOf("const NEWS_FEED_CACHE_PREFIX", freshnessStart);
+    const rollingStart = newsUi.indexOf("function newsArticleMergeKey(");
+    const rollingEnd = newsUi.indexOf("function mergeRollingNewsData(", rollingStart);
+
+    const { mergeRollingNewsCategory, NEWS_MAX_CATEGORY_ARTICLES } = vm.runInNewContext(
+        newsUi.slice(freshnessStart, freshnessEnd) +
+        newsUi.slice(duplicateStart, duplicateEnd) +
+        newsUi.slice(rollingStart, rollingEnd) +
+        "; ({ mergeRollingNewsCategory, NEWS_MAX_CATEGORY_ARTICLES });",
+        { Date, URL }
+    );
+    const freshStories = Array.from({ length: 28 }, (_, index) => ({
+        title: "Provider story " + index,
+        url: "https://provider.example/" + index,
+        provider: index % 2 ? "GDELT DOC 2.0" : "CheckNews API",
+        publishedAt: new Date(NOW - (index + 1) * 60_000).toISOString()
+    }));
+    const merged = mergeRollingNewsCategory([], freshStories, undefined, NOW);
+
+    assert.equal(NEWS_MAX_CATEGORY_ARTICLES, 20);
+    assert.equal(merged.length, 20);
+    assert.equal(merged[0].title, "Provider story 0");
+    assert.equal(merged[19].title, "Provider story 19");
 });
 
 test("rolling merges add fresh stories and expire old stories after 72 hours for every category", () => {
@@ -519,8 +549,9 @@ test("the production News API rejects stories older than 72 hours and missing da
     assert.match(newsApi, /const NEWS_MAX_AGE_MS =\s*72 \* 60 \* 60 \* 1000/);
 });
 
-test("the News API expires old CheckNews D1 snapshots when the international English-title policy changes", () => {
-    assert.match(newsApi, /sharedPayload\?\.__meta\?\.provider === "CheckNews API"[\s\S]*?checkNewsLanguage !== "en-v2"/);
+test("the News API forces a rebuild of cached single-provider feeds for the combined sources", () => {
+    assert.match(newsApi, /const isLegacySingleProviderFeed = [\s\S]*?"GDELT DOC 2\.0"[\s\S]*?"CheckNews API"/);
+    assert.match(newsApi, /isLegacySingleProviderFeed \|\| isOldCheckNewsLanguagePolicy/);
     assert.match(newsApi, /checkNewsLanguage: "en-v2"/);
 });
 
@@ -530,24 +561,26 @@ test("the News provider uses one global 25-per-day GDELT feed and keeps a 96-hou
     assert.match(newsApi, /refreshesPerDay: 25/);
     assert.match(newsApi, /claimGlobalNewsRefresh\(newsDb, now, sharedNewsCacheKey\)/);
     assert.match(newsApi, /const STALE_CACHE_TTL = 96 \* 60 \* 60/);
-    assert.match(newsApi, /news-cache=v33/);
-    assert.match(newsApi, /news-cache-stale=v33/);
+    assert.match(newsApi, /news-cache=v34/);
+    assert.match(newsApi, /news-cache-stale=v34/);
     assert.match(newsApi, /news-cache-stale=v32/);
     assert.match(newsApi, /news-cache-stale=v31/);
     assert.match(newsApi, /news-cache-stale=v30/);
     assert.match(newsApi, /news-cache-stale=v29/);
     assert.match(newsApi, /news-cache-stale=v28/);
     assert.match(newsApi, /news-cache-stale=v27/);
-    assert.match(newsApi, /news-refresh-cooldown=v33/);
+    assert.match(newsApi, /news-refresh-cooldown=v34/);
     assert.match(newsApi, /s-maxage=\$\{CACHE_TTL\}/);
-    assert.match(newsApi, /provider: "GDELT DOC 2\.0"/);
+    assert.match(newsApi, /provider: "GDELT DOC 2\.0 \+ CheckNews API"/);
     assert.match(newsApi, /findUsableEdgeNewsBackup\(/);
     assert.match(newsApi, /isNewsFeedPayloadUsable\(payload, now\)/);
     assert.match(newsApi, /D1_EMPTY_RETRY_COOLDOWN/);
     assert.match(newsApi, /getGlobalNewsRefreshQuota\(/);
     assert.match(html, /active news provider/);
-    assert.match(newsUi, /"GDELT DOC 2\.0":[\s\S]*?label: "The GDELT Project"/);
-    assert.match(newsUi, /"CheckNews API":[\s\S]*?label: "CheckNews"/);
+    assert.match(newsUi, /key: "gdelt"[\s\S]*?label: "The GDELT Project"/);
+    assert.match(newsUi, /key: "checknews"[\s\S]*?label: "CheckNews"/);
+    assert.match(newsUi, /Metadata via GDELT/);
+    assert.match(newsUi, /Coverage via CheckNews/);
     assert.match(html, /third-party article text and images are not republished/);
 });
 
@@ -831,3 +864,72 @@ test("News search and Saved controls are present and saving is browser-local", (
     assert.match(style, /\.news-card-save/);
 });
 
+
+
+test("News checks for a refreshed shared feed while open, but not while the tab or section is hidden", () => {
+    const start = newsUi.indexOf("function ensureNewsAutoRefresh()");
+    const end = newsUi.indexOf("\n}\n", start);
+    assert.ok(start >= 0 && end > start, "visible News auto-refresh helper exists");
+
+    const helperSource = newsUi.slice(start, end + 3);
+    let intervalCallback = null;
+    let intervalDelay = 0;
+    let intervalCount = 0;
+    let loadCount = 0;
+    const section = { style: { display: "block" } };
+    const fakeDocument = {
+        visibilityState: "visible",
+        getElementById(id) {
+            assert.equal(id, "newsSection");
+            return section;
+        }
+    };
+
+    const helpers = vm.runInNewContext(
+        "let newsAutoRefreshTimer = null; " +
+        "const NEWS_AUTO_REFRESH_CHECK_INTERVAL_MS = 60 * 1000; " +
+        helperSource +
+        "; ({ ensureNewsAutoRefresh });",
+        {
+            window: {
+                setInterval(callback, delay) {
+                    intervalCount += 1;
+                    intervalCallback = callback;
+                    intervalDelay = delay;
+                    return 42;
+                }
+            },
+            document: fakeDocument,
+            loadNews() { loadCount += 1; }
+        }
+    );
+
+    helpers.ensureNewsAutoRefresh();
+    helpers.ensureNewsAutoRefresh();
+    assert.equal(intervalCount, 1, "only one polling timer is created");
+    assert.equal(intervalDelay, 60 * 1000);
+
+    fakeDocument.visibilityState = "hidden";
+    intervalCallback();
+    assert.equal(loadCount, 0, "hidden browser tabs do not poll News");
+
+    fakeDocument.visibilityState = "visible";
+    section.style.display = "none";
+    intervalCallback();
+    assert.equal(loadCount, 0, "hidden News sections do not poll");
+
+    section.style.display = "block";
+    intervalCallback();
+    assert.equal(loadCount, 1, "visible News sections check for updated stories");
+
+    const openNewsStart = newsUi.indexOf("function openNews()");
+    assert.ok(openNewsStart >= 0);
+    const openNewsBody = newsUi.slice(openNewsStart);
+    assert.ok(
+        openNewsBody.indexOf("ensureNewsAutoRefresh();") < openNewsBody.indexOf("loadNews();"),
+        "opening News starts the single auto-refresh timer before the initial fetch"
+    );
+    assert.ok(newsUi.includes("const NEWS_MIN_REFRESH_INTERVAL_MS = 5 * 60 * 1000"));
+    assert.ok(newsUi.includes("const NEWS_AUTO_REFRESH_CHECK_INTERVAL_MS = 60 * 1000"));
+    assert.ok(html.includes("news-visible-auto-refresh=20261211a"));
+});

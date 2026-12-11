@@ -148,12 +148,13 @@ class FakeD1 {
                     return { meta: { changes: 0 } };
                 }
                 if (sql.startsWith("UPDATE") && sql.includes("SET payload_json")) {
-                    const [json, generated, success, key, token] = values;
+                    const [json, generated, success, nextRefresh, key, token] = values;
                     if (db.row?.cache_key === key && db.row.refresh_lock_token === token) {
                         Object.assign(db.row, {
                             payload_json: json,
                             generated_at_ms: generated,
                             last_success_at_ms: success,
+                            next_refresh_at_ms: Math.max(db.row.next_refresh_at_ms, nextRefresh),
                             refresh_lock_until_ms: 0,
                             refresh_lock_token: null,
                             last_error: null
@@ -173,13 +174,11 @@ class FakeD1 {
                     }
                     return { meta: { changes: 0 } };
                 }
-                if (sql.startsWith("UPDATE") && sql.includes("SET next_refresh_at_ms = CASE")) {
-                    const [retryMs, , message, key, token] = values;
+                if (sql.startsWith("UPDATE") && sql.includes("SET next_refresh_at_ms = last_attempt_at_ms + ?")) {
+                    const [retryMs, message, key, token] = values;
                     if (db.row?.cache_key === key && db.row.refresh_lock_token === token) {
-                        db.row.next_refresh_at_ms = Math.min(
-                            db.row.next_refresh_at_ms,
-                            db.row.last_attempt_at_ms + retryMs
-                        );
+                        db.row.next_refresh_at_ms =
+                            db.row.last_attempt_at_ms + retryMs;
                         db.row.refresh_lock_until_ms = 0;
                         db.row.refresh_lock_token = null;
                         db.row.last_error = message;
@@ -294,7 +293,7 @@ test("policy upgrades make the exact old CheckNews generation due without resett
     );
 });
 
-test("News API serves a renderable edge backup when the shared D1 feed is empty and cooling down", async () => {
+test("News API migrates a renderable legacy edge backup into the empty shared D1 feed during cooldown", async () => {
     const now = Date.now();
     const lastAttempt = now - 60_000;
     const db = new FakeD1();
@@ -357,8 +356,8 @@ test("News API serves a renderable edge backup when the shared D1 feed is empty 
     }
 
     assert.equal(response.status, 200);
-    assert.equal(response.headers.get("X-News-Cache"), "EDGE_STALE_D1_COOLDOWN");
-    assert.equal(response.headers.get("Cache-Control"), "public, max-age=60, s-maxage=60");
+    assert.equal(response.headers.get("X-News-Cache"), "D1_SHARED");
+    assert.equal(response.headers.get("Cache-Control"), "public, max-age=60, s-maxage=300");
     assert.equal(
         response.headers.get("X-News-Generated-At"),
         stalePayload.__meta.generatedAt
@@ -598,6 +597,31 @@ test("a saved global feed is reused by all requests until the shared interval ex
     assert.ok(next);
 });
 
+test("a successful CheckNews feed still respects GDELT Retry-After before trying GDELT again", async () => {
+    const db = new FakeD1();
+    const now = 80_000;
+    await ensureGlobalNewsCache(db, "production", now);
+    const token = await claimGlobalNewsRefresh(db, now);
+    assert.ok(token);
+
+    const payload = {
+        world: [{
+            title: "A CheckNews story while GDELT is rate limited",
+            publishedAt: new Date(now).toISOString(),
+            provider: "CheckNews API"
+        }],
+        __meta: { generatedAt: new Date(now).toISOString() }
+    };
+    const upstreamRetryAfter = 2 * 60 * 60 * 1000;
+    await saveGlobalNewsFeed(db, token, payload, now, "production", upstreamRetryAfter);
+
+    assert.equal(db.row.refresh_lock_token, null);
+    assert.equal(db.row.last_error, null, "the usable CheckNews feed is still a successful refresh");
+    assert.equal(db.row.next_refresh_at_ms, now + upstreamRetryAfter);
+    assert.equal(await claimGlobalNewsRefresh(db, now + NEWS_REFRESH_INTERVAL_MS), null);
+    assert.ok(await claimGlobalNewsRefresh(db, now + upstreamRetryAfter));
+});
+
 test("a failed 429 attempt releases the lock and can retry after five minutes", async () => {
     const db = new FakeD1();
     const now = 50_000;
@@ -611,6 +635,28 @@ test("a failed 429 attempt releases the lock and can retry after five minutes", 
     assert.equal(db.row.next_refresh_at_ms, now + NEWS_FAILED_RETRY_INTERVAL_MS);
     assert.equal(await claimGlobalNewsRefresh(db, now + 60_000), null);
     assert.ok(await claimGlobalNewsRefresh(db, now + NEWS_FAILED_RETRY_INTERVAL_MS));
+});
+
+test("GDELT Retry-After cooldown is retained by the shared D1 refresh lock", async () => {
+    const db = new FakeD1();
+    const now = 50_000;
+    await ensureGlobalNewsCache(db, "production", now);
+    const token = await claimGlobalNewsRefresh(db, now);
+    assert.ok(token);
+
+    const upstreamRetryAfter = 20 * 60 * 1000;
+    await releaseGlobalNewsRefresh(
+        db,
+        token,
+        "GDELT HTTP 429",
+        "production",
+        upstreamRetryAfter
+    );
+
+    assert.equal(db.row.refresh_lock_token, null);
+    assert.equal(db.row.next_refresh_at_ms, now + upstreamRetryAfter);
+    assert.equal(await claimGlobalNewsRefresh(db, now + NEWS_FAILED_RETRY_INTERVAL_MS), null);
+    assert.ok(await claimGlobalNewsRefresh(db, now + upstreamRetryAfter));
 });
 
 test("a concurrent legacy backfill of the claimed timestamp does not cancel the refresh", async () => {
