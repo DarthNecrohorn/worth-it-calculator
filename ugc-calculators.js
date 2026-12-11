@@ -3725,9 +3725,6 @@ const EXPLORE_VIEWS=["basic","community","discovery"];
 function explorePanel(view){
  return $(view==="basic"?"calculators":view==="community"?"ugcCommunitySection":"ugcCommunityDiscoverySection");
 }
-function exploreScrollKey(view){
- return view==="basic"?"basicScrollTop":view==="community"?"communityScrollTop":"discoveryScrollTop";
-}
 function setExploreInitialView(view){
  const stage=$("calculatorExploreStage");
  if(!stage)return;
@@ -3773,49 +3770,34 @@ function switchCalculatorExploreView(target){
   if(typeof window.openAuthModal==="function")window.openAuthModal("signup");
   return Promise.resolve(false);
  }
- const fromView=state.exploreView;
- const from=explorePanel(fromView),to=explorePanel(next);
+ const from=explorePanel(state.exploreView),to=explorePanel(next);
  if(!from||!to)return Promise.resolve(false);
- const direction=EXPLORE_VIEWS.indexOf(next)>EXPLORE_VIEWS.indexOf(fromView)?1:-1;
- state[exploreScrollKey(fromView)]=from.scrollTop;
- state.exploreBusy=true;stage.dataset.transitioning="true";
- stage.querySelectorAll("#ugcNavigationActions button,#ugcBackToBasicButton,#ugcOpenDiscoveryButton,#ugcBackToUgcButton").forEach(button=>{button.disabled=true;});
- to.hidden=false;to.inert=false;from.inert=true;
- to.style.transition="none";to.style.transform="translateX("+(direction*100)+"%)";to.style.zIndex="2";
- from.style.transition="none";from.style.transform="translateX(0)";from.style.zIndex="1";
- void to.offsetWidth;
- const reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
- const duration=reduced?0:380;
- to.style.transition=from.style.transition="transform "+duration+"ms cubic-bezier(.22,.75,.22,1)";
- return new Promise(resolve=>{
-  let finished=false,fallbackTimer=null,onEnd=null;
-  const finish=()=>{
-   if(finished)return;
-   finished=true;
-   if(fallbackTimer!==null){window.clearTimeout(fallbackTimer);fallbackTimer=null;}
-   if(onEnd){from.removeEventListener("transitionend",onEnd);onEnd=null;}
-   if(pendingExploreTransitionFinish===finish)pendingExploreTransitionFinish=null;
-   from.hidden=true;from.inert=true;
-   to.hidden=false;to.inert=false;
-   from.style.removeProperty("transform");from.style.removeProperty("transition");from.style.removeProperty("z-index");
-   to.style.removeProperty("transform");to.style.removeProperty("transition");to.style.removeProperty("z-index");
-   to.scrollTop=state[exploreScrollKey(next)]||0;
-   state.exploreView=next;state.exploreBusy=false;stage.dataset.activeView=next;stage.dataset.transitioning="false";
-   stage.querySelectorAll("#ugcNavigationActions button,#ugcBackToBasicButton,#ugcOpenDiscoveryButton,#ugcBackToUgcButton").forEach(button=>{button.disabled=false;});
-   resolve(true);
-  };
-  pendingExploreTransitionFinish=finish;
-  if(duration===0){finish();return;}
-  onEnd=event=>{
-   if(event.target===from&&event.propertyName==="transform")finish();
-  };
-  from.addEventListener("transitionend",onEnd);
-  requestAnimationFrame(()=>{
-   from.style.transform="translateX("+(-direction*100)+"%)";
-   to.style.transform="translateX(0)";
-  });
-  fallbackTimer=window.setTimeout(finish,duration+160);
+ if(pendingExploreTransitionFinish){
+  pendingExploreTransitionFinish();
+  pendingExploreTransitionFinish=null;
+ }
+ state.exploreBusy=true;
+ stage.dataset.transitioning="true";
+ from.hidden=true;from.inert=true;
+ to.hidden=false;to.inert=false;
+ EXPLORE_VIEWS.forEach(name=>{
+  const panel=explorePanel(name);
+  if(!panel)return;
+  panel.style.removeProperty("transform");
+  panel.style.removeProperty("transition");
+  panel.style.removeProperty("z-index");
  });
+ state.exploreView=next;
+ state.exploreBusy=false;
+ stage.dataset.activeView=next;
+ stage.dataset.transitioning="false";
+ stage.querySelectorAll("#ugcNavigationActions button,#ugcBackToBasicButton,#ugcOpenDiscoveryButton,#ugcBackToUgcButton").forEach(button=>{button.disabled=false;});
+ const nav=document.querySelector(".nav");
+ const navHeight=nav?.getBoundingClientRect?.().height||0;
+ const pageTop=window.scrollY||window.pageYOffset||0;
+ const targetTop=Math.max(0,stage.getBoundingClientRect().top+pageTop-navHeight-12);
+ window.scrollTo({top:targetTop,behavior:"auto"});
+ return Promise.resolve(true);
 }
 document.addEventListener("visibilitychange",()=>{
  if(document.visibilityState==="hidden"){
