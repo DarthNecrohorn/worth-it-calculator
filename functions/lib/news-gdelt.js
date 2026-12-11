@@ -2,6 +2,21 @@ const GDELT_DOC_ENDPOINT = "https://api.gdeltproject.org/api/v2/doc/doc";
 
 const NEWS_MAX_AGE_MS = 96 * 60 * 60 * 1000;
 const NEWS_MAX_FUTURE_SKEW_MS = 6 * 60 * 60 * 1000;
+const GDELT_DEFAULT_429_RETRY_MS = 15 * 60 * 1000;
+const GDELT_MAX_RETRY_AFTER_MS = 6 * 60 * 60 * 1000;
+
+export function parseGdeltRetryAfterMs(value, now = Date.now()) {
+    const raw = String(value || "").trim();
+    if (!raw) return null;
+
+    const seconds = Number(raw);
+    const timestamp = Number.isFinite(seconds)
+        ? now + Math.max(0, seconds) * 1000
+        : Date.parse(raw);
+    if (!Number.isFinite(timestamp)) return null;
+
+    return Math.max(0, timestamp - now);
+}
 
 /*
  * One broad article-list request supplies all twelve Worth It categories.
@@ -168,9 +183,20 @@ export async function fetchGdeltDocArticles({
     }
 
     if (response.status === 429) {
-        throw new Error(
+        const parsedRetryAfterMs = parseGdeltRetryAfterMs(
+            response.headers?.get?.("retry-after"),
+            now
+        );
+        const retryAfterMs = Math.min(
+            GDELT_MAX_RETRY_AFTER_MS,
+            Math.max(60 * 1000, parsedRetryAfterMs || GDELT_DEFAULT_429_RETRY_MS)
+        );
+        const error = new Error(
             "GDELT DOC API rate limit reached (HTTP 429). The previous cached News feed will be used when available."
         );
+        error.retryAfterMs = retryAfterMs;
+        error.upstreamStatus = 429;
+        throw error;
     }
 
     if (!response.ok) {
