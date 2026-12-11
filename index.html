@@ -184,7 +184,7 @@ html.worth-it-initial-paint::before {
 <link rel="stylesheet" href="chat-delete-confirm.css?v=chat-delete-confirm-20261028b">
 <link rel="stylesheet" href="chat-realtime.css?v=chat-realtime-typing-20261028b">
 <link rel="stylesheet" href="section-themes.css?v=section-themes-20261030a">
-<link rel="stylesheet" href="everyday-tools.css?v=everyday-tools-independent-pages-20261211e">
+<link rel="stylesheet" href="everyday-tools.css?v=everyday-tools-independent-pages-20261211f">
     <link rel="stylesheet" href="web-shop.css?v=web-shop-heading-back-20261105a&amp;mobile-wallet-grid-20261108a&amp;phone-header-position=20261108b&amp;mobile-header-grid-layout=20261109a&amp;mobile-header-offsets=20261110e">
 <link rel="stylesheet" href="feedback-admin-overlays.css?v=feedback-admin-overlays-20261030b">
 <link rel="stylesheet" href="community-features.css?v=hamburger-instant-20261105a&amp;ugc-detail-favorite=20261106a&amp;mobile-theme-density-20261116a&amp;ugc-star-center-20261116a&amp;mobile-random-palette-20261123a">
@@ -376,6 +376,48 @@ html.worth-it-initial-paint::before {
             <span>
                 <strong>CSV / JSON Converter</strong>
                 <small>Convert tables and JSON</small>
+            </span>
+        </button>
+        <button type="button" class="nav-overflow-item nav-tool-item" onclick="openQrCodeGeneratorFromMenu()">
+            <span aria-hidden="true">▦</span>
+            <span>
+                <strong>QR Code Generator</strong>
+                <small>Create QR codes for text, links and Wi-Fi</small>
+            </span>
+        </button>
+        <button type="button" class="nav-overflow-item nav-tool-item" onclick="openImageToolboxFromMenu()">
+            <span aria-hidden="true">🖼️</span>
+            <span>
+                <strong>Image Toolbox</strong>
+                <small>Resize and convert images</small>
+            </span>
+        </button>
+        <button type="button" class="nav-overflow-item nav-tool-item" onclick="openPasswordGeneratorFromMenu()">
+            <span aria-hidden="true">🔐</span>
+            <span>
+                <strong>Password Generator</strong>
+                <small>Create strong random passwords</small>
+            </span>
+        </button>
+        <button type="button" class="nav-overflow-item nav-tool-item" onclick="openPdfToolkitFromMenu()">
+            <span aria-hidden="true">📄</span>
+            <span>
+                <strong>PDF Toolkit</strong>
+                <small>Merge, extract and rotate pages</small>
+            </span>
+        </button>
+        <button type="button" class="nav-overflow-item nav-tool-item" onclick="openColorToolkitFromMenu()">
+            <span aria-hidden="true">🎨</span>
+            <span>
+                <strong>Color Toolkit</strong>
+                <small>Build palettes and check contrast</small>
+            </span>
+        </button>
+        <button type="button" class="nav-overflow-item nav-tool-item" onclick="openTextDiffCheckerFromMenu()">
+            <span aria-hidden="true">⇄</span>
+            <span>
+                <strong>Text Diff Checker</strong>
+                <small>Compare two versions of text</small>
             </span>
         </button>
     </div>
@@ -2956,6 +2998,166 @@ html.worth-it-initial-paint::before {
             <div class="et-field"><label for="etCsvJsonOutput">Result</label><textarea class="et-textarea et-json-input" id="etCsvJsonOutput" readonly spellcheck="false" placeholder="Your converted result will appear here…"></textarea></div>
         </article>
         <p class="et-privacy-note"><span aria-hidden="true">🔒</span><span><strong>Private by design.</strong> CSV and JSON data are processed locally in your browser.</span></p>
+    </div>
+</section>
+
+
+<section class="section et-tool-page" id="qrCodeGeneratorSection" style="display:none;" aria-labelledby="etQrTitle">
+    <div class="et-tool-page-container">
+        <div class="et-page-toolbar"><button type="button" class="et-button" onclick="showHome()">← Back to Worth It</button><span class="et-page-eyebrow">WORTH IT · TOOLS</span></div>
+        <article class="et-card">
+            <header class="et-card-header"><span class="et-card-icon" aria-hidden="true">▦</span><div class="et-card-heading"><h2 id="etQrTitle">QR Code Generator</h2><p>Create downloadable QR codes for links, plain text, Wi-Fi networks, email addresses and phone numbers.</p></div></header>
+            <div class="et-fields">
+                <div class="et-field et-field-full"><label for="etQrType">What should the QR code contain?</label><select class="et-select" id="etQrType"><option value="text">Text or website URL</option><option value="wifi">Wi-Fi connection</option><option value="email">Email address</option><option value="phone">Phone number</option></select></div>
+                <div class="et-field et-field-full" id="etQrTextWrap"><label for="etQrText">Text or URL</label><textarea class="et-textarea" id="etQrText" maxlength="2800" placeholder="https://example.com"></textarea></div>
+                <div class="et-field et-field-full" id="etQrWifiWrap" hidden>
+                    <label for="etQrWifiSsid">Wi-Fi network name (SSID)</label><input class="et-input" id="etQrWifiSsid" maxlength="128" placeholder="Network name">
+                    <div class="et-fields et-qr-subfields">
+                        <div class="et-field"><label for="etQrWifiSecurity">Security</label><select class="et-select" id="etQrWifiSecurity"><option value="WPA">WPA / WPA2 / WPA3</option><option value="WEP">WEP</option><option value="nopass">Open network</option></select></div>
+                        <div class="et-field" id="etQrWifiPasswordWrap"><label for="etQrWifiPassword">Wi-Fi password</label><input class="et-input" id="etQrWifiPassword" type="text" maxlength="128" autocomplete="off" placeholder="Network password"></div>
+                    </div>
+                    <label class="et-check"><input type="checkbox" id="etQrWifiHidden"> Hidden network</label>
+                </div>
+                <div class="et-field et-field-full" id="etQrEmailWrap" hidden>
+                    <label for="etQrEmail">Email address</label><input class="et-input" id="etQrEmail" type="email" placeholder="hello@example.com">
+                    <div class="et-field"><label for="etQrEmailSubject">Subject (optional)</label><input class="et-input" id="etQrEmailSubject" maxlength="120" placeholder="Hello"></div>
+                    <div class="et-field"><label for="etQrEmailBody">Message (optional)</label><textarea class="et-textarea et-textarea-compact" id="etQrEmailBody" maxlength="500" placeholder="Write a short message"></textarea></div>
+                </div>
+                <div class="et-field et-field-full" id="etQrPhoneWrap" hidden><label for="etQrPhone">Phone number</label><input class="et-input" id="etQrPhone" type="tel" placeholder="+381 60 123 4567"></div>
+                <div class="et-field"><label for="etQrSize">Image size</label><select class="et-select" id="etQrSize"><option value="256">256 px</option><option value="512" selected>512 px</option><option value="768">768 px</option></select></div>
+            </div>
+            <div class="et-actions"><button class="et-button et-button-primary" type="button" id="etQrGenerate">Generate QR code</button></div>
+            <p class="et-status" id="etQrStatus" role="status" aria-live="polite">Choose a QR type and enter its content.</p>
+            <div class="et-qr-preview-wrap" id="etQrDownloads" hidden>
+                <img id="etQrImage" class="et-qr-preview" alt="Generated QR code" hidden>
+                <div class="et-actions"><button class="et-button" type="button" id="etQrDownloadPng">Download PNG</button><button class="et-button" type="button" id="etQrDownloadSvg">Download SVG</button></div>
+            </div>
+        </article>
+        <p class="et-privacy-note"><span aria-hidden="true">🔒</span><span><strong>Private by design.</strong> QR contents are encoded locally in your browser. Wi-Fi passwords and other text are not sent to Worth It or saved.</span></p>
+    </div>
+</section>
+
+<section class="section et-tool-page" id="imageToolboxSection" style="display:none;" aria-labelledby="etImageTitle">
+    <div class="et-tool-page-container">
+        <div class="et-page-toolbar"><button type="button" class="et-button" onclick="showHome()">← Back to Worth It</button><span class="et-page-eyebrow">WORTH IT · TOOLS</span></div>
+        <article class="et-card">
+            <header class="et-card-header"><span class="et-card-icon" aria-hidden="true">🖼️</span><div class="et-card-heading"><h2 id="etImageTitle">Image Toolbox</h2><p>Resize images and convert PNG, JPG, WebP and GIF files to PNG, JPG or WebP.</p></div></header>
+            <div class="et-field">
+                <label for="etImageInput">Choose an image</label><input class="et-input" id="etImageInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+                <span class="et-inline-note">Maximum 30 MB and 50 megapixels. Animated GIF files use their first frame.</span>
+                <span class="et-status" id="etImageOriginalInfo">No image selected.</span>
+            </div>
+            <div class="et-fields">
+                <div class="et-field"><label for="etImageWidth">Width (px)</label><input class="et-input" id="etImageWidth" type="number" min="1" max="8192" value="1200"></div>
+                <div class="et-field"><label for="etImageHeight">Height (px)</label><input class="et-input" id="etImageHeight" type="number" min="1" max="8192" value="800"></div>
+                <div class="et-field et-field-full"><label class="et-check"><input type="checkbox" id="etImageKeepRatio" checked> Keep original aspect ratio</label></div>
+                <div class="et-field"><label for="etImageFormat">Output format</label><select class="et-select" id="etImageFormat"><option value="image/webp" selected>WebP</option><option value="image/jpeg">JPG</option><option value="image/png">PNG</option></select></div>
+                <div class="et-field"><label for="etImageQuality">Quality <span id="etImageQualityValue">85%</span></label><input class="et-input" id="etImageQuality" type="range" min="40" max="100" value="85"></div>
+            </div>
+            <div class="et-actions"><button class="et-button et-button-primary" type="button" id="etImageConvert">Convert image</button></div>
+            <p class="et-status" id="etImageStatus" role="status" aria-live="polite">Choose an image to begin.</p>
+            <div class="et-image-result-wrap" id="etImageResultWrap" hidden>
+                <img id="etImagePreview" class="et-image-preview" alt="Converted image preview" hidden>
+                <p class="et-status" id="etImageResultInfo"></p>
+                <a class="et-button et-button-primary" id="etImageDownload" href="#" download hidden>Download converted image</a>
+            </div>
+        </article>
+        <p class="et-privacy-note"><span aria-hidden="true">🔒</span><span><strong>Private by design.</strong> Images are decoded and converted locally in your browser. No image is uploaded or saved to an account.</span></p>
+    </div>
+</section>
+
+<section class="section et-tool-page" id="passwordGeneratorSection" style="display:none;" aria-labelledby="etPasswordTitle">
+    <div class="et-tool-page-container">
+        <div class="et-page-toolbar"><button type="button" class="et-button" onclick="showHome()">← Back to Worth It</button><span class="et-page-eyebrow">WORTH IT · TOOLS</span></div>
+        <article class="et-card">
+            <header class="et-card-header"><span class="et-card-icon" aria-hidden="true">🔐</span><div class="et-card-heading"><h2 id="etPasswordTitle">Password Generator</h2><p>Generate strong random passwords using your browser's cryptographically secure random number generator.</p></div></header>
+            <div class="et-field">
+                <label for="etPasswordLength">Password length <strong id="etPasswordLengthValue">20</strong></label><input class="et-input" id="etPasswordLength" type="range" min="8" max="128" value="20">
+            </div>
+            <div class="et-password-options">
+                <label class="et-check"><input type="checkbox" id="etPasswordLowercase" checked> Lowercase letters (a–z)</label>
+                <label class="et-check"><input type="checkbox" id="etPasswordUppercase" checked> Uppercase letters (A–Z)</label>
+                <label class="et-check"><input type="checkbox" id="etPasswordNumbers" checked> Numbers (0–9)</label>
+                <label class="et-check"><input type="checkbox" id="etPasswordSymbols" checked> Symbols (!@#$…)</label>
+            </div>
+            <div class="et-field"><label for="etPasswordOutput">Generated password</label><input class="et-input et-password-output" id="etPasswordOutput" type="text" readonly autocomplete="off" spellcheck="false" placeholder="Your password will appear here"></div>
+            <div class="et-actions"><button class="et-button et-button-primary" type="button" id="etPasswordGenerate">Generate password</button><button class="et-button" type="button" id="etPasswordCopy">Copy password</button></div>
+            <p class="et-status" id="etPasswordStatus" role="status" aria-live="polite">Choose your options and generate a password.</p>
+        </article>
+        <p class="et-privacy-note"><span aria-hidden="true">🔒</span><span><strong>Private by design.</strong> Passwords are generated locally and are never transmitted or saved. Worth It cannot recover a password after you leave this page; save it in a trusted password manager.</span></p>
+    </div>
+</section>
+
+<section class="section et-tool-page" id="pdfToolkitSection" style="display:none;" aria-labelledby="etPdfTitle">
+    <div class="et-tool-page-container">
+        <div class="et-page-toolbar"><button type="button" class="et-button" onclick="showHome()">← Back to Worth It</button><span class="et-page-eyebrow">WORTH IT · TOOLS</span></div>
+        <article class="et-card">
+            <header class="et-card-header"><span class="et-card-icon" aria-hidden="true">📄</span><div class="et-card-heading"><h2 id="etPdfTitle">PDF Toolkit</h2><p>Merge PDF files, extract selected pages, or rotate pages without uploading your documents.</p></div></header>
+            <div class="et-fields">
+                <div class="et-field et-field-full"><label for="etPdfMode">What would you like to do?</label><select class="et-select" id="etPdfMode"><option value="merge">Merge multiple PDF files</option><option value="extract">Extract selected pages</option><option value="rotate">Rotate selected pages</option></select></div>
+                <div class="et-field et-field-full"><label for="etPdfFiles">Choose PDF file(s)</label><input class="et-input" id="etPdfFiles" type="file" accept="application/pdf,.pdf" multiple><span class="et-status" id="etPdfFileInfo">No PDF files selected.</span></div>
+                <div class="et-field et-field-full" id="etPdfPagesWrap" hidden><label for="etPdfPages">Page numbers / ranges</label><input class="et-input" id="etPdfPages" type="text" placeholder="1-3,5,8-10"><span class="et-inline-note">Page numbers start at 1. Leave blank to use all pages.</span></div>
+                <div class="et-field" id="etPdfRotationWrap" hidden><label for="etPdfRotation">Rotation</label><select class="et-select" id="etPdfRotation"><option value="90">90° clockwise</option><option value="180">180°</option><option value="270">270° clockwise</option></select></div>
+            </div>
+            <p class="et-inline-note" id="etPdfModeNote">PDFs are combined in the order shown by the file picker.</p>
+            <div class="et-actions"><button class="et-button et-button-primary" type="button" id="etPdfProcess">Process PDF</button></div>
+            <p class="et-status" id="etPdfStatus" role="status" aria-live="polite">Choose an operation and PDF files.</p>
+            <div class="et-image-result-wrap" id="etPdfResultWrap" hidden><p class="et-status" id="etPdfResultInfo"></p><a class="et-button et-button-primary" id="etPdfDownload" href="#" download hidden>Download processed PDF</a></div>
+        </article>
+        <p class="et-privacy-note"><span aria-hidden="true">🔒</span><span><strong>Private by design.</strong> Your PDF files are processed locally and are never uploaded to Worth It. The PDF processing library is downloaded from a pinned jsDelivr address the first time you use this tool; only the library code is requested, not your documents.</span></p>
+    </div>
+</section>
+
+<section class="section et-tool-page" id="colorToolkitSection" style="display:none;" aria-labelledby="etColorTitle">
+    <div class="et-tool-page-container">
+        <div class="et-page-toolbar"><button type="button" class="et-button" onclick="showHome()">← Back to Worth It</button><span class="et-page-eyebrow">WORTH IT · TOOLS</span></div>
+        <article class="et-card">
+            <header class="et-card-header"><span class="et-card-icon" aria-hidden="true">🎨</span><div class="et-card-heading"><h2 id="etColorTitle">Color Toolkit</h2><p>Explore HEX, RGB and HSL values, build harmonious palettes, and check text contrast.</p></div></header>
+            <div class="et-color-main">
+                <div class="et-color-preview" id="etColorPreview" aria-label="Selected colour preview"></div>
+                <div class="et-fields">
+                    <div class="et-field"><label for="etColorPicker">Pick a colour</label><input class="et-input et-color-picker" id="etColorPicker" type="color" value="#7567DC"></div>
+                    <div class="et-field"><label for="etColorHex">HEX value</label><input class="et-input" id="etColorHex" type="text" value="#7567DC" maxlength="7" spellcheck="false"></div>
+                </div>
+                <p><strong id="etColorRgb">rgb(117, 103, 220)</strong></p><p><strong id="etColorHsl">hsl(247°, 61%, 63%)</strong></p>
+                <div class="et-actions"><button class="et-button" type="button" id="etColorCopy">Copy HEX</button></div>
+                <p class="et-status" id="etColorStatus" role="status" aria-live="polite"></p>
+            </div>
+            <div class="et-color-palette-section"><h3>Color harmonies</h3><div class="et-color-palette" id="etColorPalette"></div></div>
+            <div class="et-color-contrast-section">
+                <h3>Text contrast checker</h3>
+                <div class="et-fields">
+                    <div class="et-field"><label for="etColorForeground">Text colour</label><input class="et-input et-color-picker" id="etColorForeground" type="color" value="#000000"></div>
+                    <div class="et-field"><label for="etColorBackground">Background colour</label><input class="et-input et-color-picker" id="etColorBackground" type="color" value="#FFFFFF"></div>
+                </div>
+                <p class="et-color-contrast-result" id="etColorContrast" role="status" aria-live="polite"></p>
+                <span class="et-inline-note">Based on WCAG contrast ratios: 4.5:1 for normal text, 3:1 for large text, and 7:1 for AAA normal text.</span>
+            </div>
+        </article>
+        <p class="et-privacy-note"><span aria-hidden="true">🔒</span><span><strong>Private by design.</strong> Colour values and palettes are calculated locally in your browser.</span></p>
+    </div>
+</section>
+
+<section class="section et-tool-page" id="textDiffCheckerSection" style="display:none;" aria-labelledby="etDiffTitle">
+    <div class="et-tool-page-container">
+        <div class="et-page-toolbar"><button type="button" class="et-button" onclick="showHome()">← Back to Worth It</button><span class="et-page-eyebrow">WORTH IT · TOOLS</span></div>
+        <article class="et-card">
+            <header class="et-card-header"><span class="et-card-icon" aria-hidden="true">⇄</span><div class="et-card-heading"><h2 id="etDiffTitle">Text Diff Checker</h2><p>Compare two versions of text line by line and see what was added, removed or left unchanged.</p></div></header>
+            <div class="et-fields et-diff-inputs">
+                <div class="et-field"><label for="etDiffBefore">Original text</label><textarea class="et-textarea et-diff-textarea" id="etDiffBefore" placeholder="Paste the original version here…" spellcheck="false"></textarea></div>
+                <div class="et-field"><label for="etDiffAfter">Updated text</label><textarea class="et-textarea et-diff-textarea" id="etDiffAfter" placeholder="Paste the new version here…" spellcheck="false"></textarea></div>
+            </div>
+            <div class="et-diff-options">
+                <label class="et-check"><input type="checkbox" id="etDiffIgnoreWhitespace"> Ignore leading/trailing and repeated spaces</label>
+                <label class="et-check"><input type="checkbox" id="etDiffIgnoreCase"> Ignore letter case</label>
+            </div>
+            <div class="et-actions"><button class="et-button et-button-primary" type="button" id="etDiffCompare">Compare texts</button><button class="et-button" type="button" id="etDiffSwap">Swap sides</button><button class="et-button" type="button" id="etDiffClear">Clear</button></div>
+            <p class="et-status" id="etDiffStatus" role="status" aria-live="polite">Paste two versions and compare them. Up to 800 lines per side are supported.</p>
+            <p class="et-diff-summary" id="etDiffSummary" aria-live="polite"></p>
+            <div class="et-diff-output" id="etDiffOutput" aria-label="Text comparison result"></div>
+            <div class="et-diff-legend"><span class="et-diff-add">+ Added</span><span class="et-diff-remove">− Removed</span><span>Unchanged</span></div>
+        </article>
+        <p class="et-privacy-note"><span aria-hidden="true">🔒</span><span><strong>Private by design.</strong> Text comparisons are processed locally. Your text is not uploaded or saved.</span></p>
     </div>
 </section>
 
@@ -6250,8 +6452,9 @@ if($("carResults")){
 <script src="/ugc-calculator-currency-data.js?v=shared-currency-data-20261113a"></script>
 <script src="/ugc-calculator-engine.js?v=shared-v1-extraction-20261113a"></script>
 <script src="/ugc-calculators.js?v=blueprint-count-dimension-fence-fix-20261113a&amp;rev=page-count-description-20261104a&amp;visibility-restore=20261105a&amp;rev=ugc-publish-detail-routing-20261106a&amp;rev=ugc-square-card-pricing-favorites-20261106a-creator-username-label-20261106a-currency-units-stats-20261108a-save-currency-check-20261108a-owner-reaction-controls-20261108a-catalogue-inline-tags-20261108a&amp;card-preview-ellipsis-20261109a&amp;live-stat-sync-20261109a&amp;creator-discovery-slide-100=20261109a&amp;subscription-card-spacing=20261109a&amp;discovery-search-follow=20261109a&amp;ugc-card-description-120=20261109b&amp;reaction-policy=20261110a&amp;mobile-mode-guide-drawer=20261116a&amp;ugc-edit-details=20261116a&amp;ugc-title-edit-75-cooldown=20261116a"></script>
-<script src="/everyday-tools.js?v=everyday-tools-independent-pages-20261211e"></script>
-<script src="/everyday-tools-ui.js?v=everyday-tools-independent-pages-20261211e"></script>
+<script src="/vendor/qrcode-generator.js?v=qrcode-generator-mit-20261211a"></script>
+<script src="/everyday-tools.js?v=everyday-tools-independent-pages-20261211f"></script>
+<script src="/everyday-tools-ui.js?v=everyday-tools-independent-pages-20261211f"></script>
 <script src="/routing.js?v=profile-navigation-hardening-20261028b&amp;rev=ugc-calculator-profile-route-20261031a&amp;theme-preview-close=20261104b&amp;web-shop-settings-back=20261105a&amp;generic-route-back-20261109a&amp;hide-ugc-detail-on-route-20261109a"></script>
 
     <section class="worth-it-chat-call-overlay" id="worthItChatCallOverlay" role="dialog" aria-modal="true" aria-labelledby="worthItChatCallTitle" aria-hidden="true" hidden>
