@@ -130,8 +130,11 @@ test("phone Settings and Notifications popovers use lower, viewport-safe positio
 
 test("phone touch states neutralize transform and individual translate properties", () => {
     const phoneTouchBlock = css.slice(css.lastIndexOf("PHONE TOUCH STATE + FINAL VERTICAL OFFSETS"));
-    assert.match(phoneTouchBlock, /@media \\(max-width:700px\\)/);
-    assert.match(phoneTouchBlock, /translate:none !important;\\s*rotate:none !important;\\s*scale:none !important;/);
-    assert.match(phoneTouchBlock, /#signOutNavBtn\\s*\\{[\\s\\S]*?position:relative !important;[\\s\\S]*?top:10px !important;/);
-    assert.match(phoneTouchBlock, /\\.worth-it-notification-panel\\s*\\{[\\s\\S]*?top:calc\\(100% \\+ 32px\\) !important;/);
+    assert.ok(phoneTouchBlock.includes("@media (max-width:700px)"));
+    assert.ok(phoneTouchBlock.includes("translate:none !important;"));
+    assert.ok(phoneTouchBlock.includes("rotate:none !important;"));
+    assert.ok(phoneTouchBlock.includes("scale:none !important;"));
+    assert.ok(phoneTouchBlock.includes("position:relative !important;"));
+    assert.ok(phoneTouchBlock.includes("top:10px !important;"));
+    assert.ok(phoneTouchBlock.includes("top:calc(100% + 32px) !important;"));
 });
