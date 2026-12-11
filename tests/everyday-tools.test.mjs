@@ -624,20 +624,19 @@ test("utility menu search runs on every page and filters matching buttons until 
         "Color Toolkit Build palettes and check contrast",
         "Text Diff Checker Compare two versions of text"
     ];
-    const buttons = labels.map(textContent => ({ textContent, hidden: false }));
+    let buttons = labels.map(textContent => ({ textContent, hidden: false }));
     const handlers = {};
-    const search = {
-        value: "",
-        dataset: {},
-        addEventListener(type, callback) { (handlers[type] ||= []).push(callback); }
-    };
+    let search = { id: "navToolsSearch", value: "", dataset: {} };
     const status = { textContent: "" };
     const document = {
+        documentElement: { dataset: {} },
+        addEventListener(type, callback) { (handlers[type] ||= []).push(callback); },
         getElementById(id) {
             if (id === "navToolsSearch") return search;
             if (id === "navToolSearchResults") return status;
             return null;
         },
+        querySelector() { return null; },
         querySelectorAll(selector) {
             return selector === ".nav-tool-item" ? buttons : [];
         }
@@ -646,9 +645,14 @@ test("utility menu search runs on every page and filters matching buttons until 
     // No Everyday Tools page is provided: navigation search must work globally.
     vm.runInNewContext(searchSource, { document, String, Array });
 
+    const emit = (type, target = search, extra = {}) => {
+        for (const handler of handlers[type] || []) {
+            handler({ type, target, stopPropagation() {}, ...extra });
+        }
+    };
     const input = value => {
         search.value = value;
-        for (const handler of handlers.input || []) handler({ target: search });
+        emit("input");
     };
 
     input("QR");
@@ -682,10 +686,18 @@ test("utility menu search runs on every page and filters matching buttons until 
     assert.equal(status.textContent, "No tools found");
 
     search.value = "qr";
-    for (const handler of handlers.keydown || []) handler({ key: "Escape", stopPropagation() {} });
+    emit("keydown", search, { key: "Escape" });
     assert.equal(search.value, "");
     assert.equal(buttons.filter(button => !button.hidden).length, 14);
     assert.equal(status.textContent, "14 tools");
+
+    // Replacing the menu creates new controls; delegated events query the fresh list.
+    buttons = labels.map(textContent => ({ textContent, hidden: false }));
+    search = { id: "navToolsSearch", value: "", dataset: {} };
+    input("timestamp");
+    assert.equal(buttons.filter(button => !button.hidden).length, 1);
+    assert.match(buttons.find(button => !button.hidden).textContent, /^Timestamp Converter/);
+    assert.equal(status.textContent, "1 of 14 tools");
 });
 
 test("QR contact cards build escaped vCard data and validate optional details", () => {
@@ -741,7 +753,7 @@ test("advanced utility options are present and PDF output branches are kept inde
         "PDF extract, rotate and reorder operations must have distinct branches");
     assert.ok(searchSource.includes("function updateToolMenuSearch()"));
     assert.ok(searchSource.includes("text.includes(query)"));
-    assert.ok(html.includes('src="/tools-menu-search.js?v=global-live-tool-search-20261211a"'));
+    assert.ok(html.includes('src="/tools-menu-search.js?v=global-live-tool-search-20261211b"'));
 });
 
 
