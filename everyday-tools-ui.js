@@ -20,8 +20,10 @@
         return year + "-" + month + "-" + day;
     }
 
-    function utcDateTimeValue(date) {
-        return date.toISOString().slice(0, 16);
+    function localDateTimeValue(date) {
+        return localDateValue(date) + "T" +
+            String(date.getHours()).padStart(2, "0") + ":" +
+            String(date.getMinutes()).padStart(2, "0");
     }
 
     function setOptions(select, options, selectedValue) {
@@ -117,8 +119,9 @@
 
     function populateTimeZones() {
         const zones = TOOLS.TIME_ZONES.map(([value, label]) => ({ value, label: label + " — " + value }));
-        // Keep the default neutral: never infer or reveal the visitor's device time zone.
-        setOptions($("etTimeFrom"), zones, "UTC");
+        const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+        const startingZone = zones.some(zone => zone.value === localZone) ? localZone : "UTC";
+        setOptions($("etTimeFrom"), zones, startingZone);
         setOptions($("etTimeTo"), zones, zones.some(zone => zone.value === "America/New_York") ? "America/New_York" : "UTC");
     }
 
@@ -263,7 +266,7 @@
         const nextWeek = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 7);
         $("etDateEnd").value = localDateValue(nextWeek);
     }
-    if ($("etTimeInput")) $("etTimeInput").value = utcDateTimeValue(today);
+    if ($("etTimeInput")) $("etTimeInput").value = localDateTimeValue(today);
 
     refreshUnitOptions();
     populateTimeZones();
