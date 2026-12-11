@@ -668,7 +668,7 @@
         }
         if (mode === "email") {
             const email = ($("etQrEmail")?.value || "").trim();
-            if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new Error("Enter a valid email address.");
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Enter a valid email address.");
             const params = new URLSearchParams();
             const subject = $("etQrEmailSubject")?.value || "";
             const body = $("etQrEmailBody")?.value || "";
@@ -678,8 +678,8 @@
         }
         if (mode === "phone") {
             const phone = ($("etQrPhone")?.value || "").trim();
-            if (!/^\\+?[\\d\\s().-]{5,24}$/.test(phone)) throw new Error("Enter a valid phone number.");
-            return "tel:" + phone.replace(/[\\s().-]/g, "");
+            if (!/^\+?[\d\s().-]{5,24}$/.test(phone)) throw new Error("Enter a valid phone number.");
+            return "tel:" + phone.replace(/[\s().-]/g, "");
         }
         const text = $("etQrText")?.value || "";
         if (!text.trim()) throw new Error("Enter text or a URL to create a QR code.");
@@ -886,7 +886,7 @@
             showValue($("etImageStatus"), "Choose an image to begin.");
             return;
         }
-        if (!/^image\\/(png|jpeg|webp|gif)$/i.test(file.type) || file.size > 30 * 1024 * 1024) {
+        if (!/^image\/(png|jpeg|webp|gif)$/i.test(file.type) || file.size > 30 * 1024 * 1024) {
             showValue($("etImageStatus"), "Choose a PNG, JPG, WebP or GIF image up to 30 MB.");
             return;
         }
@@ -965,7 +965,7 @@
                     preview.hidden = false;
                 }
                 const extension = format === "image/jpeg" ? "jpg" : format === "image/png" ? "png" : "webp";
-                const base = file.name.replace(/\\.[^.]+$/, "").replace(/[^a-z0-9_-]+/gi, "-") || "image";
+                const base = file.name.replace(/\.[^.]+$/, "").replace(/[^a-z0-9_-]+/gi, "-") || "image";
                 const download = $("etImageDownload");
                 if (download) {
                     download.href = imageOutputUrl;
@@ -1014,8 +1014,8 @@
         const raw = String(value || "").trim();
         if (!raw) return Array.from({ length: pageCount }, (_, index) => index);
         const pages = new Set();
-        for (const piece of raw.split(/[\\s,;]+/).filter(Boolean)) {
-            const match = piece.match(/^(\\d+)(?:-(\\d+))?$/);
+        for (const piece of raw.split(/[\s,;]+/).filter(Boolean)) {
+            const match = piece.match(/^(\d+)(?:-(\d+))?$/);
             if (!match) throw new Error("Use page numbers such as 1-3,5,8-10.");
             const start = Number(match[1]);
             const end = Number(match[2] || match[1]);
