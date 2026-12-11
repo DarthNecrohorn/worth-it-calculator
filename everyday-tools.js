@@ -592,7 +592,7 @@
 
     function diffText(beforeText, afterText, options = {}) {
         const before = String(beforeText ?? "").split(/\r\n|\r|\n/);
-        const after = String(afterText ?? "").split(/\\r\\n|\\r|\\n/);
+        const after = String(afterText ?? "").split(/\r\n|\r|\n/);
         if (before.length > 800 || after.length > 800 || before.length * after.length > 300000) {
             throw new Error("This comparison is too large. Compare up to 800 lines at a time.");
         }
