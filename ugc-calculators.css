@@ -2678,3 +2678,141 @@ html[data-worth-it-custom-theme] .worth-it-badge-icon-svg[data-badge^="calculato
  .worth-it-profile-name-badges .worth-it-badge-mark{flex-basis:20px;width:20px;height:20px}
  .worth-it-chat-member-badges .worth-it-member-badge{font-size:9px;padding:3px 7px}
 }
+
+
+/* Desktop: keep UGC headings, sorting and filters in place while only the
+   calculator cards use their own adjacent vertical scrollbar. */
+@media (min-width: 781px) {
+    #ugcCalculatorGrid.ugc-calculator-grid {
+        max-height: min(72vh, 760px);
+        overflow-x: hidden;
+        overflow-y: auto;
+        padding: 2px 10px 12px 2px;
+        scrollbar-gutter: stable;
+        scrollbar-width: thin;
+        scrollbar-color: var(--primary, #5275e7) var(--surface-soft, transparent);
+        overscroll-behavior-y: contain;
+        align-content: start;
+    }
+}
+/* Phones use the document scrollbar only; no nested catalogue scroller. */
+@media (max-width: 780px) {
+    #ugcCalculatorGrid.ugc-calculator-grid {
+        height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
+        padding: 0 !important;
+        scrollbar-gutter: auto;
+    }
+}
+
+/* Match the UGC catalogue and detail cards to the active Custom Theme. The
+   previous fixed navy gradient could make dark text disappear on dark cards. */
+html[data-worth-it-custom-theme] .ugc-community-section {
+    color: var(--worth-it-theme-page-text, var(--text));
+    background: color-mix(in srgb, var(--bg) 94%, var(--primary) 3%);
+    border-color: var(--border);
+}
+html[data-worth-it-custom-theme] .ugc-community-header h2,
+html[data-worth-it-custom-theme] .ugc-detail-header h1,
+html[data-worth-it-custom-theme] #ugcCatalogHeading {
+    color: var(--worth-it-theme-page-heading, var(--worth-it-theme-heading-color, var(--text)));
+}
+html[data-worth-it-custom-theme] .ugc-community-header p,
+html[data-worth-it-custom-theme] .ugc-catalog-status {
+    color: var(--worth-it-theme-page-muted, var(--muted));
+}
+html[data-worth-it-custom-theme] .ugc-sort-tab,
+html[data-worth-it-custom-theme] .ugc-action-secondary,
+html[data-worth-it-custom-theme] .ugc-page-step {
+    border-color: var(--border);
+    background: var(--card2);
+    color: var(--worth-it-theme-surface-text, var(--text));
+}
+html[data-worth-it-custom-theme] .ugc-sort-tab.active {
+    border-color: var(--primary);
+    background: color-mix(in srgb, var(--primary) 16%, var(--card-solid));
+    color: var(--worth-it-primary-readable, var(--text));
+}
+html[data-worth-it-custom-theme] .ugc-catalog-tools input,
+html[data-worth-it-custom-theme] .ugc-catalog-tools select {
+    border-color: var(--border);
+    background: var(--card-solid);
+    color: var(--worth-it-theme-surface-text, var(--text));
+}
+html[data-worth-it-custom-theme] .ugc-catalog-tools input::placeholder {
+    color: var(--worth-it-theme-surface-muted, var(--muted));
+    opacity: 1;
+}
+html[data-worth-it-custom-theme] .ugc-calculator-card {
+    background: var(--card) !important;
+    border-color: var(--border) !important;
+    color: var(--worth-it-theme-card-text, var(--text)) !important;
+}
+html[data-worth-it-custom-theme] .ugc-calculator-card .ugc-card-title {
+    color: var(--worth-it-theme-card-heading, var(--text)) !important;
+}
+html[data-worth-it-custom-theme] .ugc-calculator-card .ugc-card-description,
+html[data-worth-it-custom-theme] .ugc-calculator-card .ugc-card-stats,
+html[data-worth-it-custom-theme] .ugc-calculator-card .ugc-category,
+html[data-worth-it-custom-theme] .ugc-calculator-card .ugc-state {
+    color: var(--worth-it-theme-card-muted, var(--muted)) !important;
+}
+html[data-worth-it-custom-theme] .ugc-calculator-card .ugc-card-owner {
+    color: var(--worth-it-theme-card-link, var(--primary)) !important;
+}
+html[data-worth-it-custom-theme] .ugc-calculator-card .ugc-number {
+    color: var(--worth-it-primary-readable, var(--primary)) !important;
+}
+html[data-worth-it-custom-theme] .ugc-calculator-card .ugc-action-secondary {
+    border-color: var(--border);
+    background: var(--card2);
+    color: var(--worth-it-theme-surface-text, var(--text));
+}
+html[data-worth-it-custom-theme] .ugc-calculator-card .ugc-action-primary,
+html[data-worth-it-custom-theme] .ugc-community-header .ugc-primary-button,
+html[data-worth-it-custom-theme] .ugc-community-header .ugc-open-discovery-button {
+    border-color: transparent;
+    background: var(--worth-it-theme-gradient);
+    color: var(--worth-it-gradient-foreground) !important;
+}
+
+/* Carry the same readable card foregrounds into UGC creator and calculator
+   detail surfaces, not only the discovery grid. */
+html[data-worth-it-custom-theme] .ugc-maker-card,
+html[data-worth-it-custom-theme] .ugc-detail-header,
+html[data-worth-it-custom-theme] .ugc-detail-calculator-card,
+html[data-worth-it-custom-theme] .ugc-results-panel,
+html[data-worth-it-custom-theme] .ugc-detail-title-editor,
+html[data-worth-it-custom-theme] .ugc-detail-description-editor,
+html[data-worth-it-custom-theme] .ugc-maker-preview {
+    border-color: var(--border);
+    background: var(--card);
+    color: var(--worth-it-theme-card-text, var(--text));
+}
+html[data-worth-it-custom-theme] .ugc-maker-head h2,
+html[data-worth-it-custom-theme] .ugc-detail-calculator-card h2,
+html[data-worth-it-custom-theme] .ugc-results-panel h3,
+html[data-worth-it-custom-theme] .ugc-maker-preview h3 {
+    color: var(--worth-it-theme-card-heading, var(--text));
+}
+html[data-worth-it-custom-theme] .ugc-maker-head p,
+html[data-worth-it-custom-theme] .ugc-maker-card label,
+html[data-worth-it-custom-theme] .ugc-detail-title-editor label,
+html[data-worth-it-custom-theme] .ugc-detail-description-editor label,
+html[data-worth-it-custom-theme] .ugc-detail-stats,
+html[data-worth-it-custom-theme] .ugc-maker-status,
+html[data-worth-it-custom-theme] .ugc-maker-preview-list,
+html[data-worth-it-custom-theme] .ugc-input-field {
+    color: var(--worth-it-theme-card-muted, var(--muted));
+}
+html[data-worth-it-custom-theme] .ugc-maker-card input,
+html[data-worth-it-custom-theme] .ugc-maker-card textarea,
+html[data-worth-it-custom-theme] .ugc-maker-card select,
+html[data-worth-it-custom-theme] .ugc-input-field input,
+html[data-worth-it-custom-theme] .ugc-detail-title-editor input,
+html[data-worth-it-custom-theme] .ugc-detail-description-editor textarea {
+    border-color: var(--border);
+    background: var(--card2);
+    color: var(--worth-it-theme-surface-text, var(--text));
+}
