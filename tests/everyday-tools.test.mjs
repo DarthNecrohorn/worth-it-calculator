@@ -344,3 +344,152 @@ test("standalone tool UI initializes without the removed hub and each menu butto
         }
     }
 });
+
+
+test("utility controls execute real text, unit, date, time-zone, JSON, timestamp, URL and CSV conversions", () => {
+    class MockElement {
+        constructor(id = "") {
+            this.id = id;
+            this.value = "";
+            this.textContent = "";
+            this.checked = false;
+            this.hidden = false;
+            this.style = {};
+            this.dataset = {};
+            this.children = [];
+            this.listeners = Object.create(null);
+            this.classList = { remove() {}, add() {} };
+        }
+        addEventListener(type, handler) {
+            (this.listeners[type] ||= []).push(handler);
+        }
+        dispatch(type) {
+            for (const handler of this.listeners[type] || []) handler({ target: this });
+        }
+        replaceChildren(...children) {
+            this.children = [...children];
+        }
+        appendChild(child) {
+            this.children.push(child);
+            return child;
+        }
+        append(...children) {
+            this.children.push(...children);
+        }
+        setAttribute(name, value) {
+            this[name] = value;
+        }
+        toggleAttribute(name, force) {
+            this[name] = force === undefined ? !this[name] : Boolean(force);
+            return this[name];
+        }
+        closest() {
+            return null;
+        }
+        focus() {}
+        select() {}
+        remove() {}
+    }
+
+    const sectionIds = [
+        "timeZoneToolSection", "dateCalculatorSection", "textToolkitSection", "unitConverterSection",
+        "jsonToolkitSection", "timestampConverterSection", "urlEncoderSection", "csvJsonConverterSection"
+    ];
+    const sections = sectionIds.map(id => {
+        const section = new MockElement(id);
+        section.style.display = "none";
+        return section;
+    });
+    const elements = new Map();
+    const getElement = id => {
+        if (!elements.has(id)) elements.set(id, new MockElement(id));
+        return elements.get(id);
+    };
+    getElement("etUnitCategory").value = "length";
+    getElement("etUnitValue").value = "1";
+    getElement("etDateMode").value = "difference";
+    getElement("etDateExcludeWeekends").checked = true;
+    getElement("etDateExcludeHolidays").checked = true;
+    getElement("etTimeCompareCount").value = "3";
+    getElement("etJsonIndent").value = "2";
+    getElement("etTimestampUnit").value = "auto";
+    getElement("etTimestampZone").value = "local";
+    getElement("etUrlMode").value = "encode";
+    getElement("etUrlType").value = "component";
+    getElement("etCsvJsonMode").value = "csvToJson";
+    getElement("etCsvDelimiter").value = "auto";
+    getElement("etCsvHasHeaders").checked = true;
+
+    const textButtons = [new MockElement("uppercase")];
+    textButtons[0].dataset.etTextAction = "uppercase";
+    const jsonButtons = ["format", "minify", "validate", "tree"].map(action => {
+        const button = new MockElement(action);
+        button.dataset.etJsonAction = action;
+        return button;
+    });
+    const document = {
+        getElementById(id) {
+            return sections.find(section => section.id === id) || getElement(id);
+        },
+        querySelector(selector) {
+            return selector === "#app > .et-tool-page" ? sections[0] : null;
+        },
+        querySelectorAll(selector) {
+            if (selector === "#app > section") return sections;
+            if (selector === "[data-et-text-action]") return textButtons;
+            if (selector === "[data-et-json-action]") return jsonButtons;
+            return [];
+        },
+        createElement() {
+            return new MockElement();
+        },
+        documentElement: { classList: { remove() {} }, style: {} },
+        body: { style: {} }
+    };
+    const window = {
+        WorthItEverydayTools: loadTools(),
+        scrollTo() {}
+    };
+
+    vm.runInNewContext(uiSource, {
+        window, document, Intl, Date, Number, String, Array, Set, Object, Math, Blob
+    });
+
+    getElement("etTextInput").value = "hello world";
+    getElement("etTextInput").dispatch("input");
+    assert.equal(getElement("etTextWords").textContent, "2");
+    textButtons[0].dispatch("click");
+    assert.equal(getElement("etTextInput").value, "HELLO WORLD");
+
+    getElement("etUnitValue").value = "2";
+    getElement("etUnitValue").dispatch("input");
+    assert.match(getElement("etUnitResult").textContent, /6\.56167979\s*ft/);
+
+    assert.match(getElement("etDateResult").textContent, /calendar days/,
+        "the date calculator should initialize a real date-difference result");
+
+    getElement("etTimeFrom").value = "Europe/Belgrade";
+    getElement("etTimeTo").value = "America/New_York";
+    getElement("etTimeInput").value = "2026-12-11T12:00";
+    getElement("etTimeInput").dispatch("input");
+    assert.doesNotMatch(getElement("etTimeResult").textContent, /Choose a valid/,
+        "the time-zone converter should convert a valid city time");
+
+    getElement("etJsonInput").value = '{"name":"Ada","active":true}';
+    jsonButtons.find(button => button.dataset.etJsonAction === "format").dispatch("click");
+    assert.match(getElement("etJsonOutput").textContent, /"name": "Ada"/);
+    assert.match(getElement("etJsonStatus").textContent, /Valid JSON/);
+
+    getElement("etTimestampInput").value = "0";
+    getElement("etTimestampInput").dispatch("input");
+    assert.match(getElement("etTimestampResult").textContent, /1970/);
+
+    getElement("etUrlInput").value = "hello world";
+    getElement("etUrlConvert").dispatch("click");
+    assert.equal(getElement("etUrlOutput").value, "hello%20world");
+
+    getElement("etCsvJsonInput").value = "name,score\\nAda,10";
+    getElement("etCsvJsonConvert").dispatch("click");
+    assert.match(getElement("etCsvJsonOutput").value, /"name":"Ada"/);
+    assert.match(getElement("etCsvJsonStatus").textContent, /successfully/);
+});
