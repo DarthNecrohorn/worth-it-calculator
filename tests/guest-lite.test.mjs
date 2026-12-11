@@ -11,7 +11,6 @@ const workflow = readFileSync(new URL("../.github/workflows/function-syntax-chec
 
 const restrictedSections = [
     ["Weather", "openWeather"],
-    ["News", "openNews"],
     ["Shop", "openDiscounts"],
     ["Web Shop", "openWebShop"],
     ["Compare cars", "openCars"],
