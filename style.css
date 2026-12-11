@@ -25222,9 +25222,9 @@ html[data-theme="light"] .auth-modal-overlay .auth-field input:is([type="passwor
         top:10px !important;
     }
 
-    /* Move Notifications another 10px lower than the previous phone position. */
+    /* Move Notifications 10px lower on phones only. */
     .worth-it-notification-panel{
-        top:calc(100% + 32px) !important;
+        top:calc(100% + 42px) !important;
     }
 }
 
