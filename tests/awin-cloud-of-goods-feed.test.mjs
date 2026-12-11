@@ -314,7 +314,7 @@ test("Cloud of Goods Awin products are retained and validated",t=>{
   // fail every PR because the saved snapshot records an upstream HTTP error.
   assert.equal(feed.status,"error","Configured Cloud of Goods feed must report a clear importer error when unavailable");
   assert.equal(products.length,0,"A failed partner import must not leak incomplete Cloud of Goods products");
-  assert.match(feed.error||"",/^HTTP \\d{3}:/,"The unavailable partner feed must retain its upstream HTTP status");
+  assert.match(feed.error||"",/^HTTP [0-9]{3}:/,"The unavailable partner feed must retain its upstream HTTP status");
   t.skip("Cloud of Goods Awin export is unavailable upstream; product validation resumes automatically when the feed loads.");
   return;
  }
