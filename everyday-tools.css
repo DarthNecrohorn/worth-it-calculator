@@ -386,3 +386,9 @@
     .nav-tools-search { min-height: 44px; font-size: 13px; }
     .nav-tools-search-count { min-width: 47px; padding-left: 6px; padding-right: 6px; font-size: 10px; }
 }
+
+
+/* Keep the filter's hidden state stronger than the open-menu button layout rules. */
+.nav-links.open .nav-tool-item[hidden] {
+    display: none !important;
+}
