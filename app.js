@@ -2968,9 +2968,6 @@ function openCalculator(type) {
     const weatherSection =
         document.getElementById("weatherSection");
 
-    const newsSection =
-        document.getElementById("newsSection");
-
     const settingsPanel =
         document.getElementById("settingsPanel");
 
@@ -3016,14 +3013,6 @@ function openCalculator(type) {
     if (weatherSection) {
 
         weatherSection.style.display =
-            "none";
-
-    }
-
-
-    if (newsSection) {
-
-        newsSection.style.display =
             "none";
 
     }
@@ -3476,7 +3465,6 @@ function showHome() {
     hideShipTrackingSection();
     const homePage = document.getElementById("homePage");
     const weatherSection = document.getElementById("weatherSection");
-    const newsSection = document.getElementById("newsSection");
     const settingsPanel = document.getElementById("settingsPanel");
     const settingsPage = document.getElementById("settingsPage");
 
@@ -3501,10 +3489,6 @@ function showHome() {
     // Sakrij posebne sekcije
     if (weatherSection) {
         weatherSection.style.display = "none";
-    }
-
-    if (newsSection) {
-        newsSection.style.display = "none";
     }
 
     if (settingsPanel) {
@@ -3864,7 +3848,6 @@ function openWaterLevels() {
 
     const homePage = document.getElementById("homePage");
     const weatherSection = document.getElementById("weatherSection");
-    const newsSection = document.getElementById("newsSection");
     const discountsSection = document.getElementById("discountsSection");
     const marketsSection = document.getElementById("marketsSection");
     const moneySection = document.getElementById("moneySection");
@@ -3925,7 +3908,6 @@ function openShipTracking(){
 
     const homePage = document.getElementById("homePage");
     const weatherSection = document.getElementById("weatherSection");
-    const newsSection = document.getElementById("newsSection");
     const discountsSection = document.getElementById("discountsSection");
     const marketsSection = document.getElementById("marketsSection");
     const moneySection = document.getElementById("moneySection");
@@ -4002,7 +3984,6 @@ function openCrypto() {
 
     const homePage = document.getElementById("homePage");
     const weatherSection = document.getElementById("weatherSection");
-    const newsSection = document.getElementById("newsSection");
     const discountsSection = document.getElementById("discountsSection");
     const marketsSection = document.getElementById("marketsSection");
     const moneySection = document.getElementById("moneySection");
@@ -4085,13 +4066,6 @@ function openMarkets() {
 
     if (weatherSection) {
         weatherSection.style.display = "none";
-    }
-
-    const newsSection =
-        document.getElementById("newsSection");
-
-    if (newsSection) {
-        newsSection.style.display = "none";
     }
 
     const discountsSection =
@@ -4187,13 +4161,6 @@ function openMoney() {
 
     if (weatherSection) {
         weatherSection.style.display = "none";
-    }
-
-    const newsSection =
-        document.getElementById("newsSection");
-
-    if (newsSection) {
-        newsSection.style.display = "none";
     }
 
     const discountsSection =
