@@ -24,12 +24,17 @@ test("profile pages remain compatible before the one-time presence migration is 
     assert.match(profileUi, /publicResult\.data\.show_online_status=true/);
 });
 
-test("opening any profile hides every standalone tool page first", () => {
+test("opening any profile clears the external SEO intro and hides every standalone tool page", () => {
     const showStart = profileUi.indexOf("function showProfileSection()");
     const showEnd = profileUi.indexOf("\nwindow.hideWorthItProfileSection", showStart);
     assert.ok(showStart >= 0 && showEnd > showStart, "profile section switch should be testable");
     const showProfile = profileUi.slice(showStart, showEnd);
+    assert.match(showProfile, /const routeIntro=\$\("seoRouteContent"\);\s*if\(routeIntro\)\{routeIntro\.hidden=true;routeIntro\.replaceChildren\(\);\}/);
     assert.match(showProfile, /document\.querySelectorAll\("#app > \.et-tool-page"\)\.forEach\(section=>\{section\.style\.display="none";\}\)/);
+    const seoIntroPosition = html.indexOf('id="seoRouteContent"');
+    const appPosition = html.indexOf('<main id="app">');
+    assert.ok(seoIntroPosition >= 0 && appPosition > seoIntroPosition,
+        "the SEO route introduction sits outside #app and needs independent cleanup");
     assert.match(html, /<main id="app">[\s\S]*?<section class="section et-tool-page" id="pdfToolkitSection"/);
     assert.match(html, /id="profileSection"/);
 });

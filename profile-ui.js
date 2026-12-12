@@ -104,8 +104,12 @@ function showProfileSection(){
  if(typeof window.hideCarsNavigationUi==="function")window.hideCarsNavigationUi();
  if(typeof window.hideWaterLevelsSection==="function")window.hideWaterLevelsSection();
  if(typeof window.hideShipTrackingSection==="function")window.hideShipTrackingSection();
- // Profile is a clean destination even when opened from an independently routed utility page.
- // Tool sections are direct children of #app and are not covered by the legacy .app selector.
+ // Profile is a clean destination even when opened from a routed tool page.
+ // The route's SEO introduction is intentionally outside #app, so hide and clear it
+ // separately from the utility sections. seo-meta.js restores it when browser history
+ // returns to the corresponding tool route.
+ const routeIntro=$("seoRouteContent");
+ if(routeIntro){routeIntro.hidden=true;routeIntro.replaceChildren();}
  document.querySelectorAll("#app > .et-tool-page").forEach(section=>{section.style.display="none";});
  ["homePage","carsSection","weatherSection","newsSection","discountsSection","shopSection","marketsSection","moneySection","cryptoSection","waterLevelsSection","shipTrackingSection","settingsPanel","settingsPage"].forEach(id=>{const n=$(id);if(n)n.style.display="none";});
  document.querySelectorAll(".app").forEach(n=>{n.classList.remove("active");n.style.display="none";});
