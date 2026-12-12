@@ -2041,3 +2041,69 @@ html[data-theme="light"] #navLinks.nav-links.open {
         transition: none !important;
     }
 }
+
+
+/* Home button interaction: keep a real surface at every interaction state and
+   draw the purple/blue edge glow on its own layer so browser tap/focus styling
+   cannot make the tile appear transparent. */
+#navHomeButton {
+    isolation: isolate !important;
+    overflow: visible !important;
+}
+
+#navHomeButton::before {
+    content: "" !important;
+    position: absolute !important;
+    z-index: 0 !important;
+    inset: 5px 6px !important;
+    display: block !important;
+    box-sizing: border-box !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 12px !important;
+    background: var(--surface-soft, var(--card-solid, var(--bg))) !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .08) !important;
+    opacity: 1 !important;
+    pointer-events: none !important;
+    transition:
+        background-color .18s ease,
+        border-color .18s ease,
+        box-shadow .18s ease !important;
+}
+
+#navHomeButton > svg,
+#navHomeButton > span {
+    position: relative !important;
+    z-index: 1 !important;
+}
+
+#navHomeButton:is(:hover, :focus, :focus-visible, :active)::before {
+    border-color: var(--worth-it-hover-glow, var(--primary, #8b5cf6)) !important;
+    background: color-mix(in srgb, var(--worth-it-hover-glow, var(--primary, #8b5cf6)) 9%, var(--card-solid, var(--bg))) !important;
+    box-shadow:
+        0 0 0 1px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary, #8b5cf6)) 52%, transparent),
+        0 0 17px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary, #8b5cf6)) 44%, transparent) !important;
+    opacity: 1 !important;
+}
+
+#navHomeButton:focus-visible::before {
+    box-shadow:
+        0 0 0 2px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary, #8b5cf6)) 72%, transparent),
+        0 0 19px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary, #8b5cf6)) 48%, transparent) !important;
+}
+
+body:has(#navLinks.open) #navHomeButton::before {
+    inset: 6px 8px !important;
+}
+
+html[data-theme="light"] #navHomeButton::before {
+    border-color: rgba(15, 23, 42, .13) !important;
+    background: #fff !important;
+}
+
+html[data-theme="light"] #navHomeButton:is(:hover, :focus, :focus-visible, :active)::before {
+    border-color: var(--worth-it-hover-glow, var(--primary, #7c3aed)) !important;
+    background: color-mix(in srgb, var(--worth-it-hover-glow, var(--primary, #7c3aed)) 8%, #fff) !important;
+    box-shadow:
+        0 0 0 1px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary, #7c3aed)) 52%, transparent),
+        0 0 17px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary, #7c3aed)) 38%, transparent) !important;
+}
