@@ -2317,3 +2317,13 @@ html[data-theme="light"]:not([data-worth-it-custom-theme]) .nav .feedback-nav-bt
     background-color: color-mix(in srgb, var(--worth-it-hover-glow, var(--primary, #7c5cff)) 8%, #fff) !important;
     border-color: var(--worth-it-hover-glow, var(--primary, #7c5cff)) !important;
 }
+
+
+/* Guest hamburger navigation: account-only destinations are hidden until the
+   primary auth flow confirms a signed-in user. This beats the menu card display
+   rules and also keeps hidden controls out of touch and keyboard navigation. */
+#navLinks [data-nav-account-required][hidden] {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+}
