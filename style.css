@@ -19569,16 +19569,6 @@ html[data-theme="light"] .worth-it-user-search-result-info small{color:#64748b}
 }
 
 
-/* Reposition the three profile statistic buttons only for signed-in visitors viewing someone else's profile. */
-@media(min-width:1051px){
- #profileSection.signed-in-other-profile-view .worth-it-profile-social-column .worth-it-profile-stats{transform:translate(170px,0px)}
-}
-
-
-/* Shift the signed-in other-profile friend/follow action buttons left by 20px on desktop. */
-@media(min-width:1051px){
- #profileSection.signed-in-other-profile-view .worth-it-profile-social-actions{transform:translate(172px,0)}
-}
 
 
 /* Let status dots protrude beyond the circular friend avatars without unrounding the photos. */
@@ -25511,5 +25501,79 @@ html[data-theme="light"] #navLinks.nav-links.open {
     body,
     .nav-home-button {
         transition: none !important;
+    }
+}
+
+
+/* Profile layout refinement: keep the page balanced and place another member's
+   statistics and social actions in a proper right-hand column instead of offsets. */
+.worth-it-profile-container{
+    width:min(calc(100% - 64px),1680px) !important;
+    max-width:1680px !important;
+    margin-inline:auto !important;
+    padding:0 !important;
+    box-sizing:border-box !important;
+}
+@media(min-width:1051px){
+    #profileSection.signed-in-other-profile-view .worth-it-profile-header{
+        display:grid !important;
+        grid-template-columns:minmax(88px,104px) minmax(0,1fr) minmax(310px,410px) !important;
+        align-items:center !important;
+        gap:clamp(20px,2vw,36px) !important;
+        padding:0 clamp(18px,2vw,32px) 26px !important;
+        box-sizing:border-box !important;
+    }
+    #profileSection.signed-in-other-profile-view .worth-it-profile-avatar-column{
+        width:88px !important;
+        flex-basis:88px !important;
+    }
+    #profileSection.signed-in-other-profile-view .worth-it-profile-heading{
+        min-width:0 !important;
+    }
+    #profileSection.signed-in-other-profile-view .worth-it-profile-social-column{
+        position:relative !important;
+        top:18px !important;
+        justify-self:end !important;
+        align-self:center !important;
+        width:100% !important;
+        max-width:410px !important;
+        margin:0 !important;
+        transform:none !important;
+    }
+    #profileSection.signed-in-other-profile-view .worth-it-profile-social-column .worth-it-profile-stats{
+        width:100% !important;
+        margin:0 !important;
+        transform:none !important;
+    }
+    #profileSection.signed-in-other-profile-view .worth-it-profile-social-actions{
+        width:100% !important;
+        transform:none !important;
+    }
+    #profileSection.signed-in-other-profile-view .worth-it-profile-report-wrap{
+        justify-content:flex-end !important;
+    }
+}
+@media(max-width:1050px){
+    .worth-it-profile-container{
+        width:min(calc(100% - 32px),900px) !important;
+        max-width:900px !important;
+        padding:0 !important;
+    }
+    #profileSection.signed-in-other-profile-view .worth-it-profile-social-column{
+        position:static !important;
+        top:auto !important;
+        max-width:none !important;
+        margin:0 !important;
+        transform:none !important;
+    }
+    #profileSection.signed-in-other-profile-view .worth-it-profile-social-column .worth-it-profile-stats,
+    #profileSection.signed-in-other-profile-view .worth-it-profile-social-actions{
+        transform:none !important;
+    }
+}
+@media(max-width:600px){
+    .worth-it-profile-container{
+        width:calc(100% - 24px) !important;
+        max-width:none !important;
     }
 }
