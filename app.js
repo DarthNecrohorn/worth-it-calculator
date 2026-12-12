@@ -582,6 +582,23 @@ function toggleAccountPanel(event) {
 AUTH UI
 ========================================================= */
 
+function syncHamburgerNavAccess(user) {
+    const guestMode = !Boolean(user);
+    const restrictedItems = document.querySelectorAll("#navLinks [data-nav-account-required]");
+
+    restrictedItems.forEach(item => {
+        item.hidden = guestMode;
+        item.setAttribute("aria-hidden", String(guestMode));
+
+        if (guestMode) {
+            item.setAttribute("inert", "");
+        } else {
+            item.removeAttribute("inert");
+        }
+    });
+}
+
+
 function updateAuthUI(user) {
 
     currentAuthUser =
@@ -593,6 +610,9 @@ function updateAuthUI(user) {
     window.worthItCurrentAuthUser = currentAuthUser;
     window.worthItAuthStateResolved = true;
     window.worthItAuthResolutionFailed = false;
+
+    // Keep account-only hamburger destinations in sync with the authoritative auth state.
+    syncHamburgerNavAccess(currentAuthUser);
 
     const btn =
         $("authBtn");
