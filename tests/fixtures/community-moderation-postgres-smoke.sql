@@ -1,4 +1,4 @@
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 -- Admin applies a temporary mute; its audit row is recorded.
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
 select set_config('request.jwt.claim.email','pedjasebez3545@gmail.com',false);
