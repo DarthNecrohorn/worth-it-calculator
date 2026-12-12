@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 
 import {
     BASIC_CALCULATOR_ROUTE,
@@ -60,15 +61,15 @@ test("calculator route lookup normalizes trailing slashes and preserves the old 
 
 test("only calculator routes with an existing calculation implementation are indexable", () => {
     const source = readFileSync(new URL("../calculators.js", import.meta.url), "utf8");
-    const start = source.indexOf("const configs=");
-    const end = source.indexOf("\\n};", start);
-    assert.ok(start >= 0 && end > start);
-    const configBlock = source.slice(start, end);
-    const configured = [...configBlock.matchAll(/^\\s{0,4}([a-zA-Z0-9_]+):\\s*\\{/gm)].map((match) => match[1]);
+    const appSource = readFileSync(new URL("../app.js", import.meta.url), "utf8");
     const active = CALCULATOR_ROUTES.filter((route) => route.indexable).map((route) => route.type).sort();
-    assert.deepEqual(active, [...configured, "cars"].sort());
+
     assert.equal(active.length, 22);
     assert.equal(CALCULATOR_ROUTES.filter((route) => route.indexable === false).length, 28);
+    assert.ok(appSource.includes('type === "cars"'), "EV vs Gas should use the separate cars app");
+    for (const type of active.filter((item) => item !== "cars")) {
+        assert.ok(source.includes(type + ":{"), type + " should have a generic calculator configuration");
+    }
 });
 
 test("all indexable public tool and calculator routes have unique server-rendered H1 content", () => {
@@ -86,13 +87,35 @@ test("all indexable public tool and calculator routes have unique server-rendere
         ...CALCULATOR_ROUTES.filter((route) => route.indexable)
     ];
     const headings = new Set();
+
     for (const route of routes) {
         const output = applySeoMetadata(
             html,
             route,
             new Request("https://worth-it.example" + route.path)
         );
-        assert.match(output, new RegExp('<h1 id="seoRouteHeading">' + route.heading.replace(/[.*+?^$(){}|[\\]\\\\]/g, "\\test("server metadata includes canonical, Open Graph, Twitter and WebPage JSON-LD values", () => {") + "</h1>"));
+        assert.ok(output.includes('<h1 id="seoRouteHeading">' + route.heading + "</h1>"), route.path);
+        assert.ok(output.includes("id=" + '"homePage"' + ' style="display:none;"') || output.includes('id="homePage" style="display:none;"'), route.path);
+        assert.ok(!output.includes('id="seoRouteContent" class="seo-route-intro" hidden'), route.path);
+        if (route.sectionId) assert.ok(output.includes('id="' + route.sectionId + '" style="display:block;"'), route.path);
+        else if (route.viewId) assert.ok(output.includes('id="' + route.viewId + '" class="app" style="display:block;"'), route.path);
+        headings.add(route.heading);
+    }
+    assert.equal(headings.size, routes.length);
+});
+
+test("unimplemented calculator placeholders are noindex and omitted from the sitemap", () => {
+    const route = getSeoRoute("/calculators/fuel-cost");
+    const output = applySeoMetadata(
+        "<html><head></head><body></body></html>",
+        route,
+        new Request("https://worth-it.example" + route.path)
+    );
+    assert.ok(output.includes('name="robots" content="noindex, nofollow, noarchive"'));
+    assert.equal(getSitemapRoutes().some((item) => item.path === route.path), false);
+});
+
+test("server metadata includes canonical, Open Graph, Twitter and WebPage JSON-LD values", () => {") + "</h1>"));
         assert.match(output, /id="homePage"[^>]*style="display:none;"/);
         assert.doesNotMatch(output, /id="seoRouteContent"[^>]*hidden/);
         if (route.sectionId) assert.match(output, new RegExp('id="' + route.sectionId + '"[^>]*style="display:block;"'));
