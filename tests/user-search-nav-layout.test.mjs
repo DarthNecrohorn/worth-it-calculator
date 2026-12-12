@@ -165,3 +165,55 @@ test("mobile Admin Panel is shown only for the signed-in owner session", () => {
     assert.ok(css.includes('#adminPanelMobileButton[aria-hidden="true"]'));
     assert.ok(css.includes('#adminPanelMobileButton[tabindex="-1"]'));
 });
+
+
+test("persistent Home rail stays above the existing Weather, Shop, Markets and tools navigation", () => {
+    const navStart = html.indexOf('<nav class="nav">');
+    const navEnd = html.indexOf("</nav>", navStart);
+    const nav = html.slice(navStart, navEnd);
+    const homeStart = html.indexOf('id="navHomeButton"');
+    const homeEnd = html.indexOf("</button>", homeStart) + "</button>".length;
+    const sectionsStart = nav.indexOf('id="navLinks"');
+
+    assert.ok(homeStart > html.indexOf("<body>") && homeStart < navStart,
+        "Home is a persistent body-level control outside the responsive header");
+    assert.ok(homeEnd > homeStart, "the complete Home button markup exists");
+    assert.ok(sectionsStart >= 0, "the existing section drawer remains inside navigation");
+    assert.equal(html.split('id="navHomeButton"').length - 1, 1, "there is exactly one persistent Home button");
+    const homeMarkup = html.slice(homeStart, homeEnd);
+    assert.ok(homeMarkup.includes('onclick="showHome()"'));
+    assert.ok(homeMarkup.includes("<span>Home</span>"));
+    assert.ok(homeMarkup.includes("<svg"));
+    assert.ok(nav.includes('onclick="openWeather()"'));
+    assert.ok(nav.includes('onclick="openDiscounts()"'));
+    assert.ok(nav.includes('id="navOverflowItems"'));
+
+    assert.ok(css.includes("--worth-it-home-rail-compact: 72px"));
+    assert.ok(css.includes("padding-left: var(--worth-it-home-rail-compact)"));
+    assert.doesNotMatch(css, /body:has\(#navLinks\.open\)\s*\{[^}]*padding-left:/,
+        "opening the drawer overlays the page instead of causing a second layout reflow");
+    assert.ok(css.includes("body.worth-it-chat-open"));
+    assert.ok(themeCss.includes("--worth-it-home-rail-expanded: min(320px, 92vw)"));
+    assert.ok(themeCss.includes("top: calc(var(--worth-it-home-rail-top) + var(--worth-it-home-row-height))"));
+    assert.ok(themeCss.includes("#navLinks.nav-links.open > .nav-scroll-content"));
+    assert.ok(html.includes("persistent-home-nav=20261212b"));
+});
+
+
+test("Home rail overrides load last, remain visible on phones and keep the same icon axis when opened", () => {
+    const homeMarkup = html.indexOf('id="navHomeButton"');
+    const navMarkup = html.indexOf('<nav class="nav">');
+    assert.ok(homeMarkup >= 0 && homeMarkup < navMarkup,
+        "the fixed Home control is outside the transformed header");
+    assert.match(themeCss, /#navHomeButton[\s\S]*?position:\s*fixed !important/);
+    assert.match(themeCss, /--worth-it-home-rail-top:\s*104px/);
+    assert.match(themeCss, /@media \(max-width: 900px\)[\s\S]*?--worth-it-home-rail-top:\s*88px/);
+    assert.match(themeCss, /#navHomeButton svg[\s\S]*?width:\s*30px !important[\s\S]*?height:\s*30px !important/);
+    assert.match(themeCss, /#navHomeButton > span[\s\S]*?font-size:\s*12px !important/);
+    assert.match(themeCss, /body:has\(#navLinks\.open\) #navHomeButton > span[\s\S]*?font-size:\s*16px !important/);
+    assert.match(themeCss, /body:has\(#navLinks\.open\) #navHomeButton[\s\S]*?align-items:\s*center !important/);
+    assert.match(themeCss, /#navLinks\.nav-links\.open[\s\S]*?top:\s*calc\(var\(--worth-it-home-rail-top\) \+ var\(--worth-it-home-row-height\)\)/);
+    assert.match(themeCss, /#navLinks \.nav-tools-search-wrap[\s\S]*?grid-template-columns:\s*minmax\(0, 1fr\) auto !important/);
+    assert.match(themeCss, /body\.worth-it-chat-open #navHomeButton[\s\S]*?display:\s*none !important/);
+    assert.match(html, /site-theme-system\.css\?v=[^"']*persistent-home-nav=20261212b/);
+});
