@@ -5,6 +5,10 @@ on:
     paths:
       - ".github/workflows/function-syntax-check.yml"
       - "functions/**/*.js"
+      - "functions/**/*.mjs"
+      - "seo-routes.mjs"
+      - "seo-meta.js"
+      - "tests/seo-routing.test.mjs"
       - "everyday-tools.js"
       - "everyday-tools-ui.js"
       - "everyday-tools.css"
@@ -81,6 +85,7 @@ on:
       - "tests/calc-economy.test.mjs"
       - "web-shop.css"
       - "routing.js"
+            "seo-meta.js"
       - "guest-mode.js"
       - "auth-network-guard.js"
       - "section-data-cache.js"
