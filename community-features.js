@@ -1427,6 +1427,8 @@ function scheduleReportButtonUpdate(){
 function closeReportDialog(){
  const overlay=$("worthItReportOverlay");
  if(overlay)overlay.hidden=true;
+ pendingReportTargetId=0;
+ pendingReportTargetInfo=null;
  const returnFocus=pendingReportReturnFocus;
  pendingReportReturnFocus=null;
  if(returnFocus?.isConnected&&typeof returnFocus.focus==="function"){
