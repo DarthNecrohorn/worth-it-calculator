@@ -25327,3 +25327,188 @@ html[data-theme="light"] .auth-modal-overlay .auth-field input:is([type="passwor
     }
     .seo-route-intro-points li{min-height:0}
 }
+
+
+/* 2026-12-12: persistent YouTube-style Home rail.
+   Home remains visible when the section drawer is closed; opening the drawer
+   expands the same row and places all existing destinations below its divider. */
+:root {
+    --worth-it-home-rail-compact: 72px;
+    --worth-it-home-rail-expanded: min(260px, 90vw);
+    --worth-it-home-row-height: 76px;
+    --worth-it-nav-header-height: 114px;
+}
+
+@media (max-width: 900px) {
+    :root {
+        --worth-it-nav-header-height: 88px;
+    }
+}
+
+@media (max-width: 700px) {
+    html[data-ui-scale="large"] {
+        --worth-it-nav-header-height: 76px;
+    }
+    html[data-ui-scale="xl"] {
+        --worth-it-nav-header-height: 67px;
+    }
+}
+
+body {
+    padding-left: var(--worth-it-home-rail-compact) !important;
+    transition: padding-left .22s ease;
+}
+
+body:has(#navLinks.open) {
+    padding-left: var(--worth-it-home-rail-expanded) !important;
+}
+
+.nav-home-button {
+    position: fixed !important;
+    z-index: 2147482999 !important;
+    top: var(--worth-it-nav-header-height) !important;
+    left: 0 !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 4px !important;
+    width: var(--worth-it-home-rail-compact) !important;
+    height: var(--worth-it-home-row-height) !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 8px 0 7px !important;
+    border: 0 !important;
+    border-right: 1px solid var(--border) !important;
+    border-bottom: 1px solid var(--border) !important;
+    border-radius: 0 !important;
+    background: var(--card-solid, var(--bg)) !important;
+    color: var(--text) !important;
+    box-shadow: none !important;
+    cursor: pointer !important;
+    text-align: center !important;
+    transition:
+        width .22s ease,
+        background .18s ease,
+        color .18s ease !important;
+}
+
+.nav-home-button svg {
+    display: block !important;
+    width: 24px !important;
+    height: 24px !important;
+    flex: 0 0 24px !important;
+    fill: currentColor !important;
+}
+
+.nav-home-button span {
+    display: block !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+    color: inherit !important;
+    font-size: 10px !important;
+    font-weight: 700 !important;
+    line-height: 1.2 !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+}
+
+.nav-home-button:hover,
+.nav-home-button:focus-visible {
+    background: var(--surface-soft, rgba(124, 92, 255, .08)) !important;
+    color: var(--text) !important;
+    outline: none !important;
+}
+
+.nav-home-button:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--primary) !important;
+}
+
+body:has(#navLinks.open) .nav-home-button {
+    flex-direction: row !important;
+    justify-content: flex-start !important;
+    gap: 12px !important;
+    width: var(--worth-it-home-rail-expanded) !important;
+    padding: 8px 18px 7px 24px !important;
+    text-align: left !important;
+}
+
+body:has(#navLinks.open) .nav-home-button span {
+    font-size: 14px !important;
+}
+
+/* The section drawer starts directly below Home, so Weather is the first
+   item after the divider in both desktop and phone navigation. */
+#navLinks.nav-links.open {
+    position: fixed !important;
+    top: calc(var(--worth-it-nav-header-height) + var(--worth-it-home-row-height)) !important;
+    right: auto !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    width: var(--worth-it-home-rail-expanded) !important;
+    max-width: var(--worth-it-home-rail-expanded) !important;
+    height: calc(100vh - var(--worth-it-nav-header-height) - var(--worth-it-home-row-height)) !important;
+    height: calc(100dvh - var(--worth-it-nav-header-height) - var(--worth-it-home-row-height)) !important;
+    max-height: none !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 0 !important;
+    overflow: hidden !important;
+    padding: 10px !important;
+    border: 0 !important;
+    border-right: 1px solid var(--border) !important;
+    border-radius: 0 !important;
+    background: var(--card-solid, var(--card)) !important;
+    box-shadow: 18px 0 42px rgba(0, 0, 0, .2) !important;
+}
+
+/* Keep the Home row interactive while the existing menu-open safety rules
+   temporarily disable the other header controls. */
+#navHomeButton,
+#navHomeButton * {
+    pointer-events: auto !important;
+}
+
+#navLinks.nav-links.open > .nav-scroll-content {
+    display: flex !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    width: 100% !important;
+    flex: 1 1 auto !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 6px !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain !important;
+    -webkit-overflow-scrolling: touch !important;
+}
+
+#navLinks.nav-links.open .nav-overflow-items {
+    display: flex !important;
+    width: 100% !important;
+    flex-direction: column !important;
+    gap: 6px !important;
+}
+
+html[data-theme="light"] .nav-home-button {
+    background: #fff !important;
+    border-color: rgba(15, 23, 42, .12) !important;
+    color: #0f172a !important;
+}
+
+html[data-theme="light"] #navLinks.nav-links.open {
+    background: #fff !important;
+    border-right-color: rgba(15, 23, 42, .12) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body,
+    .nav-home-button {
+        transition: none !important;
+    }
+}
