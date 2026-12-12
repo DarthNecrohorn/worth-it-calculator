@@ -1834,7 +1834,7 @@ function createWorthItChatMessageActions(message, mine) {
                 setStatus("The user reporting form is unavailable. Please refresh the page and try again.", true);
                 return;
             }
-            return window.openWorthItUserReport(Number(message.worth_it_id), message.display_name || message.username || "Worth It member", message.username || "");
+            return window.openWorthItUserReport(Number(message.worth_it_id), message.display_name || message.username || "Worth It member", message.username || "", moreButton);
         }, false);
     }
     addMenuItem("Hide message for me", () => runWorthItChatMessageAction("hide", message), false);
