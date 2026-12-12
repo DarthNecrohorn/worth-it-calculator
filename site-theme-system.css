@@ -2298,3 +2298,22 @@ html[data-worth-it-custom-theme][data-worth-it-focus-appearance="prominent"] bod
 #worthItChatTravelPresentBtn:not([disabled]):active {
     transform: translateX(-50%) scale(.96) !important;
 }
+
+
+/* Light theme: the Bugs & Suggestions header action should use a clean
+   white surface like Home, not the old translucent grey utility-button fill. */
+html[data-theme="light"]:not([data-worth-it-custom-theme]) .nav .feedback-nav-btn {
+    color: #0f172a !important;
+    background: #fff !important;
+    background-color: #fff !important;
+    border-color: rgba(15, 23, 42, .13) !important;
+}
+
+html[data-theme="light"]:not([data-worth-it-custom-theme]) .nav .feedback-nav-btn:is(
+    :hover, :focus, :focus-visible, :active
+) {
+    color: #0f172a !important;
+    background: color-mix(in srgb, var(--worth-it-hover-glow, var(--primary, #7c5cff)) 8%, #fff) !important;
+    background-color: color-mix(in srgb, var(--worth-it-hover-glow, var(--primary, #7c5cff)) 8%, #fff) !important;
+    border-color: var(--worth-it-hover-glow, var(--primary, #7c5cff)) !important;
+}
