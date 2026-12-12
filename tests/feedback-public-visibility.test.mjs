@@ -8,6 +8,7 @@ const adminPanel = readFileSync(new URL("../admin-panel.js", import.meta.url), "
 const settings = readFileSync(new URL("../settings.js", import.meta.url), "utf8");
 const feedbackApi = readFileSync(new URL("../functions/api/feedback.js", import.meta.url), "utf8");
 const adminFeedbackApi = readFileSync(new URL("../functions/api/admin-feedback.js", import.meta.url), "utf8");
+const moderationSql = readFileSync(new URL("../supabase/worth-it-community-moderation.sql", import.meta.url), "utf8");
 
 test("Bugs & Suggestions is visible to all visitors, not gated by the owner role", () => {
     const hero = html.match(/<button type="button" class="hero-feedback-btn"[^>]*>/);
@@ -48,4 +49,14 @@ test("phone profile avatar is larger while A+ and A++ utility rows move left by 
     assert.match(css, /html\[data-ui-scale="large"\] \.nav-top-row \.nav-actions \.auth-wrap > \.profile-nav-btn\s*\{[\s\S]*?width: 34\.5px !important;/);
     assert.match(css, /html\[data-ui-scale="xl"\] \.nav-top-row \.nav-actions \.auth-wrap > \.profile-nav-btn\s*\{[\s\S]*?width: 30\.3px !important;/);
     assert.match(settings, /function setUIScale\(\)\s*\{[\s\S]*?setProperty\("--ui-scale", "1"\)[\s\S]*?dataset\.uiScale = "normal"/);
+});
+
+
+test("moderation SQL protects admin actions and enforces bans and chat mutes server-side", () => {
+    assert.match(moderationSql, /lower\(coalesce\(auth\.jwt\(\)->>'email',''\)\) <> 'pedjasebez3545@gmail\.com'/);
+    assert.match(moderationSql, /delete from auth\.sessions where user_id = target_user_id/);
+    assert.match(moderationSql, /create trigger worth_it_chat_moderation_guard/);
+    assert.match(moderationSql, /Your chat access is temporarily muted/);
+    assert.match(moderationSql, /acknowledged_at is null/);
+    assert.match(moderationSql, /admin_delete_worth_it_feedback/);
 });
