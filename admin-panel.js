@@ -188,7 +188,13 @@
                     const moderation = canModerate ?
                         '<label>Status<select class="admin-user-report-status">'+options+'</select></label>'+
                         '<label>Private admin note<textarea class="admin-user-report-note" maxlength="1000" rows="2">'+escapeHtml(item.admin_note||'')+'</textarea></label>'+
-                        '<button type="button" class="admin-panel-inline-button" onclick="moderateWorthItUserReport('+Number(item.id)+',this)">Save moderation update</button>'+
+                        '<div class="admin-moderation-controls">'+
+                            '<label>Action<select class="admin-moderation-type"><option value="warning">Warning</option><option value="mute">Mute chat</option><option value="ban">Ban account</option></select></label>'+
+                            '<label>Duration<select class="admin-moderation-duration"><option value="3600">1 hour</option><option value="86400">24 hours</option><option value="604800">7 days</option><option value="2592000">30 days</option><option value="31536000">1 year</option><option value="permanent">Permanent (ban only)</option></select></label>'+
+                            '<label class="admin-moderation-reason-label">Reason<input class="admin-moderation-reason" maxlength="1000" placeholder="Explain why this action is being taken"></label>'+
+                            '<button type="button" class="admin-panel-inline-button" onclick="applyWorthItModeration('+Number(item.reported_worth_it_id)+','+Number(item.id)+',this)">Apply action</button>'+
+                        '</div>'+
+                        '<button type="button" class="admin-panel-inline-button" onclick="moderateWorthItUserReport('+Number(item.id)+',this)">Save report status and note</button>'+
                         (item.reviewed_at?'<small>Last reviewed '+escapeHtml(new Date(item.reviewed_at).toLocaleString())+'</small>':'') :
                         '<p class="admin-user-report-readonly-hint">Status: <strong>'+escapeHtml(item.status||'open')+'</strong> · Database report is read-only until its moderation migration is installed in a staging database.</p>';
                     return '<article class="admin-user-report-card" data-report-id="'+Number(item.id)+'">'+
@@ -233,6 +239,33 @@
         }catch(error){
             setStatus(error?.message||'Could not update the report.','error');
             button.disabled = false;
+        }
+    }
+
+    async function applyWorthItModeration(worthItId,reportId,button){
+        if(!(await isAdmin())){ closeAdminPanel(); return; }
+        const card=button?.closest('.admin-user-report-card');
+        const action=card?.querySelector('.admin-moderation-type')?.value||'';
+        const duration=card?.querySelector('.admin-moderation-duration')?.value||'';
+        const reason=card?.querySelector('.admin-moderation-reason')?.value.trim()||'';
+        if(!reason){setStatus('Enter a reason before applying a moderation action.','error');return;}
+        if(!window.confirm('Apply '+action+' to Worth It ID '+worthItId+'?'))return;
+        button.disabled=true;
+        try{
+            const result=await window.supabaseClient.rpc('admin_apply_worth_it_moderation',{
+                p_user_worth_it_id:Number(worthItId),p_action_type:action,p_reason:reason,
+                p_duration_seconds:duration==='permanent'?null:Number(duration),
+                p_is_permanent:duration==='permanent',p_admin_note:card?.querySelector('.admin-user-report-note')?.value||'',
+                p_report_id:Number(reportId)
+            });
+            if(result.error)throw result.error;
+            const payload=Array.isArray(result.data)?result.data[0]:result.data;
+            if(!payload?.success)throw new Error('The moderation action was not applied.');
+            setStatus(action.charAt(0).toUpperCase()+action.slice(1)+' applied successfully.','success');
+            await loadUserReports();
+        }catch(error){
+            setStatus(error?.message||'Could not apply moderation. Apply the community moderation SQL migration first.','error');
+            button.disabled=false;
         }
     }
 
@@ -305,11 +338,13 @@
     function renderFeedbackItem(item){
         const type = item?.type === 'suggestion' ? '💡 Suggestion' : '🐞 Bug';
         const date = item?.created_at ? new Date(item.created_at).toLocaleString() : 'Unknown date';
+        const id = Number(item?.id);
         return [
-            '<article class="admin-feedback-modern-item">',
+            '<article class="admin-feedback-modern-item" data-feedback-id="'+id+'">',
                 '<div class="admin-feedback-modern-head"><span class="admin-feedback-modern-type">' + type + '</span><time>' + escapeHtml(date) + '</time></div>',
                 '<div class="admin-feedback-modern-message">' + escapeHtml(item?.message || '') + '</div>',
                 '<div class="admin-feedback-modern-page">Page: ' + escapeHtml(item?.page || 'Unknown') + '</div>',
+                '<button type="button" class="admin-feedback-delete" aria-label="Delete this feedback" title="Delete feedback" onclick="deleteAdminFeedback('+id+',this)">✕</button>',
             '</article>'
         ].join('');
     }
@@ -326,15 +361,36 @@
             if(response.status === 403) throw new Error('Access denied.');
             if(!response.ok) throw new Error(result.error || 'Could not load feedback.');
             const feedback = Array.isArray(result.feedback) ? result.feedback : [];
-            if(!feedback.length){
-                area.innerHTML = '<div class="admin-panel-empty"><span>📭</span><strong>No feedback yet</strong><small>New bugs and suggestions will appear here.</small></div>';
-                feedbackLoaded = true;
-                return;
-            }
-            area.innerHTML = '<div class="admin-panel-list-head"><span>' + feedback.length + ' feedback item' + (feedback.length === 1 ? '' : 's') + '</span><button type="button" class="admin-panel-inline-button" onclick="refreshAdminFeedback()">↻ Refresh</button></div>' + '<div class="admin-feedback-modern-list">' + feedback.map(renderFeedbackItem).join('') + '</div>';
+            const bugs = feedback.filter(item => item?.type === 'bug');
+            const suggestions = feedback.filter(item => item?.type === 'suggestion');
+            const group = (title, icon, items, key) => '<section class="admin-feedback-group" aria-label="'+title+'"><header><h5>'+icon+' '+title+'</h5><span>'+items.length+'</span></header>' +
+                (items.length ? '<div class="admin-feedback-modern-list">'+items.map(renderFeedbackItem).join('')+'</div>' :
+                '<div class="admin-feedback-group-empty">No '+key+' submitted yet.</div>') + '</section>';
+            area.innerHTML = '<div class="admin-panel-list-head"><span>' + feedback.length + ' feedback item' + (feedback.length === 1 ? '' : 's') + '</span><button type="button" class="admin-panel-inline-button" onclick="refreshAdminFeedback()">↻ Refresh</button></div>' +
+                '<div class="admin-feedback-groups">' + group('Bugs','🐞',bugs,'bugs') + group('Suggestions','💡',suggestions,'suggestions') + '</div>';
             feedbackLoaded = true;
         }catch(error){
             area.innerHTML = '<div class="admin-panel-error"><strong>Could not load feedback</strong><span>' + escapeHtml(error?.message || 'Please try again.') + '</span><button type="button" class="admin-panel-inline-button" onclick="refreshAdminFeedback()">Try again</button></div>';
+        }
+    }
+
+    async function deleteAdminFeedback(feedbackId,button){
+        if(!(await isAdmin())){ closeAdminPanel(); return; }
+        const id=Number(feedbackId);
+        if(!Number.isSafeInteger(id)||id<1||!button||button.disabled)return;
+        if(!window.confirm('Delete this feedback item permanently?'))return;
+        button.disabled=true;
+        try{
+            const result=await window.supabaseClient.rpc('admin_delete_worth_it_feedback',{p_feedback_id:id});
+            if(result.error)throw result.error;
+            const payload=Array.isArray(result.data)?result.data[0]:result.data;
+            if(!payload?.success)throw new Error('This feedback item could not be deleted.');
+            feedbackLoaded=false;
+            await loadFeedback();
+            setStatus('Feedback item deleted.','success');
+        }catch(error){
+            button.disabled=false;
+            setStatus(error?.message||'Could not delete feedback. Apply the moderation SQL migration first.','error');
         }
     }
 
@@ -867,11 +923,13 @@
     window.closeAdminPanel = closeAdminPanel;
     window.showAdminSection = showAdminSection;
     window.refreshAdminFeedback = refreshAdminFeedback;
+    window.deleteAdminFeedback = deleteAdminFeedback;
     window.refreshAdminUsage = refreshAdminUsage;
     window.refreshAdminPlatformUsage = refreshAdminPlatformUsage;
     window.refreshAdminEconomy = refreshAdminEconomy;
     window.refreshAdminUserReports = refreshAdminUserReports;
     window.moderateWorthItUserReport = moderateWorthItUserReport;
+    window.applyWorthItModeration = applyWorthItModeration;
     window.openAdminFeedback = openAdminPanel;
     window.closeAdminFeedback = closeAdminPanel;
     window.loadAdminFeedback = refreshAdminFeedback;
