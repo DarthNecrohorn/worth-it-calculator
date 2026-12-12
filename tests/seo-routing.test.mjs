@@ -129,24 +129,6 @@ test("unimplemented calculator placeholders are noindex and omitted from the sit
     assert.equal(getSitemapRoutes().some((item) => item.path === route.path), false);
 });
 
-test("server metadata includes canonical, Open Graph, Twitter and WebPage JSON-LD values", () => {") + "</h1>"));
-        assert.match(output, /id="homePage"[^>]*style="display:none;"/);
-        assert.doesNotMatch(output, /id="seoRouteContent"[^>]*hidden/);
-        if (route.sectionId) assert.match(output, new RegExp('id="' + route.sectionId + '"[^>]*style="display:block;"'));
-        else if (route.viewId) assert.match(output, new RegExp('id="' + route.viewId + '"[^>]*style="display:block;"'));
-        headings.add(route.heading);
-    }
-    assert.equal(headings.size, routes.length);
-});
-
-test("unimplemented calculator routes are noindex and omitted from the sitemap", () => {
-    const route = getSeoRoute("/calculators/fuel-cost");
-    const output = applySeoMetadata("<html><head></head><body></body></html>", route,
-        new Request("https://worth-it.example" + route.path));
-    assert.match(output, /name="robots" content="noindex, nofollow, noarchive"/);
-    assert.equal(getSitemapRoutes().some((item) => item.path === route.path), false);
-});
-
 test("server metadata includes canonical, Open Graph, Twitter and WebPage JSON-LD values", () => {
     const route = getSeoRoute("/tools/unit-converter");
     const request = new Request("https://worth-it.example/tools/unit-converter");
