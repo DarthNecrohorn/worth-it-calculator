@@ -189,8 +189,12 @@
                         '<label>Status<select class="admin-user-report-status">'+options+'</select></label>'+
                         '<label>Private admin note<textarea class="admin-user-report-note" maxlength="1000" rows="2">'+escapeHtml(item.admin_note||'')+'</textarea></label>'+
                         '<div class="admin-moderation-controls">'+
-                            '<label>Action<select class="admin-moderation-type"><option value="warning">Warning</option><option value="mute">Mute chat</option><option value="ban">Ban account</option></select></label>'+
-                            '<label>Duration<select class="admin-moderation-duration"><option value="3600">1 hour</option><option value="86400">24 hours</option><option value="604800">7 days</option><option value="2592000">30 days</option><option value="31536000">1 year</option><option value="permanent">Permanent (ban only)</option></select></label>'+
+                            '<label>Action<select class="admin-moderation-type" onchange="updateWorthItModerationControls(this)"><option value="warning">Warning</option><option value="mute">Mute chat</option><option value="ban">Ban account</option></select></label>'+
+                            '<label class="admin-moderation-duration-label" hidden>Duration<select class="admin-moderation-duration" onchange="updateWorthItModerationControls(this)"><option value="3600">1 hour</option><option value="86400" selected>24 hours</option><option value="604800">7 days</option><option value="2592000">30 days</option><option value="31536000">1 year</option><option value="custom">Custom duration</option><option value="permanent">Permanent</option></select></label>'+
+                            '<div class="admin-moderation-custom-duration" hidden>'+
+                                '<label>Amount<input class="admin-moderation-custom-value" type="number" min="1" step="1" value="1" inputmode="numeric"></label>'+
+                                '<label>Unit<select class="admin-moderation-custom-unit"><option value="60">Minutes</option><option value="3600" selected>Hours</option><option value="86400">Days</option><option value="604800">Weeks</option><option value="2592000">Months (30 days)</option><option value="31536000">Years (365 days)</option></select></label>'+
+                            '</div>'+
                             '<label class="admin-moderation-reason-label">Reason<input class="admin-moderation-reason" maxlength="1000" placeholder="Explain why this action is being taken"></label>'+
                             '<button type="button" class="admin-panel-inline-button" onclick="applyWorthItModeration('+Number(item.reported_worth_it_id)+','+Number(item.id)+',this)">Apply action</button>'+
                         '</div>'+
@@ -205,6 +209,7 @@
                         moderation+
                     '</article>';
                 }).join('')+'</div>';
+            area.querySelectorAll('.admin-moderation-type').forEach(updateWorthItModerationControls);
         }catch(error){
             area.innerHTML = '<div class="admin-panel-error"><strong>Could not load user reports</strong><span>'+escapeHtml(error?.message||'Please check the report table setup and try again.')+'</span><button type="button" class="admin-panel-inline-button" onclick="refreshAdminUserReports()">Try again</button></div>';
         }
@@ -243,27 +248,96 @@
         }
     }
 
+    function updateWorthItModerationControls(control){
+        const card=control?.closest('.admin-user-report-card');
+        if(!card)return;
+        const action=card.querySelector('.admin-moderation-type')?.value||'warning';
+        const durationSelect=card.querySelector('.admin-moderation-duration');
+        const durationLabel=card.querySelector('.admin-moderation-duration-label');
+        const customDuration=card.querySelector('.admin-moderation-custom-duration');
+        const customValue=card.querySelector('.admin-moderation-custom-value');
+        const customUnit=card.querySelector('.admin-moderation-custom-unit');
+        const isWarning=action==='warning';
+
+        if(durationLabel)durationLabel.hidden=isWarning;
+        if(durationSelect){
+            durationSelect.disabled=isWarning;
+            const permanentOption=durationSelect.querySelector('option[value="permanent"]');
+            if(permanentOption){
+                const canBePermanent=action==='ban';
+                permanentOption.hidden=!canBePermanent;
+                permanentOption.disabled=!canBePermanent;
+            }
+            if(action!=='ban'&&durationSelect.value==='permanent')durationSelect.value='86400';
+        }
+        if(customDuration)customDuration.hidden=isWarning||durationSelect?.value!=='custom';
+        if(customValue)customValue.disabled=isWarning;
+        if(customUnit)customUnit.disabled=isWarning;
+    }
+
+    function getWorthItModerationDuration(card,action){
+        if(action==='warning')return {durationSeconds:null,isPermanent:false,label:''};
+
+        const durationSelect=card?.querySelector('.admin-moderation-duration');
+        const selected=durationSelect?.value||'';
+        if(selected==='permanent'){
+            if(action!=='ban')throw new Error('Only account bans can be permanent.');
+            return {durationSeconds:null,isPermanent:true,label:'permanent'};
+        }
+
+        let durationSeconds=0;
+        let label='';
+        if(selected==='custom'){
+            const amount=Number(card?.querySelector('.admin-moderation-custom-value')?.value);
+            const unitSeconds=Number(card?.querySelector('.admin-moderation-custom-unit')?.value);
+            if(!Number.isSafeInteger(amount)||amount<1||!Number.isSafeInteger(unitSeconds)||unitSeconds<=0){
+                throw new Error('Enter a valid whole-number custom duration and choose a unit.');
+            }
+            durationSeconds=amount*unitSeconds;
+            if(!Number.isSafeInteger(durationSeconds)||durationSeconds<60||durationSeconds>315360000){
+                throw new Error('Custom duration must be between 1 minute and 10 years.');
+            }
+            const unitLabel=card?.querySelector('.admin-moderation-custom-unit')?.selectedOptions?.[0]?.textContent?.trim()||'units';
+            label=amount+' '+unitLabel.toLowerCase();
+        }else{
+            durationSeconds=Number(selected);
+            if(!Number.isSafeInteger(durationSeconds)||durationSeconds<60||durationSeconds>315360000){
+                throw new Error('Choose a duration between 1 minute and 10 years.');
+            }
+            label=durationSelect?.selectedOptions?.[0]?.textContent?.trim()||'selected duration';
+        }
+        return {durationSeconds,isPermanent:false,label};
+    }
+
     async function applyWorthItModeration(worthItId,reportId,button){
         if(window.worthItCommunityPreviewMode){ setStatus('Bans, mutes and warnings are disabled in Preview to protect real accounts.','error'); return; }
         if(!(await isAdmin())){ closeAdminPanel(); return; }
         const card=button?.closest('.admin-user-report-card');
         const action=card?.querySelector('.admin-moderation-type')?.value||'';
-        const duration=card?.querySelector('.admin-moderation-duration')?.value||'';
         const reason=card?.querySelector('.admin-moderation-reason')?.value.trim()||'';
         if(!reason){setStatus('Enter a reason before applying a moderation action.','error');return;}
-        if(!window.confirm('Apply '+action+' to Worth It ID '+worthItId+'?'))return;
+        let durationConfig;
+        try{
+            durationConfig=getWorthItModerationDuration(card,action);
+        }catch(error){
+            setStatus(error?.message||'Choose a valid moderation duration.','error');
+            return;
+        }
+        const actionLabel=action.charAt(0).toUpperCase()+action.slice(1);
+        const durationText=durationConfig.label?' for '+durationConfig.label:'';
+        if(!window.confirm('Apply '+actionLabel+durationText+' to Worth It ID '+worthItId+'?'))return;
         button.disabled=true;
         try{
             const result=await window.supabaseClient.rpc('admin_apply_worth_it_moderation',{
                 p_user_worth_it_id:Number(worthItId),p_action_type:action,p_reason:reason,
-                p_duration_seconds:duration==='permanent'?null:Number(duration),
-                p_is_permanent:duration==='permanent',p_admin_note:card?.querySelector('.admin-user-report-note')?.value||'',
+                p_duration_seconds:durationConfig.durationSeconds,
+                p_is_permanent:durationConfig.isPermanent,p_admin_note:card?.querySelector('.admin-user-report-note')?.value||'',
                 p_report_id:Number(reportId)
             });
             if(result.error)throw result.error;
             const payload=Array.isArray(result.data)?result.data[0]:result.data;
             if(!payload?.success)throw new Error('The moderation action was not applied.');
-            setStatus(action.charAt(0).toUpperCase()+action.slice(1)+' applied successfully.','success');
+            setStatus(actionLabel+' applied successfully'+(durationText?' ('+durationConfig.label+')':''), 'success');
             await loadUserReports();
         }catch(error){
             setStatus(error?.message||'Could not apply moderation. Apply the community moderation SQL migration first.','error');
@@ -933,6 +1007,7 @@
     window.refreshAdminUserReports = refreshAdminUserReports;
     window.moderateWorthItUserReport = moderateWorthItUserReport;
     window.applyWorthItModeration = applyWorthItModeration;
+    window.updateWorthItModerationControls = updateWorthItModerationControls;
     window.openAdminFeedback = openAdminPanel;
     window.closeAdminFeedback = closeAdminPanel;
     window.loadAdminFeedback = refreshAdminFeedback;
