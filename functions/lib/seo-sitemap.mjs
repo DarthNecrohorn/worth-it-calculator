@@ -18,7 +18,7 @@ export function createSitemapResponse(request, env = {}) {
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
         ...entries,
         "</urlset>"
-    ].join("\\n") + "\\n";
+    ].join("\n") + "\n";
     const headers = new Headers({
         "content-type": "application/xml; charset=utf-8",
         "cache-control": "public, max-age=300"
@@ -37,7 +37,7 @@ export function createRobotsResponse(request, env = {}) {
         "",
         "Sitemap: " + origin + "/sitemap.xml",
         ""
-    ].join("\\n");
+    ].join("\n");
     const headers = new Headers({
         "content-type": "text/plain; charset=utf-8",
         "cache-control": "public, max-age=300"
