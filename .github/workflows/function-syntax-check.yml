@@ -318,6 +318,19 @@ jobs:
           TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
         run: createdb --maintenance-db="$TEST_DATABASE_URL" --owner=postgres worth_it_chat_group_ownership_test
 
+      - name: Create isolated database for community moderation tests
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+        run: createdb --maintenance-db="$TEST_DATABASE_URL" --owner=postgres worth_it_community_moderation_test
+
+      - name: Execute and smoke-test community moderation migration in isolated PostgreSQL
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/worth_it_community_moderation_test
+        run: |
+          psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/community-moderation-postgres-setup.sql
+          psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/worth-it-community-moderation.sql
+          psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/community-moderation-postgres-smoke.sql
+
       - name: Execute and smoke-test group ownership migration in isolated PostgreSQL
         env:
           TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/worth_it_chat_group_ownership_test
