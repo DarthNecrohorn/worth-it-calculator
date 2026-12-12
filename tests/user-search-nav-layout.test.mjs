@@ -197,7 +197,7 @@ test("persistent Home rail stays above the existing Weather, Shop, Markets and t
     assert.ok(themeCss.includes("--worth-it-home-rail-expanded: min(320px, 92vw)"));
     assert.ok(themeCss.includes("top: calc(var(--worth-it-home-rail-top) + var(--worth-it-home-row-height))"));
     assert.ok(themeCss.includes("#navLinks.nav-links.open > .nav-scroll-content"));
-    assert.ok(html.includes("persistent-home-nav=20261212f"));
+    assert.ok(html.includes("persistent-home-nav=20261212g"));
 });
 
 
@@ -216,7 +216,7 @@ test("Home rail overrides load last, remain visible on phones and keep the same 
     assert.match(themeCss, /#navLinks\.nav-links\.open[\s\S]*?top:\s*calc\(var\(--worth-it-home-rail-top\) \+ var\(--worth-it-home-row-height\)\)/);
     assert.match(themeCss, /#navLinks \.nav-tools-search-wrap[\s\S]*?grid-template-columns:\s*minmax\(0, 1fr\) auto !important/);
     assert.match(themeCss, /body\.worth-it-chat-open #navHomeButton[\s\S]*?display:\s*none !important/);
-    assert.match(html, /site-theme-system\.css\?v=[^"']*persistent-home-nav=20261212f/);
+    assert.match(html, /site-theme-system\.css\?v=[^"']*persistent-home-nav=20261212g/);
 });
 
 
@@ -250,7 +250,7 @@ test("Home tile snaps instantly between compact and expanded states while the gl
     assert.ok(themeCss.includes("animation: none !important;"));
     assert.ok(themeCss.includes("#navHomeButton:is(:hover, :focus, :focus-visible, :active)::before"));
     assert.ok(themeCss.includes("background-color .18s ease"));
-    assert.ok(html.includes("persistent-home-nav=20261212f"));
+    assert.ok(html.includes("persistent-home-nav=20261212g"));
 });
 
 
@@ -281,4 +281,11 @@ test("Home button follows Custom Theme button style, border, corner, animation, 
     assert.match(themeCss, /data-worth-it-focus-appearance="prominent"\] #navHomeButton:focus-visible::before[\s\S]*?0 0 24px/);
     assert.match(community, /dataset\.worthItHoverEffect=theme\.hoverEffect/);
     assert.match(community, /dataset\.worthItButtonAnimation=theme\.buttonAnimation/);
+});
+
+
+test("Light theme Bugs and Suggestions utility button uses a clean white surface instead of grey", () => {
+    assert.match(themeCss, /html\[data-theme="light"\]:not\(\[data-worth-it-custom-theme\]\) \.nav \.feedback-nav-btn\s*\{[\s\S]*?background: #fff !important;[\s\S]*?background-color: #fff !important/);
+    assert.match(themeCss, /html\[data-theme="light"\]:not\(\[data-worth-it-custom-theme\]\) \.nav \.feedback-nav-btn:is\([\s\S]*?:hover, :focus, :focus-visible, :active[\s\S]*?var\(--worth-it-hover-glow/);
+    assert.ok(html.includes("persistent-home-nav=20261212g"));
 });
