@@ -36,7 +36,8 @@ export const TOOL_ROUTES = Object.freeze([
       "See local times and hour differences side by side.",
       "Account for daylight-saving changes."
     ],
-    "indexable": true
+    "indexable": true,
+    "sectionId": "timeZoneToolSection"
   },
   {
     "slug": "date-calculator",
@@ -51,7 +52,8 @@ export const TOOL_ROUTES = Object.freeze([
       "Add or subtract calendar days or working days.",
       "Exclude weekends and holidays you enter yourself."
     ],
-    "indexable": true
+    "indexable": true,
+    "sectionId": "dateCalculatorSection"
   },
   {
     "slug": "text-toolkit",
@@ -66,7 +68,8 @@ export const TOOL_ROUTES = Object.freeze([
       "Find and replace text, with an optional case-sensitive match.",
       "Clean, transform, sort and format text in your browser."
     ],
-    "indexable": true
+    "indexable": true,
+    "sectionId": "textToolkitSection"
   },
   {
     "slug": "unit-converter",
@@ -81,7 +84,8 @@ export const TOOL_ROUTES = Object.freeze([
       "Choose a value and its source and target units.",
       "Compare decimal and binary storage units where relevant."
     ],
-    "indexable": true
+    "indexable": true,
+    "sectionId": "unitConverterSection"
   },
   {
     "slug": "json-toolkit",
@@ -96,7 +100,8 @@ export const TOOL_ROUTES = Object.freeze([
       "Format valid JSON for easier inspection.",
       "Keep the input and output in the browser."
     ],
-    "indexable": true
+    "indexable": true,
+    "sectionId": "jsonToolkitSection"
   },
   {
     "slug": "timestamp-converter",
@@ -111,7 +116,8 @@ export const TOOL_ROUTES = Object.freeze([
       "Read results in device local time or UTC.",
       "Convert dates back into Unix seconds and milliseconds."
     ],
-    "indexable": true
+    "indexable": true,
+    "sectionId": "timestampConverterSection"
   },
   {
     "slug": "url-encoder-decoder",
@@ -126,7 +132,8 @@ export const TOOL_ROUTES = Object.freeze([
       "Use URL-component or complete-URL encoding.",
       "Process the supplied text locally in your browser."
     ],
-    "indexable": true
+    "indexable": true,
+    "sectionId": "urlEncoderSection"
   },
   {
     "slug": "csv-json-converter",
@@ -141,7 +148,8 @@ export const TOOL_ROUTES = Object.freeze([
       "Choose a delimiter and whether the first CSV row contains headers.",
       "Review and copy the converted result."
     ],
-    "indexable": true
+    "indexable": true,
+    "sectionId": "csvJsonConverterSection"
   },
   {
     "slug": "qr-code-generator",
@@ -156,7 +164,8 @@ export const TOOL_ROUTES = Object.freeze([
       "Choose an output size to suit the intended use.",
       "Download the generated QR code as PNG or SVG."
     ],
-    "indexable": true
+    "indexable": true,
+    "sectionId": "qrCodeGeneratorSection"
   },
   {
     "slug": "image-toolbox",
@@ -171,7 +180,8 @@ export const TOOL_ROUTES = Object.freeze([
       "Convert supported PNG, JPG, WebP and GIF input to a selected output format.",
       "Process the image locally in your browser."
     ],
-    "indexable": true
+    "indexable": true,
+    "sectionId": "imageToolboxSection"
   },
   {
     "slug": "password-generator",
@@ -186,7 +196,8 @@ export const TOOL_ROUTES = Object.freeze([
       "Include or exclude lowercase, uppercase, numbers and symbols.",
       "Generate passwords locally without sending them to Worth It."
     ],
-    "indexable": true
+    "indexable": true,
+    "sectionId": "passwordGeneratorSection"
   },
   {
     "slug": "pdf-toolkit",
@@ -201,7 +212,8 @@ export const TOOL_ROUTES = Object.freeze([
       "Extract selected pages, rotate pages, or reorder and remove pages.",
       "Process your PDF documents locally in the browser."
     ],
-    "indexable": true
+    "indexable": true,
+    "sectionId": "pdfToolkitSection"
   },
   {
     "slug": "color-toolkit",
@@ -216,7 +228,8 @@ export const TOOL_ROUTES = Object.freeze([
       "View colour harmony suggestions.",
       "Check text and background contrast against WCAG ratios."
     ],
-    "indexable": true
+    "indexable": true,
+    "sectionId": "colorToolkitSection"
   },
   {
     "slug": "text-diff-checker",
@@ -231,7 +244,8 @@ export const TOOL_ROUTES = Object.freeze([
       "Optionally ignore letter case and extra whitespace.",
       "Review added, removed and unchanged lines."
     ],
-    "indexable": true
+    "indexable": true,
+    "sectionId": "textDiffCheckerSection"
   }
 ]);
 
@@ -251,7 +265,8 @@ export const CALCULATOR_ROUTES = Object.freeze([
       "Enter purchase prices for both vehicles.",
       "Add charging or fuel prices, annual distance and recurring ownership costs.",
       "Compare total costs, estimated savings and the break-even point over the selected period."
-    ]
+    ],
+    "viewId": "carsApp"
   },
   {
     "type": "savings",
@@ -268,7 +283,8 @@ export const CALCULATOR_ROUTES = Object.freeze([
       "Set your starting savings and regular monthly deposit.",
       "Choose an annual interest assumption and a time horizon.",
       "Compare the projected balance with the amount contributed."
-    ]
+    ],
+    "viewId": "genericApp"
   },
   {
     "type": "investment",
@@ -285,7 +301,8 @@ export const CALCULATOR_ROUTES = Object.freeze([
       "Enter an initial investment and regular contributions.",
       "Adjust the assumed growth rate and investment period.",
       "Review the estimated future value and growth."
-    ]
+    ],
+    "viewId": "genericApp"
   },
   {
     "type": "loan",
@@ -302,7 +319,8 @@ export const CALCULATOR_ROUTES = Object.freeze([
       "Enter the loan amount, interest rate and repayment term.",
       "Review the estimated monthly instalment.",
       "Compare total repayment with the principal borrowed."
-    ]
+    ],
+    "viewId": "genericApp"
   },
   {
     "type": "purchase",
@@ -319,7 +337,8 @@ export const CALCULATOR_ROUTES = Object.freeze([
       "Enter the purchase price and expected use.",
       "Estimate the cost for each use over the expected lifetime.",
       "Compare alternatives with different prices or usage."
-    ]
+    ],
+    "viewId": "genericApp"
   },
   {
     "type": "salary",
@@ -336,7 +355,8 @@ export const CALCULATOR_ROUTES = Object.freeze([
       "Enter the income amount and its time period.",
       "View the equivalent amount over common pay periods.",
       "Use the same unit when comparing offers or work schedules."
-    ]
+    ],
+    "viewId": "genericApp"
   },
   {
     "type": "pc",
@@ -353,7 +373,8 @@ export const CALCULATOR_ROUTES = Object.freeze([
       "Enter the estimated upgrade and replacement costs.",
       "Compare the available options using the calculator's assumptions.",
       "Review the estimated cost difference before deciding."
-    ]
+    ],
+    "viewId": "genericApp"
   },
   {
     "type": "phone",
@@ -370,7 +391,8 @@ export const CALCULATOR_ROUTES = Object.freeze([
       "Compare the cost of keeping the current phone with an upgrade.",
       "Include the purchase and ownership assumptions requested by the calculator.",
       "Review the estimated financial difference between the choices."
-    ]
+    ],
+    "viewId": "genericApp"
   },
   {
     "type": "rent",
@@ -387,7 +409,8 @@ export const CALCULATOR_ROUTES = Object.freeze([
       "Enter the relevant rental and purchase assumptions.",
       "Compare costs over the same time horizon.",
       "Review the estimated difference between renting and buying."
-    ]
+    ],
+    "viewId": "genericApp"
   },
   {
     "type": "energy",
@@ -404,7 +427,8 @@ export const CALCULATOR_ROUTES = Object.freeze([
       "Enter the device's energy use and the electricity price.",
       "Set how long the device runs.",
       "Estimate the resulting energy cost over the calculator's time periods."
-    ]
+    ],
+    "viewId": "genericApp"
   },
   {
     "type": "solar",
@@ -421,7 +445,8 @@ export const CALCULATOR_ROUTES = Object.freeze([
       "Enter the solar system and energy assumptions requested by the calculator.",
       "Estimate generation and potential electricity savings.",
       "Review the approximate payback period, not a guaranteed return."
-    ]
+    ],
+    "viewId": "genericApp"
   },
   {
     "type": "heating",
@@ -438,7 +463,8 @@ export const CALCULATOR_ROUTES = Object.freeze([
       "Enter expected heating energy use and price assumptions.",
       "Choose the comparison period used by the calculator.",
       "Estimate the seasonal heating cost."
-    ]
+    ],
+    "viewId": "genericApp"
   },
   {
     "type": "ownership",
@@ -455,7 +481,8 @@ export const CALCULATOR_ROUTES = Object.freeze([
       "Enter the purchase price and estimated resale value.",
       "Add fuel or energy, maintenance, insurance and registration costs.",
       "Review yearly and total ownership costs."
-    ]
+    ],
+    "viewId": "genericApp"
   },
   {
     "type": "usednew",
@@ -472,7 +499,8 @@ export const CALCULATOR_ROUTES = Object.freeze([
       "Enter the expected used-car and new-car costs.",
       "Include the relevant recurring ownership assumptions.",
       "Compare estimated costs over the selected ownership period."
-    ]
+    ],
+    "viewId": "genericApp"
   },
   {
     "type": "carrepair",
@@ -489,7 +517,8 @@ export const CALCULATOR_ROUTES = Object.freeze([
       "Enter the repair and replacement assumptions.",
       "Include future costs where the calculator requests them.",
       "Compare the estimated cost of each option."
-    ]
+    ],
+    "viewId": "genericApp"
   },
   {
     "type": "taxi",
@@ -506,7 +535,8 @@ export const CALCULATOR_ROUTES = Object.freeze([
       "Enter the cost assumptions for private car use and taxi travel.",
       "Use a consistent yearly comparison period.",
       "Compare the estimated yearly totals."
-    ]
+    ],
+    "viewId": "genericApp"
   },
   {
     "type": "publictransport",
@@ -523,7 +553,8 @@ export const CALCULATOR_ROUTES = Object.freeze([
       "Enter car ownership and running costs alongside public transport expenses.",
       "Use the same annual travel assumptions when comparing.",
       "Review the estimated yearly cost difference."
-    ]
+    ],
+    "viewId": "genericApp"
   },
   {
     "type": "creditcard",
@@ -540,7 +571,8 @@ export const CALCULATOR_ROUTES = Object.freeze([
       "Enter the card balance and interest assumption.",
       "Set the repayment details requested by the calculator.",
       "Estimate interest and the cost of clearing the balance."
-    ]
+    ],
+    "viewId": "genericApp"
   },
   {
     "type": "debtpayoff",
@@ -557,7 +589,8 @@ export const CALCULATOR_ROUTES = Object.freeze([
       "Enter the current debt, interest and payment assumptions.",
       "Compare standard and additional payment amounts.",
       "Estimate the payoff time and interest cost."
-    ]
+    ],
+    "viewId": "genericApp"
   },
   {
     "type": "emergency",
@@ -574,7 +607,8 @@ export const CALCULATOR_ROUTES = Object.freeze([
       "Enter essential monthly living expenses.",
       "Choose how many months of expenses the fund should cover.",
       "Review the target amount and savings gap."
-    ]
+    ],
+    "viewId": "genericApp"
   },
   {
     "type": "buysubscribe",
@@ -591,7 +625,8 @@ export const CALCULATOR_ROUTES = Object.freeze([
       "Enter the one-time purchase cost and subscription fee.",
       "Choose the period over which you expect to use the service or item.",
       "Compare the total cost of both options."
-    ]
+    ],
+    "viewId": "genericApp"
   },
   {
     "type": "repairreplace",
@@ -608,7 +643,8 @@ export const CALCULATOR_ROUTES = Object.freeze([
       "Enter repair and replacement costs.",
       "Include expected ongoing costs and useful-life assumptions.",
       "Compare the estimated cost of keeping or replacing the item."
-    ]
+    ],
+    "viewId": "genericApp"
   },
   {
     "type": "fuelcost",
@@ -622,7 +658,8 @@ export const CALCULATOR_ROUTES = Object.freeze([
     "indexable": false,
     "intro": "",
     "highlights": [],
-    "availability": "not-implemented"
+    "availability": "not-implemented",
+    "viewId": null
   },
   {
     "type": "depreciation",
@@ -636,7 +673,8 @@ export const CALCULATOR_ROUTES = Object.freeze([
     "indexable": false,
     "intro": "",
     "highlights": [],
-    "availability": "not-implemented"
+    "availability": "not-implemented",
+    "viewId": null
   },
   {
     "type": "carloan",
@@ -650,7 +688,8 @@ export const CALCULATOR_ROUTES = Object.freeze([
     "indexable": false,
     "intro": "",
     "highlights": [],
-    "availability": "not-implemented"
+    "availability": "not-implemented",
+    "viewId": null
   },
   {
     "type": "evcharging",
@@ -664,7 +703,8 @@ export const CALCULATOR_ROUTES = Object.freeze([
     "indexable": false,
     "intro": "",
     "highlights": [],
-    "availability": "not-implemented"
+    "availability": "not-implemented",
+    "viewId": null
   },
   {
     "type": "parkingcost",
@@ -678,7 +718,8 @@ export const CALCULATOR_ROUTES = Object.freeze([
     "indexable": false,
     "intro": "",
     "highlights": [],
-    "availability": "not-implemented"
+    "availability": "not-implemented",
+    "viewId": null
   },
   {
     "type": "inflation",
@@ -692,7 +733,8 @@ export const CALCULATOR_ROUTES = Object.freeze([
     "indexable": false,
     "intro": "",
     "highlights": [],
-    "availability": "not-implemented"
+    "availability": "not-implemented",
+    "viewId": null
   },
   {
     "type": "budget",
@@ -706,7 +748,8 @@ export const CALCULATOR_ROUTES = Object.freeze([
     "indexable": false,
     "intro": "",
     "highlights": [],
-    "availability": "not-implemented"
+    "availability": "not-implemented",
+    "viewId": null
   },
   {
     "type": "networth",
@@ -720,7 +763,8 @@ export const CALCULATOR_ROUTES = Object.freeze([
     "indexable": false,
     "intro": "",
     "highlights": [],
-    "availability": "not-implemented"
+    "availability": "not-implemented",
+    "viewId": null
   },
   {
     "type": "discount",
@@ -734,7 +778,8 @@ export const CALCULATOR_ROUTES = Object.freeze([
     "indexable": false,
     "intro": "",
     "highlights": [],
-    "availability": "not-implemented"
+    "availability": "not-implemented",
+    "viewId": null
   },
   {
     "type": "opportunity",
@@ -748,7 +793,8 @@ export const CALCULATOR_ROUTES = Object.freeze([
     "indexable": false,
     "intro": "",
     "highlights": [],
-    "availability": "not-implemented"
+    "availability": "not-implemented",
+    "viewId": null
   },
   {
     "type": "laptopdesktop",
@@ -762,7 +808,8 @@ export const CALCULATOR_ROUTES = Object.freeze([
     "indexable": false,
     "intro": "",
     "highlights": [],
-    "availability": "not-implemented"
+    "availability": "not-implemented",
+    "viewId": null
   },
   {
     "type": "phonerepair",
@@ -776,7 +823,8 @@ export const CALCULATOR_ROUTES = Object.freeze([
     "indexable": false,
     "intro": "",
     "highlights": [],
-    "availability": "not-implemented"
+    "availability": "not-implemented",
+    "viewId": null
   },
   {
     "type": "cloudstorage",
@@ -790,7 +838,8 @@ export const CALCULATOR_ROUTES = Object.freeze([
     "indexable": false,
     "intro": "",
     "highlights": [],
-    "availability": "not-implemented"
+    "availability": "not-implemented",
+    "viewId": null
   },
   {
     "type": "internetplan",
@@ -804,7 +853,8 @@ export const CALCULATOR_ROUTES = Object.freeze([
     "indexable": false,
     "intro": "",
     "highlights": [],
-    "availability": "not-implemented"
+    "availability": "not-implemented",
+    "viewId": null
   },
   {
     "type": "appliance",
@@ -818,7 +868,8 @@ export const CALCULATOR_ROUTES = Object.freeze([
     "indexable": false,
     "intro": "",
     "highlights": [],
-    "availability": "not-implemented"
+    "availability": "not-implemented",
+    "viewId": null
   },
   {
     "type": "watercost",
@@ -832,7 +883,8 @@ export const CALCULATOR_ROUTES = Object.freeze([
     "indexable": false,
     "intro": "",
     "highlights": [],
-    "availability": "not-implemented"
+    "availability": "not-implemented",
+    "viewId": null
   },
   {
     "type": "heatingcompare",
@@ -846,7 +898,8 @@ export const CALCULATOR_ROUTES = Object.freeze([
     "indexable": false,
     "intro": "",
     "highlights": [],
-    "availability": "not-implemented"
+    "availability": "not-implemented",
+    "viewId": null
   },
   {
     "type": "rentafford",
@@ -860,7 +913,8 @@ export const CALCULATOR_ROUTES = Object.freeze([
     "indexable": false,
     "intro": "",
     "highlights": [],
-    "availability": "not-implemented"
+    "availability": "not-implemented",
+    "viewId": null
   },
   {
     "type": "evhybrid",
@@ -874,7 +928,8 @@ export const CALCULATOR_ROUTES = Object.freeze([
     "indexable": false,
     "intro": "",
     "highlights": [],
-    "availability": "not-implemented"
+    "availability": "not-implemented",
+    "viewId": null
   },
   {
     "type": "carinsurance",
@@ -888,7 +943,8 @@ export const CALCULATOR_ROUTES = Object.freeze([
     "indexable": false,
     "intro": "",
     "highlights": [],
-    "availability": "not-implemented"
+    "availability": "not-implemented",
+    "viewId": null
   },
   {
     "type": "compound",
@@ -902,7 +958,8 @@ export const CALCULATOR_ROUTES = Object.freeze([
     "indexable": false,
     "intro": "",
     "highlights": [],
-    "availability": "not-implemented"
+    "availability": "not-implemented",
+    "viewId": null
   },
   {
     "type": "savingsgoal",
@@ -916,7 +973,8 @@ export const CALCULATOR_ROUTES = Object.freeze([
     "indexable": false,
     "intro": "",
     "highlights": [],
-    "availability": "not-implemented"
+    "availability": "not-implemented",
+    "viewId": null
   },
   {
     "type": "priceincrease",
@@ -930,7 +988,8 @@ export const CALCULATOR_ROUTES = Object.freeze([
     "indexable": false,
     "intro": "",
     "highlights": [],
-    "availability": "not-implemented"
+    "availability": "not-implemented",
+    "viewId": null
   },
   {
     "type": "monitorupgrade",
@@ -944,7 +1003,8 @@ export const CALCULATOR_ROUTES = Object.freeze([
     "indexable": false,
     "intro": "",
     "highlights": [],
-    "availability": "not-implemented"
+    "availability": "not-implemented",
+    "viewId": null
   },
   {
     "type": "storageupgrade",
@@ -958,7 +1018,8 @@ export const CALCULATOR_ROUTES = Object.freeze([
     "indexable": false,
     "intro": "",
     "highlights": [],
-    "availability": "not-implemented"
+    "availability": "not-implemented",
+    "viewId": null
   },
   {
     "type": "electricitybill",
@@ -972,7 +1033,8 @@ export const CALCULATOR_ROUTES = Object.freeze([
     "indexable": false,
     "intro": "",
     "highlights": [],
-    "availability": "not-implemented"
+    "availability": "not-implemented",
+    "viewId": null
   },
   {
     "type": "renovation",
@@ -986,7 +1048,8 @@ export const CALCULATOR_ROUTES = Object.freeze([
     "indexable": false,
     "intro": "",
     "highlights": [],
-    "availability": "not-implemented"
+    "availability": "not-implemented",
+    "viewId": null
   },
   {
     "type": "mortgageafford",
@@ -1000,7 +1063,8 @@ export const CALCULATOR_ROUTES = Object.freeze([
     "indexable": false,
     "intro": "",
     "highlights": [],
-    "availability": "not-implemented"
+    "availability": "not-implemented",
+    "viewId": null
   }
 ]);
 
