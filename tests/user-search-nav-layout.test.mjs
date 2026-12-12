@@ -171,27 +171,32 @@ test("persistent Home rail stays above the existing Weather, Shop, Markets and t
     const navStart = html.indexOf('<nav class="nav">');
     const navEnd = html.indexOf("</nav>", navStart);
     const nav = html.slice(navStart, navEnd);
-    const homeStart = nav.indexOf('id="navHomeButton"');
+    const homeStart = html.indexOf('id="navHomeButton"');
+    const homeEnd = html.indexOf("</button>", homeStart) + "</button>".length;
     const sectionsStart = nav.indexOf('id="navLinks"');
 
-    assert.ok(homeStart >= 0, "the persistent Home button exists");
-    assert.ok(sectionsStart > homeStart, "the Home row appears before the section drawer");
-    assert.equal(nav.split('id="navHomeButton"').length - 1, 1, "there is exactly one persistent Home button");
-    assert.match(nav.slice(homeStart, sectionsStart), /onclick="showHome\(\)"/);
-    assert.match(nav.slice(homeStart, sectionsStart), /<span>Home<\/span>/);
-    assert.match(nav.slice(homeStart, sectionsStart), /<svg[\s\S]*?viewBox="0 0 24 24"/);
+    assert.ok(homeStart > html.indexOf("<body>") && homeStart < navStart,
+        "Home is a persistent body-level control outside the responsive header");
+    assert.ok(homeEnd > homeStart, "the complete Home button markup exists");
+    assert.ok(sectionsStart >= 0, "the existing section drawer remains inside navigation");
+    assert.equal(html.split('id="navHomeButton"').length - 1, 1, "there is exactly one persistent Home button");
+    const homeMarkup = html.slice(homeStart, homeEnd);
+    assert.match(homeMarkup, /onclick="showHome\\(\\)"/);
+    assert.match(homeMarkup, /<span>Home<\\/span>/);
+    assert.match(homeMarkup, /<svg[\\s\\S]*?viewBox="0 0 24 24"/);
+    assert.match(nav, /onclick="openWeather\\(\\)"/);
+    assert.match(nav, /onclick="openDiscounts\\(\\)"/);
+    assert.match(nav, /id="navOverflowItems"/);
 
-    assert.match(css, /--worth-it-home-rail-compact:\s*72px/);
-    assert.match(css, /--worth-it-home-rail-expanded:\s*min\(260px, 90vw\)/);
-    assert.match(css, /body\s*\{[^}]*padding-left:\s*var\(--worth-it-home-rail-compact\)/);
-    assert.doesNotMatch(css, /body:has\(#navLinks\.open\)\s*\{[^}]*padding-left:/,
+    assert.match(css, /--worth-it-home-rail-compact:\\s*72px/);
+    assert.match(css, /body\\s*\\{[^}]*padding-left:\\s*var\\(--worth-it-home-rail-compact\\)/);
+    assert.doesNotMatch(css, /body:has\\(#navLinks\\.open\\)\\s*\\{[^}]*padding-left:/,
         "opening the drawer overlays the page instead of causing a second layout reflow");
-    assert.match(css, /body\.worth-it-chat-open\s*\{[^}]*padding-left:\s*0/);
-    assert.match(css, /\.nav-home-button\s*\{[\s\S]*?flex-direction:\s*column/);
-    assert.match(css, /body:has\(#navLinks\.open\) \.nav-home-button\s*\{[\s\S]*?flex-direction:\s*row/);
-    assert.match(css, /#navLinks\.nav-links\.open\s*\{[\s\S]*?top:\s*calc\(var\(--worth-it-nav-header-height\) \+ var\(--worth-it-home-row-height\)\)/);
-    assert.match(css, /#navLinks\.nav-links\.open > \.nav-scroll-content\s*\{[\s\S]*?overflow-y:\s*auto/);
-    assert.match(html, /style\.css\?v=[^"']*persistent-home-nav=20261212a/);
+    assert.match(css, /body\\.worth-it-chat-open\\s*\\{[^}]*padding-left:\\s*0/);
+    assert.match(themeCss, /--worth-it-home-rail-expanded:\\s*min\\(320px, 92vw\\)/);
+    assert.match(themeCss, /#navLinks\\.nav-links\\.open[\\s\\S]*?top:\\s*calc\\(var\\(--worth-it-home-rail-top\\) \\+ var\\(--worth-it-home-row-height\\)\\)/);
+    assert.match(themeCss, /#navLinks\\.nav-links\\.open > \\.nav-scroll-content\\s*\\{[\\s\\S]*?overflow-y:\\s*auto/);
+    assert.match(html, /site-theme-system\\.css\\?v=[^"']*persistent-home-nav=20261212b/);
 });
 
 
