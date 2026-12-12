@@ -85,7 +85,6 @@ on:
       - "tests/calc-economy.test.mjs"
       - "web-shop.css"
       - "routing.js"
-            "seo-meta.js"
       - "guest-mode.js"
       - "auth-network-guard.js"
       - "section-data-cache.js"
