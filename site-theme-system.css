@@ -2107,3 +2107,20 @@ html[data-theme="light"] #navHomeButton:is(:hover, :focus, :focus-visible, :acti
         0 0 0 1px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary, #7c3aed)) 52%, transparent),
         0 0 17px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary, #7c3aed)) 38%, transparent) !important;
 }
+
+ 
+/* Closing or opening the navigation drawer should snap the Home tile to its
+   compact/expanded width. Keep only the glow treatment itself animated. */
+#navHomeButton,
+#navHomeButton:hover,
+#navHomeButton:focus,
+#navHomeButton:focus-visible,
+#navHomeButton:active,
+body:has(#navLinks.open) #navHomeButton,
+body:has(#navLinks.open) #navHomeButton:hover,
+body:has(#navLinks.open) #navHomeButton:focus,
+body:has(#navLinks.open) #navHomeButton:focus-visible,
+body:has(#navLinks.open) #navHomeButton:active {
+    transition: none !important;
+    animation: none !important;
+}
