@@ -104,7 +104,7 @@ function updateSeoForCurrentRoute() {
     const origin = getCanonicalOrigin();
     const canonicalPath = route.canonicalPath || route.path;
     const canonicalUrl = origin + (canonicalPath === "/" ? "/" : canonicalPath);
-    const socialImage = origin + "/og-worth-it.jpg";
+    const socialImage = origin + "/og-worth-it.svg";
     const noindex = route.indexable === false || isPreviewOrigin(origin);
 
     document.title = route.title;
@@ -127,7 +127,7 @@ function updateSeoForCurrentRoute() {
     upsertMeta("property", "og:url", canonicalUrl);
     upsertMeta("property", "og:image", socialImage);
     upsertMeta("property", "og:image:secure_url", socialImage);
-    upsertMeta("property", "og:image:type", "image/jpeg");
+    upsertMeta("property", "og:image:type", "image/svg+xml");
     upsertMeta("property", "og:image:width", "1200");
     upsertMeta("property", "og:image:height", "630");
     upsertMeta("property", "og:image:alt", "Worth It — smart calculators and practical online tools");
