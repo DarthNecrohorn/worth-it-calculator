@@ -196,7 +196,7 @@ test("persistent Home rail stays above the existing Weather, Shop, Markets and t
     assert.ok(themeCss.includes("--worth-it-home-rail-expanded: min(320px, 92vw)"));
     assert.ok(themeCss.includes("top: calc(var(--worth-it-home-rail-top) + var(--worth-it-home-row-height))"));
     assert.ok(themeCss.includes("#navLinks.nav-links.open > .nav-scroll-content"));
-    assert.ok(html.includes("persistent-home-nav=20261212c"));
+    assert.ok(html.includes("persistent-home-nav=20261212d"));
 });
 
 
@@ -215,7 +215,7 @@ test("Home rail overrides load last, remain visible on phones and keep the same 
     assert.match(themeCss, /#navLinks\.nav-links\.open[\s\S]*?top:\s*calc\(var\(--worth-it-home-rail-top\) \+ var\(--worth-it-home-row-height\)\)/);
     assert.match(themeCss, /#navLinks \.nav-tools-search-wrap[\s\S]*?grid-template-columns:\s*minmax\(0, 1fr\) auto !important/);
     assert.match(themeCss, /body\.worth-it-chat-open #navHomeButton[\s\S]*?display:\s*none !important/);
-    assert.match(html, /site-theme-system\.css\?v=[^"']*persistent-home-nav=20261212c/);
+    assert.match(html, /site-theme-system\.css\?v=[^"']*persistent-home-nav=20261212d/);
 });
 
 
@@ -239,4 +239,15 @@ test("Home button keeps an opaque tile and displays a glowing edge on hover, foc
     assert.ok(themeCss.includes("#navHomeButton:is(:hover, :focus, :focus-visible, :active)::before"));
     assert.ok(themeCss.includes("0 0 17px color-mix(in srgb, var(--worth-it-hover-glow"));
     assert.ok(themeCss.includes("html[data-theme=\"light\"] #navHomeButton::before"));
+});
+
+
+test("Home tile snaps instantly between compact and expanded states while the glow remains animated", () => {
+    assert.ok(themeCss.includes("Closing or opening the navigation drawer should snap"));
+    assert.ok(themeCss.includes("#navHomeButton:active"));
+    assert.ok(themeCss.includes("transition: none !important;"));
+    assert.ok(themeCss.includes("animation: none !important;"));
+    assert.ok(themeCss.includes("#navHomeButton:is(:hover, :focus, :focus-visible, :active)::before"));
+    assert.ok(themeCss.includes("background-color .18s ease"));
+    assert.ok(html.includes("persistent-home-nav=20261212d"));
 });
