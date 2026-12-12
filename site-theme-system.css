@@ -2124,3 +2124,166 @@ body:has(#navLinks.open) #navHomeButton:active {
     transition: none !important;
     animation: none !important;
 }
+
+
+/* 2026-12-12: unified strong interaction glow for site buttons.
+   Standard Dark/Light mode uses the active primary colour. Custom Themes
+   use their own hover palette and keep the selected hover/animation presets. */
+html:not([data-worth-it-custom-theme]) body :is(
+    button,
+    input[type="button"],
+    input[type="submit"],
+    .settings-option
+):is(:hover, :focus-visible, :active):not(:disabled):not(#navHomeButton) {
+    border-color: var(--worth-it-hover-glow, var(--primary, #7c5cff)) !important;
+    box-shadow:
+        0 0 0 1px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary, #7c5cff)) 52%, transparent),
+        0 0 17px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary, #7c5cff)) 44%, transparent) !important;
+}
+
+/* The Custom Theme Glow preset uses the exact same ring and halo strength
+   as Home. Palette changes are read live from --worth-it-hover-glow. */
+html[data-worth-it-custom-theme][data-worth-it-hover-effect="glow"] body :is(
+    button,
+    input[type="button"],
+    input[type="submit"],
+    .settings-option
+):is(:hover, :focus-visible, :active):not(:disabled):not(#navHomeButton) {
+    border-color: var(--worth-it-hover-glow, var(--primary)) !important;
+    box-shadow:
+        0 0 0 1px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary)) 52%, transparent),
+        0 0 17px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary)) 44%, transparent) !important;
+}
+
+/* None means no hover/press glow. Keyboard focus is handled separately by
+   the selected Focus Appearance setting, so keyboard users retain a clear cue. */
+html[data-worth-it-custom-theme][data-worth-it-hover-effect="none"] body :is(
+    button,
+    input[type="button"],
+    input[type="submit"],
+    .settings-option
+):is(:hover, :active):not(:disabled):not(#navHomeButton) {
+    box-shadow: none !important;
+}
+
+/* Keep Home's tile, palette, button style and geometry tied to Custom Theme. */
+html[data-worth-it-custom-theme] #navHomeButton {
+    color: var(--worth-it-theme-card-text, var(--text)) !important;
+}
+
+html[data-worth-it-custom-theme] #navHomeButton::before {
+    border-radius: var(--worth-it-theme-control-radius, 12px) !important;
+    border-width: 1px !important;
+    background: var(--surface-soft, var(--card-solid)) !important;
+}
+
+html[data-worth-it-custom-theme][data-worth-it-button-style="gradient"] #navHomeButton {
+    color: var(--worth-it-gradient-foreground) !important;
+}
+
+html[data-worth-it-custom-theme][data-worth-it-button-style="gradient"] #navHomeButton::before {
+    border-color: transparent !important;
+    background: var(--worth-it-theme-gradient) !important;
+}
+
+html[data-worth-it-custom-theme][data-worth-it-button-style="solid"] #navHomeButton {
+    color: var(--worth-it-primary-foreground) !important;
+}
+
+html[data-worth-it-custom-theme][data-worth-it-button-style="solid"] #navHomeButton::before {
+    border-color: var(--worth-it-button-primary-background) !important;
+    background: var(--worth-it-button-primary-background) !important;
+}
+
+html[data-worth-it-custom-theme][data-worth-it-button-style="outline"] #navHomeButton {
+    color: var(--worth-it-primary-readable) !important;
+}
+
+html[data-worth-it-custom-theme][data-worth-it-button-style="outline"] #navHomeButton::before {
+    border: 1px solid var(--primary) !important;
+    background: transparent !important;
+}
+
+html[data-worth-it-custom-theme][data-worth-it-border-thickness="thin"] #navHomeButton::before {
+    border-width: 1px !important;
+}
+
+html[data-worth-it-custom-theme][data-worth-it-border-thickness="normal"] #navHomeButton::before {
+    border-width: 1px !important;
+}
+
+html[data-worth-it-custom-theme][data-worth-it-border-thickness="thick"] #navHomeButton::before {
+    border-width: 2px !important;
+}
+
+/* Custom Theme hover modes also control Home instead of forcing a permanent glow. */
+html[data-worth-it-custom-theme][data-worth-it-hover-effect="glow"] #navHomeButton:is(
+    :hover, :focus, :focus-visible, :active
+)::before {
+    border-color: var(--worth-it-hover-glow, var(--primary)) !important;
+    box-shadow:
+        0 0 0 1px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary)) 52%, transparent),
+        0 0 17px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary)) 44%, transparent) !important;
+}
+
+html[data-worth-it-custom-theme][data-worth-it-hover-effect="lift"] #navHomeButton:is(:hover, :active) {
+    transform: translateY(-2px) !important;
+}
+
+html[data-worth-it-custom-theme][data-worth-it-hover-effect="lift"] #navHomeButton:is(:hover, :active)::before,
+html[data-worth-it-custom-theme][data-worth-it-hover-effect="none"] #navHomeButton:is(:hover, :active)::before {
+    border-color: var(--border) !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .08) !important;
+}
+
+html[data-worth-it-custom-theme][data-worth-it-hover-effect="none"] #navHomeButton:is(:hover, :active) {
+    transform: none !important;
+}
+
+/* Respect the selected Custom Theme button animation for the Home surface,
+   without reintroducing animation on the button's compact/expanded width. */
+html[data-worth-it-custom-theme][data-worth-it-button-animation="none"] #navHomeButton::before {
+    transition: none !important;
+}
+
+html[data-worth-it-custom-theme][data-worth-it-button-animation="subtle"] #navHomeButton::before {
+    transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease !important;
+}
+
+html[data-worth-it-custom-theme][data-worth-it-button-animation="smooth"] #navHomeButton::before {
+    transition: background-color .32s ease, border-color .32s ease, box-shadow .32s ease !important;
+}
+
+/* Focus Appearance remains independent of hover mode and gives keyboard users
+   the level of emphasis selected in the Custom Theme designer. */
+html[data-worth-it-custom-theme][data-worth-it-focus-appearance="subtle"] #navHomeButton:focus-visible::before {
+    box-shadow:
+        0 0 0 1px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary)) 42%, transparent),
+        0 0 11px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary)) 28%, transparent) !important;
+}
+
+html[data-worth-it-custom-theme][data-worth-it-focus-appearance="standard"] #navHomeButton:focus-visible::before {
+    box-shadow:
+        0 0 0 2px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary)) 72%, transparent),
+        0 0 19px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary)) 48%, transparent) !important;
+}
+
+html[data-worth-it-custom-theme][data-worth-it-focus-appearance="prominent"] #navHomeButton:focus-visible::before {
+    box-shadow:
+        0 0 0 3px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary)) 82%, transparent),
+        0 0 24px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary)) 58%, transparent) !important;
+}
+
+/* Prominent Custom Theme focus also applies to the rest of the site controls. */
+html[data-worth-it-custom-theme][data-worth-it-focus-appearance="prominent"] body :is(
+    button,
+    input[type="button"],
+    input[type="submit"],
+    .settings-option
+):focus-visible:not(:disabled):not(#navHomeButton) {
+    outline: 2px solid var(--worth-it-hover-glow, var(--primary)) !important;
+    outline-offset: 2px !important;
+    box-shadow:
+        0 0 0 1px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary)) 52%, transparent),
+        0 0 17px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary)) 44%, transparent) !important;
+}
