@@ -21,6 +21,20 @@
         "storageupgrade", "electricitybill", "renovation", "mortgageafford"
     ];
 
+    const CALCULATOR_SLUGS = [
+        "ev-vs-gas", "savings", "investment", "loan", "purchase-worth-it", "salary",
+        "pc-upgrade", "phone-upgrade", "rent-vs-buy", "energy-cost", "solar", "heating",
+        "car-ownership-cost", "used-vs-new-car", "car-repair-vs-replace", "car-vs-taxi",
+        "car-vs-public-transport", "credit-card-cost", "debt-payoff", "emergency-fund",
+        "buy-vs-subscribe", "repair-vs-replace", "fuel-cost", "car-depreciation", "car-loan",
+        "ev-charging-cost", "parking-cost", "inflation", "monthly-budget", "net-worth",
+        "discount", "opportunity-cost", "laptop-vs-desktop", "phone-repair-vs-replace",
+        "cloud-vs-local-storage", "internet-plan-cost", "appliance-replacement", "water-cost",
+        "heating-system-comparison", "rent-affordability", "ev-vs-hybrid", "car-insurance-cost",
+        "compound-interest", "savings-goal", "price-increase", "monitor-upgrade", "storage-upgrade",
+        "electricity-bill", "home-renovation-roi", "mortgage-affordability"
+    ];
+
     const SECTION_PATHS = {
         "/weather": "openWeather",
         "/shop": "openDiscounts",
@@ -102,10 +116,10 @@
 
     function pathForCalculator(type) {
         if (type === "basic" || type === "advanced" || type === "scientific") {
-            return "/calculator/0";
+            return "/calculators/basic-calculator";
         }
         const index = CALCULATOR_TYPES.indexOf(String(type || ""));
-        return index >= 0 ? "/calculator/" + (index + 1) : null;
+        return index >= 0 ? "/calculators/" + CALCULATOR_SLUGS[index] : null;
     }
 
     function patchRouteFunction(name, getPath) {
@@ -295,6 +309,15 @@
 
         const ugcCalculatorMatch = path.match(/^\/calculator\/ugc\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i);
         if (ugcCalculatorMatch) return { kind: "ugc-calculator", id: ugcCalculatorMatch[1].toLowerCase() };
+
+        const calculatorSlugMatch = path.match(/^\/calculators\/([a-z0-9-]+)$/);
+        if (calculatorSlugMatch) {
+            const slug = calculatorSlugMatch[1];
+            if (slug === "basic-calculator") return { kind: "calculator", type: "basic" };
+            const slugIndex = CALCULATOR_SLUGS.indexOf(slug);
+            if (slugIndex >= 0) return { kind: "calculator", type: CALCULATOR_TYPES[slugIndex] };
+            return null;
+        }
 
         const calculatorMatch = path.match(/^\/calculator\/(\d+)$/);
         if (calculatorMatch) {
