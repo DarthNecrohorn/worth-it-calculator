@@ -181,7 +181,7 @@ test("persistent Home rail stays above the existing Weather, Shop, Markets and t
     assert.ok(sectionsStart >= 0, "the existing section drawer remains inside navigation");
     assert.equal(html.split('id="navHomeButton"').length - 1, 1, "there is exactly one persistent Home button");
     const homeMarkup = html.slice(homeStart, homeEnd);
-    assert.ok(homeMarkup.includes('onclick="showHome()"'));
+    assert.ok(homeMarkup.includes('onclick="showHomeKeepNavigationOpen()"'));
     assert.ok(homeMarkup.includes("<span>Home</span>"));
     assert.ok(homeMarkup.includes("<svg"));
     assert.ok(nav.includes('onclick="openWeather()"'));
