@@ -7,15 +7,13 @@ function escapeHtmlAttribute(value) {
 }
 
 function insertIntoHead(html, tag) {
-    if (/<\\/head\\s*>/i.test(html)) return html.replace(/<\\/head\\s*>/i, tag + "\\n</head>");
+    if (/<\/head\s*>/i.test(html)) return html.replace(/<\/head\s*>/i, tag + "\n</head>");
     return tag + html;
 }
 
 function upsertMeta(html, attribute, key, content) {
-    const escapedKey = String(key).replace(/[.*+?^$(){}|[\\]\\\\]/g, "\\\\$&");
     const pattern = new RegExp(
-        "<meta\\\\b(?=[^>]*\\\\b" + attribute + "\\\\s*=\\\\s*[\"']" +
-        escapedKey + "[\"'])[^>]*>",
+        "<meta\\b(?=[^>]*\\b" + attribute + "\\s*=\\s*[\"']" + key + "[\"'])[^>]*>",
         "i"
     );
     const tag = '<meta ' + attribute + '="' + escapeHtmlAttribute(key) +
@@ -24,26 +22,26 @@ function upsertMeta(html, attribute, key, content) {
 }
 
 function upsertCanonical(html, canonicalUrl) {
-    const pattern = /<link\\\\b(?=[^>]*\\\\brel\\\\s*=\\\\s*["']canonical["'])[^>]*>/i;
+    const pattern = /<link\b(?=[^>]*\brel\s*=\s*["']canonical["'])[^>]*>/i;
     const tag = '<link rel="canonical" href="' + escapeHtmlAttribute(canonicalUrl) + '">';
     return pattern.test(html) ? html.replace(pattern, tag) : insertIntoHead(html, tag);
 }
 
 function upsertTitle(html, title) {
     const tag = "<title>" + escapeHtmlAttribute(title) + "</title>";
-    const pattern = /<title\\\\b[^>]*>[\\\\s\\\\S]*?<\\\\/title>/i;
+    const pattern = /<title\b[^>]*>[\s\S]*?<\/title>/i;
     return pattern.test(html) ? html.replace(pattern, tag) : insertIntoHead(html, tag);
 }
 
 function upsertJsonLd(html, schema) {
     const tag = '<script type="application/ld+json">' + JSON.stringify(schema) + "</script>";
-    const pattern = /<script\\\\b(?=[^>]*\\\\btype\\\\s*=\\\\s*["']application\\\\/ld\\\\+json["'])[^>]*>[\\\\s\\\\S]*?<\\\\/script>/i;
+    const pattern = /<script\b(?=[^>]*\btype\s*=\s*["']application\/ld\+json["'])[^>]*>[\s\S]*?<\/script>/i;
     return pattern.test(html) ? html.replace(pattern, tag) : insertIntoHead(html, tag);
 }
 
 function replacePriorCanonicalOrigin(html, canonicalOrigin) {
-    const canonicalTag = html.match(/<link\\\\b(?=[^>]*\\\\brel\\\\s*=\\\\s*["']canonical["'])[^>]*>/i)?.[0];
-    const href = canonicalTag?.match(/\\\\bhref\\\\s*=\\\\s*["']([^"']+)["']/i)?.[1];
+    const canonicalTag = html.match(/<link\b(?=[^>]*\brel\s*=\s*["']canonical["'])[^>]*>/i)?.[0];
+    const href = canonicalTag?.match(/\bhref\s*=\s*["']([^"']+)["']/i)?.[1];
     if (!href) return html;
     try {
         const priorOrigin = new URL(href).origin;
