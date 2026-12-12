@@ -183,7 +183,10 @@ test("persistent Home rail stays above the existing Weather, Shop, Markets and t
 
     assert.match(css, /--worth-it-home-rail-compact:\s*72px/);
     assert.match(css, /--worth-it-home-rail-expanded:\s*min\(260px, 90vw\)/);
-    assert.match(css, /body:has\(#navLinks\.open\)\s*\{[^}]*padding-left:\s*var\(--worth-it-home-rail-expanded\)/);
+    assert.match(css, /body\s*\{[^}]*padding-left:\s*var\(--worth-it-home-rail-compact\)/);
+    assert.doesNotMatch(css, /body:has\(#navLinks\.open\)\s*\{[^}]*padding-left:/,
+        "opening the drawer overlays the page instead of causing a second layout reflow");
+    assert.match(css, /body\.worth-it-chat-open\s*\{[^}]*padding-left:\s*0/);
     assert.match(css, /\.nav-home-button\s*\{[\s\S]*?flex-direction:\s*column/);
     assert.match(css, /body:has\(#navLinks\.open\) \.nav-home-button\s*\{[\s\S]*?flex-direction:\s*row/);
     assert.match(css, /#navLinks\.nav-links\.open\s*\{[\s\S]*?top:\s*calc\(var\(--worth-it-nav-header-height\) \+ var\(--worth-it-home-row-height\)\)/);
