@@ -103,3 +103,12 @@ test("moderation warning requires explicit community-rules acknowledgment", () =
     assert.match(app, /button\.disabled=!check\.checked/);
     assert.match(css, /\.worth-it-moderation-warning-overlay\[hidden\]/);
 });
+
+
+test("Preview mode blocks moderation and deletion against real production records", () => {
+    assert.match(admin, /if\(window\.worthItCommunityPreviewMode\)\{ setStatus\('Deleting live feedback is disabled in Preview\.'/);
+    assert.match(admin, /item\._previewLocal \|\| \(!window\.worthItCommunityPreviewMode && migrationReady\)/);
+    assert.match(admin, /Live user reports cannot be changed from Preview/);
+    assert.match(admin, /Bans, mutes and warnings are disabled in Preview to protect real accounts/);
+    assert.match(admin, /Live database reports are read-only in this Preview/);
+});

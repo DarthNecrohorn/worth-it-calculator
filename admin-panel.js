@@ -171,8 +171,8 @@
                 ? window.getWorthItPreviewReports().map(item=>({...item,_previewLocal:true})) : [];
             const rows = [...previewRows,...databaseRows.map(item=>({...item,_previewLocal:false}))];
             rows.sort((a,b)=>new Date(b.created_at||0).getTime()-new Date(a.created_at||0).getTime());
-            const readOnlyNotice = migrationReady ? '' :
-                '<div class="admin-user-report-readonly-note"><strong>Database reports are read-only in this Preview.</strong><span>New Preview test reports are stored locally in this browser and can be moderated here. Existing database reports are never changed by Preview testing.</span></div>';
+            const readOnlyNotice = window.worthItCommunityPreviewMode || !migrationReady ?
+                '<div class="admin-user-report-readonly-note"><strong>Live database reports are read-only in this Preview.</strong><span>Only reports created locally in this Preview can be moderated here. Live reports and real accounts are protected from Preview actions.</span></div>' : '';
             if(!rows.length){
                 area.innerHTML = readOnlyNotice + '<div class="admin-panel-empty"><span>✓</span><strong>No user reports</strong><small>New profile reports will appear here after a member submits one.</small></div>';
                 return;
@@ -184,7 +184,7 @@
                     const reporter = item._previewLocal ? 'Preview test account' : (item.reporter_worth_it_id ? 'Worth It ID '+item.reporter_worth_it_id : 'Member');
                     const reported = item.reported_worth_it_id ? 'Worth It ID '+item.reported_worth_it_id : 'Unknown profile';
                     const options = ['open','reviewing','resolved','dismissed'].map(status=>'<option value="'+status+'"'+(item.status===status?' selected':'')+'>'+status.charAt(0).toUpperCase()+status.slice(1)+'</option>').join('');
-                    const canModerate = item._previewLocal || migrationReady;
+                    const canModerate = item._previewLocal || (!window.worthItCommunityPreviewMode && migrationReady);
                     const moderation = canModerate ?
                         '<label>Status<select class="admin-user-report-status">'+options+'</select></label>'+
                         '<label>Private admin note<textarea class="admin-user-report-note" maxlength="1000" rows="2">'+escapeHtml(item.admin_note||'')+'</textarea></label>'+
@@ -214,6 +214,7 @@
         await loadUserReports();
     }
     async function moderateWorthItUserReport(reportId,button){
+        if(window.worthItCommunityPreviewMode && !(window.worthItCommunityPreviewMode === true && Number(reportId) < 0)){ setStatus('Live user reports cannot be changed from Preview.','error'); return; }
         if(!(await isAdmin())){ closeAdminPanel(); return; }
         const card = button?.closest('.admin-user-report-card');
         const status = card?.querySelector('.admin-user-report-status')?.value || '';
@@ -243,6 +244,7 @@
     }
 
     async function applyWorthItModeration(worthItId,reportId,button){
+        if(window.worthItCommunityPreviewMode){ setStatus('Bans, mutes and warnings are disabled in Preview to protect real accounts.','error'); return; }
         if(!(await isAdmin())){ closeAdminPanel(); return; }
         const card=button?.closest('.admin-user-report-card');
         const action=card?.querySelector('.admin-moderation-type')?.value||'';
@@ -375,6 +377,7 @@
     }
 
     async function deleteAdminFeedback(feedbackId,button){
+        if(window.worthItCommunityPreviewMode){ setStatus('Deleting live feedback is disabled in Preview.','error'); return; }
         if(!(await isAdmin())){ closeAdminPanel(); return; }
         const id=Number(feedbackId);
         if(!Number.isSafeInteger(id)||id<1||!button||button.disabled)return;

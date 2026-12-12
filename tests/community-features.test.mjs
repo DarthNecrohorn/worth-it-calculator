@@ -210,7 +210,7 @@ test("Community data keeps safe local fallbacks while Custom Theme account saves
 });
 test("Admin report list stays read-only when new moderation columns are absent",()=>{
  assert.ok(admin.includes("isCommunityReportMigrationMissing"));
- assert.ok(admin.includes("Database reports are read-only in this Preview."));
+ assert.ok(admin.includes("Live database reports are read-only in this Preview."));
  assert.ok(admin.includes("reviewed_at"));
  assert.ok(css.includes(".admin-user-report-readonly-note"));
 });
@@ -221,7 +221,7 @@ test("Preview profile reports use local-only storage and can be moderated by the
  assert.ok(js.includes('session.user.email||"").trim().toLowerCase()!=="pedjasebez3545@gmail.com'));
  assert.ok(admin.includes("getWorthItPreviewReports"));
  assert.ok(admin.includes("moderateWorthItPreviewReport"));
- assert.ok(admin.includes("Database reports are read-only in this Preview."));
+ assert.ok(admin.includes("Live database reports are read-only in this Preview."));
 });
 test("community migration is designed for repeat execution and has postgres smoke coverage",()=>{
  assert.ok(sql.includes("add column if not exists admin_note"));
@@ -245,7 +245,7 @@ test("Community data keeps safe local fallbacks while Custom Theme account saves
 });
 test("Admin report list stays read-only when new moderation columns are absent",()=>{
  assert.ok(admin.includes("isCommunityReportMigrationMissing"));
- assert.ok(admin.includes("Database reports are read-only in this Preview."));
+ assert.ok(admin.includes("Live database reports are read-only in this Preview."));
  assert.ok(admin.includes("reviewed_at"));
  assert.ok(css.includes(".admin-user-report-readonly-note"));
 });
@@ -256,7 +256,7 @@ test("Preview profile reports use local-only storage and can be moderated by the
  assert.ok(js.includes('session.user.email||"").trim().toLowerCase()!=="pedjasebez3545@gmail.com'));
  assert.ok(admin.includes("getWorthItPreviewReports"));
  assert.ok(admin.includes("moderateWorthItPreviewReport"));
- assert.ok(admin.includes("Database reports are read-only in this Preview."));
+ assert.ok(admin.includes("Live database reports are read-only in this Preview."));
 });
 test("community migration is designed for repeat execution and has postgres smoke coverage",()=>{
  assert.ok(sql.includes("add column if not exists admin_note"));
