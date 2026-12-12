@@ -295,7 +295,10 @@
 
         if (isAuthenticated) {
             closeGuestLimits(false);
-            if (autoPromptActive && isSignupModalOpen() && typeof window.closeAuthModal === "function") {
+            // A route guard can open the signup modal before the shared Auth
+            // state finishes hydrating. Once a real session is confirmed,
+            // never leave that registration form visible to the signed-in user.
+            if (isSignupModalOpen() && typeof window.closeAuthModal === "function") {
                 window.closeAuthModal(true);
             }
             autoPromptActive = false;
