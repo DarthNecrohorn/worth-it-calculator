@@ -79,6 +79,7 @@ let reportVisibilityTimer = null;
 let reportVisibilitySequence = 0;
 let pendingReportTargetId = 0;
 let pendingReportTargetInfo = null;
+let pendingReportReturnFocus = null;
 
 function toast(message){ if(typeof window.showToast === "function") window.showToast(String(message || "")); }
 function finishThemeMutation(){
@@ -1423,13 +1424,22 @@ function scheduleReportButtonUpdate(){
  if(reportVisibilityTimer!==null)clearTimeout(reportVisibilityTimer);
  reportVisibilityTimer=setTimeout(()=>{reportVisibilityTimer=null;updateReportButton();},150);
 }
+function closeReportDialog(){
+ const overlay=$("worthItReportOverlay");
+ if(overlay)overlay.hidden=true;
+ const returnFocus=pendingReportReturnFocus;
+ pendingReportReturnFocus=null;
+ if(returnFocus?.isConnected&&typeof returnFocus.focus==="function"){
+  try{returnFocus.focus({preventScroll:true});}catch(_){returnFocus.focus();}
+ }
+}
 function reportDialog(){
  let overlay=$("worthItReportOverlay");if(overlay)return overlay;
  overlay=document.createElement("div");overlay.id="worthItReportOverlay";overlay.className="worth-it-report-overlay";overlay.hidden=true;
  overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");overlay.setAttribute("aria-labelledby","worthItReportTitle");
  overlay.innerHTML='<form class="worth-it-report-card" id="worthItReportForm"><div class="worth-it-report-head"><div><span>WORTH IT COMMUNITY</span><h2 id="worthItReportTitle">Report this user</h2><p>Tell us what happened. Reports are reviewed privately.</p></div><button type="button" class="worth-it-report-close" id="worthItReportClose" aria-label="Close report form">×</button></div><label for="worthItReportReason">Reason</label><select id="worthItReportReason" required><option value="harassment">Harassment</option><option value="spam">Spam</option><option value="hate">Hate or extremist content</option><option value="impersonation">Impersonation</option><option value="inappropriate_profile">Inappropriate profile</option><option value="other">Other</option></select><label for="worthItReportDetails">Additional details <span>(optional)</span></label><textarea id="worthItReportDetails" rows="4" maxlength="1000" placeholder="Describe the issue. Do not include passwords or payment details."></textarea><p class="worth-it-report-status" id="worthItReportStatus" role="status" aria-live="polite"></p><div class="worth-it-report-actions"><button type="button" class="worth-it-report-cancel" id="worthItReportCancel">Cancel</button><button type="submit" class="worth-it-report-submit" id="worthItReportSubmit">Send report</button></div></form>';
  document.body.appendChild(overlay);
- const close=()=>{overlay.hidden=true;};
+ const close=()=>closeReportDialog();
  $("worthItReportClose")?.addEventListener("click",close);
  $("worthItReportCancel")?.addEventListener("click",close);
  overlay.addEventListener("click",event=>{if(event.target===overlay)close();});
@@ -1440,7 +1450,7 @@ function showReportStatus(message,isError){
  const node=$("worthItReportStatus");if(!node)return;
  node.textContent=String(message||"");node.classList.toggle("is-error",Boolean(isError));
 }
-async function openReportForTarget(targetId,targetInfo={}){
+async function openReportForTarget(targetId,targetInfo={},returnFocus=null){
  const id=Number(targetId);
  if(!Number.isSafeInteger(id)||id<1)return;
  try{
@@ -1452,6 +1462,7 @@ async function openReportForTarget(targetId,targetInfo={}){
    username:String(targetInfo?.username||"").replace(/^@/,"").trim(),
    displayName:String(targetInfo?.displayName||"Worth It member").trim()||"Worth It member"
   };
+  pendingReportReturnFocus=returnFocus?.isConnected?returnFocus:null;
   const overlay=reportDialog();$("worthItReportDetails").value="";$("worthItReportReason").value="harassment";
   showReportStatus("",false);overlay.hidden=false;$("worthItReportReason")?.focus();
  }catch(error){toast(error?.message||"Could not open the report form.");}
@@ -1461,10 +1472,10 @@ async function openProfileReport(){
  return openReportForTarget(targetId,{
   username:String($("worthItProfileUsername")?.textContent||"").replace(/^@/,"").trim(),
   displayName:String($("worthItProfileName")?.textContent||"Worth It member").trim()
- });
+ },$("worthItProfileReportButton"));
 }
-window.openWorthItUserReport=function(worthItId,displayName,username){
- return openReportForTarget(worthItId,{displayName,username});
+window.openWorthItUserReport=function(worthItId,displayName,username,returnFocus){
+ return openReportForTarget(worthItId,{displayName,username},returnFocus);
 };
 async function submitProfileReport(event){
  event.preventDefault();
@@ -1491,7 +1502,7 @@ async function submitProfileReport(event){
   }
   const submittedTargetId=targetId;
   setTimeout(()=>{
-   const overlay=$("worthItReportOverlay");if(overlay)overlay.hidden=true;
+   closeReportDialog();
    if(pendingReportTargetId===submittedTargetId){pendingReportTargetId=0;pendingReportTargetInfo=null;}
   },1000);
  }catch(error){showReportStatus(error?.message||"The report could not be submitted. Please try again.",true);}
