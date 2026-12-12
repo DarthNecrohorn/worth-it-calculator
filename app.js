@@ -3552,6 +3552,34 @@ if (cryptoSection) {
 
 window.showHome = showHome;
 
+/* The persistent Home rail lives outside navLinks. When it is activated while
+   the section drawer is open, navigate home without dismissing that drawer. */
+function showHomeKeepNavigationOpen() {
+    const navLinks = document.getElementById("navLinks");
+    const wasOpen = Boolean(navLinks && navLinks.classList.contains("open"));
+
+    if (typeof window.showHome === "function") {
+        window.showHome();
+    }
+
+    if (wasOpen && navLinks) {
+        navLinks.classList.add("open");
+        navLinks.dataset.preserveOpen = "true";
+        navLinks.setAttribute("aria-hidden", "false");
+
+        const menuButton = document.querySelector(".menu-btn");
+        if (menuButton) {
+            menuButton.setAttribute("aria-expanded", "true");
+            menuButton.setAttribute("aria-label", "Close navigation menu");
+        }
+
+        document.documentElement.style.setProperty("--nav-scroll-lock", "1");
+    }
+
+    return false;
+}
+window.showHomeKeepNavigationOpen = showHomeKeepNavigationOpen;
+
 
 function showCategory(category) {
     showHome();
@@ -3729,7 +3757,9 @@ function handleNavMenuOutsidePointerDown(event) {
 
     const target = event && event.target;
     const menuButton = document.querySelector(".menu-btn");
+    const homeButton = document.getElementById("navHomeButton");
     if (target && navLinks.contains(target)) return;
+    if (target && homeButton && (target === homeButton || homeButton.contains(target))) return;
     if (target && menuButton && (target === menuButton || menuButton.contains(target))) return;
 
     dismissNavMenuFromOutside(navLinks);
