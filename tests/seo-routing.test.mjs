@@ -102,7 +102,7 @@ test("all indexable public tool and calculator routes have unique server-rendere
             route,
             new Request("https://worth-it.example" + route.path)
         );
-        assert.ok(output.includes('<h1 id="seoRouteHeading">' + route.heading + "</h1>"), route.path);
+        assert.ok(output.includes('<h1 id="seoRouteHeading">' + route.heading.replace(/&/g, "&amp;") + "</h1>"), route.path);
         assert.ok(output.includes('id="homePage" style="display:none;"'), route.path);
         assert.ok(!output.includes('id="seoRouteContent" class="seo-route-intro" hidden'), route.path);
 
