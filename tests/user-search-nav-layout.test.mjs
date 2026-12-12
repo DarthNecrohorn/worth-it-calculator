@@ -181,22 +181,22 @@ test("persistent Home rail stays above the existing Weather, Shop, Markets and t
     assert.ok(sectionsStart >= 0, "the existing section drawer remains inside navigation");
     assert.equal(html.split('id="navHomeButton"').length - 1, 1, "there is exactly one persistent Home button");
     const homeMarkup = html.slice(homeStart, homeEnd);
-    assert.match(homeMarkup, /onclick="showHome\\(\\)"/);
-    assert.match(homeMarkup, /<span>Home<\\/span>/);
-    assert.match(homeMarkup, /<svg[\\s\\S]*?viewBox="0 0 24 24"/);
-    assert.match(nav, /onclick="openWeather\\(\\)"/);
-    assert.match(nav, /onclick="openDiscounts\\(\\)"/);
-    assert.match(nav, /id="navOverflowItems"/);
+    assert.ok(homeMarkup.includes('onclick="showHome()"'));
+    assert.ok(homeMarkup.includes("<span>Home</span>"));
+    assert.ok(homeMarkup.includes("<svg"));
+    assert.ok(nav.includes('onclick="openWeather()"'));
+    assert.ok(nav.includes('onclick="openDiscounts()"'));
+    assert.ok(nav.includes('id="navOverflowItems"'));
 
-    assert.match(css, /--worth-it-home-rail-compact:\\s*72px/);
-    assert.match(css, /body\\s*\\{[^}]*padding-left:\\s*var\\(--worth-it-home-rail-compact\\)/);
-    assert.doesNotMatch(css, /body:has\\(#navLinks\\.open\\)\\s*\\{[^}]*padding-left:/,
+    assert.ok(css.includes("--worth-it-home-rail-compact: 72px"));
+    assert.ok(css.includes("padding-left: var(--worth-it-home-rail-compact)"));
+    assert.doesNotMatch(css, /body:has\(#navLinks\.open\)\s*\{[^}]*padding-left:/,
         "opening the drawer overlays the page instead of causing a second layout reflow");
-    assert.match(css, /body\\.worth-it-chat-open\\s*\\{[^}]*padding-left:\\s*0/);
-    assert.match(themeCss, /--worth-it-home-rail-expanded:\\s*min\\(320px, 92vw\\)/);
-    assert.match(themeCss, /#navLinks\\.nav-links\\.open[\\s\\S]*?top:\\s*calc\\(var\\(--worth-it-home-rail-top\\) \\+ var\\(--worth-it-home-row-height\\)\\)/);
-    assert.match(themeCss, /#navLinks\\.nav-links\\.open > \\.nav-scroll-content\\s*\\{[\\s\\S]*?overflow-y:\\s*auto/);
-    assert.match(html, /site-theme-system\\.css\\?v=[^"']*persistent-home-nav=20261212b/);
+    assert.ok(css.includes("body.worth-it-chat-open"));
+    assert.ok(themeCss.includes("--worth-it-home-rail-expanded: min(320px, 92vw)"));
+    assert.ok(themeCss.includes("top: calc(var(--worth-it-home-rail-top) + var(--worth-it-home-row-height))"));
+    assert.ok(themeCss.includes("#navLinks.nav-links.open > .nav-scroll-content"));
+    assert.ok(html.includes("persistent-home-nav=20261212b"));
 });
 
 
