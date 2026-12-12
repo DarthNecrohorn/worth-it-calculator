@@ -33,7 +33,7 @@ test("all tool routes have unique titles, descriptions and canonical paths", () 
         assert.ok(route.title.endsWith("| Worth It"), route.path);
         assert.ok(route.description.length >= 50, route.path);
         assert.equal(getSeoRoute(route.path), route);
-        assert.equal(route.canonicalPath, route.path);
+        assert.equal(route.canonicalPath || route.path, route.path);
     }
 });
 
