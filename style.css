@@ -25359,8 +25359,9 @@ body {
     transition: padding-left .22s ease;
 }
 
-body:has(#navLinks.open) {
-    padding-left: var(--worth-it-home-rail-expanded) !important;
+body.worth-it-chat-open {
+    padding-left: 0 !important;
+    transition: none !important;
 }
 
 .nav-home-button {
