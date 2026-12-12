@@ -22,14 +22,24 @@ const setup=read("tests/fixtures/community-features-postgres-setup.sql");
 const smoke=read("tests/fixtures/community-features-postgres-smoke.sql");
 const actions=read("supabase/worth-it-chat-message-actions.sql");
 
-test("profile reporting reuses the protected existing submission RPC",()=>{
+test("profile and chat reports reuse the protected submission RPC",()=>{
  assert.ok(html.includes('id="worthItProfileReportButton"'));
  assert.ok(js.includes('submit_worth_it_user_report'));
  assert.ok(js.includes('email_confirmed_at'));
  assert.ok(js.includes('worthItReportReason'));
- assert.ok(js.includes('window.openWorthItUserReport=function(worthItId,displayName,username)'));
+ assert.ok(js.includes('window.openWorthItUserReport=function(worthItId,displayName,username,returnFocus)'));
  assert.ok(js.includes('pendingReportTargetId'));
  assert.ok(js.includes('submitPreviewReport(targetId,reason,details,session,targetInfo)'));
+});
+
+test("chat report dialog sits above chat and returns focus to its opener when closed",()=>{
+ assert.match(css,/\.worth-it-report-overlay\{position:fixed;inset:0;z-index:60020 !important/);
+ assert.ok(js.includes("function closeReportDialog()"));
+ assert.ok(js.includes("let pendingReportReturnFocus = null;"));
+ assert.ok(js.includes("pendingReportReturnFocus=returnFocus?.isConnected?returnFocus:null;"));
+ assert.ok(js.includes("returnFocus.focus({preventScroll:true})"));
+ assert.ok(js.includes('const close=()=>closeReportDialog();'));
+ assert.ok(js.includes("closeReportDialog();"));
 });
 test("owner-only report moderation has a database-side identity check",()=>{
  assert.ok(admin.includes('data-admin-section="reports"'));
