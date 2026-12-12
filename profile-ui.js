@@ -104,6 +104,9 @@ function showProfileSection(){
  if(typeof window.hideCarsNavigationUi==="function")window.hideCarsNavigationUi();
  if(typeof window.hideWaterLevelsSection==="function")window.hideWaterLevelsSection();
  if(typeof window.hideShipTrackingSection==="function")window.hideShipTrackingSection();
+ // Profile is a clean destination even when opened from an independently routed utility page.
+ // Tool sections are direct children of #app and are not covered by the legacy .app selector.
+ document.querySelectorAll("#app > .et-tool-page").forEach(section=>{section.style.display="none";});
  ["homePage","carsSection","weatherSection","newsSection","discountsSection","shopSection","marketsSection","moneySection","cryptoSection","waterLevelsSection","shipTrackingSection","settingsPanel","settingsPage"].forEach(id=>{const n=$(id);if(n)n.style.display="none";});
  document.querySelectorAll(".app").forEach(n=>{n.classList.remove("active");n.style.display="none";});
  $("accountPanel")?.classList.remove("open");$("accountPanel")?.setAttribute("aria-hidden","true");$("accountPageOverlay")?.classList.remove("open");
