@@ -26,11 +26,11 @@ test("profile pages remain compatible before the one-time presence migration is 
 
 test("opening any profile hides every standalone tool page first", () => {
     const showStart = profileUi.indexOf("function showProfileSection()");
-    const showEnd = profileUi.indexOf("\\nwindow.hideWorthItProfileSection", showStart);
+    const showEnd = profileUi.indexOf("\nwindow.hideWorthItProfileSection", showStart);
     assert.ok(showStart >= 0 && showEnd > showStart, "profile section switch should be testable");
     const showProfile = profileUi.slice(showStart, showEnd);
-    assert.match(showProfile, /document\\.querySelectorAll\\("\\#app > \\.et-tool-page"\\)\\.forEach\\(section=>\\{section\\.style\\.display="none";\\}\\)/);
-    assert.match(html, /<main id="app">[\\s\\S]*?<section class="section et-tool-page" id="pdfToolkitSection"/);
+    assert.match(showProfile, /document\.querySelectorAll\("#app > \.et-tool-page"\)\.forEach\(section=>\{section\.style\.display="none";\}\)/);
+    assert.match(html, /<main id="app">[\s\S]*?<section class="section et-tool-page" id="pdfToolkitSection"/);
     assert.match(html, /id="profileSection"/);
 });
 
