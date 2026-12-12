@@ -289,6 +289,11 @@ test("JSON to CSV uses stable columns and quotes values correctly", () => {
     assert.throws(() => tools.jsonToCsv('{"name":"Ada"}', ","), /requires an array/);
 });
 
+test("calculator scripts have no stray punctuation text node before them", () => {
+    assert.match(html, /<script src="calculators\.js"><\\/script>/);
+    assert.doesNotMatch(html, /,\\s*<script src="calculators\.js"><\\/script>/);
+});
+
 test("timestamp, URL and CSV/JSON tools expose local browser-only controls", () => {
     assert.match(uiSource, /new Date\(milliseconds\)/);
     assert.match(uiSource, /encodeURIComponent\(source\)/);
