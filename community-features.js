@@ -77,6 +77,8 @@ let favouritesRemoteAvailable = null;
 let favouritesLocalNoticeShown = false;
 let reportVisibilityTimer = null;
 let reportVisibilitySequence = 0;
+let pendingReportTargetId = 0;
+let pendingReportTargetInfo = null;
 
 function toast(message){ if(typeof window.showToast === "function") window.showToast(String(message || "")); }
 function finishThemeMutation(){
@@ -1377,7 +1379,7 @@ window.moderateWorthItPreviewReport = async function(reportId,status,note){
  reports[index]={...reports[index],status:String(status),admin_note:String(note||"").slice(0,1000),reviewed_by:session.user.id,reviewed_at:new Date().toISOString()};
  return savePreviewReports(reports)?{success:true,report:reports[index]}:{success:false};
 };
-function submitPreviewReport(targetId,reason,details,session){
+function submitPreviewReport(targetId,reason,details,session,targetInfo){
  const reports=getPreviewReports();
  const now=new Date();
  const today=now.toISOString().slice(0,10);
@@ -1387,8 +1389,8 @@ function submitPreviewReport(targetId,reason,details,session){
  if(todays.some(row=>Number(row.reported_worth_it_id)===Number(targetId)))throw new Error("You have already reported this user today.");
  if(todays.length>=5)throw new Error("Daily report limit reached. You can submit up to five reports per day.");
  const id=-(Date.now()*1000+Math.floor(Math.random()*1000));
- const username=String($("worthItProfileUsername")?.textContent||"").replace(/^@/,"").trim();
- const displayName=String($("worthItProfileName")?.textContent||"Worth It member").trim();
+ const username=String(targetInfo?.username||$("worthItProfileUsername")?.textContent||"").replace(/^@/,"").trim();
+ const displayName=String(targetInfo?.displayName||$("worthItProfileName")?.textContent||"Worth It member").trim()||"Worth It member";
  const item={
   id,preview_local:true,reporter_user_id:reporterId,reporter_worth_it_id:null,
   reported_user_id:null,reported_worth_it_id:Number(targetId),
@@ -1425,7 +1427,7 @@ function reportDialog(){
  let overlay=$("worthItReportOverlay");if(overlay)return overlay;
  overlay=document.createElement("div");overlay.id="worthItReportOverlay";overlay.className="worth-it-report-overlay";overlay.hidden=true;
  overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");overlay.setAttribute("aria-labelledby","worthItReportTitle");
- overlay.innerHTML='<form class="worth-it-report-card" id="worthItReportForm"><div class="worth-it-report-head"><div><span>WORTH IT COMMUNITY</span><h2 id="worthItReportTitle">Report this profile</h2><p>Tell us what happened. Reports are reviewed privately.</p></div><button type="button" class="worth-it-report-close" id="worthItReportClose" aria-label="Close report form">×</button></div><label for="worthItReportReason">Reason</label><select id="worthItReportReason" required><option value="harassment">Harassment</option><option value="spam">Spam</option><option value="hate">Hate or extremist content</option><option value="impersonation">Impersonation</option><option value="inappropriate_profile">Inappropriate profile</option><option value="other">Other</option></select><label for="worthItReportDetails">Additional details <span>(optional)</span></label><textarea id="worthItReportDetails" rows="4" maxlength="1000" placeholder="Describe the issue. Do not include passwords or payment details."></textarea><p class="worth-it-report-status" id="worthItReportStatus" role="status" aria-live="polite"></p><div class="worth-it-report-actions"><button type="button" class="worth-it-report-cancel" id="worthItReportCancel">Cancel</button><button type="submit" class="worth-it-report-submit" id="worthItReportSubmit">Send report</button></div></form>';
+ overlay.innerHTML='<form class="worth-it-report-card" id="worthItReportForm"><div class="worth-it-report-head"><div><span>WORTH IT COMMUNITY</span><h2 id="worthItReportTitle">Report this user</h2><p>Tell us what happened. Reports are reviewed privately.</p></div><button type="button" class="worth-it-report-close" id="worthItReportClose" aria-label="Close report form">×</button></div><label for="worthItReportReason">Reason</label><select id="worthItReportReason" required><option value="harassment">Harassment</option><option value="spam">Spam</option><option value="hate">Hate or extremist content</option><option value="impersonation">Impersonation</option><option value="inappropriate_profile">Inappropriate profile</option><option value="other">Other</option></select><label for="worthItReportDetails">Additional details <span>(optional)</span></label><textarea id="worthItReportDetails" rows="4" maxlength="1000" placeholder="Describe the issue. Do not include passwords or payment details."></textarea><p class="worth-it-report-status" id="worthItReportStatus" role="status" aria-live="polite"></p><div class="worth-it-report-actions"><button type="button" class="worth-it-report-cancel" id="worthItReportCancel">Cancel</button><button type="submit" class="worth-it-report-submit" id="worthItReportSubmit">Send report</button></div></form>';
  document.body.appendChild(overlay);
  const close=()=>{overlay.hidden=true;};
  $("worthItReportClose")?.addEventListener("click",close);
@@ -1438,18 +1440,36 @@ function showReportStatus(message,isError){
  const node=$("worthItReportStatus");if(!node)return;
  node.textContent=String(message||"");node.classList.toggle("is-error",Boolean(isError));
 }
-async function openProfileReport(){
- const targetId=profileTargetId();if(!targetId||$("worthItProfileReportButton")?.hidden)return;
+async function openReportForTarget(targetId,targetInfo={}){
+ const id=Number(targetId);
+ if(!Number.isSafeInteger(id)||id<1)return;
  try{
   const result=await sb().auth.getSession();if(result.error)throw result.error;
-  const session=result.data?.session;if(!session?.user?.id)throw new Error("Sign in before reporting a profile.");
+  const session=result.data?.session;if(!session?.user?.id)throw new Error("Sign in before reporting users.");
   if(!session.user.email_confirmed_at&&!session.user.confirmed_at)throw new Error("Confirm your email before reporting users.");
+  pendingReportTargetId=id;
+  pendingReportTargetInfo={
+   username:String(targetInfo?.username||"").replace(/^@/,"").trim(),
+   displayName:String(targetInfo?.displayName||"Worth It member").trim()||"Worth It member"
+  };
   const overlay=reportDialog();$("worthItReportDetails").value="";$("worthItReportReason").value="harassment";
   showReportStatus("",false);overlay.hidden=false;$("worthItReportReason")?.focus();
  }catch(error){toast(error?.message||"Could not open the report form.");}
 }
+async function openProfileReport(){
+ const targetId=profileTargetId();if(!targetId||$("worthItProfileReportButton")?.hidden)return;
+ return openReportForTarget(targetId,{
+  username:String($("worthItProfileUsername")?.textContent||"").replace(/^@/,"").trim(),
+  displayName:String($("worthItProfileName")?.textContent||"Worth It member").trim()
+ });
+}
+window.openWorthItUserReport=function(worthItId,displayName,username){
+ return openReportForTarget(worthItId,{displayName,username});
+};
 async function submitProfileReport(event){
- event.preventDefault();const targetId=profileTargetId(),reason=$("worthItReportReason")?.value||"",details=$("worthItReportDetails")?.value||"";
+ event.preventDefault();
+ const targetId=pendingReportTargetId,targetInfo=pendingReportTargetInfo||{};
+ const reason=$("worthItReportReason")?.value||"",details=$("worthItReportDetails")?.value||"";
  const button=$("worthItReportSubmit");if(!targetId||!button||button.disabled)return;
  button.disabled=true;showReportStatus("Sending your report…",false);
  try{
@@ -1457,9 +1477,9 @@ async function submitProfileReport(event){
    const auth=await sb().auth.getSession();
    if(auth.error)throw auth.error;
    const session=auth.data?.session;
-   if(!session?.user?.id)throw new Error("Sign in before reporting a profile.");
+   if(!session?.user?.id)throw new Error("Sign in before reporting users.");
    if(!session.user.email_confirmed_at&&!session.user.confirmed_at)throw new Error("Confirm your email before reporting users.");
-   submitPreviewReport(targetId,reason,details,session);
+   submitPreviewReport(targetId,reason,details,session,targetInfo);
    showReportStatus("Preview test report saved locally. It has not been sent to the live database.",false);
    toast("Preview test report saved locally.");
   }else{
@@ -1467,9 +1487,13 @@ async function submitProfileReport(event){
    if(result.error)throw result.error;
    const payload=Array.isArray(result.data)?result.data[0]:result.data;
    if(!payload?.success)throw new Error(payload?.error||"The report could not be submitted.");
-   showReportStatus("Thank you. Your report was submitted privately.",false);toast("Your profile report was submitted.");
+   showReportStatus("Thank you. Your report was submitted privately.",false);toast("Your user report was submitted.");
   }
-  setTimeout(()=>{const overlay=$("worthItReportOverlay");if(overlay)overlay.hidden=true;},1000);
+  const submittedTargetId=targetId;
+  setTimeout(()=>{
+   const overlay=$("worthItReportOverlay");if(overlay)overlay.hidden=true;
+   if(pendingReportTargetId===submittedTargetId){pendingReportTargetId=0;pendingReportTargetInfo=null;}
+  },1000);
  }catch(error){showReportStatus(error?.message||"The report could not be submitted. Please try again.",true);}
  finally{button.disabled=false;}
 }

@@ -8,6 +8,8 @@ const actionsCss = readFileSync(new URL("../chat-actions.css", import.meta.url),
 const deleteConfirmCss = readFileSync(new URL("../chat-delete-confirm.css", import.meta.url), "utf8");
 const migration = readFileSync(new URL("../supabase/worth-it-chat-message-actions.sql", import.meta.url), "utf8");
 const deleteConstraintMigration = readFileSync(new URL("../supabase/worth-it-chat-message-delete-constraint.sql", import.meta.url), "utf8");
+const community = readFileSync(new URL("../community-features.js", import.meta.url), "utf8");
+const themeSystemCss = readFileSync(new URL("../site-theme-system.css", import.meta.url), "utf8");
 const workflow = readFileSync(new URL("../.github/workflows/function-syntax-check.yml", import.meta.url), "utf8");
 
 test("Escape closes an open message/conversation menu without closing the entire chat", () => {
@@ -28,8 +30,24 @@ test("each live message has ChatGPT-like copy, quote and three-dot action contro
     assert.match(client, /function closeWorthItChatMessageMenus\(/);
     assert.match(actionsCss, /\.worth-it-chat-message-actions/);
     assert.match(actionsCss, /\.worth-it-chat-message-menu/);
-    assert.match(html, /chat-actions\.css\?v=chat-message-actions-20261028c/);
+    assert.match(html, /chat-actions\.css\?v=chat-message-actions-report-search-20261212a/);
     assert.match(html, /chat-ui\.js\?v=chat-private-media-signed-access-20261030a/);
+});
+
+test("message menu lets members report another sender from every chat type", () => {
+    assert.match(client, /if \(!mine && Number\.isSafeInteger\(Number\(message\.worth_it_id\)\) && Number\(message\.worth_it_id\) > 0\)/);
+    assert.match(client, /addMenuItem\("Report user", \(\) =>/);
+    assert.match(client, /window\.openWorthItUserReport\(Number\(message\.worth_it_id\), message\.display_name/);
+    assert.match(community, /window\.openWorthItUserReport=function\(worthItId,displayName,username\)/);
+    assert.match(community, /pendingReportTargetId/);
+    assert.match(community, /submit_worth_it_user_report/);
+});
+
+test("chat sidebar search is one opaque theme-aware surface", () => {
+    assert.match(actionsCss, /\.worth-it-chat-sidebar-search\{\s*background:var\(--card-solid,#fff\)/);
+    assert.match(actionsCss, /\.worth-it-chat-sidebar-search input\{\s*appearance:none;[\s\S]*?background:transparent !important/);
+    assert.match(themeSystemCss, /html\[data-worth-it-custom-theme\] body \.worth-it-chat-sidebar-search,[\s\S]*?background:var\(--card-solid,var\(--surface,#fff\)\) !important/);
+    assert.match(themeSystemCss, /html\[data-worth-it-custom-theme\] body \.worth-it-chat-sidebar-search input\{[\s\S]*?background:transparent !important/);
 });
 
 test("message menu offers hide-for-me and owner-only delete-for-everyone actions", () => {

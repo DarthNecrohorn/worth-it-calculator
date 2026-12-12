@@ -297,3 +297,36 @@ html[data-theme="light"] .worth-it-chat-no-results{
 .worth-it-chat-copy-action {
     font-size: 0;
 }
+
+
+/* A single, fully filled search surface keeps the sidebar field visually continuous. */
+.worth-it-chat-sidebar-search{
+    background:var(--card-solid,#fff);
+    border-color:var(--border);
+    color:var(--muted);
+}
+.worth-it-chat-sidebar-search:focus-within{
+    background:var(--card-solid,#fff);
+    border-color:var(--primary);
+    box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 15%,transparent);
+}
+.worth-it-chat-sidebar-search input{
+    appearance:none;
+    -webkit-appearance:none;
+    background:transparent !important;
+    color:var(--text) !important;
+}
+.worth-it-chat-sidebar-search input::placeholder{color:var(--muted);opacity:1}
+.worth-it-chat-sidebar-search>span{color:var(--muted)}
+.worth-it-chat-sidebar-search button{
+    background:var(--surface-soft);
+    color:var(--muted);
+}
+.worth-it-chat-sidebar-search button:hover{
+    background:color-mix(in srgb,var(--primary) 14%,var(--card-solid));
+    color:var(--text);
+}
+html[data-theme="light"] .worth-it-chat-sidebar-search,
+html[data-theme="light"] .worth-it-chat-sidebar-search:focus-within{
+    background:#fff;
+}

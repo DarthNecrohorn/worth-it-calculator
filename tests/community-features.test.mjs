@@ -27,6 +27,9 @@ test("profile reporting reuses the protected existing submission RPC",()=>{
  assert.ok(js.includes('submit_worth_it_user_report'));
  assert.ok(js.includes('email_confirmed_at'));
  assert.ok(js.includes('worthItReportReason'));
+ assert.ok(js.includes('window.openWorthItUserReport=function(worthItId,displayName,username)'));
+ assert.ok(js.includes('pendingReportTargetId'));
+ assert.ok(js.includes('submitPreviewReport(targetId,reason,details,session,targetInfo)'));
 });
 test("owner-only report moderation has a database-side identity check",()=>{
  assert.ok(admin.includes('data-admin-section="reports"'));

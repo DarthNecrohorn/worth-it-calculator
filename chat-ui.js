@@ -1828,6 +1828,15 @@ function createWorthItChatMessageActions(message, mine) {
     };
     addMenuItem("Copy message", () => copyWorthItChatMessage(message), false);
     addMenuItem("Quote in reply", () => quoteWorthItChatMessage(message), false);
+    if (!mine && Number.isSafeInteger(Number(message.worth_it_id)) && Number(message.worth_it_id) > 0) {
+        addMenuItem("Report user", () => {
+            if (typeof window.openWorthItUserReport !== "function") {
+                setStatus("The user reporting form is unavailable. Please refresh the page and try again.", true);
+                return;
+            }
+            return window.openWorthItUserReport(Number(message.worth_it_id), message.display_name || message.username || "Worth It member", message.username || "");
+        }, false);
+    }
     addMenuItem("Hide message for me", () => runWorthItChatMessageAction("hide", message), false);
     if (mine) addMenuItem("Delete message for everyone", () => runWorthItChatMessageAction("delete", message), true);
     moreButton.addEventListener("click", event => {
