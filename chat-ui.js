@@ -277,9 +277,14 @@ function showChatOverlay(open, options) {
     const button = $("worthItChatNavBtn");
     if (!overlay) return;
     const shouldOpen = Boolean(open);
+    let shouldRestoreReturnRoute = false;
     if (!shouldOpen && chatOpen && !options?.skipRouteSync && isChatRoutePath()) {
         // Closing the chat should not make Back reopen it as a duplicate history entry.
+        // Replacing the URL alone is not enough: the route's UI (for example a tool page)
+        // may have been hidden while visiting a profile. Re-dispatch popstate after the
+        // overlay is fully closed so the central router renders the restored destination.
         setChatBrowserPath(chatReturnPath || "/", true);
+        shouldRestoreReturnRoute = true;
     }
     if (!shouldOpen && overlay.contains(document.activeElement)) {
         // Move focus before hiding the overlay so no focused control is aria-hidden.
@@ -307,6 +312,13 @@ function showChatOverlay(open, options) {
         if (chatPollTimer) window.clearInterval(chatPollTimer);
         chatPollTimer = null;
         stopWorthItChatRealtimeChannel();
+    }
+    if (shouldRestoreReturnRoute) {
+        const restoredState = window.history.state;
+        const routeEvent = typeof window.PopStateEvent === "function"
+            ? new window.PopStateEvent("popstate", { state: restoredState })
+            : new window.Event("popstate");
+        window.dispatchEvent(routeEvent);
     }
 }
 function setAuthState(user) {
