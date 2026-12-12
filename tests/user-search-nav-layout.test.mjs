@@ -197,7 +197,7 @@ test("persistent Home rail stays above the existing Weather, Shop, Markets and t
     assert.ok(themeCss.includes("--worth-it-home-rail-expanded: min(320px, 92vw)"));
     assert.ok(themeCss.includes("top: calc(var(--worth-it-home-rail-top) + var(--worth-it-home-row-height))"));
     assert.ok(themeCss.includes("#navLinks.nav-links.open > .nav-scroll-content"));
-    assert.ok(html.includes("persistent-home-nav=20261212g"));
+    assert.ok(html.includes("persistent-home-nav=20261212h"));
 });
 
 
@@ -216,7 +216,7 @@ test("Home rail overrides load last, remain visible on phones and keep the same 
     assert.match(themeCss, /#navLinks\.nav-links\.open[\s\S]*?top:\s*calc\(var\(--worth-it-home-rail-top\) \+ var\(--worth-it-home-row-height\)\)/);
     assert.match(themeCss, /#navLinks \.nav-tools-search-wrap[\s\S]*?grid-template-columns:\s*minmax\(0, 1fr\) auto !important/);
     assert.match(themeCss, /body\.worth-it-chat-open #navHomeButton[\s\S]*?display:\s*none !important/);
-    assert.match(html, /site-theme-system\.css\?v=[^"']*persistent-home-nav=20261212g/);
+    assert.match(html, /site-theme-system\.css\?v=[^"']*persistent-home-nav=20261212h/);
 });
 
 
@@ -250,7 +250,7 @@ test("Home tile snaps instantly between compact and expanded states while the gl
     assert.ok(themeCss.includes("animation: none !important;"));
     assert.ok(themeCss.includes("#navHomeButton:is(:hover, :focus, :focus-visible, :active)::before"));
     assert.ok(themeCss.includes("background-color .18s ease"));
-    assert.ok(html.includes("persistent-home-nav=20261212g"));
+    assert.ok(html.includes("persistent-home-nav=20261212h"));
 });
 
 
@@ -287,5 +287,41 @@ test("Home button follows Custom Theme button style, border, corner, animation, 
 test("Light theme Bugs and Suggestions utility button uses a clean white surface instead of grey", () => {
     assert.match(themeCss, /html\[data-theme="light"\]:not\(\[data-worth-it-custom-theme\]\) \.nav \.feedback-nav-btn\s*\{[\s\S]*?background: #fff !important;[\s\S]*?background-color: #fff !important/);
     assert.match(themeCss, /html\[data-theme="light"\]:not\(\[data-worth-it-custom-theme\]\) \.nav \.feedback-nav-btn:is\([\s\S]*?:hover, :focus, :focus-visible, :active[\s\S]*?var\(--worth-it-hover-glow/);
-    assert.ok(html.includes("persistent-home-nav=20261212g"));
+    assert.ok(html.includes("persistent-home-nav=20261212h"));
+});
+
+
+test("guest hamburger navigation shows the public Little tools instead of account-only sections", () => {
+    const navStart = html.indexOf('<nav class="nav">');
+    const navEnd = html.indexOf("</nav>", navStart);
+    const nav = html.slice(navStart, navEnd);
+
+    const restrictedItems = nav.match(/data-nav-account-required hidden aria-hidden="true" inert/g) || [];
+    assert.equal(restrictedItems.length, 7, "all seven account-only hamburger destinations start hidden");
+
+    for (const action of [
+        "openWeather()",
+        "openDiscounts()",
+        "openMarketsFromMenu()",
+        "openMoneyFromMenu()",
+        "openCryptoFromMenu()",
+        "openWaterLevelsFromMenu()",
+        "openShipTrackingFromMenu()"
+    ]) {
+        assert.ok(nav.includes('data-nav-account-required hidden aria-hidden="true" inert') &&
+            nav.includes(action), action + " remains a gated member destination");
+    }
+
+    assert.ok(nav.includes("Little tools that you might find useful"));
+    assert.ok(nav.includes('id="navToolsSearch"'));
+    assert.equal((nav.match(/class="nav-overflow-item nav-tool-item"/g) || []).length, 14,
+        "all fourteen public Little tools remain in the guest menu");
+    assert.doesNotMatch(nav.slice(nav.indexOf('id="navToolsSearch"')), /data-nav-account-required/,
+        "the tools and their search are not gated");
+
+    assert.match(app, /function syncHamburgerNavAccess\(user\)[\s\S]*?item\.hidden = guestMode;[\s\S]*?item\.setAttribute\("aria-hidden", String\(guestMode\)\)[\s\S]*?item\.setAttribute\("inert", ""\)[\s\S]*?item\.removeAttribute\("inert"\)/);
+    assert.match(app, /window\.worthItAuthResolutionFailed = false;\s*\/\/ Keep account-only hamburger destinations in sync with the authoritative auth state\.\s*syncHamburgerNavAccess\(currentAuthUser\);/,
+        "the navigation follows the main auth state before the rest of the auth UI can return");
+    assert.match(themeCss, /#navLinks \[data-nav-account-required\]\[hidden\]\s*\{[\s\S]*?display: none !important/);
+    assert.ok(html.includes("guest-nav-access=20261212a"), "the updated auth script has a fresh cache key");
 });
