@@ -2327,3 +2327,27 @@ html[data-theme="light"]:not([data-worth-it-custom-theme]) .nav .feedback-nav-bt
     visibility: hidden !important;
     pointer-events: none !important;
 }
+
+
+/* Keep the chat sidebar search as one opaque palette surface in Custom Themes.
+   The nested input must stay transparent so it cannot create a separate white/grey block. */
+html[data-worth-it-custom-theme] body .worth-it-chat-sidebar-search,
+html[data-worth-it-custom-theme] body .worth-it-chat-sidebar-search:focus-within{
+    background:var(--card-solid,var(--surface,#fff)) !important;
+    border-color:var(--border) !important;
+    color:var(--muted) !important;
+}
+html[data-worth-it-custom-theme] body .worth-it-chat-sidebar-search input{
+    background:transparent !important;
+    background-color:transparent !important;
+    border:0 !important;
+    color:var(--text) !important;
+    box-shadow:none !important;
+}
+html[data-worth-it-custom-theme] body .worth-it-chat-sidebar-search input::placeholder{
+    color:var(--muted) !important;
+    opacity:1;
+}
+html[data-worth-it-custom-theme] body .worth-it-chat-sidebar-search>span{
+    color:var(--muted) !important;
+}
