@@ -77,6 +77,27 @@ function renderSeoRouteContent(route) {
     ].join("");
 }
 
+function setElementDisplay(html, id, display) {
+    const escapedId = id.replace(/[.*+?^\${}()|[\]\\]/g, "\\function upsertSeoRouteContent(html, route) {");
+    const pattern = new RegExp(
+        "<([a-z][a-z0-9:-]*)\\b(?=[^>]*\\bid\\s*=\\s*[\"']" + escapedId + "[\"'])[^>]*>",
+        "i"
+    );
+    return html.replace(pattern, (tag) => {
+        const styleMatch = tag.match(/\bstyle\s*=\s*(["'])(.*?)\1/i);
+        const styles = styleMatch ? styleMatch[2] : "";
+        const cleaned = styles
+            .replace(/(?:^|;)\s*display\s*:\s*[^;]+;?/ig, "")
+            .replace(/^;|;$/g, "")
+            .trim();
+        const nextStyle = (cleaned ? cleaned + "; " : "") + "display:" + display + ";";
+        if (styleMatch) {
+            return tag.replace(styleMatch[0], 'style="' + escapeHtmlAttribute(nextStyle) + '"');
+        }
+        return tag.replace(/>$/, ' style="' + escapeHtmlAttribute(nextStyle) + '">');
+    });
+}
+
 function upsertSeoRouteContent(html, route) {
     const rendered = renderSeoRouteContent(route);
     const placeholder = /<section\b(?=[^>]*\bid\s*=\s*["']seoRouteContent["'])[^>]*>[\s\S]*?<\/section>/i;
@@ -97,7 +118,7 @@ export function applySeoMetadata(html, route, request, env = {}) {
     const canonicalPath = route.canonicalPath || route.path;
     const canonicalUrl = canonicalOrigin + (canonicalPath === "/" ? "/" : canonicalPath);
     const noindex = isNonCanonicalRequest(request, env) || route.indexable === false;
-    const socialImage = canonicalOrigin + "/og-worth-it.jpg";
+    const socialImage = canonicalOrigin + "/og-worth-it.svg";
 
     let output = replacePriorCanonicalOrigin(String(html), canonicalOrigin);
     output = upsertTitle(output, route.title);
@@ -112,7 +133,7 @@ export function applySeoMetadata(html, route, request, env = {}) {
     output = upsertMeta(output, "property", "og:url", canonicalUrl);
     output = upsertMeta(output, "property", "og:image", socialImage);
     output = upsertMeta(output, "property", "og:image:secure_url", socialImage);
-    output = upsertMeta(output, "property", "og:image:type", "image/jpeg");
+    output = upsertMeta(output, "property", "og:image:type", "image/svg+xml");
     output = upsertMeta(output, "property", "og:image:width", "1200");
     output = upsertMeta(output, "property", "og:image:height", "630");
     output = upsertMeta(output, "property", "og:image:alt", "Worth It — smart calculators and practical online tools");
@@ -121,6 +142,14 @@ export function applySeoMetadata(html, route, request, env = {}) {
     output = upsertMeta(output, "name", "twitter:description", route.description);
     output = upsertMeta(output, "name", "twitter:image", socialImage);
     output = upsertSeoRouteContent(output, route);
+    if (route.pageType && route.indexable === true) {
+        output = setElementDisplay(output, "homePage", "none");
+        if (route.pageType === "tool" && route.sectionId) {
+            output = setElementDisplay(output, route.sectionId, "block");
+        } else if (route.pageType === "calculator" && route.viewId) {
+            output = setElementDisplay(output, route.viewId, "block");
+        }
+    }
 
     const schema = {
         "@context": "https://schema.org",
