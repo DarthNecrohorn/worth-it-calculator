@@ -37,7 +37,7 @@ test("each live message has ChatGPT-like copy, quote and three-dot action contro
 test("message menu lets members report another sender from every chat type", () => {
     assert.match(client, /if \(!mine && Number\.isSafeInteger\(Number\(message\.worth_it_id\)\) && Number\(message\.worth_it_id\) > 0\)/);
     assert.match(client, /addMenuItem\("Report user", \(\) =>/);
-    assert.match(client, /window\.openWorthItUserReport\(Number\(message\.worth_it_id\), message\.display_name/);
+    assert.match(client, /window\.openWorthItUserReport\(Number\(message\.worth_it_id\), message\.display_name[\s\S]*?message\.username \|\| "", moreButton\)/);
     assert.match(community, /window\.openWorthItUserReport=function\(worthItId,displayName,username\)/);
     assert.match(community, /pendingReportTargetId/);
     assert.match(community, /submit_worth_it_user_report/);
