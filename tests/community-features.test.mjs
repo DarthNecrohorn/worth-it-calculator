@@ -5,6 +5,8 @@ import { runInNewContext } from "node:vm";
 const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 const html=read("index.html"), js=read("community-features.js"), css=read("community-features.css");
 const admin=read("admin-panel.js"), sql=read("supabase/worth-it-community-extras.sql");
+const adminCss=read("feedback-admin-overlays.css");
+const moderationDurationMigration=read("supabase/worth-it-community-moderation-warning-duration.sql");
 const profileUi=read("profile-ui.js");
 const settings=read("settings.js"), routing=read("routing.js");
 const themeHoverMigration=read("supabase/worth-it-community-theme-hover.sql");
@@ -32,6 +34,60 @@ test("owner-only report moderation has a database-side identity check",()=>{
  assert.ok(sql.includes("auth.jwt()->>'email'"));
  assert.ok(sql.includes("revoke all on function public.admin_update_worth_it_user_report"));
  assert.ok(sql.includes("grant execute on function public.admin_update_worth_it_user_report"));
+});
+
+test("moderation warnings have no duration and custom durations are validated",()=>{
+ assert.ok(admin.includes('class="admin-moderation-duration-label" hidden'));
+ assert.ok(admin.includes('class="admin-moderation-type" onchange="updateWorthItModerationControls(this)"'));
+ assert.ok(admin.includes('value="custom">Custom duration</option>'));
+ assert.ok(admin.includes("durationLabel.hidden=isWarning"));
+ assert.ok(admin.includes("durationSelect.disabled=isWarning"));
+ assert.ok(admin.includes("customDuration.hidden=isWarning||durationSelect?.value!=='custom'"));
+ assert.ok(admin.includes("window.updateWorthItModerationControls = updateWorthItModerationControls"));
+ assert.ok(admin.includes("p_duration_seconds:durationConfig.durationSeconds"));
+ assert.ok(admin.includes("p_is_permanent:durationConfig.isPermanent"));
+ assert.ok(admin.includes("Custom duration must be between 1 minute and 10 years."));
+ assert.ok(adminCss.includes(".admin-moderation-controls [hidden]{display:none !important;}"));
+ assert.ok(adminCss.includes(".admin-moderation-custom-duration"));
+ assert.ok(moderationDurationMigration.includes("(duration_seconds is null and expires_at is null)"));
+ assert.ok(moderationDurationMigration.includes("a.expires_at is null or a.expires_at > now()"));
+ assert.ok(moderationDurationMigration.includes("p_duration_seconds < 60"));
+ assert.ok(moderationDurationMigration.includes("p_duration_seconds > 315360000"));
+
+ const helperStart=admin.indexOf("    function getWorthItModerationDuration(");
+ const helperEnd=admin.indexOf("\n    async function applyWorthItModeration",helperStart);
+ assert.ok(helperStart>=0&&helperEnd>helperStart,"custom-duration resolver must be present");
+ const getDuration=runInNewContext(admin.slice(helperStart,helperEnd)+"\ngetWorthItModerationDuration");
+ const warning=getDuration({querySelector(){return null;}},"warning");
+ assert.equal(warning.durationSeconds,null,"warnings must not carry a duration");
+ assert.equal(warning.isPermanent,false);
+
+ const customCard={
+  querySelector(selector){
+   if(selector===".admin-moderation-duration")return {value:"custom"};
+   if(selector===".admin-moderation-custom-value")return {value:"2"};
+   if(selector===".admin-moderation-custom-unit")return {value:"3600",selectedOptions:[{textContent:"Hours"}]};
+   return null;
+  }
+ };
+ const custom=getDuration(customCard,"mute");
+ assert.equal(custom.durationSeconds,7200);
+ assert.equal(custom.label,"2 hours");
+
+ const permanentCard={querySelector(selector){
+  if(selector===".admin-moderation-duration")return {value:"permanent"};
+  return null;
+ }};
+ assert.equal(getDuration(permanentCard,"ban").isPermanent,true);
+ assert.throws(()=>getDuration(permanentCard,"mute"),/Only account bans can be permanent/);
+
+ const tooLongCard={querySelector(selector){
+  if(selector===".admin-moderation-duration")return {value:"custom"};
+  if(selector===".admin-moderation-custom-value")return {value:"11"};
+  if(selector===".admin-moderation-custom-unit")return {value:"31536000",selectedOptions:[{textContent:"Years"}]};
+  return null;
+ }};
+ assert.throws(()=>getDuration(tooLongCard,"ban"),/between 1 minute and 10 years/);
 });
 test("calculator favourites are stored per account with row-level ownership policies",()=>{
  assert.ok(js.includes("function ugcCalculatorId"));

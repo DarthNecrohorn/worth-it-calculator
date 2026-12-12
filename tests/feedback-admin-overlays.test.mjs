@@ -87,12 +87,17 @@ test("feedback administration separates bugs and suggestions and provides per-it
     assert.match(css, /\.admin-feedback-delete\s*\{[\s\S]*?position:absolute/);
 });
 
-test("moderation UI exposes warning, mute and ban with reason and duration", () => {
+test("moderation UI exposes duration-free warnings and custom mute/ban durations", () => {
     assert.match(admin, /admin_apply_worth_it_moderation/);
     for (const action of ['warning','mute','ban']) assert.ok(admin.includes('<option value="'+action+'">'));
     assert.match(admin, /admin-moderation-reason/);
-    assert.match(admin, /p_is_permanent:duration==='permanent'/);
+    assert.match(admin, /function getWorthItModerationDuration/);
+    assert.match(admin, /p_is_permanent:durationConfig\.isPermanent/);
+    assert.match(admin, /durationLabel\.hidden=isWarning/);
+    assert.match(admin, /durationSelect\.disabled=isWarning/);
+    assert.match(admin, /value="custom">Custom duration/);
     assert.match(css, /\.admin-moderation-controls/);
+    assert.match(css, /\.admin-moderation-custom-duration/);
 });
 
 test("moderation warning requires explicit community-rules acknowledgment", () => {
