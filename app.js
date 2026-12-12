@@ -1340,6 +1340,16 @@ function setAuthEmailConfirmationStatus(provider = "other", correctCredentials =
 
 function openAuthModal(mode = "signin") {
 
+    // Registration is only available after an explicit sign-out. This also
+    // blocks late route-guard calls once the initial session has hydrated.
+    if (
+        mode === "signup" &&
+        window.worthItAuthStateResolved &&
+        window.worthItCurrentAuthUser
+    ) {
+        return;
+    }
+
     authReturnedToSignin =
         false;
 
