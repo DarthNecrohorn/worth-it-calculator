@@ -19,7 +19,8 @@ export const BASIC_CALCULATOR_ROUTE = Object.freeze({
     "Enter an expression using the on-screen controls or keyboard.",
     "Review the result and continue with another calculation."
   ],
-  "indexable": true
+  "indexable": true,
+  "viewId": "calculatorApp"
 });
 
 export const TOOL_ROUTES = Object.freeze([
