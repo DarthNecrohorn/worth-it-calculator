@@ -87,6 +87,20 @@ test("SEO metadata uses the configured canonical origin and keeps preview reques
     assert.match(previewOutput, /name="robots" content="noindex, nofollow, noarchive"/);
 });
 
+test("existing community canonical and JSON-LD origins migrate to the configured domain", () => {
+    const html = [
+        "<html><head>",
+        '<link rel="canonical" href="https://old-project.pages.dev/community">',
+        '<script type="application/ld+json">{"url":"https://old-project.pages.dev/community"}</script>',
+        "</head><body>Community</body></html>"
+    ].join("");
+    const request = new Request("https://future-domain.example/community");
+    const output = applySeoMetadata(html, COMMUNITY_ROUTE, request);
+    assert.match(output, /rel="canonical" href="https:\/\/future-domain\.example\/community"/);
+    assert.match(output, /"url":"https:\/\/future-domain\.example\/community"/);
+    assert.doesNotMatch(output, /old-project\.pages\.dev/);
+});
+
 test("generated sitemap contains all public canonical routes on the configured origin", async () => {
     const request = new Request("https://worth-it-calculator.pages.dev/sitemap.xml");
     const response = createSitemapResponse(request, {
@@ -97,6 +111,7 @@ test("generated sitemap contains all public canonical routes on the configured o
 
     assert.equal(response.status, 200);
     assert.match(response.headers.get("content-type"), /application\/xml/);
+    assert.match(response.headers.get("X-Robots-Tag"), /noindex, nofollow, noarchive/);
     assert.equal(urlCount, 67);
     assert.match(xml, /https:\/\/future-domain\.example\//);
     assert.match(xml, /https:\/\/future-domain\.example\/tools\/qr-code-generator/);
@@ -113,6 +128,7 @@ test("generated robots.txt points to the configured sitemap origin", async () =>
 
     assert.equal(response.status, 200);
     assert.match(response.headers.get("content-type"), /text\/plain/);
+    assert.match(response.headers.get("X-Robots-Tag"), /noindex, nofollow, noarchive/);
     assert.match(body, /User-agent: \*/);
     assert.match(body, /Allow: \/\n/);
     assert.match(body, /Sitemap: https:\/\/future-domain\.example\/sitemap\.xml/);
