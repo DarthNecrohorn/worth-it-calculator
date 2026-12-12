@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title desc">
+<title id="title">Worth It — Smart decision calculators and practical online tools</title>
+<desc id="desc">Worth It combines practical calculators, useful browser tools and clear comparisons in one modern workspace.</desc>
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#170b4b"/><stop offset=".5" stop-color="#07133c"/><stop offset="1" stop-color="#061b4d"/></linearGradient>
+  <radialGradient id="purple" cx="0" cy="0" r="1" gradientTransform="translate(80 80) rotate(40) scale(720 480)"><stop stop-color="#7b2cff" stop-opacity=".7"/><stop offset="1" stop-color="#7b2cff" stop-opacity="0"/></radialGradient>
+  <radialGradient id="blue" cx="0" cy="0" r="1" gradientTransform="translate(1080 570) rotate(-140) scale(560 420)"><stop stop-color="#087cff" stop-opacity=".55"/><stop offset="1" stop-color="#087cff" stop-opacity="0"/></radialGradient>
+  <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a78bfa"/><stop offset="1" stop-color="#38bdf8"/></linearGradient>
+  <linearGradient id="panel" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#3e55c8" stop-opacity=".65"/><stop offset="1" stop-color="#102f80" stop-opacity=".55"/></linearGradient>
+  <filter id="blur"><feGaussianBlur stdDeviation="28"/></filter>
+  <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#020617" flood-opacity=".45"/></filter>
+</defs>
+<rect width="1200" height="630" fill="url(#bg)"/>
+<rect width="1200" height="630" fill="url(#purple)"/>
+<rect width="1200" height="630" fill="url(#blue)"/>
+<circle cx="540" cy="70" r="190" fill="#2926bd" opacity=".13" filter="url(#blur)"/>
+<circle cx="1130" cy="170" r="160" fill="#0a7cff" opacity=".12" filter="url(#blur)"/>
+<path d="M0 500 C185 405 265 570 465 495 S790 392 985 465 1110 525 1200 435" fill="none" stroke="#3167ff" stroke-opacity=".34" stroke-width="3"/>
+<path d="M0 548 C210 456 275 605 474 536 S810 438 1004 505 1125 567 1200 485" fill="none" stroke="#8b5cf6" stroke-opacity=".45" stroke-width="2"/>
+<!-- Brand -->
+<g transform="translate(82 90)">
+  <rect width="54" height="54" rx="16" fill="url(#accent)" filter="url(#shadow)"/>
+  <path d="m14 28 9 9 19-22" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="70" y="35" fill="#eef2ff" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="20" font-weight="800" letter-spacing="2">WORTH IT</text>
+</g>
+<!-- Headline -->
+<text x="82" y="260" fill="#ffffff" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="66" font-weight="850" letter-spacing="-2">Is it really</text>
+<text x="82" y="340" fill="#b8a7ff" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="76" font-weight="900" letter-spacing="-3">worth it?</text>
+<text x="87" y="407" fill="#e2e8f0" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="25" font-weight="500">Compare costs. Calculate savings. Decide smarter.</text>
+<text x="87" y="463" fill="#7dd3fc" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="15" font-weight="800" letter-spacing="2">SMART CALCULATORS  •  PRACTICAL ONLINE TOOLS</text>
+<!-- Calculator panel -->
+<g transform="translate(760 82) rotate(8 128 120)" filter="url(#shadow)">
+  <rect width="250" height="245" rx="30" fill="url(#panel)" stroke="#7c8dff" stroke-opacity=".8" stroke-width="2"/>
+  <rect x="35" y="28" width="180" height="48" rx="12" fill="#dbeafe" fill-opacity=".18" stroke="#b5c7ff" stroke-opacity=".65"/>
+  <g fill="#a5b4fc" fill-opacity=".92">
+    <rect x="36" y="98" width="43" height="34" rx="9"/><rect x="91" y="98" width="43" height="34" rx="9"/><rect x="146" y="98" width="43" height="34" rx="9"/>
+    <rect x="36" y="145" width="43" height="34" rx="9"/><rect x="91" y="145" width="43" height="34" rx="9"/><rect x="146" y="145" width="43" height="34" rx="9"/>
+    <rect x="36" y="192" width="43" height="28" rx="9"/><rect x="91" y="192" width="43" height="28" rx="9"/>
+  </g>
+  <rect x="146" y="192" width="43" height="28" rx="9" fill="#38bdf8"/>
+</g>
+<!-- Chart panel -->
+<g transform="translate(920 350) rotate(-8 104 84)" filter="url(#shadow)">
+  <rect width="205" height="166" rx="25" fill="url(#panel)" stroke="#5da6ff" stroke-opacity=".7" stroke-width="2"/>
+  <path d="M32 123 70 85 103 98 161 43" fill="none" stroke="#67e8f9" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="m142 43 21 0-2 21" fill="none" stroke="#67e8f9" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="#9db6ff"><rect x="34" y="133" width="17" height="19" rx="4"/><rect x="66" y="114" width="17" height="38" rx="4"/><rect x="98" y="123" width="17" height="29" rx="4"/><rect x="130" y="91" width="17" height="61" rx="4"/></g>
+</g>
+<!-- Time and conversion icon tiles -->
+<g transform="translate(730 390) rotate(8 62 62)" filter="url(#shadow)">
+  <rect width="124" height="124" rx="24" fill="url(#panel)" stroke="#7c8dff" stroke-opacity=".65"/>
+  <circle cx="62" cy="62" r="34" fill="none" stroke="#93c5fd" stroke-width="5"/>
+  <path d="M62 39v24l18 12" stroke="#93c5fd" stroke-width="5" fill="none" stroke-linecap="round"/>
+</g>
+<g transform="translate(1080 64)" opacity=".95">
+  <rect width="16" height="44" x="0" y="55" rx="6" fill="#4169e1"/>
+  <rect width="16" height="72" x="29" y="27" rx="6" fill="#347de8"/>
+  <rect width="16" height="99" x="58" y="0" rx="6" fill="#1c9af4"/>
+</g>
+<circle cx="706" cy="112" r="7" fill="#a78bfa"/>
+<circle cx="1132" cy="289" r="7" fill="#38bdf8"/>
+<circle cx="668" cy="353" r="5" fill="#60a5fa"/>
+</svg>
