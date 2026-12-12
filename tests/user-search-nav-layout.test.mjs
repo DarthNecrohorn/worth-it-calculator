@@ -137,7 +137,7 @@ test("phone touch states neutralize transform and individual translate propertie
     assert.ok(phoneTouchBlock.includes("scale:none !important;"));
     assert.ok(phoneTouchBlock.includes("position:relative !important;"));
     assert.ok(phoneTouchBlock.includes("top:10px !important;"));
-    assert.ok(phoneTouchBlock.includes("top:calc(100% + 32px) !important;"));
+    assert.ok(phoneTouchBlock.includes("top:calc(100% + 42px) !important;"));
 });
 
 
