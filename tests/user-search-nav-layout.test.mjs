@@ -193,3 +193,22 @@ test("persistent Home rail stays above the existing Weather, Shop, Markets and t
     assert.match(css, /#navLinks\.nav-links\.open > \.nav-scroll-content\s*\{[\s\S]*?overflow-y:\s*auto/);
     assert.match(html, /style\.css\?v=[^"']*persistent-home-nav=20261212a/);
 });
+
+
+test("Home rail overrides load last, remain visible on phones and keep the same icon axis when opened", () => {
+    const homeMarkup = html.indexOf('id="navHomeButton"');
+    const navMarkup = html.indexOf('<nav class="nav">');
+    assert.ok(homeMarkup >= 0 && homeMarkup < navMarkup,
+        "the fixed Home control is outside the transformed header");
+    assert.match(themeCss, /#navHomeButton[\s\S]*?position:\s*fixed !important/);
+    assert.match(themeCss, /--worth-it-home-rail-top:\s*104px/);
+    assert.match(themeCss, /@media \(max-width: 900px\)[\s\S]*?--worth-it-home-rail-top:\s*88px/);
+    assert.match(themeCss, /#navHomeButton svg[\s\S]*?width:\s*30px !important[\s\S]*?height:\s*30px !important/);
+    assert.match(themeCss, /#navHomeButton > span[\s\S]*?font-size:\s*12px !important/);
+    assert.match(themeCss, /body:has\(#navLinks\.open\) #navHomeButton > span[\s\S]*?font-size:\s*16px !important/);
+    assert.match(themeCss, /body:has\(#navLinks\.open\) #navHomeButton[\s\S]*?align-items:\s*center !important/);
+    assert.match(themeCss, /#navLinks\.nav-links\.open[\s\S]*?top:\s*calc\(var\(--worth-it-home-rail-top\) \+ var\(--worth-it-home-row-height\)\)/);
+    assert.match(themeCss, /#navLinks \.nav-tools-search-wrap[\s\S]*?grid-template-columns:\s*minmax\(0, 1fr\) auto !important/);
+    assert.match(themeCss, /body\.worth-it-chat-open #navHomeButton[\s\S]*?display:\s*none !important/);
+    assert.match(html, /site-theme-system\.css\?v=[^"']*persistent-home-nav=20261212b/);
+});
