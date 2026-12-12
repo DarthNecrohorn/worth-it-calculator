@@ -38,6 +38,23 @@ test("all tool routes have unique titles, descriptions and canonical paths", () 
     }
 });
 
+test("all 14 tool SEO routes match existing HTML sections and browser tool routes", () => {
+    const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+    const ui = readFileSync(new URL("../everyday-tools-ui.js", import.meta.url), "utf8");
+    for (const route of TOOL_ROUTES) {
+        assert.ok(html.includes('id="' + route.sectionId + '"'), route.path + " should have a real HTML section");
+        assert.ok(ui.includes('"' + route.sectionId + '"'), route.path + " should map to the existing UI section");
+        assert.ok(ui.includes('"' + route.path + '"'), route.path + " should remain an existing browser route");
+    }
+});
+
+test("the branded Open Graph artwork is a 1200 by 630 SVG asset", () => {
+    const svg = readFileSync(new URL("../og-worth-it.svg", import.meta.url), "utf8");
+    assert.ok(svg.startsWith("<svg"));
+    assert.ok(svg.includes('width="1200" height="630"'));
+    assert.ok(svg.includes("Worth It"));
+});
+
 test("all 50 readable calculator routes map to the original calculator types", () => {
     assert.equal(new Set(CALCULATOR_ROUTES.map((route) => route.type)).size, 50);
     assert.equal(new Set(CALCULATOR_ROUTES.map((route) => route.slug)).size, 50);
