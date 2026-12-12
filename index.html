@@ -4192,6 +4192,20 @@ html.worth-it-initial-paint::before {
 </main>
 
 
+
+<div class="worth-it-moderation-warning-overlay" id="worthItModerationWarningOverlay" role="dialog" aria-modal="true" aria-labelledby="worthItModerationWarningTitle" hidden>
+    <section class="worth-it-moderation-warning-card">
+        <span class="worth-it-moderation-warning-icon" aria-hidden="true">⚑</span>
+        <p class="worth-it-moderation-kicker">WORTH IT COMMUNITY NOTICE</p>
+        <h2 id="worthItModerationWarningTitle">Community warning</h2>
+        <p id="worthItModerationWarningReason"></p>
+        <small id="worthItModerationWarningDate"></small>
+        <label class="worth-it-moderation-ack"><input type="checkbox" id="worthItModerationAcknowledgeCheck"> I understand and will follow the Worth It Community Rules.</label>
+        <button type="button" id="worthItModerationAcknowledgeButton" disabled>Continue to Worth It</button>
+        <p class="worth-it-moderation-warning-status" id="worthItModerationWarningStatus" role="status" aria-live="polite"></p>
+    </section>
+</div>
+
 <div class="feedback-overlay" id="feedbackOverlay" role="dialog" aria-modal="true">
     <div class="feedback-modal-card">
         <div class="feedback-head">
@@ -4475,8 +4489,8 @@ try{
 <script src="weather-ui.js?v=weather-details-back-to-top-20261030a"></script>
 <script src="shop-affiliates.js?v=shop-cloud-of-goods-destinations-20261207c"></script>
 <script src="shop.js?v=shop-responsive-page-sizes-20261207a&amp;shop-mobile-affiliate-directory=20261207a"></script>
-<script src="settings.js?v=appearance-custom-reset-direct-theme-20261104e&amp;theme-editor-open-state=20261123a&amp;preview=custom-theme-free-preview-20261105b&amp;ugc-detail-layer-20261109a&amp;persist-theme-reset=20261116a"></script>
-<script src="admin-panel.js?v=admin-overlays-stay-open-20261030a&mobile-admin-shortcut-owner=20261211b"></script>
+<script src="settings.js?v=appearance-custom-reset-direct-theme-20261104e&feedback-modal-polish=20261212a&amp;theme-editor-open-state=20261123a&amp;preview=custom-theme-free-preview-20261105b&amp;ugc-detail-layer-20261109a&amp;persist-theme-reset=20261116a"></script>
+<script src="admin-panel.js?v=admin-overlays-moderation-20261212a&mobile-admin-shortcut-owner=20261211b"></script>
 <script src="markets-ui.js?v=markets-detail-controls-20261030a&amp;last-updated=20261210a"></script>
 <script src="crypto-ui.js?v=cryptoswitch-focus-20261030a"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
