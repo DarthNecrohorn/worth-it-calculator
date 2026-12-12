@@ -1,9 +1,13 @@
 import { getSeoRoute, SITE_NAME } from "../../seo-routes.mjs";
 import { getCanonicalOrigin, isNonCanonicalRequest } from "./seo-origin.mjs";
 
+function escapeHtml(value) {
+    return String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
 function escapeHtmlAttribute(value) {
-    return String(value ?? "").replace(/&/g, "&amp;").replace(/"/g, "&quot;")
-        .replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    return escapeHtml(value);
 }
 
 function insertIntoHead(html, tag) {
@@ -51,12 +55,49 @@ function replacePriorCanonicalOrigin(html, canonicalOrigin) {
     }
 }
 
+function renderSeoRouteContent(route) {
+    if (!route || !route.pageType || route.indexable !== true) return "";
+    const heading = route.heading || route.title;
+    const eyebrow = route.pageType === "tool" ? "WORTH IT · PRACTICAL TOOL" : "WORTH IT · CALCULATOR";
+    const highlights = Array.isArray(route.highlights)
+        ? route.highlights.filter((item) => typeof item === "string" && item.trim())
+        : [];
+    const list = highlights.length
+        ? '<ul class="seo-route-intro-points">' + highlights.map((item) => "<li>" + escapeHtml(item) + "</li>").join("") + "</ul>"
+        : "";
+    return [
+        '<section id="seoRouteContent" class="seo-route-intro" aria-labelledby="seoRouteHeading">',
+        '<div class="seo-route-intro-card">',
+        '<p class="seo-route-intro-eyebrow">' + eyebrow + "</p>",
+        '<h1 id="seoRouteHeading">' + escapeHtml(heading) + "</h1>",
+        '<p class="seo-route-intro-summary">' + escapeHtml(route.intro || route.description) + "</p>",
+        list,
+        "</div>",
+        "</section>"
+    ].join("");
+}
+
+function upsertSeoRouteContent(html, route) {
+    const rendered = renderSeoRouteContent(route);
+    const placeholder = /<section\b(?=[^>]*\bid\s*=\s*["']seoRouteContent["'])[^>]*>[\s\S]*?<\/section>/i;
+    if (placeholder.test(html)) {
+        return html.replace(placeholder, rendered ||
+            '<section id="seoRouteContent" class="seo-route-intro" hidden aria-labelledby="seoRouteHeading"></section>');
+    }
+    if (!rendered) return html;
+    const appStart = html.indexOf('<main id="app">');
+    return appStart >= 0
+        ? html.slice(0, appStart) + rendered + "\n" + html.slice(appStart)
+        : html.replace(/<body\b[^>]*>/i, (tag) => tag + rendered);
+}
+
 export function applySeoMetadata(html, route, request, env = {}) {
     if (!route) return html;
     const canonicalOrigin = getCanonicalOrigin(request, env);
     const canonicalPath = route.canonicalPath || route.path;
     const canonicalUrl = canonicalOrigin + (canonicalPath === "/" ? "/" : canonicalPath);
-    const noindex = isNonCanonicalRequest(request, env);
+    const noindex = isNonCanonicalRequest(request, env) || route.indexable === false;
+    const socialImage = canonicalOrigin + "/og-worth-it.jpg";
 
     let output = replacePriorCanonicalOrigin(String(html), canonicalOrigin);
     output = upsertTitle(output, route.title);
@@ -69,9 +110,17 @@ export function applySeoMetadata(html, route, request, env = {}) {
     output = upsertMeta(output, "property", "og:title", route.title);
     output = upsertMeta(output, "property", "og:description", route.description);
     output = upsertMeta(output, "property", "og:url", canonicalUrl);
-    output = upsertMeta(output, "name", "twitter:card", "summary");
+    output = upsertMeta(output, "property", "og:image", socialImage);
+    output = upsertMeta(output, "property", "og:image:secure_url", socialImage);
+    output = upsertMeta(output, "property", "og:image:type", "image/jpeg");
+    output = upsertMeta(output, "property", "og:image:width", "1200");
+    output = upsertMeta(output, "property", "og:image:height", "630");
+    output = upsertMeta(output, "property", "og:image:alt", "Worth It — smart calculators and practical online tools");
+    output = upsertMeta(output, "name", "twitter:card", "summary_large_image");
     output = upsertMeta(output, "name", "twitter:title", route.title);
     output = upsertMeta(output, "name", "twitter:description", route.description);
+    output = upsertMeta(output, "name", "twitter:image", socialImage);
+    output = upsertSeoRouteContent(output, route);
 
     const schema = {
         "@context": "https://schema.org",
@@ -79,9 +128,11 @@ export function applySeoMetadata(html, route, request, env = {}) {
         "name": route.title,
         "url": canonicalUrl,
         "description": route.description,
+        "image": socialImage,
         "isPartOf": { "@type": "WebSite", "name": SITE_NAME, "url": canonicalOrigin + "/" }
     };
-    return upsertJsonLd(output, schema);
+    output = upsertJsonLd(output, schema);
+    return output;
 }
 
 export async function serveSeoPage(context) {
@@ -101,7 +152,7 @@ export async function serveSeoPage(context) {
     headers.delete("content-md5");
     headers.delete("etag");
     headers.set("content-type", "text/html; charset=utf-8");
-    if (isNonCanonicalRequest(request, context.env || {})) {
+    if (isNonCanonicalRequest(request, context.env || {}) || route.indexable === false) {
         headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
     } else {
         headers.delete("X-Robots-Tag");
