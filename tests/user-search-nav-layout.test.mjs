@@ -217,3 +217,26 @@ test("Home rail overrides load last, remain visible on phones and keep the same 
     assert.match(themeCss, /body\.worth-it-chat-open #navHomeButton[\s\S]*?display:\s*none !important/);
     assert.match(html, /site-theme-system\.css\?v=[^"']*persistent-home-nav=20261212b/);
 });
+
+
+test("Home activation returns to the Home route while preserving an already-open hamburger drawer", () => {
+    assert.ok(html.includes('onclick="showHomeKeepNavigationOpen()"'));
+    assert.ok(html.includes("home-nav-keep-open=20261212a"));
+    assert.ok(app.includes("function showHomeKeepNavigationOpen()"));
+    assert.ok(app.includes("const wasOpen = Boolean(navLinks && navLinks.classList.contains(\"open\"))"));
+    assert.ok(app.includes("if (typeof window.showHome === \"function\")"));
+    assert.ok(app.includes('navLinks.classList.add("open")'));
+    assert.ok(app.includes('navLinks.setAttribute("aria-hidden", "false")'));
+    assert.ok(app.includes('menuButton.setAttribute("aria-expanded", "true")'));
+    assert.ok(app.includes('setProperty("--nav-scroll-lock", "1")'));
+    assert.ok(app.includes('if (target && homeButton && (target === homeButton || homeButton.contains(target))) return;'),
+        "outside-click dismissal ignores activation of the external Home button");
+});
+
+test("Home button keeps an opaque tile and displays a glowing edge on hover, focus and press", () => {
+    assert.ok(themeCss.includes("#navHomeButton::before"));
+    assert.ok(themeCss.includes("background: var(--surface-soft, var(--card-solid, var(--bg))) !important"));
+    assert.ok(themeCss.includes("#navHomeButton:is(:hover, :focus, :focus-visible, :active)::before"));
+    assert.ok(themeCss.includes("0 0 17px color-mix(in srgb, var(--worth-it-hover-glow"));
+    assert.ok(themeCss.includes("html[data-theme=\"light\"] #navHomeButton::before"));
+});
