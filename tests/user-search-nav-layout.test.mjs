@@ -165,3 +165,28 @@ test("mobile Admin Panel is shown only for the signed-in owner session", () => {
     assert.ok(css.includes('#adminPanelMobileButton[aria-hidden="true"]'));
     assert.ok(css.includes('#adminPanelMobileButton[tabindex="-1"]'));
 });
+
+
+test("persistent Home rail stays above the existing Weather, Shop, Markets and tools navigation", () => {
+    const navStart = html.indexOf('<nav class="nav">');
+    const navEnd = html.indexOf("</nav>", navStart);
+    const nav = html.slice(navStart, navEnd);
+    const homeStart = nav.indexOf('id="navHomeButton"');
+    const sectionsStart = nav.indexOf('id="navLinks"');
+
+    assert.ok(homeStart >= 0, "the persistent Home button exists");
+    assert.ok(sectionsStart > homeStart, "the Home row appears before the section drawer");
+    assert.equal(nav.split('id="navHomeButton"').length - 1, 1, "there is exactly one persistent Home button");
+    assert.match(nav.slice(homeStart, sectionsStart), /onclick="showHome\(\)"/);
+    assert.match(nav.slice(homeStart, sectionsStart), /<span>Home<\/span>/);
+    assert.match(nav.slice(homeStart, sectionsStart), /<svg[\s\S]*?viewBox="0 0 24 24"/);
+
+    assert.match(css, /--worth-it-home-rail-compact:\s*72px/);
+    assert.match(css, /--worth-it-home-rail-expanded:\s*min\(260px, 90vw\)/);
+    assert.match(css, /body:has\(#navLinks\.open\)\s*\{[^}]*padding-left:\s*var\(--worth-it-home-rail-expanded\)/);
+    assert.match(css, /\.nav-home-button\s*\{[\s\S]*?flex-direction:\s*column/);
+    assert.match(css, /body:has\(#navLinks\.open\) \.nav-home-button\s*\{[\s\S]*?flex-direction:\s*row/);
+    assert.match(css, /#navLinks\.nav-links\.open\s*\{[\s\S]*?top:\s*calc\(var\(--worth-it-nav-header-height\) \+ var\(--worth-it-home-row-height\)\)/);
+    assert.match(css, /#navLinks\.nav-links\.open > \.nav-scroll-content\s*\{[\s\S]*?overflow-y:\s*auto/);
+    assert.match(html, /style\.css\?v=[^"']*persistent-home-nav=20261212a/);
+});
