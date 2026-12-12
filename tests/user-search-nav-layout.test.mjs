@@ -196,7 +196,7 @@ test("persistent Home rail stays above the existing Weather, Shop, Markets and t
     assert.ok(themeCss.includes("--worth-it-home-rail-expanded: min(320px, 92vw)"));
     assert.ok(themeCss.includes("top: calc(var(--worth-it-home-rail-top) + var(--worth-it-home-row-height))"));
     assert.ok(themeCss.includes("#navLinks.nav-links.open > .nav-scroll-content"));
-    assert.ok(html.includes("persistent-home-nav=20261212d"));
+    assert.ok(html.includes("persistent-home-nav=20261212e"));
 });
 
 
@@ -215,7 +215,7 @@ test("Home rail overrides load last, remain visible on phones and keep the same 
     assert.match(themeCss, /#navLinks\.nav-links\.open[\s\S]*?top:\s*calc\(var\(--worth-it-home-rail-top\) \+ var\(--worth-it-home-row-height\)\)/);
     assert.match(themeCss, /#navLinks \.nav-tools-search-wrap[\s\S]*?grid-template-columns:\s*minmax\(0, 1fr\) auto !important/);
     assert.match(themeCss, /body\.worth-it-chat-open #navHomeButton[\s\S]*?display:\s*none !important/);
-    assert.match(html, /site-theme-system\.css\?v=[^"']*persistent-home-nav=20261212d/);
+    assert.match(html, /site-theme-system\.css\?v=[^"']*persistent-home-nav=20261212e/);
 });
 
 
@@ -249,5 +249,35 @@ test("Home tile snaps instantly between compact and expanded states while the gl
     assert.ok(themeCss.includes("animation: none !important;"));
     assert.ok(themeCss.includes("#navHomeButton:is(:hover, :focus, :focus-visible, :active)::before"));
     assert.ok(themeCss.includes("background-color .18s ease"));
-    assert.ok(html.includes("persistent-home-nav=20261212d"));
+    assert.ok(html.includes("persistent-home-nav=20261212e"));
+});
+
+
+test("Dark and Light themes share the same strong glow on site buttons", () => {
+    assert.match(themeCss, /html:not\(\[data-worth-it-custom-theme\]\) body :is\([\s\S]*?button[\s\S]*?\):is\(:hover, :focus-visible, :active\)/);
+    assert.ok(themeCss.includes("0 0 0 1px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary, #7c5cff)) 52%, transparent)"));
+    assert.ok(themeCss.includes("0 0 17px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary, #7c5cff)) 44%, transparent)"));
+    assert.ok(themeCss.includes(":not(#navHomeButton)"));
+});
+
+test("Custom Theme Glow preset uses the same strong glow and the live palette hover colour", () => {
+    assert.ok(themeCss.includes('data-worth-it-hover-effect="glow"'));
+    assert.match(themeCss, /data-worth-it-hover-effect="glow"[\s\S]*?var\(--worth-it-hover-glow, var\(--primary\)\) 52%, transparent\)/);
+    assert.match(themeCss, /data-worth-it-hover-effect="glow"[\s\S]*?var\(--worth-it-hover-glow, var\(--primary\)\) 44%, transparent\)/);
+    assert.match(community, /setProperty\("--worth-it-hover-glow",theme\.hover\)/);
+});
+
+test("Home button follows Custom Theme button style, border, corner, animation, hover and focus settings", () => {
+    assert.match(themeCss, /data-worth-it-button-style="gradient"\] #navHomeButton::before[\s\S]*?var\(--worth-it-theme-gradient\)/);
+    assert.match(themeCss, /data-worth-it-button-style="solid"\] #navHomeButton::before[\s\S]*?var\(--worth-it-button-primary-background\)/);
+    assert.match(themeCss, /data-worth-it-button-style="outline"\] #navHomeButton::before[\s\S]*?background: transparent/);
+    assert.match(themeCss, /#navHomeButton::before[\s\S]*?border-radius: var\(--worth-it-theme-control-radius/);
+    assert.match(themeCss, /data-worth-it-border-thickness="thick"\] #navHomeButton::before[\s\S]*?border-width: 2px/);
+    assert.match(themeCss, /data-worth-it-button-animation="none"\] #navHomeButton::before[\s\S]*?transition: none/);
+    assert.match(themeCss, /data-worth-it-button-animation="smooth"\] #navHomeButton::before[\s\S]*?\.32s ease/);
+    assert.match(themeCss, /data-worth-it-hover-effect="none"\] #navHomeButton:is\(:hover, :active\)::before[\s\S]*?box-shadow: 0 2px 8px/);
+    assert.match(themeCss, /data-worth-it-hover-effect="lift"\] #navHomeButton:is\(:hover, :active\)[\s\S]*?translateY\(-2px\)/);
+    assert.match(themeCss, /data-worth-it-focus-appearance="prominent"\] #navHomeButton:focus-visible::before[\s\S]*?0 0 24px/);
+    assert.match(community, /dataset\.worthItHoverEffect=theme\.hoverEffect/);
+    assert.match(community, /dataset\.worthItButtonAnimation=theme\.buttonAnimation/);
 });
