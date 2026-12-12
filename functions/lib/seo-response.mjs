@@ -99,26 +99,6 @@ function setElementDisplay(html, id, display) {
     return html.slice(0, tagStart) + nextTag + html.slice(tagEnd + 1);
 }
 
-function upsertSeoRouteContent(html, route) {");
-    const pattern = new RegExp(
-        "<([a-z][a-z0-9:-]*)\\b(?=[^>]*\\bid\\s*=\\s*[\"']" + escapedId + "[\"'])[^>]*>",
-        "i"
-    );
-    return html.replace(pattern, (tag) => {
-        const styleMatch = tag.match(/\bstyle\s*=\s*(["'])(.*?)\1/i);
-        const styles = styleMatch ? styleMatch[2] : "";
-        const cleaned = styles
-            .replace(/(?:^|;)\s*display\s*:\s*[^;]+;?/ig, "")
-            .replace(/^;|;$/g, "")
-            .trim();
-        const nextStyle = (cleaned ? cleaned + "; " : "") + "display:" + display + ";";
-        if (styleMatch) {
-            return tag.replace(styleMatch[0], 'style="' + escapeHtmlAttribute(nextStyle) + '"');
-        }
-        return tag.replace(/>$/, ' style="' + escapeHtmlAttribute(nextStyle) + '">');
-    });
-}
-
 function upsertSeoRouteContent(html, route) {
     const rendered = renderSeoRouteContent(route);
     const placeholder = /<section\b(?=[^>]*\bid\s*=\s*["']seoRouteContent["'])[^>]*>[\s\S]*?<\/section>/i;
