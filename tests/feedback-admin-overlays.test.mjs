@@ -74,3 +74,31 @@ test("Bugs & Suggestions close button remains a fixed square beside long titles"
     assert.match(css, /\.feedback-close\s*\{[\s\S]*?flex:0 0 40px !important;[\s\S]*?width:40px !important;[\s\S]*?height:40px !important;[\s\S]*?aspect-ratio:1 \/ 1;/);
     assert.match(css, /\.feedback-head > div\s*\{\s*min-width:0;/);
 });
+
+
+test("feedback administration separates bugs and suggestions and provides per-item delete controls", () => {
+    assert.match(admin, /admin-feedback-groups/);
+    assert.match(admin, /group\('Bugs','🐞',bugs,'bugs'\)/);
+    assert.match(admin, /group\('Suggestions','💡',suggestions,'suggestions'\)/);
+    assert.match(admin, /deleteAdminFeedback\(feedbackId,button\)/);
+    assert.match(admin, /admin_delete_worth_it_feedback/);
+    assert.match(css, /\.admin-feedback-group \.admin-feedback-modern-list\s*\{[\s\S]*?overflow:auto/);
+    assert.match(css, /\.admin-feedback-delete\s*\{[\s\S]*?position:absolute/);
+});
+
+test("moderation UI exposes warning, mute and ban with reason and duration", () => {
+    assert.match(admin, /admin_apply_worth_it_moderation/);
+    for (const action of ['warning','mute','ban']) assert.ok(admin.includes('<option value="'+action+'">'));
+    assert.match(admin, /admin-moderation-reason/);
+    assert.match(admin, /p_is_permanent:duration==='permanent'/);
+    assert.match(css, /\.admin-moderation-controls/);
+});
+
+test("moderation warning requires explicit community-rules acknowledgment", () => {
+    assert.match(html, /worthItModerationWarningOverlay/);
+    assert.match(html, /worthItModerationAcknowledgeCheck/);
+    assert.match(app, /get_my_worth_it_moderation_notice/);
+    assert.match(app, /acknowledge_my_worth_it_warning/);
+    assert.match(app, /button\.disabled=!check\.checked/);
+    assert.match(css, /\.worth-it-moderation-warning-overlay\[hidden\]/);
+});
