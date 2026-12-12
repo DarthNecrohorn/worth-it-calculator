@@ -631,7 +631,7 @@ function updateAuthUI(user) {
             if(check) check.checked=false;
             if(button){
                 button.disabled=true;
-                check?.addEventListener("change",()=>{button.disabled=!check.checked;},{once:false});
+                if(check) check.onchange=()=>{button.disabled=!check.checked;};
                 button.onclick=async()=>{
                     button.disabled=true;
                     if(status)status.textContent="Saving your acknowledgment…";
