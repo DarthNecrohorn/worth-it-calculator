@@ -78,7 +78,28 @@ function renderSeoRouteContent(route) {
 }
 
 function setElementDisplay(html, id, display) {
-    const escapedId = id.replace(/[.*+?^\${}()|[\]\\]/g, "\\function upsertSeoRouteContent(html, route) {");
+    const marker = 'id="' + id + '"';
+    const markerIndex = html.indexOf(marker);
+    if (markerIndex < 0) return html;
+    const tagStart = html.lastIndexOf("<", markerIndex);
+    const tagEnd = html.indexOf(">", markerIndex);
+    if (tagStart < 0 || tagEnd < 0) return html;
+
+    const tag = html.slice(tagStart, tagEnd + 1);
+    const styleMatch = tag.match(/\bstyle\s*=\s*(["'])(.*?)\1/i);
+    const styles = styleMatch ? styleMatch[2] : "";
+    const cleaned = styles
+        .replace(/(?:^|;)\s*display\s*:\s*[^;]+;?/ig, "")
+        .replace(/^;|;$/g, "")
+        .trim();
+    const nextStyle = (cleaned ? cleaned + "; " : "") + "display:" + display + ";";
+    const nextTag = styleMatch
+        ? tag.replace(styleMatch[0], 'style="' + escapeHtmlAttribute(nextStyle) + '"')
+        : tag.replace(/>$/, ' style="' + escapeHtmlAttribute(nextStyle) + '">');
+    return html.slice(0, tagStart) + nextTag + html.slice(tagEnd + 1);
+}
+
+function upsertSeoRouteContent(html, route) {");
     const pattern = new RegExp(
         "<([a-z][a-z0-9:-]*)\\b(?=[^>]*\\bid\\s*=\\s*[\"']" + escapedId + "[\"'])[^>]*>",
         "i"
