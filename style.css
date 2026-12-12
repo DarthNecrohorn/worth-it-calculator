@@ -25240,3 +25240,90 @@ html[data-theme="light"] .auth-modal-overlay .auth-field input:is([type="passwor
         pointer-events:none !important;
     }
 }
+
+
+/* ROUTE-SPECIFIC SEO INTRO
+   Server-rendered H1 and concise page guidance for public tool/calculator routes. */
+.seo-route-intro{
+    display:block;
+    padding:clamp(14px,2.6vw,26px) 0 0;
+}
+.seo-route-intro[hidden]{
+    display:none !important;
+}
+.seo-route-intro-card{
+    width:min(1120px,calc(100% - 40px));
+    margin:0 auto;
+    padding:clamp(22px,4vw,38px);
+    border:1px solid var(--border);
+    border-radius:24px;
+    background:
+        radial-gradient(48rem 18rem at 0% 0%,rgba(124,92,255,.13),transparent 66%),
+        linear-gradient(130deg,var(--card-solid),var(--bg2));
+    box-shadow:0 18px 55px rgba(0,0,0,.14);
+}
+.seo-route-intro-eyebrow{
+    margin:0 0 10px;
+    color:var(--primary2);
+    font-size:11px;
+    font-weight:850;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+}
+.seo-route-intro-card h1{
+    margin:0;
+    color:var(--text);
+    font-size:clamp(25px,4vw,39px);
+    line-height:1.13;
+    letter-spacing:-.035em;
+    font-weight:850;
+}
+.seo-route-intro-summary{
+    max-width:900px;
+    margin:13px 0 0;
+    color:var(--muted);
+    font-size:clamp(14px,1.8vw,16px);
+    line-height:1.7;
+}
+.seo-route-intro-points{
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:10px;
+    margin:20px 0 0;
+    padding:0;
+    list-style:none;
+}
+.seo-route-intro-points li{
+    position:relative;
+    min-height:50px;
+    display:flex;
+    align-items:flex-start;
+    gap:9px;
+    padding:12px 13px;
+    border:1px solid var(--border);
+    border-radius:13px;
+    background:var(--surface-soft);
+    color:var(--text);
+    font-size:13px;
+    line-height:1.5;
+}
+.seo-route-intro-points li::before{
+    content:"✓";
+    flex:0 0 auto;
+    color:var(--primary2);
+    font-weight:900;
+}
+@media(max-width:700px){
+    .seo-route-intro{padding-top:12px}
+    .seo-route-intro-card{
+        width:calc(100% - 28px);
+        padding:20px 17px;
+        border-radius:19px;
+    }
+    .seo-route-intro-points{
+        grid-template-columns:1fr;
+        gap:8px;
+        margin-top:16px;
+    }
+    .seo-route-intro-points li{min-height:0}
+}
