@@ -73,17 +73,25 @@ test("only calculator routes with an existing calculation implementation are ind
 });
 
 test("all indexable public tool and calculator routes have unique server-rendered H1 content", () => {
+    const targetIds = [
+        ...TOOL_ROUTES.map((route) => route.sectionId),
+        "genericApp",
+        "carsApp",
+        "calculatorApp"
+    ];
+    const sections = targetIds.map((id) =>
+        '<section id="' + id + '" class="app" style="display:none;"></section>'
+    ).join("");
     const html = [
         "<html><head></head><body>",
         '<section id="seoRouteContent" class="seo-route-intro" hidden></section>',
         '<main id="app"><section id="homePage"><h1>Is it really worth it?</h1></section>',
-        '<section id="timeZoneToolSection" style="display:none;"></section>',
-        '<section id="genericApp" class="app" style="display:none;"></section>',
-        '<section id="carsApp" class="app" style="display:none;"></section></main>',
-        "</body></html>"
+        sections,
+        "</main></body></html>"
     ].join("");
     const routes = [
         ...TOOL_ROUTES,
+        BASIC_CALCULATOR_ROUTE,
         ...CALCULATOR_ROUTES.filter((route) => route.indexable)
     ];
     const headings = new Set();
@@ -95,10 +103,16 @@ test("all indexable public tool and calculator routes have unique server-rendere
             new Request("https://worth-it.example" + route.path)
         );
         assert.ok(output.includes('<h1 id="seoRouteHeading">' + route.heading + "</h1>"), route.path);
-        assert.ok(output.includes("id=" + '"homePage"' + ' style="display:none;"') || output.includes('id="homePage" style="display:none;"'), route.path);
+        assert.ok(output.includes('id="homePage" style="display:none;"'), route.path);
         assert.ok(!output.includes('id="seoRouteContent" class="seo-route-intro" hidden'), route.path);
-        if (route.sectionId) assert.ok(output.includes('id="' + route.sectionId + '" style="display:block;"'), route.path);
-        else if (route.viewId) assert.ok(output.includes('id="' + route.viewId + '" class="app" style="display:block;"'), route.path);
+
+        const targetId = route.sectionId || route.viewId;
+        const marker = 'id="' + targetId + '"';
+        const markerIndex = output.indexOf(marker);
+        const tagStart = output.lastIndexOf("<", markerIndex);
+        const tagEnd = output.indexOf(">", markerIndex);
+        assert.ok(markerIndex >= 0 && tagEnd > tagStart, route.path);
+        assert.ok(output.slice(tagStart, tagEnd).includes('style="display:block;"'), route.path);
         headings.add(route.heading);
     }
     assert.equal(headings.size, routes.length);
