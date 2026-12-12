@@ -24,6 +24,16 @@ test("profile pages remain compatible before the one-time presence migration is 
     assert.match(profileUi, /publicResult\.data\.show_online_status=true/);
 });
 
+test("opening any profile hides every standalone tool page first", () => {
+    const showStart = profileUi.indexOf("function showProfileSection()");
+    const showEnd = profileUi.indexOf("\\nwindow.hideWorthItProfileSection", showStart);
+    assert.ok(showStart >= 0 && showEnd > showStart, "profile section switch should be testable");
+    const showProfile = profileUi.slice(showStart, showEnd);
+    assert.match(showProfile, /document\\.querySelectorAll\\("\\#app > \\.et-tool-page"\\)\\.forEach\\(section=>\\{section\\.style\\.display="none";\\}\\)/);
+    assert.match(html, /<main id="app">[\\s\\S]*?<section class="section et-tool-page" id="pdfToolkitSection"/);
+    assert.match(html, /id="profileSection"/);
+});
+
 test("profile UI uses the own-profile RPC first and public-profile view for other users", () => {
     const rpcIndex = profileUi.indexOf('sb.rpc("get_worth_it_own_profile")');
     const legacyIndex = profileUi.indexOf('sb.from("worth_it_profiles")');
