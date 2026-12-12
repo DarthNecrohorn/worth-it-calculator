@@ -2287,3 +2287,14 @@ html[data-worth-it-custom-theme][data-worth-it-focus-appearance="prominent"] bod
         0 0 0 1px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary)) 52%, transparent),
         0 0 17px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary)) 44%, transparent) !important;
 }
+
+
+/* Final ID-specific anchor guard: the shared glow rules above must never
+   displace the centred Chat "Travel back to present" shortcut. */
+#worthItChatTravelPresentBtn:not([disabled]):hover,
+#worthItChatTravelPresentBtn:not([disabled]):focus-visible {
+    transform: translateX(-50%) scale(1.045) !important;
+}
+#worthItChatTravelPresentBtn:not([disabled]):active {
+    transform: translateX(-50%) scale(.96) !important;
+}
