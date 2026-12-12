@@ -18,7 +18,7 @@ import { createRobotsResponse, createSitemapResponse } from "../functions/lib/se
 test("SEO route manifest contains all public tools and built-in calculators exactly once", () => {
     assert.equal(TOOL_ROUTES.length, 14);
     assert.equal(CALCULATOR_ROUTES.length, 50);
-    assert.equal(getSitemapRoutes().length, 67);
+    assert.equal(getSitemapRoutes().length, 39);
 
     const paths = getSitemapRoutes().map((route) => route.path);
     assert.equal(new Set(paths).size, paths.length);
@@ -58,6 +58,58 @@ test("calculator route lookup normalizes trailing slashes and preserves the old 
     assert.equal(getSeoRoute("/calculator/ugc/00000000-0000-4000-8000-000000000001"), null);
 });
 
+test("only calculator routes with an existing calculation implementation are indexable", () => {
+    const source = readFileSync(new URL("../calculators.js", import.meta.url), "utf8");
+    const start = source.indexOf("const configs=");
+    const end = source.indexOf("\\n};", start);
+    assert.ok(start >= 0 && end > start);
+    const configBlock = source.slice(start, end);
+    const configured = [...configBlock.matchAll(/^\\s{0,4}([a-zA-Z0-9_]+):\\s*\\{/gm)].map((match) => match[1]);
+    const active = CALCULATOR_ROUTES.filter((route) => route.indexable).map((route) => route.type).sort();
+    assert.deepEqual(active, [...configured, "cars"].sort());
+    assert.equal(active.length, 22);
+    assert.equal(CALCULATOR_ROUTES.filter((route) => route.indexable === false).length, 28);
+});
+
+test("all indexable public tool and calculator routes have unique server-rendered H1 content", () => {
+    const html = [
+        "<html><head></head><body>",
+        '<section id="seoRouteContent" class="seo-route-intro" hidden></section>',
+        '<main id="app"><section id="homePage"><h1>Is it really worth it?</h1></section>',
+        '<section id="timeZoneToolSection" style="display:none;"></section>',
+        '<section id="genericApp" class="app" style="display:none;"></section>',
+        '<section id="carsApp" class="app" style="display:none;"></section></main>',
+        "</body></html>"
+    ].join("");
+    const routes = [
+        ...TOOL_ROUTES,
+        ...CALCULATOR_ROUTES.filter((route) => route.indexable)
+    ];
+    const headings = new Set();
+    for (const route of routes) {
+        const output = applySeoMetadata(
+            html,
+            route,
+            new Request("https://worth-it.example" + route.path)
+        );
+        assert.match(output, new RegExp('<h1 id="seoRouteHeading">' + route.heading.replace(/[.*+?^$(){}|[\\]\\\\]/g, "\\test("server metadata includes canonical, Open Graph, Twitter and WebPage JSON-LD values", () => {") + "</h1>"));
+        assert.match(output, /id="homePage"[^>]*style="display:none;"/);
+        assert.doesNotMatch(output, /id="seoRouteContent"[^>]*hidden/);
+        if (route.sectionId) assert.match(output, new RegExp('id="' + route.sectionId + '"[^>]*style="display:block;"'));
+        else if (route.viewId) assert.match(output, new RegExp('id="' + route.viewId + '"[^>]*style="display:block;"'));
+        headings.add(route.heading);
+    }
+    assert.equal(headings.size, routes.length);
+});
+
+test("unimplemented calculator routes are noindex and omitted from the sitemap", () => {
+    const route = getSeoRoute("/calculators/fuel-cost");
+    const output = applySeoMetadata("<html><head></head><body></body></html>", route,
+        new Request("https://worth-it.example" + route.path));
+    assert.match(output, /name="robots" content="noindex, nofollow, noarchive"/);
+    assert.equal(getSitemapRoutes().some((item) => item.path === route.path), false);
+});
+
 test("server metadata includes canonical, Open Graph, Twitter and WebPage JSON-LD values", () => {
     const route = getSeoRoute("/tools/unit-converter");
     const request = new Request("https://worth-it.example/tools/unit-converter");
@@ -68,7 +120,11 @@ test("server metadata includes canonical, Open Graph, Twitter and WebPage JSON-L
     assert.match(output, /name="description" content="Convert length, weight, temperature/);
     assert.match(output, /rel="canonical" href="https:\/\/worth-it\.example\/tools\/unit-converter"/);
     assert.match(output, /property="og:title" content="Unit Converter \| Worth It"/);
-    assert.match(output, /name="twitter:card" content="summary"/);
+    assert.match(output, /property="og:image" content="https:\/\/worth-it\.example\/og-worth-it\.svg"/);
+    assert.match(output, /property="og:image:type" content="image\/svg\+xml"/);
+    assert.match(output, /name="twitter:card" content="summary_large_image"/);
+    assert.match(output, /name="twitter:image" content="https:\/\/worth-it\.example\/og-worth-it\.svg"/);
+    assert.match(output, /"image":"https:\/\/worth-it\.example\/og-worth-it\.svg"/);
     assert.match(output, /application\/ld\+json/);
     assert.match(output, /"@type":"WebPage"/);
     assert.match(output, /<main>Existing app<\/main>/);
@@ -112,10 +168,12 @@ test("generated sitemap contains all public canonical routes on the configured o
     assert.equal(response.status, 200);
     assert.match(response.headers.get("content-type"), /application\/xml/);
     assert.match(response.headers.get("X-Robots-Tag"), /noindex, nofollow, noarchive/);
-    assert.equal(urlCount, 67);
+    assert.equal(urlCount, 39);
     assert.match(xml, /https:\/\/future-domain\.example\//);
     assert.match(xml, /https:\/\/future-domain\.example\/tools\/qr-code-generator/);
-    assert.match(xml, /https:\/\/future-domain\.example\/calculators\/mortgage-affordability/);
+    assert.match(xml, /https:\/\/future-domain\.example\/calculators\/savings/);
+    assert.doesNotMatch(xml, /calculators\/fuel-cost/);
+    assert.doesNotMatch(xml, /calculators\/mortgage-affordability/);
     assert.doesNotMatch(xml, /pages\.dev/);
 });
 
