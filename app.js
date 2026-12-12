@@ -582,6 +582,23 @@ function toggleAccountPanel(event) {
 AUTH UI
 ========================================================= */
 
+function syncHamburgerNavAccess(user) {
+    const guestMode = !Boolean(user);
+    const restrictedItems = document.querySelectorAll("#navLinks [data-nav-account-required]");
+
+    restrictedItems.forEach(item => {
+        item.hidden = guestMode;
+        item.setAttribute("aria-hidden", String(guestMode));
+
+        if (guestMode) {
+            item.setAttribute("inert", "");
+        } else {
+            item.removeAttribute("inert");
+        }
+    });
+}
+
+
 function updateAuthUI(user) {
 
     currentAuthUser =
@@ -593,6 +610,40 @@ function updateAuthUI(user) {
     window.worthItCurrentAuthUser = currentAuthUser;
     window.worthItAuthStateResolved = true;
     window.worthItAuthResolutionFailed = false;
+
+    // Keep account-only hamburger destinations in sync with the authoritative auth state.
+    syncHamburgerNavAccess(currentAuthUser);
+    void (async function(){
+        const overlay=document.getElementById("worthItModerationWarningOverlay");
+        if(!overlay || !currentAuthUser || !window.supabaseClient?.rpc) return;
+        try{
+            const result=await window.supabaseClient.rpc("get_my_worth_it_moderation_notice");
+            if(result.error) return;
+            const notice=Array.isArray(result.data)?result.data[0]:result.data;
+            if(!notice?.action_id) return;
+            const reason=document.getElementById("worthItModerationWarningReason");
+            const date=document.getElementById("worthItModerationWarningDate");
+            const check=document.getElementById("worthItModerationAcknowledgeCheck");
+            const button=document.getElementById("worthItModerationAcknowledgeButton");
+            const status=document.getElementById("worthItModerationWarningStatus");
+            if(reason) reason.textContent=notice.reason||"Please review the Worth It Community Rules.";
+            if(date) date.textContent=notice.created_at ? "Issued "+new Date(notice.created_at).toLocaleString() : "";
+            if(check) check.checked=false;
+            if(button){
+                button.disabled=true;
+                if(check) check.onchange=()=>{button.disabled=!check.checked;};
+                button.onclick=async()=>{
+                    button.disabled=true;
+                    if(status)status.textContent="Saving your acknowledgment…";
+                    const ack=await window.supabaseClient.rpc("acknowledge_my_worth_it_warning",{p_action_id:notice.action_id});
+                    if(ack.error){button.disabled=false;if(status)status.textContent="Could not save. Please try again.";return;}
+                    overlay.hidden=true;
+                };
+            }
+            overlay.hidden=false;
+        }catch(_){}
+    })();
+
 
     const btn =
         $("authBtn");
@@ -3552,6 +3603,34 @@ if (cryptoSection) {
 
 window.showHome = showHome;
 
+/* The persistent Home rail lives outside navLinks. When it is activated while
+   the section drawer is open, navigate home without dismissing that drawer. */
+function showHomeKeepNavigationOpen() {
+    const navLinks = document.getElementById("navLinks");
+    const wasOpen = Boolean(navLinks && navLinks.classList.contains("open"));
+
+    if (typeof window.showHome === "function") {
+        window.showHome();
+    }
+
+    if (wasOpen && navLinks) {
+        navLinks.classList.add("open");
+        navLinks.dataset.preserveOpen = "true";
+        navLinks.setAttribute("aria-hidden", "false");
+
+        const menuButton = document.querySelector(".menu-btn");
+        if (menuButton) {
+            menuButton.setAttribute("aria-expanded", "true");
+            menuButton.setAttribute("aria-label", "Close navigation menu");
+        }
+
+        document.documentElement.style.setProperty("--nav-scroll-lock", "1");
+    }
+
+    return false;
+}
+window.showHomeKeepNavigationOpen = showHomeKeepNavigationOpen;
+
 
 function showCategory(category) {
     showHome();
@@ -3729,7 +3808,9 @@ function handleNavMenuOutsidePointerDown(event) {
 
     const target = event && event.target;
     const menuButton = document.querySelector(".menu-btn");
+    const homeButton = document.getElementById("navHomeButton");
     if (target && navLinks.contains(target)) return;
+    if (target && homeButton && (target === homeButton || homeButton.contains(target))) return;
     if (target && menuButton && (target === menuButton || menuButton.contains(target))) return;
 
     dismissNavMenuFromOutside(navLinks);

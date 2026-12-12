@@ -7,6 +7,7 @@ const css = readFileSync(new URL("../style.css", import.meta.url), "utf8");
 const themeCss = readFileSync(new URL("../site-theme-system.css", import.meta.url), "utf8");
 const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
 const admin = readFileSync(new URL("../admin-panel.js", import.meta.url), "utf8");
+const community = readFileSync(new URL("../community-features.js", import.meta.url), "utf8");
 
 test("user search sits directly before Notifications in the upper-right utility row", () => {
     const navStart = html.indexOf('<nav class="nav">');
@@ -164,4 +165,163 @@ test("mobile Admin Panel is shown only for the signed-in owner session", () => {
     assert.match(html, /id="adminPanelMobileButton"[^>]*aria-hidden="true" tabindex="-1" disabled/);
     assert.ok(css.includes('#adminPanelMobileButton[aria-hidden="true"]'));
     assert.ok(css.includes('#adminPanelMobileButton[tabindex="-1"]'));
+});
+
+
+test("persistent Home rail stays above the existing Weather, Shop, Markets and tools navigation", () => {
+    const navStart = html.indexOf('<nav class="nav">');
+    const navEnd = html.indexOf("</nav>", navStart);
+    const nav = html.slice(navStart, navEnd);
+    const homeStart = html.indexOf('id="navHomeButton"');
+    const homeEnd = html.indexOf("</button>", homeStart) + "</button>".length;
+    const sectionsStart = nav.indexOf('id="navLinks"');
+
+    assert.ok(homeStart > html.indexOf("<body>") && homeStart < navStart,
+        "Home is a persistent body-level control outside the responsive header");
+    assert.ok(homeEnd > homeStart, "the complete Home button markup exists");
+    assert.ok(sectionsStart >= 0, "the existing section drawer remains inside navigation");
+    assert.equal(html.split('id="navHomeButton"').length - 1, 1, "there is exactly one persistent Home button");
+    const homeMarkup = html.slice(homeStart, homeEnd);
+    assert.ok(homeMarkup.includes('onclick="showHomeKeepNavigationOpen()"'));
+    assert.ok(homeMarkup.includes("<span>Home</span>"));
+    assert.ok(homeMarkup.includes("<svg"));
+    assert.ok(nav.includes('onclick="openWeather()"'));
+    assert.ok(nav.includes('onclick="openDiscounts()"'));
+    assert.ok(nav.includes('id="navOverflowItems"'));
+
+    assert.ok(css.includes("--worth-it-home-rail-compact: 72px"));
+    assert.ok(css.includes("padding-left: var(--worth-it-home-rail-compact)"));
+    assert.doesNotMatch(css, /body:has\(#navLinks\.open\)\s*\{[^}]*padding-left:/,
+        "opening the drawer overlays the page instead of causing a second layout reflow");
+    assert.ok(css.includes("body.worth-it-chat-open"));
+    assert.ok(themeCss.includes("--worth-it-home-rail-expanded: min(320px, 92vw)"));
+    assert.ok(themeCss.includes("top: calc(var(--worth-it-home-rail-top) + var(--worth-it-home-row-height))"));
+    assert.ok(themeCss.includes("#navLinks.nav-links.open > .nav-scroll-content"));
+    assert.ok(html.includes("persistent-home-nav=20261212h"));
+});
+
+
+test("Home rail overrides load last, remain visible on phones and keep the same icon axis when opened", () => {
+    const homeMarkup = html.indexOf('id="navHomeButton"');
+    const navMarkup = html.indexOf('<nav class="nav">');
+    assert.ok(homeMarkup >= 0 && homeMarkup < navMarkup,
+        "the fixed Home control is outside the transformed header");
+    assert.match(themeCss, /#navHomeButton[\s\S]*?position:\s*fixed !important/);
+    assert.match(themeCss, /--worth-it-home-rail-top:\s*104px/);
+    assert.match(themeCss, /@media \(max-width: 900px\)[\s\S]*?--worth-it-home-rail-top:\s*88px/);
+    assert.match(themeCss, /#navHomeButton svg[\s\S]*?width:\s*30px !important[\s\S]*?height:\s*30px !important/);
+    assert.match(themeCss, /#navHomeButton > span[\s\S]*?font-size:\s*12px !important/);
+    assert.match(themeCss, /body:has\(#navLinks\.open\) #navHomeButton > span[\s\S]*?font-size:\s*16px !important/);
+    assert.match(themeCss, /body:has\(#navLinks\.open\) #navHomeButton[\s\S]*?align-items:\s*center !important/);
+    assert.match(themeCss, /#navLinks\.nav-links\.open[\s\S]*?top:\s*calc\(var\(--worth-it-home-rail-top\) \+ var\(--worth-it-home-row-height\)\)/);
+    assert.match(themeCss, /#navLinks \.nav-tools-search-wrap[\s\S]*?grid-template-columns:\s*minmax\(0, 1fr\) auto !important/);
+    assert.match(themeCss, /body\.worth-it-chat-open #navHomeButton[\s\S]*?display:\s*none !important/);
+    assert.match(html, /site-theme-system\.css\?v=[^"']*persistent-home-nav=20261212h/);
+});
+
+
+test("Home activation returns to the Home route while preserving an already-open hamburger drawer", () => {
+    assert.ok(html.includes('onclick="showHomeKeepNavigationOpen()"'));
+    assert.ok(html.includes("home-nav-keep-open=20261212a"));
+    assert.ok(app.includes("function showHomeKeepNavigationOpen()"));
+    assert.ok(app.includes("const wasOpen = Boolean(navLinks && navLinks.classList.contains(\"open\"))"));
+    assert.ok(app.includes("if (typeof window.showHome === \"function\")"));
+    assert.ok(app.includes('navLinks.classList.add("open")'));
+    assert.ok(app.includes('navLinks.setAttribute("aria-hidden", "false")'));
+    assert.ok(app.includes('menuButton.setAttribute("aria-expanded", "true")'));
+    assert.ok(app.includes('setProperty("--nav-scroll-lock", "1")'));
+    assert.ok(app.includes('if (target && homeButton && (target === homeButton || homeButton.contains(target))) return;'),
+        "outside-click dismissal ignores activation of the external Home button");
+});
+
+test("Home button keeps an opaque tile and displays a glowing edge on hover, focus and press", () => {
+    assert.ok(themeCss.includes("#navHomeButton::before"));
+    assert.ok(themeCss.includes("background: var(--surface-soft, var(--card-solid, var(--bg))) !important"));
+    assert.ok(themeCss.includes("#navHomeButton:is(:hover, :focus, :focus-visible, :active)::before"));
+    assert.ok(themeCss.includes("0 0 17px color-mix(in srgb, var(--worth-it-hover-glow"));
+    assert.ok(themeCss.includes("html[data-theme=\"light\"] #navHomeButton::before"));
+});
+
+
+test("Home tile snaps instantly between compact and expanded states while the glow remains animated", () => {
+    assert.ok(themeCss.includes("Closing or opening the navigation drawer should snap"));
+    assert.ok(themeCss.includes("#navHomeButton:active"));
+    assert.ok(themeCss.includes("transition: none !important;"));
+    assert.ok(themeCss.includes("animation: none !important;"));
+    assert.ok(themeCss.includes("#navHomeButton:is(:hover, :focus, :focus-visible, :active)::before"));
+    assert.ok(themeCss.includes("background-color .18s ease"));
+    assert.ok(html.includes("persistent-home-nav=20261212h"));
+});
+
+
+test("Dark and Light themes share the same strong glow on site buttons", () => {
+    assert.match(themeCss, /html:not\(\[data-worth-it-custom-theme\]\) body :is\([\s\S]*?button[\s\S]*?\):is\(:hover, :focus-visible, :active\)/);
+    assert.ok(themeCss.includes("0 0 0 1px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary, #7c5cff)) 52%, transparent)"));
+    assert.ok(themeCss.includes("0 0 17px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary, #7c5cff)) 44%, transparent)"));
+    assert.ok(themeCss.includes(":not(#navHomeButton)"));
+});
+
+test("Custom Theme Glow preset uses the same strong glow and the live palette hover colour", () => {
+    assert.ok(themeCss.includes('data-worth-it-hover-effect="glow"'));
+    assert.match(themeCss, /data-worth-it-hover-effect="glow"[\s\S]*?var\(--worth-it-hover-glow, var\(--primary\)\) 52%, transparent\)/);
+    assert.match(themeCss, /data-worth-it-hover-effect="glow"[\s\S]*?var\(--worth-it-hover-glow, var\(--primary\)\) 44%, transparent\)/);
+    assert.match(community, /setProperty\("--worth-it-hover-glow",theme\.hover\)/);
+});
+
+test("Home button follows Custom Theme button style, border, corner, animation, hover and focus settings", () => {
+    assert.match(themeCss, /data-worth-it-button-style="gradient"\] #navHomeButton::before[\s\S]*?var\(--worth-it-theme-gradient\)/);
+    assert.match(themeCss, /data-worth-it-button-style="solid"\] #navHomeButton::before[\s\S]*?var\(--worth-it-button-primary-background\)/);
+    assert.match(themeCss, /data-worth-it-button-style="outline"\] #navHomeButton::before[\s\S]*?background: transparent/);
+    assert.match(themeCss, /#navHomeButton::before[\s\S]*?border-radius: var\(--worth-it-theme-control-radius/);
+    assert.match(themeCss, /data-worth-it-border-thickness="thick"\] #navHomeButton::before[\s\S]*?border-width: 2px/);
+    assert.match(themeCss, /data-worth-it-button-animation="none"\] #navHomeButton::before[\s\S]*?transition: none/);
+    assert.match(themeCss, /data-worth-it-button-animation="smooth"\] #navHomeButton::before[\s\S]*?\.32s ease/);
+    assert.match(themeCss, /data-worth-it-hover-effect="none"\] #navHomeButton:is\(:hover, :active\)::before[\s\S]*?box-shadow: 0 2px 8px/);
+    assert.match(themeCss, /data-worth-it-hover-effect="lift"\] #navHomeButton:is\(:hover, :active\)[\s\S]*?translateY\(-2px\)/);
+    assert.match(themeCss, /data-worth-it-focus-appearance="prominent"\] #navHomeButton:focus-visible::before[\s\S]*?0 0 24px/);
+    assert.match(community, /dataset\.worthItHoverEffect=theme\.hoverEffect/);
+    assert.match(community, /dataset\.worthItButtonAnimation=theme\.buttonAnimation/);
+});
+
+
+test("Light theme Bugs and Suggestions utility button uses a clean white surface instead of grey", () => {
+    assert.match(themeCss, /html\[data-theme="light"\]:not\(\[data-worth-it-custom-theme\]\) \.nav \.feedback-nav-btn\s*\{[\s\S]*?background: #fff !important;[\s\S]*?background-color: #fff !important/);
+    assert.match(themeCss, /html\[data-theme="light"\]:not\(\[data-worth-it-custom-theme\]\) \.nav \.feedback-nav-btn:is\([\s\S]*?:hover, :focus, :focus-visible, :active[\s\S]*?var\(--worth-it-hover-glow/);
+    assert.ok(html.includes("persistent-home-nav=20261212h"));
+});
+
+
+test("guest hamburger navigation shows the public Little tools instead of account-only sections", () => {
+    const navStart = html.indexOf('<nav class="nav">');
+    const navEnd = html.indexOf("</nav>", navStart);
+    const nav = html.slice(navStart, navEnd);
+
+    const restrictedItems = nav.match(/data-nav-account-required hidden aria-hidden="true" inert/g) || [];
+    assert.equal(restrictedItems.length, 7, "all seven account-only hamburger destinations start hidden");
+
+    for (const action of [
+        "openWeather()",
+        "openDiscounts()",
+        "openMarketsFromMenu()",
+        "openMoneyFromMenu()",
+        "openCryptoFromMenu()",
+        "openWaterLevelsFromMenu()",
+        "openShipTrackingFromMenu()"
+    ]) {
+        assert.ok(nav.includes('data-nav-account-required hidden aria-hidden="true" inert') &&
+            nav.includes(action), action + " remains a gated member destination");
+    }
+
+    assert.ok(nav.includes("Little tools that you might find useful"));
+    assert.ok(nav.includes('id="navToolsSearch"'));
+    assert.equal((nav.match(/class="nav-overflow-item nav-tool-item"/g) || []).length, 14,
+        "all fourteen public Little tools remain in the guest menu");
+    assert.doesNotMatch(nav.slice(nav.indexOf('id="navToolsSearch"')), /data-nav-account-required/,
+        "the tools and their search are not gated");
+
+    assert.match(app, /function syncHamburgerNavAccess\(user\)[\s\S]*?item\.hidden = guestMode;[\s\S]*?item\.setAttribute\("aria-hidden", String\(guestMode\)\)[\s\S]*?item\.setAttribute\("inert", ""\)[\s\S]*?item\.removeAttribute\("inert"\)/);
+    assert.match(app, /window\.worthItAuthResolutionFailed = false;\s*\/\/ Keep account-only hamburger destinations in sync with the authoritative auth state\.\s*syncHamburgerNavAccess\(currentAuthUser\);/,
+        "the navigation follows the main auth state before the rest of the auth UI can return");
+    assert.match(themeCss, /#navLinks \[data-nav-account-required\]\[hidden\]\s*\{[\s\S]*?display: none !important/);
+    assert.ok(html.includes("guest-nav-access=20261212a"), "the updated auth script has a fresh cache key");
 });
