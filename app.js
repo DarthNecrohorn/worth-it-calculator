@@ -613,6 +613,37 @@ function updateAuthUI(user) {
 
     // Keep account-only hamburger destinations in sync with the authoritative auth state.
     syncHamburgerNavAccess(currentAuthUser);
+    void (async function(){
+        const overlay=document.getElementById("worthItModerationWarningOverlay");
+        if(!overlay || !currentAuthUser || !window.supabaseClient?.rpc) return;
+        try{
+            const result=await window.supabaseClient.rpc("get_my_worth_it_moderation_notice");
+            if(result.error) return;
+            const notice=Array.isArray(result.data)?result.data[0]:result.data;
+            if(!notice?.action_id) return;
+            const reason=document.getElementById("worthItModerationWarningReason");
+            const date=document.getElementById("worthItModerationWarningDate");
+            const check=document.getElementById("worthItModerationAcknowledgeCheck");
+            const button=document.getElementById("worthItModerationAcknowledgeButton");
+            const status=document.getElementById("worthItModerationWarningStatus");
+            if(reason) reason.textContent=notice.reason||"Please review the Worth It Community Rules.";
+            if(date) date.textContent=notice.created_at ? "Issued "+new Date(notice.created_at).toLocaleString() : "";
+            if(check) check.checked=false;
+            if(button){
+                button.disabled=true;
+                check?.addEventListener("change",()=>{button.disabled=!check.checked;},{once:false});
+                button.onclick=async()=>{
+                    button.disabled=true;
+                    if(status)status.textContent="Saving your acknowledgment…";
+                    const ack=await window.supabaseClient.rpc("acknowledge_my_worth_it_warning",{p_action_id:notice.action_id});
+                    if(ack.error){button.disabled=false;if(status)status.textContent="Could not save. Please try again.";return;}
+                    overlay.hidden=true;
+                };
+            }
+            overlay.hidden=false;
+        }catch(_){}
+    })();
+
 
     const btn =
         $("authBtn");
