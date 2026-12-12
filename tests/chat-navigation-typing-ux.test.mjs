@@ -9,7 +9,7 @@ const routing = readFileSync(new URL("../routing.js", import.meta.url), "utf8");
 const realtimeCss = readFileSync(new URL("../chat-realtime.css", import.meta.url), "utf8");
 const actionsCss = readFileSync(new URL("../chat-actions.css", import.meta.url), "utf8");
 
-function createRoutingHarness(initialPath = "/profile/1", initialState = null) {
+function createRoutingHarness(initialPath = "/profile/1", initialState = null, routeOpeners = {}) {
     const origin = "https://worth-it-calculator.pages.dev";
     const entries = [{ pathname: initialPath, state: initialState }];
     let index = 0;
@@ -60,6 +60,16 @@ function createRoutingHarness(initialPath = "/profile/1", initialState = null) {
         addEventListener(type, handler) {
             (windowListeners[type] ||= []).push(handler);
         },
+        dispatchEvent(event) {
+            for (const handler of windowListeners[event.type] || []) handler(event);
+            return true;
+        },
+        PopStateEvent: class PopStateEvent {
+            constructor(type, options = {}) { this.type = type; this.state = options.state ?? null; }
+        },
+        Event: class Event {
+            constructor(type) { this.type = type; }
+        },
         setTimeout,
         clearTimeout,
         URL,
@@ -68,6 +78,9 @@ function createRoutingHarness(initialPath = "/profile/1", initialState = null) {
         openWorthItProfileConnections(id, category) { shownViews.push("connections:" + id + ":" + category); },
         hideWorthItProfileSection() {}
     };
+    Object.entries(routeOpeners).forEach(([name, label]) => {
+        window[name] = () => shownViews.push(label || name);
+    });
     runInNewContext(routing, { window, document, URL });
     return { window, documentListeners, shownViews, location, history };
 }
@@ -140,6 +153,35 @@ test("clicking outside the /chat panel does not replace the route with Home", ()
     assert.match(client, /if \(event\.target !== this\) return;[\s\S]*?if \(isChatRoutePath\(\)\) return;[\s\S]*?showChatOverlay\(false\)/);
 });
 
+
+test("closing chat re-renders the exact previous route, including all fourteen utility pages", () => {
+    assert.match(client, /setChatBrowserPath\(chatReturnPath \|\| "\/", true\)/);
+    assert.match(client, /if \(shouldRestoreReturnRoute\) \{[\s\S]*?new window\.PopStateEvent\("popstate", \{ state: restoredState \}\)[\s\S]*?window\.dispatchEvent\(routeEvent\)/);
+
+    const routes = [
+        ["/tools/time-zone-converter", "openTimeZoneTool", "tool:time-zone"],
+        ["/tools/date-calculator", "openDateCalculator", "tool:date-calculator"],
+        ["/tools/text-toolkit", "openTextToolkit", "tool:text-toolkit"],
+        ["/tools/unit-converter", "openUnitConverter", "tool:unit-converter"],
+        ["/tools/json-toolkit", "openJsonToolkit", "tool:json-toolkit"],
+        ["/tools/timestamp-converter", "openTimestampConverter", "tool:timestamp"],
+        ["/tools/url-encoder-decoder", "openUrlEncoder", "tool:url-encoder"],
+        ["/tools/csv-json-converter", "openCsvJsonConverter", "tool:csv-json"],
+        ["/tools/qr-code-generator", "openQrCodeGenerator", "tool:qr-code"],
+        ["/tools/image-toolbox", "openImageToolbox", "tool:image-toolbox"],
+        ["/tools/password-generator", "openPasswordGenerator", "tool:password-generator"],
+        ["/tools/pdf-toolkit", "openPdfToolkit", "tool:pdf-toolkit"],
+        ["/tools/color-toolkit", "openColorToolkit", "tool:color-toolkit"],
+        ["/tools/text-diff-checker", "openTextDiffChecker", "tool:text-diff"]
+    ];
+
+    for (const [path, opener, expectedView] of routes) {
+        const app = createRoutingHarness("/chat", { worthItChat: true }, { [opener]: expectedView });
+        app.history.replaceState({ worthItRoute: true, worthItRoutePath: path }, "", path);
+        app.window.dispatchEvent(new app.window.PopStateEvent("popstate", { state: app.history.state }));
+        assert.equal(app.shownViews.at(-1), expectedView, path + " should be rendered after chat closes");
+    }
+});
 
 test("closing and reopening the chat restores the last global, private or group conversation", () => {
     assert.match(client, /WORTH_IT_CHAT_LAST_CONVERSATION_KEY = "worth-it-chat-last-conversation-v1"/);
