@@ -458,3 +458,228 @@
         transition:none !important;
     }
 }
+
+
+
+/* =========================================================
+   PHONE FORECAST PAGINATION
+========================================================= */
+
+#weatherSection #weatherForecast .weather-forecast-card[hidden],
+#weatherSection .weather-forecast-pagination[hidden] {
+    display:none !important;
+}
+
+#weatherSection .weather-forecast-pagination {
+    display:none;
+    align-items:center;
+    justify-content:center;
+    gap:12px;
+    width:max-content;
+    max-width:100%;
+    margin:10px auto 0;
+    padding:5px 8px;
+    border:1px solid var(--wt-section-border);
+    border-radius:999px;
+    background:var(--wt-section-soft);
+}
+
+#weatherSection .weather-forecast-page-button {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    width:32px;
+    height:30px;
+    padding:0;
+    border:1px solid var(--wt-section-border);
+    border-radius:999px;
+    background:var(--wt-section-card);
+    color:var(--text);
+    font:inherit;
+    font-size:17px;
+    font-weight:850;
+    line-height:1;
+    cursor:pointer;
+}
+
+#weatherSection .weather-forecast-page-button:disabled {
+    opacity:.38;
+    cursor:default;
+}
+
+#weatherSection .weather-forecast-page-indicator {
+    min-width:30px;
+    color:var(--text);
+    font-size:12px;
+    font-weight:850;
+    font-variant-numeric:tabular-nums;
+    text-align:center;
+}
+
+@media (max-width:600px) {
+    #weatherSection .weather-forecast-pagination:not([hidden]) {
+        display:flex;
+    }
+}
+
+
+/* =========================================================
+   WEATHER — CUSTOM THEME PALETTE AND VISUAL SETTINGS
+   The selected Custom Theme hover colour drives card and
+   detail-panel border glow. Shadow, hover, border and focus
+   settings remain controlled by the existing theme options.
+========================================================= */
+
+html[data-worth-it-custom-theme] body #weatherSection :is(
+    .weather-card,
+    .weather-forecast-card,
+    #weatherDayDetails,
+    .weather-detail-item,
+    .weather-details > div,
+    .weather-location-card
+) {
+    border-color:color-mix(
+        in srgb,
+        var(--worth-it-hover-glow,var(--primary,#7c5cff)) 38%,
+        var(--border,var(--wt-section-border))
+    ) !important;
+}
+
+html[data-worth-it-custom-theme][data-worth-it-shadow-intensity="none"] body #weatherSection :is(
+    .weather-card,
+    .weather-forecast-card,
+    #weatherDayDetails,
+    .weather-detail-item,
+    .weather-details > div,
+    .weather-location-card
+) {
+    box-shadow:none !important;
+}
+
+html[data-worth-it-custom-theme][data-worth-it-shadow-intensity="soft"] body #weatherSection :is(
+    .weather-card,
+    .weather-forecast-card,
+    #weatherDayDetails,
+    .weather-detail-item,
+    .weather-details > div,
+    .weather-location-card
+) {
+    box-shadow:
+        0 0 0 1px color-mix(in srgb,var(--worth-it-hover-glow,var(--primary,#7c5cff)) 15%,transparent),
+        0 0 14px color-mix(in srgb,var(--worth-it-hover-glow,var(--primary,#7c5cff)) 12%,transparent),
+        0 8px 24px color-mix(in srgb,var(--worth-it-hover-glow,var(--primary,#7c5cff)) 7%,transparent) !important;
+}
+
+html[data-worth-it-custom-theme][data-worth-it-shadow-intensity="strong"] body #weatherSection :is(
+    .weather-card,
+    .weather-forecast-card,
+    #weatherDayDetails,
+    .weather-detail-item,
+    .weather-details > div,
+    .weather-location-card
+) {
+    box-shadow:
+        0 0 0 1px color-mix(in srgb,var(--worth-it-hover-glow,var(--primary,#7c5cff)) 28%,transparent),
+        0 0 23px color-mix(in srgb,var(--worth-it-hover-glow,var(--primary,#7c5cff)) 23%,transparent),
+        0 15px 34px color-mix(in srgb,var(--worth-it-hover-glow,var(--primary,#7c5cff)) 14%,transparent) !important;
+}
+
+html[data-worth-it-custom-theme][data-worth-it-hover-effect="glow"] body #weatherSection :is(
+    .weather-card,
+    .weather-forecast-card,
+    .weather-detail-item,
+    .weather-details > div
+):hover {
+    border-color:var(--worth-it-hover-glow,var(--primary,#7c5cff)) !important;
+    box-shadow:
+        0 0 0 1px color-mix(in srgb,var(--worth-it-hover-glow,var(--primary,#7c5cff)) 42%,transparent),
+        0 0 22px color-mix(in srgb,var(--worth-it-hover-glow,var(--primary,#7c5cff)) 34%,transparent) !important;
+}
+
+html[data-worth-it-custom-theme][data-worth-it-hover-effect="lift"] body #weatherSection :is(
+    .weather-card,
+    .weather-forecast-card,
+    .weather-detail-item,
+    .weather-details > div
+):hover {
+    transform:translateY(-2px);
+}
+
+html[data-worth-it-custom-theme][data-worth-it-hover-effect="none"] body #weatherSection :is(
+    .weather-card,
+    .weather-forecast-card,
+    .weather-detail-item,
+    .weather-details > div
+):hover {
+    transform:none !important;
+}
+
+html[data-worth-it-custom-theme][data-worth-it-border-thickness="thin"] body #weatherSection :is(
+    .weather-card,
+    .weather-forecast-card,
+    #weatherDayDetails,
+    .weather-detail-item,
+    .weather-details > div,
+    .weather-location-card
+) {
+    border-width:1px !important;
+}
+
+html[data-worth-it-custom-theme][data-worth-it-border-thickness="thick"] body #weatherSection :is(
+    .weather-card,
+    .weather-forecast-card,
+    #weatherDayDetails,
+    .weather-detail-item,
+    .weather-details > div,
+    .weather-location-card
+) {
+    border-width:2px !important;
+}
+
+html[data-worth-it-custom-theme][data-worth-it-button-animation="none"] body #weatherSection :is(
+    .weather-card,
+    .weather-forecast-card,
+    #weatherDayDetails,
+    .weather-detail-item,
+    .weather-details > div,
+    .weather-location-card
+) {
+    transition:none !important;
+}
+
+html[data-worth-it-custom-theme][data-worth-it-button-animation="subtle"] body #weatherSection :is(
+    .weather-card,
+    .weather-forecast-card,
+    #weatherDayDetails,
+    .weather-detail-item,
+    .weather-details > div,
+    .weather-location-card
+) {
+    transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease,background-color .18s ease !important;
+}
+
+html[data-worth-it-custom-theme][data-worth-it-button-animation="smooth"] body #weatherSection :is(
+    .weather-card,
+    .weather-forecast-card,
+    #weatherDayDetails,
+    .weather-detail-item,
+    .weather-details > div,
+    .weather-location-card
+) {
+    transition:transform .32s cubic-bezier(.2,.8,.2,1),border-color .32s ease,box-shadow .32s ease,background-color .32s ease !important;
+}
+
+html[data-worth-it-custom-theme][data-worth-it-focus-appearance="subtle"] body #weatherSection .weather-forecast-card:focus-visible {
+    outline:1px solid color-mix(in srgb,var(--worth-it-hover-glow,var(--primary,#7c5cff)) 48%,transparent);
+    outline-offset:2px;
+}
+
+html[data-worth-it-custom-theme][data-worth-it-focus-appearance="standard"] body #weatherSection .weather-forecast-card:focus-visible {
+    outline:2px solid color-mix(in srgb,var(--worth-it-hover-glow,var(--primary,#7c5cff)) 72%,transparent);
+    outline-offset:2px;
+}
+
+html[data-worth-it-custom-theme][data-worth-it-focus-appearance="prominent"] body #weatherSection .weather-forecast-card:focus-visible {
+    outline:3px solid color-mix(in srgb,var(--worth-it-hover-glow,var(--primary,#7c5cff)) 86%,transparent);
+    outline-offset:3px;
+}
