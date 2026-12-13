@@ -53,3 +53,23 @@ test("UGC catalogue previews append three dots when the source description excee
     assert.match(preview, /const limit=isDesktop\?91:120/);
     assert.match(preview, /full\.slice\(0,limit\)[\s\S]*?\+"\.\.\."/);
 });
+
+
+test("latest card spacing overrides keep desktop Favorites readable and separate from the title", () => {
+    const latest = css.slice(css.lastIndexOf("/* PR: clearer title/description hierarchy"));
+    assert.match(latest, /\.worth-it-profile-favourite-description\s*\{[\s\S]*?margin-top:\s*6px !important;[\s\S]*?font-size:\s*14px !important/);
+    assert.match(latest, /\.worth-it-profile-favourite-more\s*\{[\s\S]*?margin-top:\s*5px !important;[\s\S]*?font-size:\s*11px !important/);
+});
+
+test("phone Favorite cards retain three description lines and place the prompt underneath", () => {
+    const latest = css.slice(css.lastIndexOf("/* PR: clearer title/description hierarchy"));
+    assert.match(latest, /\.worth-it-profile-favourite-description\s*\{[\s\S]*?margin-top:\s*4px !important;[\s\S]*?-webkit-line-clamp:\s*3 !important/);
+    assert.match(latest, /\.worth-it-profile-favourite-more\s*\{[\s\S]*?margin-top:\s*6px !important/);
+});
+
+test("phone UGC catalogue cards show one ellipsized description line and a prompt above the byline", () => {
+    const latest = css.slice(css.lastIndexOf("/* PR: clearer title/description hierarchy"));
+    assert.match(latest, /\.ugc-calculator-card \.ugc-card-description\s*\{[\s\S]*?-webkit-line-clamp:\s*1 !important;[\s\S]*?text-overflow:\s*ellipsis/);
+    assert.match(latest, /\.ugc-calculator-card \.ugc-card-more\s*\{[\s\S]*?margin:\s*3px 0 0 !important/);
+    assert.match(latest, /\.ugc-calculator-card \.ugc-card-byline\s*\{[\s\S]*?margin-top:\s*auto !important/);
+});
