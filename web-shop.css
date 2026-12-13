@@ -525,3 +525,14 @@ html[data-worth-it-custom-theme] .calc-economy-nav .calc-wip-nav:hover{
         padding:0!important;
     }
 }
+
+
+/* 2026-12-14: on phones, offset the Web Shop heading block from the
+   fixed Home rail while keeping its contents within the available width. */
+@media (max-width: 600px) {
+    #webShopSection .web-shop-heading-block {
+        box-sizing: border-box;
+        min-width: 0;
+        padding-left: 42px;
+    }
+}
