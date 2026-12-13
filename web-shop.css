@@ -527,12 +527,35 @@ html[data-worth-it-custom-theme] .calc-economy-nav .calc-wip-nav:hover{
 }
 
 
-/* 2026-12-14: on phones, offset the Web Shop heading block from the
-   fixed Home rail while keeping its contents within the available width. */
+/* 2026-12-14: keep the Web Shop copy aligned to the normal content edge,
+   while moving only the eyebrow and title clear of the fixed Home rail. */
 @media (max-width: 600px) {
     #webShopSection .web-shop-heading-block {
         box-sizing: border-box;
         min-width: 0;
-        padding-left: calc(var(--worth-it-home-rail-compact, 72px) + 20px);
+        padding-left: 0;
+    }
+
+    #webShopSection .web-shop-eyebrow,
+    #webShopSection .web-shop-title {
+        margin-left: calc(var(--worth-it-home-rail-compact, 72px) + 38px);
+    }
+
+    #webShopSection .web-shop-eyebrow {
+        font-size: 10px;
+        letter-spacing: .12em;
+    }
+
+    #webShopSection .web-shop-heading-row {
+        justify-content: flex-start;
+        flex-wrap: wrap;
+    }
+
+    #webShopSection .web-shop-title {
+        flex: 0 1 auto;
+    }
+
+    #webShopSection .web-shop-back {
+        margin-left: auto;
     }
 }
