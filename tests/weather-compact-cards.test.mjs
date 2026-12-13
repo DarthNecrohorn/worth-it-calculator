@@ -39,7 +39,7 @@ test("selected-day details also use a compact responsive grid", () => {
 });
 
 test("all existing forecast values and day selection stay present", () => {
-    assert.match(weather, /forecast\.forEach\(\(forecastDay, index\) =>/);
+    assert.match(weather, /weatherForecastData\.forEach\(\(forecastDay, index\) =>/);
     assert.match(weather, /forecastDay\.tempmax/);
     assert.match(weather, /forecastDay\.tempmin/);
     assert.match(weather, /forecastDay\.precipprob/);
