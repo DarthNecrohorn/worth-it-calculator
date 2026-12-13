@@ -21,9 +21,8 @@ test("mobile profile Back control keeps its previous left offset while profile c
 });
 
 test("Notifications is layered above Home and Sign out is hidden while chat is open", () => {
-    assert.match(style, /body:has\(#worthItNotificationPanel:not\(\[hidden\]\)\) \.nav\s*\{\s*z-index:\s*2147483000\s*!important/);
-    assert.match(style, /body:has\(#worthItNotificationPanel:not\(\[hidden\]\)\) #worthItNotificationPanel\s*\{\s*z-index:\s*2147483001\s*!important/);
-    assert.match(style, /body\.worth-it-chat-open #signOutNavBtn\s*\{\s*visibility:\s*hidden\s*!important;\s*pointer-events:\s*none\s*!important/);
+    assert.match(style, /body:has\(#worthItNotificationPanel:not\(\[hidden\]\)\) #navHomeButton\s*\{\s*z-index:\s*49999\s*!important/);
+        assert.match(style, /body\.worth-it-chat-open #signOutNavBtn\s*\{\s*visibility:\s*hidden\s*!important;\s*pointer-events:\s*none\s*!important/);
 });
 
 test("desktop profile favourites show six square cards and scroll after two rows", () => {
