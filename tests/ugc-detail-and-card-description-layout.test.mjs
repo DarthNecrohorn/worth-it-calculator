@@ -73,3 +73,37 @@ test("phone UGC catalogue cards show one ellipsized description line and a promp
     assert.match(latest, /\.ugc-calculator-card \.ugc-card-more\s*\{[\s\S]*?margin:\s*3px 0 0 !important/);
     assert.match(latest, /\.ugc-calculator-card \.ugc-card-byline\s*\{[\s\S]*?margin-top:\s*auto !important/);
 });
+
+
+test("direct UGC deep links wait for the UGC session before opening the selected calculator", () => {
+    const routing = read("routing.js");
+    assert.ok(maker.includes("window.worthItUGCReady=new Promise"));
+    const initStart = maker.indexOf("async function init()");
+    const initEnd = maker.indexOf("window.loadWorthItUGCCatalog", initStart);
+    const init = maker.slice(initStart, initEnd);
+    assert.ok(init.includes("await getSession()"));
+    assert.ok(init.includes("resolveWorthItUGCReady({userId:state.userId})"));
+    assert.ok(routing.includes("Promise.resolve(window.worthItUGCReady).then(openUGCCalculator, openUGCCalculator)"));
+    assert.ok(routing.includes("window.openWorthItUGCCalculator(route.id, { fromUrl: true })"));
+});
+
+test("Favorite UGC links open their exact calculator through SPA routing", () => {
+    const routing = read("routing.js");
+    const profile = read("profile-ui.js");
+    assert.ok(profile.includes('open.href="/calculator/ugc/"+encodeURIComponent(String(item.id||""))'));
+    assert.ok(routing.includes("const ugcCalculatorMatch = path.match"));
+    assert.ok(routing.includes("window.openWorthItUGCCalculator(ugcCalculatorMatch[1].toLowerCase())"));
+});
+
+test("phone Favorite cards restore the title and show a two-line compact description", () => {
+    const latest = css.slice(css.lastIndexOf("/* PR: keep Favorite-card actions"));
+    assert.match(latest, /\.worth-it-profile-favourite-title\s*\{[\s\S]*?display:\s*-webkit-box !important;[\s\S]*?-webkit-line-clamp:\s*2/);
+    assert.match(latest, /\.worth-it-profile-favourite-description\s*\{[\s\S]*?-webkit-line-clamp:\s*2 !important;[\s\S]*?font-size:\s*8\.5px !important/);
+});
+
+test("desktop Favorite card stats and Open control sit lower, and phone catalogue attribution is less lifted", () => {
+    const latest = css.slice(css.lastIndexOf("/* PR: keep Favorite-card actions"));
+    assert.match(latest, /@media\s*\(min-width:\s*701px\)[\s\S]*?\.worth-it-profile-favourite-stats\s*\{[\s\S]*?margin-top:\s*auto !important/);
+    assert.match(latest, /\.worth-it-profile-favourite-open\s*\{[\s\S]*?margin-top:\s*7px !important/);
+    assert.match(latest, /\.ugc-calculator-card \.ugc-card-byline\s*\{[\s\S]*?top:\s*-12px !important/);
+});
