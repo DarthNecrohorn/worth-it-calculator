@@ -506,7 +506,7 @@ async function loadWorthItProfileFavorites(worthItId){
    title.textContent=String(item.title||"Community calculator");card.appendChild(title);
    const description=document.createElement("p");description.className="worth-it-profile-favourite-description";
    const fullDescription=String(item.description||"No description provided.").trim();
-   description.textContent=fullDescription.length>120?fullDescription.slice(0,117).trimEnd()+"…":fullDescription;
+   description.textContent=fullDescription.length>220?fullDescription.slice(0,217).trimEnd()+"…":fullDescription;
    card.appendChild(description);
    card.appendChild(textBadgeMessage("Open calculator to see all the info →")).classList.add("worth-it-profile-favourite-more");
 
