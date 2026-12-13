@@ -3128,3 +3128,56 @@ html[data-worth-it-custom-theme] .ugc-detail-description-editor textarea {
         box-sizing: border-box;
     }
 }
+
+
+/* PR: clearer title/description hierarchy and tighter mobile card rhythm. */
+.worth-it-profile-favourite-description {
+    margin-top: 6px !important;
+    font-size: 14px !important;
+    line-height: 1.35 !important;
+}
+.worth-it-profile-favourite-more {
+    margin-top: 5px !important;
+    font-size: 11px !important;
+    line-height: 1.3 !important;
+}
+
+@media (max-width: 700px) {
+    /* Favorite profile cards: separate title from the description, keep three
+       readable lines, then place the info prompt immediately underneath. */
+    .worth-it-profile-favourite-description {
+        margin-top: 4px !important;
+        -webkit-line-clamp: 3 !important;
+        line-clamp: 3 !important;
+        max-height: 3.75em !important;
+        font-size: 10px !important;
+        line-height: 1.25 !important;
+    }
+    .worth-it-profile-favourite-more {
+        margin-top: 6px !important;
+        max-height: 2.5em;
+        font-size: 9px !important;
+        line-height: 1.25 !important;
+    }
+
+    /* Catalogue cards: one short description line; the prompt sits directly
+       below it, while creator/byline and actions remain in the lower area. */
+    .ugc-calculator-card .ugc-card-description {
+        margin-top: 3px !important;
+        -webkit-line-clamp: 1 !important;
+        line-clamp: 1 !important;
+        max-height: 1.3em !important;
+        font-size: 10px !important;
+        line-height: 1.3 !important;
+        text-overflow: ellipsis;
+    }
+    .ugc-calculator-card .ugc-card-more {
+        margin: 3px 0 0 !important;
+        max-height: 1.4em !important;
+        font-size: 9px !important;
+        line-height: 1.3 !important;
+    }
+    .ugc-calculator-card .ugc-card-byline {
+        margin-top: auto !important;
+    }
+}
