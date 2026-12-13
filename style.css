@@ -25573,11 +25573,8 @@ html[data-theme="light"] #navLinks.nav-links.open {
 
 /* 2026-12-13: Keep Home fixed without shrinking the document, and layer
    navigation popovers above the Home rail only while they are open. */
-body:has(#worthItNotificationPanel:not([hidden])) .nav {
-    z-index: 2147483000 !important;
-}
-body:has(#worthItNotificationPanel:not([hidden])) #worthItNotificationPanel {
-    z-index: 2147483001 !important;
+body:has(#worthItNotificationPanel:not([hidden])) #navHomeButton {
+    z-index: 49999 !important;
 }
 
 /* The secondary navigation row must not remain visible above the full-screen
