@@ -25591,3 +25591,13 @@ body.worth-it-chat-open #signOutNavBtn {
         margin-left: var(--worth-it-home-rail-compact, 72px) !important;
     }
 }
+
+
+/* Follow the chat overlay's actual visible state. Hiding the complete Sign out
+   control avoids the header label leaking through on every chat tab. */
+body:has(#worthItChatOverlay:not([hidden])) #signOutNavBtn,
+body.worth-it-chat-open #signOutNavBtn {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+}
