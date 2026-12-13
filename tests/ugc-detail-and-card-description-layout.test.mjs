@@ -1,0 +1,55 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8");
+const html = read("index.html");
+const css = read("ugc-calculators.css");
+const maker = read("ugc-calculators.js");
+
+test("the UGC owner rating note is a sibling of the policy panel, not stacked inside it", () => {
+    const rowStart = html.indexOf('class="ugc-detail-meta-row ugc-detail-reaction-feedback-row"');
+    const rowEnd = html.indexOf("</div>", html.indexOf('id="ugcDetailReactionPolicyStatus"', rowStart));
+    const noteStart = html.indexOf('id="ugcDetailReactionNote"', rowStart);
+    const feedbackStart = html.indexOf('class="ugc-detail-reaction-feedback"', rowStart);
+    const policyStart = html.indexOf('id="ugcDetailReactionPolicy"', rowStart);
+    assert.ok(rowStart >= 0 && rowEnd > rowStart);
+    assert.ok(noteStart > rowStart && noteStart < feedbackStart);
+    assert.ok(policyStart > feedbackStart);
+    assert.match(html, /id="ugcDetailReactionNote" class="ugc-detail-reaction-note"[^>]*hidden/);
+});
+
+test("owner rating note and policy use side-by-side columns on desktop and phones", () => {
+    assert.match(css, /\.ugc-detail-reaction-feedback-row\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\) minmax\(220px,\s*auto\)/);
+    assert.match(css, /@media\s*\(max-width:\s*700px\)\s*\{[\s\S]*?\.ugc-detail-reaction-feedback-row\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\) minmax\(124px,\s*44%\)/);
+    assert.match(css, /\.ugc-detail-reaction-feedback-row \.ugc-detail-reaction-note\s*\{[\s\S]*?border-radius:\s*9px/);
+});
+
+test("desktop profile Favorites descriptions are larger and capped before overflowing controls", () => {
+    assert.match(css, /\.worth-it-profile-favourite-description\s*\{[\s\S]*?-webkit-line-clamp:\s*4;[\s\S]*?max-height:\s*5\.25em;[\s\S]*?font-size:\s*13px/);
+    assert.match(css, /\.worth-it-profile-favourite-more\s*\{[\s\S]*?margin-top:\s*auto !important/);
+    assert.match(css, /\.worth-it-profile-favourite-owner\s*\{\s*margin-top:\s*0 !important/);
+});
+
+test("phone Favorite cards show three lines of description before the Open prompt", () => {
+    const mobileFavorites = css.slice(css.lastIndexOf("/* The Favorites tile is a little roomier"));
+    assert.match(mobileFavorites, /\.worth-it-profile-favourite-description\s*\{[\s\S]*?-webkit-line-clamp:\s*3;[\s\S]*?max-height:\s*3\.75em;[\s\S]*?font-size:\s*10px/);
+    assert.match(mobileFavorites, /\.worth-it-profile-favourite-more\s*\{[\s\S]*?margin-top:\s*auto !important/);
+    assert.match(mobileFavorites, /\.worth-it-profile-favourite-open/);
+});
+
+test("phone catalogue cards show a shorter two-line description above the Open detail prompt", () => {
+    const mobileCatalog = css.slice(css.lastIndexOf("/* Phone UGC catalogue cards reveal"));
+    assert.match(mobileCatalog, /\.ugc-calculator-card \.ugc-card-description\s*\{[\s\S]*?-webkit-line-clamp:\s*2;[\s\S]*?font-size:\s*10px/);
+    assert.match(mobileCatalog, /\.ugc-calculator-card \.ugc-card-more\s*\{[\s\S]*?display:\s*block !important;[\s\S]*?margin:\s*auto 0 0 !important/);
+    assert.match(mobileCatalog, /\.ugc-calculator-card \.ugc-card-actions\s*\{[\s\S]*?margin-top:\s*0 !important/);
+});
+
+test("UGC catalogue previews append three dots when the source description exceeds the device limit", () => {
+    const start = maker.indexOf("function cardDescriptionPreview(description)");
+    const end = maker.indexOf("function renderCatalog(rows)", start);
+    const preview = maker.slice(start, end);
+    assert.ok(start >= 0 && end > start);
+    assert.match(preview, /const limit=isDesktop\?91:120/);
+    assert.match(preview, /full\.slice\(0,limit\)[\s\S]*?\+"\.\.\."/);
+});
