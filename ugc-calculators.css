@@ -3275,3 +3275,24 @@ html[data-worth-it-custom-theme] .ugc-detail-description-editor textarea {
         margin: 0;
     }
 }
+
+
+/* 2026-12-14: final card rhythm adjustments requested after phone review. */
+@media (min-width: 701px) {
+    .ugc-calculator-card .ugc-card-byline {
+        top: -4px !important;
+    }
+}
+@media (max-width: 700px) {
+    .ugc-calculator-card .ugc-card-description {
+        margin-top: 3px !important;
+    }
+    .ugc-calculator-card .ugc-card-more {
+        margin-top: 0 !important;
+    }
+}
+@media (max-width: 640px) {
+    .worth-it-profile-favourite-description {
+        margin-top: 4px !important;
+    }
+}
