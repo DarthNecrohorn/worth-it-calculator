@@ -3,6 +3,8 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const sb=()=>window.supabaseClient||null;
+let resolveWorthItUGCReady;
+window.worthItUGCReady=new Promise(resolve=>{resolveWorthItUGCReady=resolve;});
 const PERIODS=[
  {value:"today",label:"Today"},{value:"7d",label:"Last 7 days"},{value:"14d",label:"Last 14 days"},
  {value:"1m",label:"Last month"},{value:"3m",label:"Last 3 months"},{value:"6m",label:"Last 6 months"},
@@ -3831,6 +3833,7 @@ function openManualCalculatorMaker(){
 }
 async function init(){
  try{await getSession();}catch(_){state.session=null;state.userId="";}
+ if(resolveWorthItUGCReady){resolveWorthItUGCReady({userId:state.userId});resolveWorthItUGCReady=null;}
  setExploreInitialView(window.location.pathname.startsWith("/calculator/ugc/")?"community":"basic");
  const navActions=$("ugcNavigationActions");if(navActions)navActions.hidden=!state.userId;
  $("ugcCatalogJumpButton")?.addEventListener("click",()=>{void switchCalculatorExploreView("community");});
