@@ -738,7 +738,9 @@
         installCalculatorBilling();
         const section = $("webShopSection");
         if(section){
-            section.style.display = "none";
+            const initialPath = String(window.location.pathname || "/").replace(/\/+$/, "") || "/";
+            const isDirectWebShopRoute = initialPath === "/web-shop";
+            if(!isDirectWebShopRoute) section.style.display = "none";
             setWebShopTheme((function(){try{return localStorage.getItem("worthItWebShopTheme")||"dark";}catch(_){return "dark";}})());
             section.querySelectorAll("[data-webshop-category]").forEach(button=>{
                 button.addEventListener("click",()=>setCalcShopCategory(button.getAttribute("data-webshop-category")));
