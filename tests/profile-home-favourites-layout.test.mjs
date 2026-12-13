@@ -22,30 +22,32 @@ test("mobile profile Back control keeps its previous left offset while profile c
 
 test("Notifications is layered above Home and Sign out is hidden while chat is open", () => {
     assert.match(style, /body:has\(#worthItNotificationPanel:not\(\[hidden\]\)\) #navHomeButton\s*\{\s*z-index:\s*49999\s*!important/);
-        assert.match(style, /body\.worth-it-chat-open #signOutNavBtn\s*\{\s*visibility:\s*hidden\s*!important;\s*pointer-events:\s*none\s*!important/);
+        assert.match(style, /body:has\(#worthItChatOverlay:not\(\[hidden\]\)\) #signOutNavBtn,[\s\S]*?display:\s*none\s*!important/);
 });
 
-test("desktop profile favourites show six square cards and scroll after two rows", () => {
-    assert.match(ugc, /\.worth-it-profile-favourite-grid\s*\{[\s\S]*?grid-template-columns:\s*repeat\(6,\s*minmax\(0,\s*1fr\)\)\s*!important/);
-    assert.match(ugc, /max-height:\s*calc\(\(100cqw - 65px\) \/ 3 \+ 13px\)\s*!important/);
+test("desktop profile favourites show five square cards and scroll after two rows", () => {
+    assert.match(ugc, /\.worth-it-profile-favourite-grid\s*\{[\s\S]*?grid-template-columns:\s*repeat\(5,\s*minmax\(0,\s*1fr\)\)\s*!important/);
+    assert.match(ugc, /max-height:\s*calc\(\(100cqw - 52px\) \* 2 \/ 5 \+ 13px\)\s*!important/);
     assert.match(ugc, /overflow-y:\s*auto\s*!important/);
     assert.match(ugc, /\.worth-it-profile-favourite-card\s*\{[\s\S]*?aspect-ratio:\s*1\s*\/\s*1\s*!important/);
 });
 
-test("phone profile favourites show three square cards per row and scroll after two rows", () => {
+test("phone profile favourites show two square cards per row and scroll after two rows", () => {
     const phone = ugc.slice(ugc.lastIndexOf("@media (max-width: 640px)"));
-    assert.match(phone, /grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)\s*!important/);
-    assert.match(phone, /max-height:\s*calc\(\(100cqw - 18px\) \* 2 \/ 3 \+ 9px\)\s*!important/);
+    assert.match(phone, /grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)\s*!important/);
+    assert.match(phone, /max-height:\s*100cqw\s*!important/);
     assert.match(ugc, /overflow-y:\s*auto\s*!important/);
     assert.match(phone, /\.worth-it-profile-favourite-title,\s*\.worth-it-profile-favourite-description\s*\{\s*display:\s*none\s*!important/);
 });
 
-test("favourite cards use only the primary category and a 120-character desktop description preview", () => {
+test("favourite cards use only the primary category and a 220-character desktop description preview", () => {
     assert.match(profile, /get_worth_it_profile_favorite_calculators/);
     assert.doesNotMatch(profile, /const subcategories\s*=/);
-    assert.match(profile, /fullDescription\.length>120\?fullDescription\.slice\(0,117\)\.trimEnd\(\)\+"…"/);
+    assert.match(profile, /fullDescription\.length>220\?fullDescription\.slice\(0,217\)\.trimEnd\(\)\+"…"/);
     assert.match(profile, /appendProfileUgcStat\(stats,"👁",item\.views,"Views"\)/);
     assert.match(profile, /appendProfileUgcStat\(stats,"★",item\.favorites,"Favourites"\)/);
+    assert.match(ugc, /\.worth-it-profile-favourite-description\s*\{[\s\S]*?-webkit-line-clamp:\s*4/);
+    assert.match(ugc, /\.worth-it-profile-favourite-owner\s*\{[\s\S]*?width:\s*fit-content\s*!important/);
 });
 
 test("updated profile and styling assets have distinct cache revisions", () => {
