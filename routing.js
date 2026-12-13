@@ -250,12 +250,19 @@
         const path = normalizePath(url.pathname);
         const connectionMatch = path.match(/^\/profile\/(\d+)\/(friends|followers|following)$/);
         const profileMatch = path.match(/^\/profile\/(\d+)$/);
-        if (!connectionMatch && !profileMatch) return;
+        const ugcCalculatorMatch = path.match(/^\/calculator\/ugc\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i);
+        if (!connectionMatch && !profileMatch && !ugcCalculatorMatch) return;
+
+        event.preventDefault();
+        if (ugcCalculatorMatch) {
+            if (typeof window.openWorthItUGCCalculator === "function") {
+                window.openWorthItUGCCalculator(ugcCalculatorMatch[1].toLowerCase());
+            }
+            return;
+        }
 
         const id = Number((connectionMatch || profileMatch)[1]);
         if (!Number.isSafeInteger(id) || id < 1) return;
-
-        event.preventDefault();
         if (connectionMatch && typeof window.openWorthItProfileConnections === "function") {
             window.openWorthItProfileConnections(id, connectionMatch[2]);
         } else if (typeof window.openWorthItProfile === "function") {
@@ -392,8 +399,15 @@
             }
 
             if (route.kind === "ugc-calculator") {
-                if (typeof window.openWorthItUGCCalculator === "function") {
-                    window.openWorthItUGCCalculator(route.id, { fromUrl: true });
+                const openUGCCalculator = function () {
+                    if (typeof window.openWorthItUGCCalculator === "function") {
+                        window.openWorthItUGCCalculator(route.id, { fromUrl: true });
+                    }
+                };
+                if (window.worthItUGCReady && typeof window.worthItUGCReady.then === "function") {
+                    Promise.resolve(window.worthItUGCReady).then(openUGCCalculator, openUGCCalculator);
+                } else {
+                    openUGCCalculator();
                 }
                 return;
             }

@@ -37,7 +37,8 @@ test("phone profile favourites show two square cards per row and scroll after tw
     assert.match(phone, /grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)\s*!important/);
     assert.match(phone, /max-height:\s*100cqw\s*!important/);
     assert.match(ugc, /overflow-y:\s*auto\s*!important/);
-    assert.match(phone, /\.worth-it-profile-favourite-title,\s*\.worth-it-profile-favourite-description\s*\{\s*display:\s*none\s*!important/);
+    assert.match(phone, /\.worth-it-profile-favourite-title\s*\{[\s\S]*?display:\s*-webkit-box\s*!important/);
+    assert.match(phone, /\.worth-it-profile-favourite-description\s*\{[\s\S]*?-webkit-line-clamp:\s*2\s*!important/);
 });
 
 test("favourite cards use only the primary category and a 220-character desktop description preview", () => {

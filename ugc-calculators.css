@@ -3181,3 +3181,68 @@ html[data-worth-it-custom-theme] .ugc-detail-description-editor textarea {
         margin-top: auto !important;
     }
 }
+
+
+/* PR: keep Favorite-card actions near the bottom while restoring the mobile title. */
+@media (max-width: 640px) {
+    .worth-it-profile-favourite-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        max-height: 100cqw !important;
+    }
+}
+
+@media (min-width: 701px) {
+    .worth-it-profile-favourite-stats {
+        margin-top: auto !important;
+    }
+    .worth-it-profile-favourite-open {
+        margin-top: 7px !important;
+    }
+}
+
+@media (max-width: 640px) {
+    .worth-it-profile-favourite-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        max-height: 100cqw !important;
+    }
+
+    .worth-it-profile-favourite-card {
+        gap: 3px !important;
+    }
+    .worth-it-profile-favourite-title {
+        display: -webkit-box !important;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+        max-height: 2.24em;
+        margin: 0 !important;
+        overflow: hidden !important;
+        font-size: 10px !important;
+        line-height: 1.12 !important;
+    }
+    .worth-it-profile-favourite-description {
+        display: -webkit-box !important;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2 !important;
+        line-clamp: 2 !important;
+        max-height: 2.3em !important;
+        margin-top: 2px !important;
+        overflow: hidden !important;
+        font-size: 8.5px !important;
+        line-height: 1.15 !important;
+    }
+    .worth-it-profile-favourite-more {
+        margin-top: auto !important;
+        max-height: 2.3em !important;
+        font-size: 7.5px !important;
+        line-height: 1.15 !important;
+    }
+    .worth-it-profile-favourite-open {
+        margin-top: 4px !important;
+    }
+
+    /* Move attribution and its statistics slightly down inside phone UGC tiles. */
+    .ugc-calculator-card .ugc-card-byline {
+        top: -12px !important;
+    }
+}
