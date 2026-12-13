@@ -3318,3 +3318,20 @@ html[data-worth-it-custom-theme] .ugc-detail-description-editor textarea {
         line-height: 1.15 !important;
     }
 }
+
+
+/* 2026-12-14: phone-only spacing after the next handset review. */
+@media (max-width: 640px) {
+    /* Move the Favorites summary closer to its Open prompt. */
+    .worth-it-profile-favourite-description {
+        margin-top: 8px !important;
+    }
+
+    /* Lift the catalogue summary and its Open prompt together by 10px. */
+    .ugc-calculator-card .ugc-card-description {
+        margin-top: -7px !important;
+    }
+    .ugc-calculator-card .ugc-card-more {
+        margin-top: 0 !important;
+    }
+}
