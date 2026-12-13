@@ -1134,7 +1134,7 @@ test("Member profile UGC favourites render compact primary-category cards with c
     assert.match(profile, /PROFILE_UGC_CATEGORY_LABELS/);
     assert.doesNotMatch(profile, /const subcategories\s*=/);
     assert.doesNotMatch(profile, /ugc-profile-favourite-tag/);
-    assert.match(profile, /fullDescription\.length>120\?fullDescription\.slice\(0,117\)\.trimEnd\(\)\+"…"/);
+    assert.match(profile, /fullDescription\.length>220\?fullDescription\.slice\(0,217\)\.trimEnd\(\)\+"…"/);
     assert.match(profile, /Made by @/);
     assert.match(profile, /appendProfileUgcStat\(stats,"👁",item\.views,"Views"\)/);
     assert.match(profile, /appendProfileUgcStat\(stats,"👍",item\.likes,"Likes"\)/);
