@@ -35,7 +35,7 @@ test("phone Favorite cards show three lines of description before the Open promp
     const mobileFavorites = css.slice(css.lastIndexOf("/* The Favorites tile is a little roomier"));
     assert.match(mobileFavorites, /\.worth-it-profile-favourite-description\s*\{[\s\S]*?-webkit-line-clamp:\s*3;[\s\S]*?max-height:\s*3\.75em;[\s\S]*?font-size:\s*10px/);
     assert.match(mobileFavorites, /\.worth-it-profile-favourite-more\s*\{[\s\S]*?margin-top:\s*auto !important/);
-    assert.match(mobileFavorites, /\.worth-it-profile-favourite-open/);
+    assert.match(css, /\.worth-it-profile-favourite-open\s*\{[\s\S]*?min-height:\s*20px !important/);
 });
 
 test("phone catalogue cards show a shorter two-line description above the Open detail prompt", () => {
