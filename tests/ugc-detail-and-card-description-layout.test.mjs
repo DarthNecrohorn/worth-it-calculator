@@ -118,3 +118,28 @@ test("UGC anchor clicks are handled before numeric profile-ID parsing", () => {
     const parseProfileId = handler.indexOf("const id = Number((connectionMatch || profileMatch)[1])");
     assert.ok(openUGC >= 0 && parseProfileId > openUGC);
 });
+
+
+test("phone UGC catalogue spacing and desktop creator attribution use the requested positions", () => {
+    const latest = css.slice(css.lastIndexOf("/* 2026-12-14: fine-tune attribution"));
+    assert.match(latest, /@media\s*\(min-width:\s*701px\)[\s\S]*?\.ugc-calculator-card \.ugc-card-byline\s*\{[\s\S]*?top:\s*-10px !important/);
+    assert.match(latest, /@media\s*\(max-width:\s*700px\)[\s\S]*?\.ugc-calculator-card \.ugc-card-description\s*\{[\s\S]*?margin-top:\s*7px !important/);
+    assert.match(latest, /\.ugc-calculator-card \.ugc-card-more\s*\{[\s\S]*?margin:\s*1px 0 0 !important/);
+});
+
+test("phone UGC detail toolbar clears the fixed Home rail", () => {
+    const latest = css.slice(css.lastIndexOf("/* 2026-12-14: fine-tune attribution"));
+    assert.match(latest, /#ugcDetailSection \.ugc-detail-toolbar\s*\{[\s\S]*?padding-left:\s*calc\(var\(--worth-it-home-rail-compact,\s*72px\) - 12px\)/);
+    assert.match(latest, /flex-wrap:\s*wrap/);
+});
+
+test("each UGC catalogue card opens its own calculator ID, including future cards", () => {
+    const start = maker.indexOf("function renderCatalog(rows)");
+    const end = maker.indexOf("function catalogPageSize()", start);
+    const render = maker.slice(start, end);
+    assert.ok(start >= 0 && end > start);
+    assert.match(render, /card\.dataset\.ugcId=String\(item\.id\|\|""\)/);
+    assert.equal((render.match(/window\.openWorthItUGCCalculator\(item\.id\)/g) || []).length, 2);
+    assert.match(maker, /window\.openWorthItUGCCalculator=function\(id,options\)/);
+    assert.match(maker, /WORTH_IT_SET_ROUTE\("\/calculator\/ugc\/"\+clean\)/);
+});
