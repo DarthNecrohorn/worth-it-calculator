@@ -25344,15 +25344,7 @@ html[data-theme="light"] .auth-modal-overlay .auth-field input:is([type="passwor
     }
 }
 
-body {
-    padding-left: var(--worth-it-home-rail-compact) !important;
-    transition: padding-left .22s ease;
-}
-
-body.worth-it-chat-open {
-    padding-left: 0 !important;
-    transition: none !important;
-}
+/* The Home rail is fixed UI and must not reduce the site's layout width. */
 
 .nav-home-button {
     position: fixed !important;
@@ -25575,5 +25567,30 @@ html[data-theme="light"] #navLinks.nav-links.open {
     .worth-it-profile-container{
         width:calc(100% - 24px) !important;
         max-width:none !important;
+    }
+}
+
+
+/* 2026-12-13: Keep Home fixed without shrinking the document, and layer
+   navigation popovers above the Home rail only while they are open. */
+body:has(#worthItNotificationPanel:not([hidden])) .nav {
+    z-index: 2147483000 !important;
+}
+body:has(#worthItNotificationPanel:not([hidden])) #worthItNotificationPanel {
+    z-index: 2147483001 !important;
+}
+
+/* The secondary navigation row must not remain visible above the full-screen
+   chat conversation on phones or desktop. Visibility preserves its layout. */
+body.worth-it-chat-open #signOutNavBtn {
+    visibility: hidden !important;
+    pointer-events: none !important;
+}
+
+/* Keep the phone Back control at its existing screen position while the
+   profile content itself regains the full viewport width. */
+@media (max-width: 600px) {
+    .worth-it-profile-toolbar {
+        margin-left: var(--worth-it-home-rail-compact, 72px) !important;
     }
 }
