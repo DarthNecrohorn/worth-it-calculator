@@ -500,18 +500,14 @@ async function loadWorthItProfileFavorites(worthItId){
    }
    const category=document.createElement("span");category.className="worth-it-profile-favourite-category";
    category.textContent=PROFILE_UGC_CATEGORY_LABELS[item.category]||"Other";head.appendChild(category);
-   const subcategories=Array.isArray(item.subcategories)?item.subcategories:[];
-   subcategories.slice(0,3).forEach(key=>{
-    const label=PROFILE_UGC_CATEGORY_LABELS[String(key)]||"";
-    if(!label)return;
-    const tag=document.createElement("span");tag.className="worth-it-profile-favourite-tag";tag.textContent=label;head.appendChild(tag);
-   });
    card.appendChild(head);
 
    const title=document.createElement("h3");title.className="worth-it-profile-favourite-title";
    title.textContent=String(item.title||"Community calculator");card.appendChild(title);
    const description=document.createElement("p");description.className="worth-it-profile-favourite-description";
-   description.textContent=String(item.description||"No description provided.");card.appendChild(description);
+   const fullDescription=String(item.description||"No description provided.").trim();
+   description.textContent=fullDescription.length>120?fullDescription.slice(0,117).trimEnd()+"…":fullDescription;
+   card.appendChild(description);
    card.appendChild(textBadgeMessage("Open calculator to see all the info →")).classList.add("worth-it-profile-favourite-more");
 
    const ownerUsername=String(item.owner_username||"").trim().replace(/^@+/,"");
