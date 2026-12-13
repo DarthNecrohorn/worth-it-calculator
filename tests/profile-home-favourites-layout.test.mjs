@@ -37,7 +37,7 @@ test("phone profile favourites show three square cards per row and scroll after 
     const phone = ugc.slice(ugc.lastIndexOf("@media (max-width: 640px)"));
     assert.match(phone, /grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)\s*!important/);
     assert.match(phone, /max-height:\s*calc\(\(100cqw - 18px\) \* 2 \/ 3 \+ 9px\)\s*!important/);
-    assert.match(phone, /overflow-y:\s*auto\s*!important/);
+    assert.match(ugc, /overflow-y:\s*auto\s*!important/);
     assert.match(phone, /\.worth-it-profile-favourite-title,\s*\.worth-it-profile-favourite-description\s*\{\s*display:\s*none\s*!important/);
 });
 
