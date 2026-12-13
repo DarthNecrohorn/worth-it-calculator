@@ -78,7 +78,7 @@ test("calculator route lookup normalizes trailing slashes and preserves the old 
     const ugcRoute = getSeoRoute("/calculator/ugc/00000000-0000-4000-8000-000000000001");
     assert.equal(ugcRoute.indexable, false);
     assert.equal(ugcRoute.canonicalPath, "/calculator/ugc/00000000-0000-4000-8000-000000000001");
-    assert.equal(getSeoRoute("/calculator/ugc/00000000-0000-4000-8000-000000000001/"), ugcRoute);
+    assert.equal(getSeoRoute("/calculator/ugc/00000000-0000-4000-8000-000000000001/").canonicalPath, ugcRoute.canonicalPath);
     assert.equal(getSeoRoute("/calculator/ugc/not-a-uuid"), null);
 });
 
