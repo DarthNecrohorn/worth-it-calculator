@@ -202,6 +202,8 @@ test("existing community canonical and JSON-LD origins migrate to the configured
 });
 
 test("Web Shop is server-rendered with its own canonical SEO metadata and UGC IDs stay non-indexable", () => {
+    const shopFunction = readFileSync(new URL("../functions/web-shop.js", import.meta.url), "utf8");
+    assert.match(shopFunction, /serveSeoPage/);
     const shopRoute = getSeoRoute("/web-shop");
     const shopHtml = [
         "<html><head></head><body>",
