@@ -4,6 +4,24 @@ export const HOME_ROUTE = Object.freeze({"path":"/","canonicalPath":"/","title":
 
 export const COMMUNITY_ROUTE = Object.freeze({"path":"/community","canonicalPath":"/community","title":"Worth It Community — Make Smarter Decisions Together","description":"Explore practical calculators and join the Worth It community to talk about cars, technology, money, home costs, and everyday purchases."});
 
+export const WEB_SHOP_ROUTE = Object.freeze({
+  path: "/web-shop",
+  canonicalPath: "/web-shop",
+  title: "Worth It Web Shop — Premium & Digital Economy",
+  description: "Explore Worth It Premium and Premium Lite options, digital CALC currency and WIP rewards in the Worth It Web Shop.",
+  pageType: "shop",
+  heading: "Web Shop",
+  intro: "Explore the Worth It digital economy in one place. Review optional Premium memberships, CALC currency and WIP rewards for using community calculators.",
+  highlights: [
+    "Compare Premium and Premium Lite membership options.",
+    "Review CALC and WIP balances and available digital options.",
+    "Purchases are optional; community calculator access and rewards follow the published account rules."
+  ],
+  indexable: true,
+  sectionId: "webShopSection"
+});
+
+
 export const BASIC_CALCULATOR_ROUTE = Object.freeze({
   "path": "/calculators/basic-calculator",
   "canonicalPath": "/calculators/basic-calculator",
@@ -1072,6 +1090,7 @@ export const CALCULATOR_ROUTES = Object.freeze([
 const ROUTES = new Map([
  [HOME_ROUTE.path, HOME_ROUTE],
  [COMMUNITY_ROUTE.path, COMMUNITY_ROUTE],
+ [WEB_SHOP_ROUTE.path, WEB_SHOP_ROUTE],
  [BASIC_CALCULATOR_ROUTE.path, BASIC_CALCULATOR_ROUTE],
  ...TOOL_ROUTES.map(route=>[route.path,route]),
  ...CALCULATOR_ROUTES.map(route=>[route.path,route])
@@ -1091,12 +1110,25 @@ export function normalizeSeoPath(pathname) {
 
 export function getSeoRoute(pathname) {
  const path=normalizeSeoPath(pathname);
- return ROUTES.get(path)||LEGACY_CALCULATOR_ROUTES.get(path)||null;
+ const route = ROUTES.get(path) || LEGACY_CALCULATOR_ROUTES.get(path);
+ if(route) return route;
+ const ugcMatch = path.match(/^\/calculator\/ugc\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i);
+ if(ugcMatch){
+  const canonicalPath = "/calculator/ugc/" + ugcMatch[1].toLowerCase();
+  return Object.freeze({
+   path: canonicalPath,
+   canonicalPath,
+   title: "Community Calculator | Worth It",
+   description: "This community calculator is available to signed-in Worth It members.",
+   indexable: false
+  });
+ }
+ return null;
 }
 
 export function getSitemapRoutes() {
  return [
-  HOME_ROUTE, COMMUNITY_ROUTE, BASIC_CALCULATOR_ROUTE,
+  HOME_ROUTE, COMMUNITY_ROUTE, WEB_SHOP_ROUTE, BASIC_CALCULATOR_ROUTE,
   ...TOOL_ROUTES.filter(route=>route.indexable!==false),
   ...CALCULATOR_ROUTES.filter(route=>route.indexable===true)
  ];
