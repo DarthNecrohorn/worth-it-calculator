@@ -1,4 +1,4 @@
-import { getSeoRoute, SITE_NAME } from "./seo-routes.mjs";
+import { getSeoRoute, SITE_NAME } from "./seo-routes.mjs?v=web-shop-seo-and-ugc-canonical-20261214a";
 
 function upsertMeta(attribute, key, content) {
     const selector = "meta[" + attribute + "]";
@@ -44,7 +44,9 @@ function updateRouteContent(route) {
     eyebrow.className = "seo-route-intro-eyebrow";
     eyebrow.textContent = route.pageType === "tool"
         ? "WORTH IT · PRACTICAL TOOL"
-        : "WORTH IT · CALCULATOR";
+        : route.pageType === "shop"
+            ? "WORTH IT · DIGITAL ECONOMY"
+            : "WORTH IT · CALCULATOR";
 
     const heading = document.createElement("h1");
     heading.id = "seoRouteHeading";

@@ -294,3 +294,26 @@ test("mobile economy header keeps all three wallet buttons visible without shift
     assert.doesNotMatch(mobileOffsets, /calc-(?:wallet|wip)-nav\s*\{[^}]*display:inline-flex!important/);
     assert.match(html, /mobile-header-offsets=20261110e/);
 });
+
+ 
+test("a direct Web Shop refresh does not get hidden by the later wallet initialiser", () => {
+    const start = economy.indexOf("function init()");
+    const end = economy.indexOf('if(document.readyState === "loading")', start);
+    const init = economy.slice(start, end);
+    assert.ok(start >= 0 && end > start);
+    assert.ok(init.includes('const isDirectWebShopRoute = initialPath === "/web-shop"'));
+    assert.ok(init.includes('if(!isDirectWebShopRoute) section.style.display = "none"'));
+});
+
+test("phone Web Shop heading clears more of the fixed Home rail", () => {
+    const latest = shopCss.slice(shopCss.lastIndexOf("2026-12-14: on phones, offset the Web Shop heading"));
+    assert.ok(latest.includes("padding-left: 68px;"));
+});
+
+test("phone catalogue and Favorites card spacing and desktop attribution use the latest requested offsets", () => {
+    const latest = ugcCss.slice(ugcCss.lastIndexOf("2026-12-14: final card rhythm adjustments"));
+    assert.ok(latest.includes("top: -4px !important"));
+    assert.ok(latest.includes("margin-top: 3px !important"));
+    assert.ok(latest.includes("margin-top: 0 !important"));
+    assert.ok(latest.includes("margin-top: 4px !important"));
+});

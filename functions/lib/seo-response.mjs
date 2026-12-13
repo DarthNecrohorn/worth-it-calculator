@@ -58,7 +58,11 @@ function replacePriorCanonicalOrigin(html, canonicalOrigin) {
 function renderSeoRouteContent(route) {
     if (!route || !route.pageType || route.indexable !== true) return "";
     const heading = route.heading || route.title;
-    const eyebrow = route.pageType === "tool" ? "WORTH IT · PRACTICAL TOOL" : "WORTH IT · CALCULATOR";
+    const eyebrow = route.pageType === "tool"
+        ? "WORTH IT · PRACTICAL TOOL"
+        : route.pageType === "shop"
+            ? "WORTH IT · DIGITAL ECONOMY"
+            : "WORTH IT · CALCULATOR";
     const highlights = Array.isArray(route.highlights)
         ? route.highlights.filter((item) => typeof item === "string" && item.trim())
         : [];
@@ -145,7 +149,7 @@ export function applySeoMetadata(html, route, request, env = {}) {
     output = upsertSeoRouteContent(output, route);
     if (route.pageType && route.indexable === true) {
         output = setElementDisplay(output, "homePage", "none");
-        if (route.pageType === "tool" && route.sectionId) {
+        if ((route.pageType === "tool" || route.pageType === "shop") && route.sectionId) {
             output = setElementDisplay(output, route.sectionId, "block");
         } else if (route.pageType === "calculator" && route.viewId) {
             output = setElementDisplay(output, route.viewId, "block");
