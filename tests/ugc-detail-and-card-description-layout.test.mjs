@@ -107,3 +107,14 @@ test("desktop Favorite card stats and Open control sit lower, and phone catalogu
     assert.match(latest, /\.worth-it-profile-favourite-open\s*\{[\s\S]*?margin-top:\s*7px !important/);
     assert.match(latest, /\.ugc-calculator-card \.ugc-card-byline\s*\{[\s\S]*?top:\s*-12px !important/);
 });
+
+
+test("UGC anchor clicks are handled before numeric profile-ID parsing", () => {
+    const routing = read("routing.js");
+    const handlerStart = routing.indexOf("const ugcCalculatorMatch = path.match");
+    const handlerEnd = routing.indexOf("    });", handlerStart);
+    const handler = routing.slice(handlerStart, handlerEnd);
+    const openUGC = handler.indexOf("if (ugcCalculatorMatch)");
+    const parseProfileId = handler.indexOf("const id = Number((connectionMatch || profileMatch)[1])");
+    assert.ok(openUGC >= 0 && parseProfileId > openUGC);
+});
