@@ -8,6 +8,7 @@ import {
     COMMUNITY_ROUTE,
     HOME_ROUTE,
     TOOL_ROUTES,
+    WEB_SHOP_ROUTE,
     getCalculatorSlugForType,
     getCalculatorTypeForSlug,
     getSeoRoute,
@@ -19,12 +20,13 @@ import { createRobotsResponse, createSitemapResponse } from "../functions/lib/se
 test("SEO route manifest contains all public tools and built-in calculators exactly once", () => {
     assert.equal(TOOL_ROUTES.length, 14);
     assert.equal(CALCULATOR_ROUTES.length, 50);
-    assert.equal(getSitemapRoutes().length, 39);
+    assert.equal(getSitemapRoutes().length, 40);
 
     const paths = getSitemapRoutes().map((route) => route.path);
     assert.equal(new Set(paths).size, paths.length);
     assert.equal(getSeoRoute("/"), HOME_ROUTE);
     assert.equal(getSeoRoute("/community"), COMMUNITY_ROUTE);
+    assert.equal(getSeoRoute("/web-shop"), WEB_SHOP_ROUTE);
     assert.equal(getSeoRoute("/calculators/basic-calculator"), BASIC_CALCULATOR_ROUTE);
 });
 
@@ -73,7 +75,11 @@ test("calculator route lookup normalizes trailing slashes and preserves the old 
     assert.equal(getSeoRoute("/calculator/0"), BASIC_CALCULATOR_ROUTE);
     assert.equal(getCalculatorTypeForSlug("basic-calculator"), "basic");
     assert.equal(getCalculatorSlugForType("scientific"), "basic-calculator");
-    assert.equal(getSeoRoute("/calculator/ugc/00000000-0000-4000-8000-000000000001"), null);
+    const ugcRoute = getSeoRoute("/calculator/ugc/00000000-0000-4000-8000-000000000001");
+    assert.equal(ugcRoute.indexable, false);
+    assert.equal(ugcRoute.canonicalPath, "/calculator/ugc/00000000-0000-4000-8000-000000000001");
+    assert.equal(getSeoRoute("/calculator/ugc/00000000-0000-4000-8000-000000000001/"), ugcRoute);
+    assert.equal(getSeoRoute("/calculator/ugc/not-a-uuid"), null);
 });
 
 test("only calculator routes with an existing calculation implementation are indexable", () => {
@@ -94,7 +100,8 @@ test("all indexable public tool and calculator routes have unique server-rendere
         ...TOOL_ROUTES.map((route) => route.sectionId),
         "genericApp",
         "carsApp",
-        "calculatorApp"
+        "calculatorApp",
+        "webShopSection"
     ];
     const sections = targetIds.map((id) =>
         '<section id="' + id + '" class="app" style="display:none;"></section>'
@@ -108,6 +115,7 @@ test("all indexable public tool and calculator routes have unique server-rendere
     ].join("");
     const routes = [
         ...TOOL_ROUTES,
+        WEB_SHOP_ROUTE,
         BASIC_CALCULATOR_ROUTE,
         ...CALCULATOR_ROUTES.filter((route) => route.indexable)
     ];
@@ -193,6 +201,28 @@ test("existing community canonical and JSON-LD origins migrate to the configured
     assert.doesNotMatch(output, /old-project\.pages\.dev/);
 });
 
+test("Web Shop is server-rendered with its own canonical SEO metadata and UGC IDs stay non-indexable", () => {
+    const shopRoute = getSeoRoute("/web-shop");
+    const shopHtml = [
+        "<html><head></head><body>",
+        '<section id="seoRouteContent" class="seo-route-intro" hidden></section>',
+        '<main id="app"><section id="homePage"></section><section id="webShopSection" style="display:none;"></section></main>',
+        "</body></html>"
+    ].join("");
+    const shopOutput = applySeoMetadata(shopHtml, shopRoute, new Request("https://worth-it.example/web-shop"));
+    assert.ok(shopOutput.includes("<title>Worth It Web Shop — Premium &amp; Digital Economy</title>"));
+    assert.ok(shopOutput.includes('rel="canonical" href="https://worth-it.example/web-shop"'));
+    assert.ok(shopOutput.includes('id="webShopSection" style="display:block;"'));
+    assert.ok(shopOutput.includes("WORTH IT · DIGITAL ECONOMY"));
+
+    const ugcPath = "/calculator/ugc/685bb587-aa8e-4a48-aba0-3e7d33c641c5";
+    const ugcRoute = getSeoRoute(ugcPath);
+    const ugcOutput = applySeoMetadata("<html><head></head><body>UGC detail</body></html>", ugcRoute, new Request("https://worth-it.example" + ugcPath));
+    assert.ok(ugcOutput.includes('name="robots" content="noindex, nofollow, noarchive"'));
+    assert.ok(ugcOutput.includes('rel="canonical" href="https://worth-it.example' + ugcPath + '"'));
+    assert.equal(getSitemapRoutes().some(route => route.path.startsWith("/calculator/ugc/")), false);
+});
+
 test("generated sitemap contains all public canonical routes on the configured origin", async () => {
     const request = new Request("https://worth-it-calculator.pages.dev/sitemap.xml");
     const response = createSitemapResponse(request, {
@@ -204,10 +234,11 @@ test("generated sitemap contains all public canonical routes on the configured o
     assert.equal(response.status, 200);
     assert.match(response.headers.get("content-type"), /application\/xml/);
     assert.match(response.headers.get("X-Robots-Tag"), /noindex, nofollow, noarchive/);
-    assert.equal(urlCount, 39);
+    assert.equal(urlCount, 40);
     assert.match(xml, /https:\/\/future-domain\.example\//);
     assert.match(xml, /https:\/\/future-domain\.example\/tools\/qr-code-generator/);
     assert.match(xml, /https:\/\/future-domain\.example\/calculators\/savings/);
+    assert.match(xml, /https:\/\/future-domain\.example\/web-shop/);
     assert.doesNotMatch(xml, /calculators\/fuel-cost/);
     assert.doesNotMatch(xml, /calculators\/mortgage-affordability/);
     assert.doesNotMatch(xml, /pages\.dev/);
