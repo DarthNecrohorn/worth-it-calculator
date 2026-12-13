@@ -43,7 +43,7 @@ test("all existing forecast values and day selection stay present", () => {
     assert.match(weather, /forecastDay\.tempmax/);
     assert.match(weather, /forecastDay\.tempmin/);
     assert.match(weather, /forecastDay\.precipprob/);
-    assert.match(weather, /selectForecastDay\(forecast, index\)/);
+    assert.match(weather, /selectForecastDay\(weatherForecastData, index\)/);
     assert.match(weather, /weather-forecast-card/);
 });
 
