@@ -3000,3 +3000,131 @@ html[data-worth-it-custom-theme] .ugc-detail-description-editor textarea {
         line-height: 1.1 !important;
     }
 }
+
+
+/* 2026-12-13: keep the owner-only rating explanation beside the policy toggle.
+   The message occupies the left column and the owner setting stays on the right. */
+.ugc-detail-reaction-feedback-row {
+    grid-template-columns: minmax(0, 1fr) minmax(220px, auto);
+    align-items: stretch;
+    gap: 12px;
+}
+.ugc-detail-reaction-feedback {
+    width: 220px;
+    max-width: 220px;
+}
+.ugc-detail-reaction-feedback-row .ugc-detail-reaction-note {
+    align-self: stretch;
+    min-width: 0;
+    width: auto;
+    margin: 0 !important;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    background: var(--surface-soft);
+    color: var(--text);
+    font-size: 11px;
+    font-weight: 750;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+/* Favorite calculator tiles have more room for a useful description than the
+   compact catalogue tiles. Clamp lines and height so the action controls stay
+   inside each square card. */
+.worth-it-profile-favourite-description {
+    display: -webkit-box !important;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+    max-height: 5.25em;
+    overflow: hidden;
+    font-size: 13px !important;
+    line-height: 1.32 !important;
+}
+.worth-it-profile-favourite-more {
+    margin-top: auto !important;
+    max-height: 2.8em;
+    overflow: hidden;
+}
+.worth-it-profile-favourite-owner {
+    margin-top: 0 !important;
+}
+
+/* Phone UGC catalogue cards reveal a short description above the detail prompt.
+   Catalogue descriptions are capped at two lines; Favorite cards show three. */
+@media (max-width: 700px) {
+    .ugc-calculator-card .ugc-card-description {
+        display: -webkit-box !important;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+        max-height: 2.6em;
+        min-height: 0;
+        flex: 0 1 auto;
+        margin: 0;
+        overflow: hidden !important;
+        font-size: 10px !important;
+        line-height: 1.3 !important;
+    }
+    .ugc-calculator-card .ugc-card-more {
+        display: block !important;
+        margin: auto 0 0 !important;
+        max-height: 2.6em;
+        overflow: hidden;
+        font-size: 9px !important;
+        line-height: 1.3 !important;
+    }
+    .ugc-calculator-card .ugc-card-byline {
+        margin-top: 0 !important;
+        margin-bottom: 0 !important;
+    }
+    .ugc-calculator-card .ugc-card-actions {
+        margin-top: 0 !important;
+    }
+
+    /* The Favorites tile is a little roomier: show three lines of summary,
+       then the Open prompt, creator, counts and action button. */
+    .worth-it-profile-favourite-description {
+        display: -webkit-box !important;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 3;
+        line-clamp: 3;
+        max-height: 3.75em;
+        overflow: hidden;
+        font-size: 10px !important;
+        line-height: 1.25 !important;
+    }
+    .worth-it-profile-favourite-more {
+        margin-top: auto !important;
+        max-height: 2.5em;
+        font-size: 8.5px !important;
+        line-height: 1.2 !important;
+    }
+    .worth-it-profile-favourite-owner {
+        margin-top: 0 !important;
+    }
+
+    /* Owner message left; the "Require one calculation" policy stays on right. */
+    .ugc-detail-reaction-feedback-row {
+        grid-template-columns: minmax(0, 1fr) minmax(124px, 44%);
+        align-items: stretch;
+        gap: 7px;
+    }
+    .ugc-detail-reaction-feedback {
+        width: 100%;
+        max-width: none;
+        gap: 5px;
+    }
+    .ugc-detail-reaction-feedback-row .ugc-detail-reaction-note {
+        min-height: 100%;
+        padding: 8px 9px;
+        border-radius: 9px;
+        font-size: 9px;
+        line-height: 1.35;
+    }
+    .ugc-detail-reaction-policy > label {
+        height: 100%;
+        box-sizing: border-box;
+    }
+}
