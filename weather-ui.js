@@ -608,9 +608,9 @@ function renderWeatherData({
 
     ensureForecastHeading(forecastContainer, forecast.length);
 
-    renderForecastCards(forecastContainer, forecast);
-
     weatherSelectedForecastIndex = 0;
+
+    renderForecastCards(forecastContainer, forecast);
 
     renderSelectedDayDetails(forecast, 0);
 
