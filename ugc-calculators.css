@@ -2852,3 +2852,136 @@ html[data-worth-it-custom-theme] .ugc-detail-description-editor textarea {
 .calculator-explore-stage > .calculator-explore-panel[hidden="true"] {
     display: none !important;
 }
+
+
+/* Profile favourites: six square cards per row on desktop and three on
+   phones. The grid viewport exposes exactly two rows, with its own scrollbar. */
+.worth-it-profile-favourites {
+    container-type: inline-size;
+}
+.worth-it-profile-favourite-grid {
+    display: grid !important;
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+    grid-auto-rows: auto !important;
+    align-content: start !important;
+    gap: 13px !important;
+    max-height: calc((100cqw - 65px) / 3 + 13px) !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain !important;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+}
+.worth-it-profile-favourite-card {
+    min-width: 0 !important;
+    min-height: 0 !important;
+    height: auto !important;
+    aspect-ratio: 1 / 1 !important;
+    box-sizing: border-box !important;
+    padding: 11px !important;
+    gap: 6px !important;
+    overflow: hidden !important;
+}
+.worth-it-profile-favourite-head {
+    flex: 0 0 auto;
+    gap: 3px !important;
+}
+.worth-it-profile-favourite-title {
+    flex: 0 0 auto;
+}
+.worth-it-profile-favourite-description {
+    flex: 0 1 auto;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+}
+.worth-it-profile-favourite-more {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+}
+.worth-it-profile-favourite-owner {
+    min-height: 0;
+    overflow: hidden;
+}
+.worth-it-profile-favourite-stats {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    gap: 3px !important;
+}
+.worth-it-profile-ugc-stat {
+    min-width: 0;
+}
+
+@media (max-width: 640px) {
+    .worth-it-profile-favourite-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 9px !important;
+        max-height: calc((100cqw - 18px) * 2 / 3 + 9px) !important;
+    }
+    .worth-it-profile-favourite-card {
+        padding: 6px !important;
+        gap: 4px !important;
+        border-radius: 11px !important;
+    }
+    .worth-it-profile-favourite-head {
+        gap: 2px !important;
+    }
+    .worth-it-profile-favourite-number,
+    .worth-it-profile-favourite-category {
+        min-height: 14px !important;
+        padding: 1px 4px !important;
+        font-size: 7px !important;
+        line-height: 1.1 !important;
+    }
+    .worth-it-profile-favourite-tag,
+    .worth-it-profile-favourite-title,
+    .worth-it-profile-favourite-description {
+        display: none !important;
+    }
+    .worth-it-profile-favourite-more {
+        flex: 0 0 auto;
+        max-height: 16px;
+        font-size: 7px !important;
+        line-height: 1.12 !important;
+    }
+    .worth-it-profile-favourite-owner {
+        display: -webkit-box !important;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+        margin-top: auto !important;
+        font-size: 8px !important;
+        line-height: 1.12 !important;
+        overflow-wrap: anywhere;
+    }
+    .worth-it-profile-favourite-stats {
+        display: flex !important;
+        flex: 0 0 auto;
+        flex-wrap: nowrap !important;
+        justify-content: space-between;
+        gap: 1px !important;
+    }
+    .worth-it-profile-ugc-stat {
+        gap: 1px !important;
+        font-size: 8px !important;
+        line-height: 1 !important;
+    }
+    .worth-it-profile-ugc-stat-icon {
+        font-size: 10px !important;
+    }
+    .worth-it-profile-ugc-stat-count {
+        font-size: 8px !important;
+    }
+    .worth-it-profile-favourite-open {
+        flex: 0 0 auto;
+        min-height: 20px !important;
+        margin-top: 0 !important;
+        padding: 3px 2px !important;
+        border-radius: 6px !important;
+        font-size: 7.5px !important;
+        line-height: 1.1 !important;
+    }
+}

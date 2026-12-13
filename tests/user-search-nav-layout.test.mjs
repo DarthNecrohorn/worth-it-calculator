@@ -190,7 +190,10 @@ test("persistent Home rail stays above the existing Weather, Shop, Markets and t
     assert.ok(nav.includes('id="navOverflowItems"'));
 
     assert.ok(css.includes("--worth-it-home-rail-compact: 72px"));
-    assert.ok(css.includes("padding-left: var(--worth-it-home-rail-compact)"));
+    assert.doesNotMatch(css, /body\s*\{\s*padding-left:\s*var\(--worth-it-home-rail-compact\)/,
+        "the fixed Home rail must not reduce the layout width of every page");
+    assert.match(css, /\.nav-home-button\s*\{[\s\S]*?position:\s*fixed\s*!important/,
+        "Home stays fixed independently of the page layout");
     assert.doesNotMatch(css, /body:has\(#navLinks\.open\)\s*\{[^}]*padding-left:/,
         "opening the drawer overlays the page instead of causing a second layout reflow");
     assert.ok(css.includes("body.worth-it-chat-open"));
