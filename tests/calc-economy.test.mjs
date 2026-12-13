@@ -307,7 +307,8 @@ test("a direct Web Shop refresh does not get hidden by the later wallet initiali
 
 test("phone Web Shop heading clears more of the fixed Home rail", () => {
     const latest = shopCss.slice(shopCss.lastIndexOf("2026-12-14: on phones, offset the Web Shop heading"));
-    assert.ok(latest.includes("padding-left: 68px;"));
+    assert.ok(latest.includes("padding-left: calc(var(--worth-it-home-rail-compact, 72px) + 20px);"));
+    assert.match(html, /mobile-home-rail-heading-clearance=20261214c/);
 });
 
 test("phone catalogue and Favorites card spacing and desktop attribution use the latest requested offsets", () => {
@@ -315,5 +316,10 @@ test("phone catalogue and Favorites card spacing and desktop attribution use the
     assert.ok(latest.includes("top: -4px !important"));
     assert.ok(latest.includes("margin-top: 3px !important"));
     assert.ok(latest.includes("margin-top: 0 !important"));
-    assert.ok(latest.includes("margin-top: 4px !important"));
+
+    const phoneOverrides = ugcCss.slice(ugcCss.lastIndexOf("2026-12-14: phone-only spacing after the next handset review"));
+    assert.ok(phoneOverrides.includes("margin-top: 8px !important"));
+    assert.ok(phoneOverrides.includes("margin-top: -7px !important"));
+    assert.ok(phoneOverrides.includes("margin-top: 0 !important"));
+    assert.match(html, /phone-card-spacing=20261214c/);
 });
