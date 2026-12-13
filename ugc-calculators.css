@@ -3246,3 +3246,32 @@ html[data-worth-it-custom-theme] .ugc-detail-description-editor textarea {
         top: -12px !important;
     }
 }
+
+
+/* 2026-12-14: fine-tune attribution and phone spacing, and keep the detail
+   toolbar clear of the persistent Home rail. */
+@media (min-width: 701px) {
+    .ugc-calculator-card .ugc-card-byline {
+        top: -10px !important;
+    }
+}
+@media (max-width: 700px) {
+    .ugc-calculator-card .ugc-card-description {
+        margin-top: 7px !important;
+    }
+    .ugc-calculator-card .ugc-card-more {
+        margin: 1px 0 0 !important;
+    }
+}
+@media (max-width: 600px) {
+    #ugcDetailSection .ugc-detail-toolbar {
+        box-sizing: border-box;
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        gap: 8px 12px;
+        padding-left: calc(var(--worth-it-home-rail-compact, 72px) - 12px);
+    }
+    #ugcDetailSection .ugc-detail-toolbar .ugc-community-kicker {
+        margin: 0;
+    }
+}
