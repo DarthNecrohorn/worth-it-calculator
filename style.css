@@ -25676,3 +25676,38 @@ body.worth-it-chat-open #signOutNavBtn {
 .nav-home-button{z-index:39999!important}
 .auth-modal-overlay.open{z-index:2147483647!important}
 .worth-it-user-search-overlay:not([hidden]){z-index:60000!important}
+
+
+/* LEGACY MOBILE NAVIGATION PANEL FALLBACK
+   Panel-only compatibility: intentionally do not alter the hamburger trigger,
+   persistent Home button, header geometry, or their open/closed behavior. */
+@media screen and (max-width: 900px) {
+    /* The main rail uses min() inside a custom property. Older engines may
+       reject that value entirely, so provide a plain-length fallback. */
+    @supports not (width: min(260px, 90vw)) {
+        :root {
+            --worth-it-home-rail-expanded: 260px;
+        }
+        #navLinks.nav-links.open {
+            width: 260px !important;
+            max-width: 90vw !important;
+        }
+    }
+
+    /* Legacy Android browsers without flex gap need spacing on menu items.
+       Apply spacing only to the panel's own list, not the Home/header controls. */
+    @supports not (gap: 1px) {
+        #navLinks.nav-links.open > .nav-scroll-content > * {
+            margin-bottom: 6px !important;
+        }
+        #navLinks.nav-links.open .nav-overflow-items > * {
+            margin-bottom: 6px !important;
+        }
+    }
+
+    /* Keep panel content scrollable on older WebKit-based Android browsers. */
+    #navLinks.nav-links.open > .nav-scroll-content {
+        min-height: 0 !important;
+        -webkit-overflow-scrolling: touch;
+    }
+}
