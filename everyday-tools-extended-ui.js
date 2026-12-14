@@ -250,8 +250,8 @@
         file?.addEventListener("change", async () => {
             const selected = file.files && file.files[0];
             if (!selected) return;
-            const acceptedImage = /^image\\/(png|jpeg|webp|gif)$/i.test(selected.type) ||
-                /\\.(png|jpe?g|webp|gif)$/i.test(selected.name);
+            const acceptedImage = /^image\/(png|jpeg|webp|gif)$/i.test(selected.type) ||
+                /\.(png|jpe?g|webp|gif)$/i.test(selected.name);
             if (!acceptedImage) {
                 file.value = "";
                 text("etScannerStatus", "Choose a PNG, JPG, WebP or GIF image to scan.");
