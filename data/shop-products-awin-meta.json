@@ -2,11 +2,11 @@
   "ok": true,
   "configured": true,
   "source": "github-standard-feed-import",
-  "version": "20261214125012545",
-  "generatedAt": "2026-12-14T12:50:12.545Z",
-  "totalProducts": 40971,
-  "loadedPartnerCount": 6,
-  "uniqueDestinationCount": 52,
+  "version": "20261214133004591",
+  "generatedAt": "2026-12-14T13:30:04.591Z",
+  "totalProducts": 50731,
+  "loadedPartnerCount": 7,
+  "uniqueDestinationCount": 55,
   "countryCodes": [
     "AE",
     "AT",
@@ -15,6 +15,7 @@
     "BG",
     "BN",
     "BR",
+    "BS",
     "CA",
     "CH",
     "CL",
@@ -23,6 +24,7 @@
     "CZ",
     "DE",
     "DK",
+    "DO",
     "EE",
     "ES",
     "FI",
@@ -50,6 +52,7 @@
     "PE",
     "PH",
     "PL",
+    "PR",
     "PT",
     "RO",
     "SE",
@@ -64,12 +67,12 @@
   "categoryCounts": {
     "beauty-skincare": 23723,
     "personalized-gifts": 1551,
-    "bathroom-home": 293,
-    "fashion-accessories": 1149,
-    "sleep-mattresses": 97,
+    "bathroom-home": 316,
+    "fashion-accessories": 2932,
+    "sleep-mattresses": 258,
     "phone-accessories": 1848,
-    "travel-mobility": 22,
-    "gaming-office": 289,
+    "travel-mobility": 7073,
+    "gaming-office": 1031,
     "family-tech": 2,
     "fitness-wellness": 6663,
     "education-online-courses": 5317,
@@ -81,7 +84,8 @@
     "fntcase": 1622,
     "dowinx-eu": 183,
     "personalhour": 7380,
-    "alison-us-ca": 5594
+    "alison-us-ca": 5594,
+    "cloud-of-goods": 9760
   },
   "partnerSummaries": {
     "stylevana": {
@@ -240,6 +244,35 @@
         "Worldwide digital access"
       ],
       "countryCount": 0
+    },
+    "cloud-of-goods": {
+      "countryCodes": [
+        "BS",
+        "PR",
+        "GR",
+        "PT",
+        "ES",
+        "GB",
+        "AU",
+        "US",
+        "CA",
+        "AE",
+        "MX",
+        "DO",
+        "FR",
+        "NZ",
+        "IT",
+        "IE",
+        "BE"
+      ],
+      "regionalLabels": [
+        "United States and selected international destinations"
+      ],
+      "digitalLabels": [],
+      "coverageLabels": [
+        "United States and selected international destinations"
+      ],
+      "countryCount": 17
     }
   },
   "feeds": [
@@ -323,9 +356,10 @@
     },
     {
       "partnerId": "cloud-of-goods",
-      "status": "error",
-      "error": "HTTP 404: Affiliate feed request failed.",
-      "products": 0
+      "name": "Cloud of Goods",
+      "status": "loaded",
+      "rows": 9760,
+      "products": 9760
     }
   ]
 }
