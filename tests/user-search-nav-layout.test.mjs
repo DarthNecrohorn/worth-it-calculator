@@ -336,9 +336,9 @@ test("long useful-tool menu labels and descriptions truncate with ellipses witho
     assert.match(css, /\.nav-overflow-item\.nav-tool-item strong,\s*\.nav-overflow-item\.nav-tool-item small\s*\{[^}]*overflow:\s*hidden;[^}]*white-space:\s*nowrap;[^}]*text-overflow:\s*ellipsis;/);
 
     for (const [headingId, title, sectionId] of [
-        ["etPercentTitle", "Percentage & Discount Calculator", "percentageDiscountToolSection"],
+        ["etPercentTitle", "Percentage &amp; Discount Calculator", "percentageDiscountToolSection"],
         ["etCompareTitle", "Unit Price Comparator", "unitPriceComparatorSection"],
-        ["etTimerTitle", "Stopwatch & Countdown Timer", "stopwatchCountdownSection"],
+        ["etTimerTitle", "Stopwatch &amp; Countdown Timer", "stopwatchCountdownSection"],
         ["etAspectTitle", "Aspect Ratio Calculator", "aspectRatioCalculatorSection"],
         ["etMarkdownTitle", "Markdown Previewer", "markdownPreviewerSection"],
         ["etRandomTitle", "Random List Picker", "randomListPickerSection"]
