@@ -25616,3 +25616,30 @@ body.worth-it-chat-open #signOutNavBtn {
         letter-spacing: .12em;
     }
 }
+
+
+/* Keep long utility names and descriptions inside their hamburger-menu buttons.
+   The complete text remains in the DOM and on the corresponding tool page. */
+.nav-overflow-item.nav-tool-item {
+    min-width: 0;
+    overflow: hidden;
+}
+
+.nav-overflow-item.nav-tool-item > span:last-child {
+    flex: 1 1 0%;
+    width: 0;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+}
+
+.nav-overflow-item.nav-tool-item strong,
+.nav-overflow-item.nav-tool-item small {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}

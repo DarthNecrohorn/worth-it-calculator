@@ -18,9 +18,9 @@ import { applySeoMetadata } from "../functions/lib/seo-response.mjs";
 import { createRobotsResponse, createSitemapResponse } from "../functions/lib/seo-sitemap.mjs";
 
 test("SEO route manifest contains all public tools and built-in calculators exactly once", () => {
-    assert.equal(TOOL_ROUTES.length, 14);
+    assert.equal(TOOL_ROUTES.length, 30);
     assert.equal(CALCULATOR_ROUTES.length, 50);
-    assert.equal(getSitemapRoutes().length, 40);
+    assert.equal(getSitemapRoutes().length, 56);
 
     const paths = getSitemapRoutes().map((route) => route.path);
     assert.equal(new Set(paths).size, paths.length);
@@ -31,7 +31,7 @@ test("SEO route manifest contains all public tools and built-in calculators exac
 });
 
 test("all tool routes have unique titles, descriptions and canonical paths", () => {
-    assert.equal(new Set(TOOL_ROUTES.map((route) => route.path)).size, 14);
+    assert.equal(new Set(TOOL_ROUTES.map((route) => route.path)).size, 30);
     for (const route of TOOL_ROUTES) {
         assert.ok(route.title.endsWith("| Worth It"), route.path);
         assert.ok(route.description.length >= 50, route.path);
@@ -40,7 +40,7 @@ test("all tool routes have unique titles, descriptions and canonical paths", () 
     }
 });
 
-test("all 14 tool SEO routes match existing HTML sections and browser tool routes", () => {
+test("all 30 tool SEO routes match existing HTML sections and browser tool routes", () => {
     const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
     const ui = readFileSync(new URL("../everyday-tools-ui.js", import.meta.url), "utf8");
     for (const route of TOOL_ROUTES) {
@@ -258,9 +258,15 @@ test("generated sitemap contains all public canonical routes on the configured o
     assert.equal(response.status, 200);
     assert.match(response.headers.get("content-type"), /application\/xml/);
     assert.match(response.headers.get("X-Robots-Tag"), /noindex, nofollow, noarchive/);
-    assert.equal(urlCount, 40);
+    assert.equal(urlCount, 56);
     assert.match(xml, /https:\/\/future-domain\.example\//);
     assert.match(xml, /https:\/\/future-domain\.example\/tools\/qr-code-generator/);
+    assert.match(xml, /https:\/\/future-domain\.example\/tools\/percentage-discount-calculator/);
+    assert.match(xml, /https:\/\/future-domain\.example\/tools\/unit-price-comparator/);
+    assert.match(xml, /https:\/\/future-domain\.example\/tools\/stopwatch-countdown-timer/);
+    assert.match(xml, /https:\/\/future-domain\.example\/tools\/aspect-ratio-calculator/);
+    assert.match(xml, /https:\/\/future-domain\.example\/tools\/markdown-previewer/);
+    assert.match(xml, /https:\/\/future-domain\.example\/tools\/random-list-picker/);
     assert.match(xml, /https:\/\/future-domain\.example\/calculators\/savings/);
     assert.match(xml, /https:\/\/future-domain\.example\/web-shop/);
     assert.doesNotMatch(xml, /calculators\/fuel-cost/);

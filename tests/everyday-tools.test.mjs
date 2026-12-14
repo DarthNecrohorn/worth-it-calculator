@@ -182,7 +182,7 @@ test("time-zone offset helper reports seasonal UTC offsets", () => {
     assert.equal(tools.getTimeZoneOffsetMinutes(winter, "Invalid/Zone"), null);
 });
 
-test("the hamburger menu lists fourteen separate utility pages immediately after Ship Tracking", () => {
+test("the hamburger menu lists thirty separate utility pages immediately after Ship Tracking", () => {
     const shipMenu = html.indexOf('onclick="openShipTrackingFromMenu()"');
     const heading = html.indexOf('class="nav-overflow-tools-heading"');
     const divider = html.indexOf('class="nav-overflow-tools-divider"');
@@ -193,7 +193,14 @@ test("the hamburger menu lists fourteen separate utility pages immediately after
         "openUnitConverterFromMenu", "openJsonToolkitFromMenu", "openTimestampConverterFromMenu",
         "openUrlEncoderFromMenu", "openCsvJsonConverterFromMenu", "openQrCodeGeneratorFromMenu",
         "openImageToolboxFromMenu", "openPasswordGeneratorFromMenu", "openPdfToolkitFromMenu",
-        "openColorToolkitFromMenu", "openTextDiffCheckerFromMenu"
+        "openColorToolkitFromMenu", "openTextDiffCheckerFromMenu",
+        "openPercentageDiscountCalculatorFromMenu", "openUnitPriceComparatorFromMenu",
+        "openStopwatchCountdownFromMenu", "openAspectRatioCalculatorFromMenu",
+        "openMarkdownPreviewerFromMenu", "openRandomListPickerFromMenu",
+        "openBarcodeGeneratorFromMenu", "openUuidGeneratorFromMenu", "openSha256ToolFromMenu",
+        "openXmlFormatterFromMenu", "openYamlJsonConverterFromMenu", "openHtmlEntityEncoderFromMenu",
+        "openCssGradientGeneratorFromMenu", "openCssShadowGeneratorFromMenu", "openBarcodeScannerFromMenu",
+        "openFaviconGeneratorFromMenu"
     ];
     let previous = divider;
     for (const name of menuNames) {
@@ -203,7 +210,7 @@ test("the hamburger menu lists fourteen separate utility pages immediately after
     }
 });
 
-test("all fourteen tools are standalone sections outside Ship Tracking", () => {
+test("all thirty tools are standalone sections outside Ship Tracking", () => {
     const shipStart = html.indexOf('<section class="ship-tracking-section" id="shipTrackingSection"');
     const shipEnd = html.indexOf("</section>", shipStart);
     const profile = html.indexOf('id="profileSection"');
@@ -211,7 +218,12 @@ test("all fourteen tools are standalone sections outside Ship Tracking", () => {
         "timeZoneToolSection", "dateCalculatorSection", "textToolkitSection", "unitConverterSection",
         "jsonToolkitSection", "timestampConverterSection", "urlEncoderSection", "csvJsonConverterSection",
         "qrCodeGeneratorSection", "imageToolboxSection", "passwordGeneratorSection",
-        "pdfToolkitSection", "colorToolkitSection", "textDiffCheckerSection"
+        "pdfToolkitSection", "colorToolkitSection", "textDiffCheckerSection",
+        "percentageDiscountToolSection", "unitPriceComparatorSection", "stopwatchCountdownSection",
+        "aspectRatioCalculatorSection", "markdownPreviewerSection", "randomListPickerSection",
+        "barcodeGeneratorSection", "uuidGeneratorSection", "sha256ChecksumSection", "xmlFormatterSection",
+        "yamlJsonConverterSection", "htmlEntityEncoderSection", "cssGradientGeneratorSection",
+        "cssShadowGeneratorSection", "barcodeScannerSection", "faviconGeneratorSection"
     ];
     assert.ok(shipStart >= 0 && shipEnd > shipStart && profile > shipEnd);
     assert.doesNotMatch(html.slice(shipStart, shipEnd), /et-tool-page|et-tools-area|Little tools that you might find useful/);
@@ -251,7 +263,23 @@ test("each utility has its own shareable route and the old tools routes redirect
         ["/tools/password-generator", "openPasswordGenerator"],
         ["/tools/pdf-toolkit", "openPdfToolkit"],
         ["/tools/color-toolkit", "openColorToolkit"],
-        ["/tools/text-diff-checker", "openTextDiffChecker"]
+        ["/tools/text-diff-checker", "openTextDiffChecker"],
+        ["/tools/percentage-discount-calculator", "openPercentageDiscountCalculator"],
+        ["/tools/unit-price-comparator", "openUnitPriceComparator"],
+        ["/tools/stopwatch-countdown-timer", "openStopwatchCountdown"],
+        ["/tools/aspect-ratio-calculator", "openAspectRatioCalculator"],
+        ["/tools/markdown-previewer", "openMarkdownPreviewer"],
+        ["/tools/random-list-picker", "openRandomListPicker"],
+        ["/tools/barcode-generator", "openBarcodeGenerator"],
+        ["/tools/uuid-generator", "openUuidGenerator"],
+        ["/tools/sha-256-checksum-tool", "openSha256Tool"],
+        ["/tools/xml-formatter-validator", "openXmlFormatter"],
+        ["/tools/yaml-json-converter", "openYamlJsonConverter"],
+        ["/tools/html-entity-encoder", "openHtmlEntityEncoder"],
+        ["/tools/css-gradient-generator", "openCssGradientGenerator"],
+        ["/tools/css-shadow-generator", "openCssShadowGenerator"],
+        ["/tools/qr-barcode-scanner", "openBarcodeScanner"],
+        ["/tools/favicon-app-icon-generator", "openFaviconGenerator"]
     ];
     for (const [path, opener] of routes) {
         assert.match(routeSource, new RegExp('"' + path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + '"\\s*:\\s*"' + opener + '"'));
@@ -289,6 +317,13 @@ test("JSON to CSV uses stable columns and quotes values correctly", () => {
     assert.throws(() => tools.jsonToCsv('{"name":"Ada"}', ","), /requires an array/);
 });
 
+
+test("percentage discount and percentage change calculations are correct",()=>{const x=loadTools(),discount=x.calculateDiscount(250,20),increase=x.calculatePercentageChange(80,100),decrease=x.calculatePercentageChange(100,75);assert.equal(x.calculatePercentageOf(250,20),50);assert.equal(discount.discountAmount,50);assert.equal(discount.finalPrice,200);assert.equal(discount.discountPercent,20);assert.equal(increase.change,20);assert.equal(increase.percentage,25);assert.equal(increase.direction,"increase");assert.equal(decrease.change,-25);assert.equal(decrease.percentage,-25);assert.equal(decrease.direction,"decrease");assert.equal(x.calculateDiscount(100,101),null);assert.equal(x.calculatePercentageChange(0,1),null);});
+test("unit price comparator normalizes quantities and rejects mixed unit categories",()=>{const x=loadTools(),n=x.compareUnitPrices(250,500,"g",360,800,"g");assert.equal(n.perUnitA,500);assert.equal(n.perUnitB,450);assert.equal(n.winner,"b");assert.equal(n.unitLabel,"kg");assert.equal(x.compareUnitPrices(2,500,"ml",5,1,"l").winner,"a");assert.equal(x.compareUnitPrices(10,6,"item",20,12,"item").winner,"tie");assert.equal(x.compareUnitPrices(10,1,"kg",10,1,"l"),null);});
+test("aspect ratio and countdown helpers cover standard ratios and boundaries",()=>{const x=loadTools();assert.equal(x.calculateAspectRatio(1920,1080,1280).ratio,"16:9");assert.equal(x.calculateAspectRatio(1920,1080,1280).targetHeight,720);assert.equal(x.calculateAspectRatio(1080,1920).ratio,"9:16");assert.equal(x.calculateAspectRatio(0,1080),null);assert.equal(x.countdownDurationMs(1,30),90000);assert.equal(x.countdownDurationMs(0,0),null);assert.equal(x.countdownDurationMs(1,60),null);assert.equal(x.formatTimerDuration(90560),"01:30.56");assert.equal(x.formatTimerDuration(3661000),"01:01:01.00");});
+test("random list picker avoids previous items and removes duplicate entries",()=>{const x=loadTools(),n=x.pickRandomItems("Ada\nGrace\nLinus",2,{avoidRepeats:true,previousItems:["Ada"],random:()=>0}),shuffled=x.shuffleListItems("A\nB\nA\n\nC",()=>0);assert.equal(n.picked.length,2);assert.equal(n.picked[0],"Grace");assert.equal(n.picked[1],"Linus");assert.equal(n.remainingCount,0);assert.equal(shuffled.length,3);assert.equal(shuffled[0],"B");assert.equal(shuffled[1],"C");assert.equal(shuffled[2],"A");});
+test("new standalone tool UI uses site theme tokens and safe Markdown DOM rendering",()=>{for(const id of ["etPercentResult","etCompareStatus","etTimerDisplay","etAspectRatioResult","etMarkdownPreview","etRandomResults"])assert.ok(html.includes('id="'+id+'"'));assert.match(uiSource,/function appendMarkdownInline/);assert.match(uiSource,/function renderMarkdownPreview/);assert.doesNotMatch(uiSource,/\.innerHTML\s*=/);assert.match(everydayCss,/background:\s*var\(--et-soft\)/);assert.match(everydayCss,/color:\s*var\(--text\)/);});
+
 test("calculator scripts have no stray punctuation text node before them", () => {
     assert.ok(html.includes('<script src="calculators.js"></script>'));
     assert.ok(!html.includes(',<script src="calculators.js"></script>'));
@@ -322,7 +357,9 @@ test("standalone tool UI initializes without the removed hub and each menu butto
         "timeZoneToolSection", "dateCalculatorSection", "textToolkitSection", "unitConverterSection",
         "jsonToolkitSection", "timestampConverterSection", "urlEncoderSection", "csvJsonConverterSection",
         "qrCodeGeneratorSection", "imageToolboxSection", "passwordGeneratorSection",
-        "pdfToolkitSection", "colorToolkitSection", "textDiffCheckerSection"
+        "pdfToolkitSection", "colorToolkitSection", "textDiffCheckerSection",
+        "percentageDiscountToolSection", "unitPriceComparatorSection", "stopwatchCountdownSection",
+        "aspectRatioCalculatorSection", "markdownPreviewerSection", "randomListPickerSection"
     ];
     const sections = sectionIds.map(id => ({ id, style: { display: "none" } }));
     const document = {
@@ -371,7 +408,13 @@ test("standalone tool UI initializes without the removed hub and each menu butto
         ["openPasswordGeneratorFromMenu", "passwordGeneratorSection", "/tools/password-generator"],
         ["openPdfToolkitFromMenu", "pdfToolkitSection", "/tools/pdf-toolkit"],
         ["openColorToolkitFromMenu", "colorToolkitSection", "/tools/color-toolkit"],
-        ["openTextDiffCheckerFromMenu", "textDiffCheckerSection", "/tools/text-diff-checker"]
+        ["openTextDiffCheckerFromMenu", "textDiffCheckerSection", "/tools/text-diff-checker"],
+        ["openPercentageDiscountCalculatorFromMenu", "percentageDiscountToolSection", "/tools/percentage-discount-calculator"],
+        ["openUnitPriceComparatorFromMenu", "unitPriceComparatorSection", "/tools/unit-price-comparator"],
+        ["openStopwatchCountdownFromMenu", "stopwatchCountdownSection", "/tools/stopwatch-countdown-timer"],
+        ["openAspectRatioCalculatorFromMenu", "aspectRatioCalculatorSection", "/tools/aspect-ratio-calculator"],
+        ["openMarkdownPreviewerFromMenu", "markdownPreviewerSection", "/tools/markdown-previewer"],
+        ["openRandomListPickerFromMenu", "randomListPickerSection", "/tools/random-list-picker"]
     ];
 
     for (const [opener, targetId, expectedPath] of menuOpeners) {
@@ -627,7 +670,23 @@ test("utility menu search runs on every page and filters matching buttons until 
         "Password Generator Create strong random passwords",
         "PDF Toolkit Merge, extract, reorder and rotate pages",
         "Color Toolkit Build palettes and check contrast",
-        "Text Diff Checker Compare two versions of text"
+        "Text Diff Checker Compare two versions of text",
+        "Percentage & Discount Calculator Calculate percentages, discounts and price changes",
+        "Unit Price Comparator Compare prices by weight, volume or item",
+        "Stopwatch & Countdown Timer Track elapsed time, laps and countdowns",
+        "Aspect Ratio Calculator Calculate image, video and screen proportions",
+        "Markdown Previewer Write Markdown and preview formatted text",
+        "Random List Picker Pick random items or shuffle a list",
+"Barcode Generator Create EAN-13 and UPC-A barcodes",
+"UUID Generator Generate secure random IDs",
+"SHA-256 Checksum Tool Hash text and files locally",
+"XML Formatter & Validator Format and validate XML documents",
+"YAML ↔ JSON Converter Convert YAML and JSON formats",
+"HTML Entity Encoder Encode and decode HTML entities",
+"CSS Gradient Generator Build live CSS gradients",
+"CSS Shadow Generator Create CSS box shadows",
+"QR & Barcode Scanner Scan codes with a supported camera",
+"Favicon & App Icon Generator Create PNG icons in six sizes"
     ];
     let buttons = labels.map(textContent => ({ textContent, hidden: false }));
     const handlers = {};
@@ -676,9 +735,9 @@ test("utility menu search runs on every page and filters matching buttons until 
     };
 
     input("QR");
-    assert.equal(buttons.filter(button => !button.hidden).length, 1);
+    assert.equal(buttons.filter(button => !button.hidden).length, 2);
     assert.match(buttons.find(button => !button.hidden).textContent, /^QR Code Generator/);
-    assert.equal(status.textContent, "1 of 14 tools");
+    assert.equal(status.textContent, "2 of 30 tools");
 
     buttons[8].textContent = "QR Code Generator Create códigos QR";
     input("codigo");
@@ -687,20 +746,32 @@ test("utility menu search runs on every page and filters matching buttons until 
 
     input("time");
     const timeMatches = buttons.filter(button => !button.hidden);
-    assert.equal(timeMatches.length, 2);
+    assert.equal(timeMatches.length, 3);
     assert.match(timeMatches[0].textContent, /^Time Zone Converter/);
     assert.match(timeMatches[1].textContent, /^Timestamp Converter/);
-    assert.equal(status.textContent, "2 of 14 tools");
+    assert.match(timeMatches[2].textContent, /^Stopwatch & Countdown Timer/);
+    assert.equal(status.textContent, "3 of 30 tools");
 
     input("timestamp");
     assert.equal(buttons.filter(button => !button.hidden).length, 1);
     assert.match(buttons.find(button => !button.hidden).textContent, /^Timestamp Converter/);
-    assert.equal(status.textContent, "1 of 14 tools");
+    assert.equal(status.textContent, "1 of 30 tools");
 
+    input("uuid"); assert.equal(buttons.filter(button => !button.hidden).length, 1);
+    assert.match(buttons.find(button => !button.hidden).textContent, /^UUID Generator/);
+    input("sha-256"); assert.equal(buttons.filter(button => !button.hidden).length, 1);
+    assert.match(buttons.find(button => !button.hidden).textContent, /^SHA-256 Checksum Tool/);
+    input("css gradient"); assert.equal(buttons.filter(button => !button.hidden).length, 1);
+    assert.match(buttons.find(button => !button.hidden).textContent, /^CSS Gradient Generator/);
     input("resize");
     assert.equal(buttons.filter(button => !button.hidden).length, 1);
     assert.match(buttons.find(button => !button.hidden).textContent, /^Image Toolbox/);
-
+    input("discount");assert.equal(buttons.filter(button=>!button.hidden).length,1);
+    assert.match(buttons.find(button=>!button.hidden).textContent,/^Percentage & Discount Calculator/);
+    input("aspect ratio");assert.equal(buttons.filter(button=>!button.hidden).length,1);
+    assert.match(buttons.find(button=>!button.hidden).textContent,/^Aspect Ratio Calculator/);
+    input("markdown");assert.equal(buttons.filter(button=>!button.hidden).length,1);
+    assert.match(buttons.find(button=>!button.hidden).textContent,/^Markdown Previewer/);
     input("not-a-tool");
     assert.equal(buttons.filter(button => !button.hidden).length, 0);
     assert.equal(status.textContent, "No tools found");
@@ -708,8 +779,8 @@ test("utility menu search runs on every page and filters matching buttons until 
     search.value = "qr";
     emit("keydown", search, { key: "Escape" });
     assert.equal(search.value, "");
-    assert.equal(buttons.filter(button => !button.hidden).length, 14);
-    assert.equal(status.textContent, "14 tools");
+    assert.equal(buttons.filter(button => !button.hidden).length, 30);
+    assert.equal(status.textContent, "30 tools");
 
     // Replacing the menu creates new controls; delegated events query the fresh list.
     buttons = labels.map(textContent => ({ textContent, hidden: false }));
@@ -717,15 +788,15 @@ test("utility menu search runs on every page and filters matching buttons until 
     input("timestamp");
     assert.equal(buttons.filter(button => !button.hidden).length, 1);
     assert.match(buttons.find(button => !button.hidden).textContent, /^Timestamp Converter/);
-    assert.equal(status.textContent, "1 of 14 tools");
+    assert.equal(status.textContent, "1 of 30 tools");
 
     // The observer reapplies an active query when the open menu is redrawn.
-    search.value = "QR";
+    search.value = "QR Code Generator";
     buttons = labels.map(textContent => ({ textContent, hidden: false }));
     mutationCallback([{ target: nav }]);
     assert.equal(buttons.filter(button => !button.hidden).length, 1);
     assert.match(buttons.find(button => !button.hidden).textContent, /^QR Code Generator/);
-    assert.equal(status.textContent, "1 of 14 tools");
+    assert.equal(status.textContent, "1 of 30 tools");
     const writesBeforeObserverStatusChange = statusWrites;
     mutationCallback([{ target: status }]);
     assert.equal(statusWrites, writesBeforeObserverStatusChange,

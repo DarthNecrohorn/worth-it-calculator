@@ -317,8 +317,8 @@ test("guest hamburger navigation shows the public Little tools instead of accoun
 
     assert.ok(nav.includes("Little tools that you might find useful"));
     assert.ok(nav.includes('id="navToolsSearch"'));
-    assert.equal((nav.match(/class="nav-overflow-item nav-tool-item"/g) || []).length, 14,
-        "all fourteen public Little tools remain in the guest menu");
+    assert.equal((nav.match(/class="nav-overflow-item nav-tool-item"/g) || []).length, 30,
+        "all thirty public Little tools remain in the guest menu");
     assert.doesNotMatch(nav.slice(nav.indexOf('id="navToolsSearch"')), /data-nav-account-required/,
         "the tools and their search are not gated");
 
@@ -327,4 +327,36 @@ test("guest hamburger navigation shows the public Little tools instead of accoun
         "the navigation follows the main auth state before the rest of the auth UI can return");
     assert.match(themeCss, /#navLinks \[data-nav-account-required\]\[hidden\]\s*\{[\s\S]*?display: none !important/);
     assert.ok(html.includes("guest-nav-access=20261212a"), "the updated auth script has a fresh cache key");
+});
+
+
+test("long useful-tool menu labels and descriptions truncate with ellipses without changing tool-page copy", () => {
+    assert.match(css, /\.nav-overflow-item\.nav-tool-item\s*\{[^}]*min-width:\s*0;[^}]*overflow:\s*hidden;/);
+    assert.match(css, /\.nav-overflow-item\.nav-tool-item\s*>\s*span:last-child\s*\{[^}]*flex:\s*1 1 0%;[^}]*min-width:\s*0;[^}]*overflow:\s*hidden;/);
+    assert.match(css, /\.nav-overflow-item\.nav-tool-item strong,\s*\.nav-overflow-item\.nav-tool-item small\s*\{[^}]*overflow:\s*hidden;[^}]*white-space:\s*nowrap;[^}]*text-overflow:\s*ellipsis;/);
+
+    for (const [headingId, title, sectionId] of [
+        ["etPercentTitle", "Percentage &amp; Discount Calculator", "percentageDiscountToolSection"],
+        ["etCompareTitle", "Unit Price Comparator", "unitPriceComparatorSection"],
+        ["etTimerTitle", "Stopwatch &amp; Countdown Timer", "stopwatchCountdownSection"],
+        ["etAspectTitle", "Aspect Ratio Calculator", "aspectRatioCalculatorSection"],
+        ["etMarkdownTitle", "Markdown Previewer", "markdownPreviewerSection"],
+        ["etRandomTitle", "Random List Picker", "randomListPickerSection"],
+        ["etBarcodeTitle", "Barcode Generator", "barcodeGeneratorSection"],
+        ["etUuidTitle", "UUID Generator", "uuidGeneratorSection"],
+        ["etShaTitle", "SHA-256 Checksum Tool", "sha256ChecksumSection"],
+        ["etXmlTitle", "XML Formatter &amp; Validator", "xmlFormatterSection"],
+        ["etYamlTitle", "YAML ↔ JSON Converter", "yamlJsonConverterSection"],
+        ["etEntityTitle", "HTML Entity Encoder", "htmlEntityEncoderSection"],
+        ["etGradientTitle", "CSS Gradient Generator", "cssGradientGeneratorSection"],
+        ["etShadowTitle", "CSS Shadow Generator", "cssShadowGeneratorSection"],
+        ["etScannerTitle", "QR &amp; Barcode Scanner", "barcodeScannerSection"],
+        ["etFaviconTitle", "Favicon &amp; App Icon Generator", "faviconGeneratorSection"]
+    ]) {
+        const sectionStart = html.indexOf('id="' + sectionId + '"');
+        const sectionEnd = html.indexOf("</section>", sectionStart);
+        const section = html.slice(sectionStart, sectionEnd);
+        assert.ok(section.includes('id="' + headingId + '">' + title + "</h2>"), title + " keeps its full page heading");
+        assert.match(section, /<p>[^<]{12,}<\/p>/, title + " keeps its full page description");
+    }
 });
