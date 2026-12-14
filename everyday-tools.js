@@ -715,6 +715,19 @@
         return { changes, added, removed, unchanged };
     }
 
+
+    function calculatePercentageOf(valueInput,percentageInput){const value=finiteNumber(valueInput),percentage=finiteNumber(percentageInput);return value===null||percentage===null?null:roundResult(value*percentage/100);}
+    function calculateDiscount(priceInput,discountInput){const price=finiteNumber(priceInput),discountPercent=finiteNumber(discountInput);if(price===null||discountPercent===null||price<0||discountPercent<0||discountPercent>100)return null;const discountAmount=roundResult(price*discountPercent/100);return{discountAmount,finalPrice:roundResult(price-discountAmount),discountPercent};}
+    function calculatePercentageChange(originalInput,newInput){const original=finiteNumber(originalInput),next=finiteNumber(newInput);if(original===null||next===null||original===0)return null;const change=roundResult(next-original);return{change,percentage:roundResult(change/Math.abs(original)*100),direction:change>0?"increase":change<0?"decrease":"unchanged"};}
+    const UNIT_PRICE_UNITS=Object.freeze({g:{category:"weight",factor:.001,label:"kg"},kg:{category:"weight",factor:1,label:"kg"},ml:{category:"volume",factor:.001,label:"L"},l:{category:"volume",factor:1,label:"L"},item:{category:"count",factor:1,label:"item"}});
+    function compareUnitPrices(priceAInput,quantityAInput,unitA,priceBInput,quantityBInput,unitB){const priceA=finiteNumber(priceAInput),quantityA=finiteNumber(quantityAInput),priceB=finiteNumber(priceBInput),quantityB=finiteNumber(quantityBInput),first=UNIT_PRICE_UNITS[unitA],second=UNIT_PRICE_UNITS[unitB];if(priceA===null||quantityA===null||priceB===null||quantityB===null||priceA<0||priceB<0||quantityA<=0||quantityB<=0||!first||!second||first.category!==second.category)return null;const perUnitA=roundResult(priceA/(quantityA*first.factor)),perUnitB=roundResult(priceB/(quantityB*second.factor)),difference=roundResult(Math.abs(perUnitA-perUnitB)),winner=Math.abs(perUnitA-perUnitB)<1e-10?"tie":perUnitA<perUnitB?"a":"b",higher=Math.max(perUnitA,perUnitB);return{perUnitA,perUnitB,unitLabel:first.label,winner,difference,savingsPercent:higher>0?roundResult(difference/higher*100):0};}
+    function greatestCommonDivisor(a,b){let left=Math.abs(Math.round(a)),right=Math.abs(Math.round(b));while(right){const remainder=left%right;left=right;right=remainder;}return left||1;}
+    function calculateAspectRatio(widthInput,heightInput,targetWidthInput){const width=finiteNumber(widthInput),height=finiteNumber(heightInput),targetWidth=targetWidthInput===undefined||targetWidthInput===null||targetWidthInput===""?width:finiteNumber(targetWidthInput);if(width===null||height===null||targetWidth===null||width<=0||height<=0||targetWidth<=0||width>1e9||height>1e9||targetWidth>1e9)return null;const w=Math.round(width),h=Math.round(height);if(w<1||h<1)return null;const divisor=greatestCommonDivisor(w,h);return{ratio:(w/divisor)+":"+(h/divisor),width:w,height:h,targetWidth:roundResult(targetWidth),targetHeight:roundResult(targetWidth*h/w)};}
+    function countdownDurationMs(minutesInput,secondsInput){const minutes=finiteNumber(minutesInput),seconds=finiteNumber(secondsInput);if(minutes===null||seconds===null||!Number.isInteger(minutes)||!Number.isInteger(seconds)||minutes<0||minutes>5999||seconds<0||seconds>59)return null;const duration=(minutes*60+seconds)*1000;return duration>0?duration:null;}
+    function formatTimerDuration(millisecondsInput){const ms=finiteNumber(millisecondsInput);if(ms===null)return"00:00.00";const centiseconds=Math.floor(Math.max(0,ms)/10),totalSeconds=Math.floor(centiseconds/100),hundredths=centiseconds%100,seconds=totalSeconds%60,minutes=Math.floor(totalSeconds/60)%60,hours=Math.floor(totalSeconds/3600),pad=value=>String(value).padStart(2,"0");return hours?pad(hours)+":"+pad(minutes)+":"+pad(seconds)+"."+pad(hundredths):pad(totalSeconds)+":"+pad(seconds)+"."+pad(hundredths);}
+    function shuffleListItems(input,randomSource){const items=String(input==null?"":input).split(/\r\n|\r|\n/).map(item=>item.trim()).filter(Boolean),unique=[],seen=new Set();items.forEach(item=>{const key=item.toLocaleLowerCase();if(!seen.has(key)){seen.add(key);unique.push(item);}});const random=typeof randomSource==="function"?randomSource:Math.random;for(let index=unique.length-1;index>0;index--){const sample=Number(random()),target=Math.max(0,Math.min(index,Math.floor((Number.isFinite(sample)?sample:0)*(index+1))));[unique[index],unique[target]]=[unique[target],unique[index]];}return unique;}
+    function pickRandomItems(input,countInput,options={}){const items=shuffleListItems(input,options.random),previous=new Set((Array.isArray(options.previousItems)?options.previousItems:[]).map(item=>String(item).trim().toLocaleLowerCase())),available=options.avoidRepeats===true?items.filter(item=>!previous.has(item.toLocaleLowerCase())):items,requested=finiteNumber(countInput),count=requested===null?1:Math.max(1,Math.min(100,Math.floor(requested))),picked=available.slice(0,count);return{picked,remainingCount:Math.max(0,available.length-picked.length),sourceCount:items.length,exhausted:available.length===0};}
+
     root.WorthItEverydayTools = Object.freeze({
         UNIT_GROUPS,
         TIME_ZONES,
@@ -743,6 +756,15 @@
         parsePageRanges,
         parsePageOrder,
         buildVCardContact,
-        diffText
+        diffText,
+        calculatePercentageOf,
+        calculateDiscount,
+        calculatePercentageChange,
+        compareUnitPrices,
+        calculateAspectRatio,
+        countdownDurationMs,
+        formatTimerDuration,
+        shuffleListItems,
+        pickRandomItems
     });
 })(window);

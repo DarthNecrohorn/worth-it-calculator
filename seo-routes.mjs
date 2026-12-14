@@ -265,6 +265,54 @@ export const TOOL_ROUTES = Object.freeze([
     ],
     "indexable": true,
     "sectionId": "textDiffCheckerSection"
+  },
+  {
+    "slug":"percentage-discount-calculator","path":"/tools/percentage-discount-calculator","title":"Percentage & Discount Calculator | Worth It",
+    "description":"Calculate percentages, discounts, sale prices, savings and percentage changes for everyday values and purchases.",
+    "pageType": "tool","heading":"Percentage & Discount Calculator",
+    "intro":"Calculate a percentage of any value, work out a discounted price and savings amount, or compare an original value with a new one to find the percentage increase or decrease.",
+    "highlights":["Calculate any percentage of a value.","Find the final price and amount saved after a discount.","Measure percentage increases and decreases between two values."],
+    "indexable":true,"sectionId":"percentageDiscountToolSection"
+  },
+  {
+    "slug":"unit-price-comparator","path":"/tools/unit-price-comparator","title":"Unit Price Comparator | Worth It",
+    "description":"Compare package prices by kilogram, litre or item to find the better-value product and understand the unit cost.",
+    "pageType": "tool","heading":"Unit Price Comparator",
+    "intro":"Compare products with different package sizes by converting their prices to a common unit. Check the cost per kilogram, litre or item before choosing which option offers better value.",
+    "highlights":["Compare package sizes in grams, kilograms, millilitres or litres.","Compare multipacks by price per item.","See the lower unit price and percentage difference."],
+    "indexable":true,"sectionId":"unitPriceComparatorSection"
+  },
+  {
+    "slug":"stopwatch-countdown-timer","path":"/tools/stopwatch-countdown-timer","title":"Stopwatch & Countdown Timer | Worth It",
+    "description":"Use a browser stopwatch with lap times or set a countdown timer with pause, reset and an end alert.",
+    "pageType": "tool","heading":"Stopwatch & Countdown Timer",
+    "intro":"Track elapsed time with a stopwatch and record lap intervals, or set a countdown for a task, workout or break. The timer runs locally in your browser and can alert you when the countdown ends.",
+    "highlights":["Start, pause and reset a stopwatch.","Record lap times while the stopwatch is running.","Set a countdown with an optional sound alert when it reaches zero."],
+    "indexable":true,"sectionId":"stopwatchCountdownSection"
+  },
+  {
+    "slug":"aspect-ratio-calculator","path":"/tools/aspect-ratio-calculator","title":"Aspect Ratio Calculator | Worth It",
+    "description":"Calculate simplified image, video and screen aspect ratios and resize dimensions without changing proportions.",
+    "pageType": "tool","heading":"Aspect Ratio Calculator",
+    "intro":"Find the simplified aspect ratio of an image, video or screen from its width and height. Enter a new width to calculate the matching height while preserving the original proportions.",
+    "highlights":["Calculate ratios such as 16:9, 9:16, 1:1, 4:3 and 21:9.","Use presets for video, photography and screens.","Calculate a matching height for a new width."],
+    "indexable":true,"sectionId":"aspectRatioCalculatorSection"
+  },
+  {
+    "slug":"markdown-previewer","path":"/tools/markdown-previewer","title":"Markdown Previewer | Worth It",
+    "description":"Write Markdown and preview headings, formatted text, lists, links, blockquotes and code blocks instantly.",
+    "pageType": "tool","heading":"Markdown Previewer",
+    "intro":"Write or paste Markdown and preview common formatting as you type. The preview supports headings, bold and italic text, lists, links, blockquotes and fenced code blocks without executing pasted HTML.",
+    "highlights":["Preview headings, emphasis, inline code and strikethrough.","Format ordered and unordered lists, quotes and code blocks.","Keep Markdown text in the browser without uploading it."],
+    "indexable":true,"sectionId":"markdownPreviewerSection"
+  },
+  {
+    "slug":"random-list-picker","path":"/tools/random-list-picker","title":"Random List Picker | Worth It",
+    "description":"Pick random names or list entries, draw multiple unique items, avoid repeat picks and shuffle a custom list.",
+    "pageType": "tool","heading":"Random List Picker",
+    "intro":"Paste names or other choices on separate lines and randomly select one or more entries. Shuffle the list or avoid picking the same entry again until you reset the selection.",
+    "highlights":["Pick one or multiple unique entries from a custom list.","Avoid repeating previously selected items until reset.","Shuffle the list locally without sending it anywhere."],
+    "indexable":true,"sectionId":"randomListPickerSection"
   }
 ]);
 
