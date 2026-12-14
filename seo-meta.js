@@ -101,7 +101,22 @@ function updateStructuredData(route, canonicalUrl, origin, socialImage) {
 
 function updateSeoForCurrentRoute() {
     const route = getSeoRoute(window.location.pathname);
-    if (!route || !document.head) return;
+    const root = document.documentElement;
+    if (root) {
+        if (route && typeof route.path === "string") {
+            root.dataset.worthItSeoRoute = route.path;
+        } else {
+            delete root.dataset.worthItSeoRoute;
+        }
+    }
+
+    // Public SEO copy sits outside the app sections. Always clear it when
+    // entering an app route that has no SEO manifest entry.
+    if (!route) {
+        updateRouteContent(null);
+        return;
+    }
+    if (!document.head) return;
 
     const origin = getCanonicalOrigin();
     const canonicalPath = route.canonicalPath || route.path;

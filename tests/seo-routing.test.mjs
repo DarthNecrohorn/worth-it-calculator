@@ -225,6 +225,28 @@ test("Web Shop is server-rendered with its own canonical SEO metadata and UGC ID
     assert.equal(getSitemapRoutes().some(route => route.path.startsWith("/calculator/ugc/")), false);
 });
 
+test("Web Shop SEO intro is cleared when navigating to a section without an SEO route", () => {
+    const seoMeta = readFileSync(new URL("../seo-meta.js", import.meta.url), "utf8");
+    assert.equal(getSeoRoute("/weather"), null);
+    assert.match(seoMeta, /if \(!route\) \{\s*updateRouteContent\(null\);\s*return;/);
+    assert.match(seoMeta, /root\.dataset\.worthItSeoRoute = route\.path/);
+    assert.match(seoMeta, /delete root\.dataset\.worthItSeoRoute/);
+});
+
+test("phone Web Shop SEO intro moves only its eyebrow and H1 clear of the Home rail", () => {
+    const style = readFileSync(new URL("../style.css", import.meta.url), "utf8");
+    const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+
+    assert.match(style, /html\[data-worth-it-seo-route="\/web-shop"\] #seoRouteContent \.seo-route-intro-eyebrow,[\s\S]*?html\[data-worth-it-seo-route="\/web-shop"\] #seoRouteContent \.seo-route-intro-card h1\s*\{\s*margin-left:\s*calc\(var\(--worth-it-home-rail-compact,\s*72px\)\s*\+\s*38px\)/);
+    assert.match(style, /html\[data-worth-it-seo-route="\/web-shop"\] #seoRouteContent \.seo-route-intro-eyebrow\s*\{\s*font-size:\s*10px/);
+    assert.match(html, /style\.css\?v=[^"]*seo-route-content-web-shop-heading-20261214a/);
+    assert.match(html, /seo-meta\.js\?v=seo-route-content-web-shop-isolation-20261214a/);
+
+    const shopHeadingRules = style.slice(style.lastIndexOf("Keep the Web Shop's server-rendered SEO heading"));
+    assert.doesNotMatch(shopHeadingRules, /seo-route-intro-summary\s*\{[^}]*margin-left/);
+    assert.doesNotMatch(shopHeadingRules, /seo-route-intro-points\s*\{[^}]*margin-left/);
+});
+
 test("generated sitemap contains all public canonical routes on the configured origin", async () => {
     const request = new Request("https://worth-it-calculator.pages.dev/sitemap.xml");
     const response = createSitemapResponse(request, {

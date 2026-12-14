@@ -25601,3 +25601,18 @@ body.worth-it-chat-open #signOutNavBtn {
     visibility: hidden !important;
     pointer-events: none !important;
 }
+
+
+/* Keep the Web Shop's server-rendered SEO heading clear of the persistent Home rail.
+   Only the eyebrow and H1 move; the explanatory copy and feature list stay aligned. */
+@media (max-width: 600px) {
+    html[data-worth-it-seo-route="/web-shop"] #seoRouteContent .seo-route-intro-eyebrow,
+    html[data-worth-it-seo-route="/web-shop"] #seoRouteContent .seo-route-intro-card h1 {
+        margin-left: calc(var(--worth-it-home-rail-compact, 72px) + 38px);
+    }
+
+    html[data-worth-it-seo-route="/web-shop"] #seoRouteContent .seo-route-intro-eyebrow {
+        font-size: 10px;
+        letter-spacing: .12em;
+    }
+}
