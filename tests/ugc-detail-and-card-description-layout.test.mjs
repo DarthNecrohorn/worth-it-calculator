@@ -146,7 +146,6 @@ test("each UGC catalogue card opens its own calculator ID, including future card
 
 
 test("phone profile Favorite attribution is lifted 10px and catalogue attribution is lowered 10px", () => {
-    const latest = css.slice(css.lastIndexOf("/* 2026-12-14: phone-only UGC attribution spacing"));
-    assert.match(latest, /@media\s*\(max-width:\s*640px\)[\s\S]*?\.worth-it-profile-favourite-owner\s*\{[\s\S]*?transform:\s*translateY\(-10px\)/);
-    assert.match(latest, /\.ugc-calculator-card \.ugc-card-byline\s*\{[\s\S]*?transform:\s*translateY\(10px\)/);
+    assert.match(css, /@media\\s*\\(max-width:\\s*640px\\)[\\s\\S]*?\\.worth-it-profile-favourite-owner\\s*\\{[\\s\\S]*?transform:\\s*translateY\\(-10px\\)/);
+    assert.match(css, /@media\\s*\\(max-width:\\s*640px\\)[\\s\\S]*?\\.ugc-calculator-card \\.ugc-card-byline\\s*\\{[\\s\\S]*?transform:\\s*translateY\\(10px\\)/);
 });
