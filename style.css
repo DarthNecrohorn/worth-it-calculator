@@ -25676,3 +25676,19 @@ body.worth-it-chat-open #signOutNavBtn {
 .nav-home-button{z-index:39999!important}
 .auth-modal-overlay.open{z-index:2147483647!important}
 .worth-it-user-search-overlay:not([hidden]){z-index:60000!important}
+
+
+/* 2026-12-14: slightly improve mobile hamburger visibility.
+   Trigger only; leave Home, header layout, and opened navigation panel untouched. */
+@media (max-width: 700px) {
+    .nav-inner > .menu-btn {
+        width: 34px !important;
+        min-width: 34px !important;
+        max-width: 34px !important;
+        height: 34px !important;
+        min-height: 34px !important;
+        max-height: 34px !important;
+        flex: 0 0 34px !important;
+        padding: 0 !important;
+    }
+}
