@@ -2141,6 +2141,19 @@ html:not([data-worth-it-custom-theme]) body :is(
         0 0 17px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary, #7c5cff)) 44%, transparent) !important;
 }
 
+
+/* Keep every Little tools menu button on one shared Dark/Light default-theme glow.
+   This explicit menu selector outranks the drawer's base surface rule so older
+   and newly added tool buttons receive the same ring and halo. */
+html:not([data-worth-it-custom-theme]) #navLinks.nav-links.open .nav-tool-item:is(
+    :hover, :focus-visible, :active
+):not(:disabled) {
+    border-color: var(--worth-it-hover-glow, var(--primary, #7c5cff)) !important;
+    box-shadow:
+        0 0 0 1px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary, #7c5cff)) 52%, transparent),
+        0 0 17px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary, #7c5cff)) 44%, transparent) !important;
+}
+
 /* The Custom Theme Glow preset uses the exact same ring and halo strength
    as Home. Palette changes are read live from --worth-it-hover-glow. */
 html[data-worth-it-custom-theme][data-worth-it-hover-effect="glow"] body :is(
