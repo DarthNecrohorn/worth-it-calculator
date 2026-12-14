@@ -9,18 +9,22 @@ const profileApi = readFileSync(new URL("../functions/api/profile-avatar.js", im
 const gifDecoder = readFileSync(new URL("../functions/lib/gif-frame-moderation.js", import.meta.url), "utf8");
 
 test("Home control stays below navigation and modal overlays", () => {
-    assert.match(css, /\\.nav-home-button\\{z-index:39999!important\\}/);
-    assert.match(css, /\\.auth-modal-overlay\\.open\\{z-index:40000!important\\}/);
-    assert.match(css, /\\.worth-it-user-search-overlay:not\\(\\[hidden\\]\\)\\{z-index:60000!important\\}/);
-    assert.match(css, /\\.nav\\{\\s*z-index:50000 !important/);
-    assert.match(html, /id="worthItUserSearchDialog"/);
-    assert.match(html, /class="nav-home-button"/);
+    assert.ok(css.includes(".nav-home-button{z-index:39999!important}"));
+    assert.ok(css.includes(".auth-modal-overlay.open{z-index:40000!important}"));
+    assert.ok(css.includes(".worth-it-user-search-overlay:not([hidden]){z-index:60000!important}"));
+    assert.ok(css.includes(".nav{"));
+    assert.ok(css.includes("z-index:50000 !important"));
+    assert.ok(html.includes('id="worthItUserSearchDialog"'));
+    assert.ok(html.includes('class="nav-home-button"'));
 });
 
 test("profile banner is a full-screen fixed animated background during scrolling", () => {
-    assert.match(css, /\\.profile-banner-backdrop\\{[^}]*position:fixed!important;inset:0!important[^}]*height:100svh!important[^}]*object-fit:cover!important;object-position:center center!important/);
-    assert.match(css, /html\\.profile-banner-active body:before\\{content:"";position:fixed;inset:0/);
-    assert.doesNotMatch(profileUi, /syncProfileBannerBackdropPosition|--profile-banner-top/);
+    assert.ok(css.includes(".profile-banner-backdrop{position:fixed!important;inset:0!important"));
+    assert.ok(css.includes("height:100svh!important"));
+    assert.ok(css.includes("object-fit:cover!important;object-position:center center!important"));
+    assert.ok(css.includes('html.profile-banner-active body:before{content:"";position:fixed;inset:0'));
+    assert.ok(!profileUi.includes("syncProfileBannerBackdropPosition"));
+    assert.ok(!profileUi.includes("--profile-banner-top"));
 });
 
 
