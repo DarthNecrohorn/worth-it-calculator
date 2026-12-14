@@ -111,6 +111,10 @@ test("XML formatting preserves mixed-content whitespace and safely handles quote
     assert.equal(tools.formatXml(attributes, value => value),
         '<root data-note="a > b">\n  <child value="1"/>\n</root>');
 
+    const significantWhitespace = "<root> <child/> </root>";
+    assert.equal(tools.formatXml(significantWhitespace, value => value), significantWhitespace,
+        "whitespace-only text nodes must not be discarded or moved");
+
     const doctype = '<!DOCTYPE root [<!ENTITY note "a > b">]><root><child/></root>';
     assert.equal(tools.formatXml(doctype, value => value),
         '<!DOCTYPE root [<!ENTITY note "a > b">]>\n<root>\n  <child/>\n</root>');
