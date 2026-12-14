@@ -25676,3 +25676,35 @@ body.worth-it-chat-open #signOutNavBtn {
 .nav-home-button{z-index:39999!important}
 .auth-modal-overlay.open{z-index:2147483647!important}
 .worth-it-user-search-overlay:not([hidden]){z-index:60000!important}
+
+
+/* LEGACY MOBILE BROWSER COMPATIBILITY — reliable hamburger glyph.
+   Draw the three bars with CSS instead of depending on the device font's
+   rendering of the Unicode U+2630 character (which may collapse on older
+   Android/Huawei browser engines). */
+.menu-btn {
+    font-size: 0 !important;
+    color: transparent !important;
+    -webkit-text-fill-color: transparent !important;
+}
+
+.menu-btn::before {
+    content: "";
+    display: block;
+    width: 18px;
+    height: 2px;
+    flex: 0 0 2px;
+    border-radius: 2px;
+    background: var(--text, #ffffff);
+    box-shadow:
+        0 5px 0 var(--text, #ffffff),
+        0 10px 0 var(--text, #ffffff);
+}
+
+.menu-btn:focus-visible {
+    outline: 2px solid var(--focus, #8b7cff);
+    outline-offset: 3px;
+}
+
+/* The close state remains the same three-bar control; only the accessible
+   label changes in JavaScript, so older engines need no glyph substitution. */
