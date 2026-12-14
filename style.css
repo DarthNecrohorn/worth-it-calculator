@@ -25678,22 +25678,27 @@ body.worth-it-chat-open #signOutNavBtn {
 .worth-it-user-search-overlay:not([hidden]){z-index:60000!important}
 
 
-/* 2026-12-14: compact, gap-free mobile Home/navigation rail.
-   Keep the Home tab flush against the header and the expanded drawer flush
-   against Home; desktop geometry is intentionally untouched. */
+/* 2026-12-14: genuinely compact, gap-free mobile Home/navigation rail.
+   Home stays a small square even while the drawer is open; the drawer begins
+   immediately below it. Desktop geometry is intentionally untouched. */
 @media (max-width: 700px) {
     :root {
-        --worth-it-home-rail-compact: 48px;
-        --worth-it-home-row-height: 48px;
+        --worth-it-home-rail-compact: 40px;
+        --worth-it-home-row-height: 40px;
     }
 
     .nav-home-button {
         box-sizing: border-box !important;
-        padding: 3px 0 !important;
-        gap: 2px !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        padding: 2px 0 !important;
+        gap: 1px !important;
         top: var(--worth-it-nav-header-height) !important;
-        width: var(--worth-it-home-rail-compact) !important;
-        height: var(--worth-it-home-row-height) !important;
+        width: 40px !important;
+        min-width: 40px !important;
+        height: 40px !important;
+        min-height: 40px !important;
         margin: 0 !important;
         border-top: 0 !important;
         border-radius: 0 !important;
@@ -25701,31 +25706,43 @@ body.worth-it-chat-open #signOutNavBtn {
     }
 
     .nav-home-button svg {
-        width: 17px !important;
-        height: 17px !important;
-        flex-basis: 17px !important;
+        width: 15px !important;
+        height: 15px !important;
+        flex: 0 0 15px !important;
     }
 
     .nav-home-button span {
-        font-size: 8px !important;
+        font-size: 7px !important;
         line-height: 1 !important;
     }
 
+    /* Do not let the generic open-state rule stretch Home across the drawer. */
     body:has(#navLinks.open) .nav-home-button {
-        width: var(--worth-it-home-rail-expanded) !important;
-        height: var(--worth-it-home-row-height) !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 1px !important;
+        width: 40px !important;
+        min-width: 40px !important;
+        height: 40px !important;
+        min-height: 40px !important;
+        padding: 2px 0 !important;
+        text-align: center !important;
         border-bottom: 1px solid var(--border) !important;
-        border-radius: 0 !important;
+    }
+
+    body:has(#navLinks.open) .nav-home-button span {
+        font-size: 7px !important;
     }
 
     #navLinks.nav-links.open {
-        top: calc(var(--worth-it-nav-header-height) + var(--worth-it-home-row-height)) !important;
+        top: calc(var(--worth-it-nav-header-height) + 40px) !important;
         left: 0 !important;
         right: auto !important;
         bottom: 0 !important;
         width: var(--worth-it-home-rail-expanded) !important;
         max-width: var(--worth-it-home-rail-expanded) !important;
-        height: calc(100dvh - var(--worth-it-nav-header-height) - var(--worth-it-home-row-height)) !important;
+        height: calc(100dvh - var(--worth-it-nav-header-height) - 40px) !important;
         max-height: none !important;
         margin: 0 !important;
         border-top: 0 !important;
@@ -25733,7 +25750,7 @@ body.worth-it-chat-open #signOutNavBtn {
         box-shadow: 18px 0 42px rgba(0, 0, 0, .2) !important;
     }
 
-    /* No visual seam between the header's lower edge and the Home rail. */
+    /* Header, Home square and drawer meet edge-to-edge with no gaps. */
     .nav-home-button,
     #navLinks.nav-links.open {
         background-clip: padding-box !important;
