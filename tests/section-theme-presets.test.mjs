@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const themes = readFileSync(new URL("../section-themes.css", import.meta.url), "utf8");
-const shop = readFileSync(new URL("../shop.js", import.meta.url), "utf8");
+const shop = readFileSync(new URL("../shop.js", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const settings = readFileSync(new URL("../settings.js", import.meta.url), "utf8");
 const community = readFileSync(new URL("../community-features.js", import.meta.url), "utf8");
 const customThemeCss = readFileSync(new URL("../community-features.css", import.meta.url), "utf8");
