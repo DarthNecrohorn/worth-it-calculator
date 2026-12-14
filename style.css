@@ -25708,3 +25708,67 @@ body.worth-it-chat-open #signOutNavBtn {
 
 /* The close state remains the same three-bar control; only the accessible
    label changes in JavaScript, so older engines need no glyph substitution. */
+
+
+/* LEGACY ANDROID / HUAWEI WEBVIEW MENU FALLBACK
+   Keep the opened navigation panel independent of newer viewport units,
+   min()/max() sizing, flex gap support, and momentum-scroll defaults.
+   This intentionally targets the panel, not the hamburger trigger. */
+@media screen and (max-width: 900px) {
+    #navLinks.nav-links.open {
+        position: fixed !important;
+        display: flex !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        left: 0 !important;
+        right: auto !important;
+        top: 56px !important;
+        bottom: 0 !important;
+        width: 92vw !important;
+        max-width: 360px !important;
+        height: calc(100vh - 56px) !important;
+        max-height: calc(100vh - 56px) !important;
+        overflow-x: hidden !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch !important;
+        overscroll-behavior-y: contain;
+        box-sizing: border-box !important;
+        transform: none !important;
+    }
+
+    #navLinks.nav-links.open > .nav-scroll-content {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
+        height: auto !important;
+        overflow-x: hidden !important;
+        overflow-y: visible !important;
+        -webkit-overflow-scrolling: touch !important;
+        box-sizing: border-box !important;
+    }
+
+    #navLinks.nav-links.open button {
+        display: flex !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        min-height: 48px !important;
+        height: auto !important;
+        flex: 0 0 auto !important;
+        white-space: normal !important;
+        box-sizing: border-box !important;
+        touch-action: manipulation;
+    }
+}
+
+/* Older engines may not implement flex gap. Use margins as a safe fallback. */
+@supports not (gap: 1px) {
+    @media screen and (max-width: 900px) {
+        #navLinks.nav-links.open > .nav-scroll-content > *,
+        #navLinks.nav-links.open .nav-overflow-items > * {
+            margin-bottom: 6px !important;
+        }
+    }
+}
