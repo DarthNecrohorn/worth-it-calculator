@@ -203,24 +203,19 @@
             const padding = "  ".repeat(depth);
             const preserveSpace = inheritedPreserve ||
                 /\bxml:space\s*=\s*(["'])preserve\1/i.test(node.openTag);
-            const hasSignificantText = node.children.some(child =>
-                (child.type === "text" && child.value.trim() !== "") || child.type === "cdata");
+            const hasTextNodes = node.children.some(child => child.type === "text" || child.type === "cdata");
             const hasElementChildren = node.children.some(child => child.type === "element");
 
-            // Mixed-content XML must stay inline. Adding indentation or trimming text nodes
-            // can change the actual value (for example, "Hello <b>World</b> again").
-            if (node.selfClosing || preserveSpace || hasSignificantText || !hasElementChildren) {
+            // Preserve every text node, including whitespace-only nodes. Without a schema,
+            // the formatter cannot assume indentation whitespace is insignificant XML data.
+            if (node.selfClosing || preserveSpace || hasTextNodes || !hasElementChildren) {
                 return padding + renderInline(node);
             }
 
-            const visibleChildren = node.children.filter(child =>
-                child.type !== "text" || child.value.trim() !== "");
-            if (!visibleChildren.length) return padding + renderInline(node);
-
             return padding + node.openTag + "\n" +
-                visibleChildren.map(child => child.type === "element"
+                node.children.map(child => child.type === "element"
                     ? renderElement(child, depth + 1, preserveSpace)
-                    : "  ".repeat(depth + 1) + (child.value || "")).join("\n") +
+                    : (child.value || "")).join("\n") +
                 "\n" + padding + node.closeTag;
         }
 
