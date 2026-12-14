@@ -25676,3 +25676,63 @@ body.worth-it-chat-open #signOutNavBtn {
 .nav-home-button{z-index:39999!important}
 .auth-modal-overlay.open{z-index:2147483647!important}
 .worth-it-user-search-overlay:not([hidden]){z-index:60000!important}
+
+
+/* 2026-12-14: compact, gap-free mobile Home/navigation rail.
+   Keep the Home tab flush against the header and the expanded drawer flush
+   against Home; desktop geometry is intentionally untouched. */
+@media (max-width: 700px) {
+    :root {
+        --worth-it-home-rail-compact: 64px;
+        --worth-it-home-row-height: 64px;
+    }
+
+    .nav-home-button {
+        top: var(--worth-it-nav-header-height) !important;
+        width: var(--worth-it-home-rail-compact) !important;
+        height: var(--worth-it-home-row-height) !important;
+        margin: 0 !important;
+        border-top: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+    }
+
+    .nav-home-button svg {
+        width: 21px !important;
+        height: 21px !important;
+        flex-basis: 21px !important;
+    }
+
+    .nav-home-button span {
+        font-size: 9px !important;
+        line-height: 1.1 !important;
+    }
+
+    body:has(#navLinks.open) .nav-home-button {
+        width: var(--worth-it-home-rail-expanded) !important;
+        height: var(--worth-it-home-row-height) !important;
+        border-bottom: 1px solid var(--border) !important;
+        border-radius: 0 !important;
+    }
+
+    #navLinks.nav-links.open {
+        top: calc(var(--worth-it-nav-header-height) + var(--worth-it-home-row-height)) !important;
+        left: 0 !important;
+        right: auto !important;
+        bottom: 0 !important;
+        width: var(--worth-it-home-rail-expanded) !important;
+        max-width: var(--worth-it-home-rail-expanded) !important;
+        height: calc(100dvh - var(--worth-it-nav-header-height) - var(--worth-it-home-row-height)) !important;
+        max-height: none !important;
+        margin: 0 !important;
+        border-top: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: 18px 0 42px rgba(0, 0, 0, .2) !important;
+    }
+
+    /* No visual seam between the header's lower edge and the Home rail. */
+    .nav-home-button,
+    #navLinks.nav-links.open {
+        background-clip: padding-box !important;
+    }
+}
