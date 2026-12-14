@@ -177,14 +177,14 @@ html.worth-it-initial-paint::before {
 })();
 </script>
 
-<link rel="stylesheet" href="style.css?v=worth-it-custom-palette-20261104c&rev=auth-modal-compact-remember-me-20261115&shop-responsive-mobile-grid-20261207a&shop-availability-ellipsis-20261207a&shop-affiliate-directory-toggle-20261207a&signup-close-right-standard-hover=20261115b&desktop-profile-avatar=20261109a&chat-media-compact=20261116a&group-roster-header-mobile-nav=20261116b&chat-overlay-visible-nav-hide=20261116a&chat-mobile-list-drawer=20261116a&settings-gear-glyph=20261116a&mobile-menu-autofill-fix=20261126a&chat-group-dialog-flags=20261127a&own-profile-stats-ac-flag=20261127a&own-profile-offset-v2=20261127b&own-profile-badge-hover=20261127a&mobile-logged-out-signin-label=20261207d&mobile-admin-signout-polish=20261211c&phone-touch-positioning=20261211b&seo-route-content-web-shop-heading-20261214a&persistent-home-nav=20261212a&profile-tool-content=20261212a&profile-layout-balance=20261212a&home-layout-full-width=20261213a&amp;chat-signout-overlay=20261213b&amp;tool-menu-label-ellipsis=20261214a">
+<link rel="stylesheet" href="style.css?v=worth-it-custom-palette-20261104c&rev=auth-modal-compact-remember-me-20261115&shop-responsive-mobile-grid-20261207a&shop-availability-ellipsis-20261207a&shop-affiliate-directory-toggle-20261207a&signup-close-right-standard-hover=20261115b&desktop-profile-avatar=20261109a&chat-media-compact=20261116a&group-roster-header-mobile-nav=20261116b&chat-overlay-visible-nav-hide=20261116a&chat-mobile-list-drawer=20261116a&settings-gear-glyph=20261116a&mobile-menu-autofill-fix=20261126a&chat-group-dialog-flags=20261127a&own-profile-stats-ac-flag=20261127a&own-profile-offset-v2=20261127b&own-profile-badge-hover=20261127a&mobile-logged-out-signin-label=20261207d&mobile-admin-signout-polish=20261211c&phone-touch-positioning=20261211b&seo-route-content-web-shop-heading-20261214a&persistent-home-nav=20261212a&profile-tool-content=20261212a&profile-layout-balance=20261212a&home-layout-full-width=20261213a&amp;chat-signout-overlay=20261213b&amp;tool-menu-label-ellipsis=20261214a&mobile-settings-home-rail-20261214a&shop-feed-status-20261214a">
 <link rel="stylesheet" href="chat-enhancements.css?v=chat-safety-note-wallpaper-density-20261029a">
 <link rel="stylesheet" href="chat-ux-polish.css?v=chat-message-profile-hit-targets-20261029a">
 <link rel="stylesheet" href="chat-actions.css?v=chat-message-actions-report-search-20261212a">
 <link rel="stylesheet" href="chat-delete-confirm.css?v=chat-delete-confirm-20261028b">
 <link rel="stylesheet" href="chat-realtime.css?v=chat-realtime-typing-20261028b">
 <link rel="stylesheet" href="section-themes.css?v=section-themes-20261030a">
-<link rel="stylesheet" href="everyday-tools.css?v=everyday-tools-thirty-20261214a">
+<link rel="stylesheet" href="everyday-tools.css?v=everyday-tools-thirty-20261214a&home-rail-mobile-toolbar-20261214a">
     <link rel="stylesheet" href="web-shop.css?v=web-shop-heading-back-20261105a&amp;mobile-wallet-grid-20261108a&amp;phone-header-position=20261108b&amp;mobile-header-grid-layout=20261109a&amp;mobile-header-offsets=20261110e&amp;mobile-heading-title-offset=20261214d">
 <link rel="stylesheet" href="feedback-admin-overlays.css?v=feedback-admin-overlays-20261030b">
 <link rel="stylesheet" href="community-features.css?v=hamburger-instant-20261105a&amp;ugc-detail-favorite=20261106a&amp;mobile-theme-density-20261116a&amp;ugc-star-center-20261116a&amp;mobile-random-palette-20261123a&amp;report-modal-layer=20261212a">
@@ -3522,7 +3522,7 @@ html.worth-it-initial-paint::before {
 <section id="settingsPage" class="worth-it-settings-page" style="display:none;" aria-label="Account settings">
   <div class="container worth-it-settings-container">
     <div class="worth-it-settings-toolbar">
-      <button type="button" class="btn btn-secondary" onclick="backFromWorthItRoute('/')">← Back to Worth It</button>
+      <button type="button" class="btn btn-secondary" id="settingsBackButton">Back</button>
       <span class="worth-it-settings-overline">WORTH IT · ACCOUNT CENTRE</span>
     </div>
     <header class="worth-it-settings-hero">
@@ -3578,7 +3578,6 @@ html.worth-it-initial-paint::before {
     </div>
 
     <div class="worth-it-settings-section-nav" id="settingsSectionNav" hidden>
-      <button type="button" class="btn btn-secondary" onclick="backFromWorthItRoute('/settings')">← Back to Settings</button>
       <span id="settingsSectionNavTitle" aria-live="polite"></span>
     </div>
 
@@ -4655,8 +4654,8 @@ try{
 <script src="calc-economy.js?v=calc-premium-lite-history-purchases-20261104c&web-shop-refresh-route-fix=20261214a"></script>
 <script src="weather-ui.js?v=weather-mobile-pagination-five-pages-20261214a"></script>
 <script src="shop-affiliates.js?v=shop-cloud-of-goods-destinations-20261207c"></script>
-<script src="shop.js?v=shop-responsive-page-sizes-20261207a&amp;shop-mobile-affiliate-directory=20261207a"></script>
-<script src="settings.js?v=appearance-custom-reset-direct-theme-20261104e&feedback-modal-polish=20261212a&amp;theme-editor-open-state=20261123a&amp;preview=custom-theme-free-preview-20261105b&amp;ugc-detail-layer-20261109a&amp;persist-theme-reset=20261116a"></script>
+<script src="shop.js?v=shop-responsive-page-sizes-20261207a&amp;shop-mobile-affiliate-directory=20261207a&amp;shop-live-category-status-20261214a"></script>
+<script src="settings.js?v=appearance-custom-reset-direct-theme-20261104e&feedback-modal-polish=20261212a&amp;theme-editor-open-state=20261123a&amp;preview=custom-theme-free-preview-20261105b&amp;ugc-detail-layer-20261109a&amp;persist-theme-reset=20261116a&amp;single-settings-back-20261214a"></script>
 <script src="admin-panel.js?v=admin-overlays-moderation-20261212a&mobile-admin-shortcut-owner=20261211b"></script>
 <script src="markets-ui.js?v=markets-detail-controls-20261030a&amp;last-updated=20261210a"></script>
 <script src="crypto-ui.js?v=cryptoswitch-focus-20261030a"></script>

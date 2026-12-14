@@ -4715,6 +4715,11 @@ html[data-theme="light"] .shop-verdict{
     background:rgba(52,211,153,.08);
     color:var(--success);
 }
+.shop-partner-status.unavailable{
+    color:var(--warning);
+    border-color:rgba(251,191,36,.34);
+    background:rgba(251,191,36,.075);
+}
 
 .shop-affiliate-card{
     border-color:rgba(124,92,255,.2);
@@ -19624,6 +19629,8 @@ html[data-theme="light"] .worth-it-notification-dismiss:hover,html[data-theme="l
 @media(max-width:700px){
  .worth-it-settings-page{padding:22px 0 48px}
  .worth-it-settings-toolbar{align-items:flex-start;flex-direction:column;margin-bottom:26px}
+ .worth-it-settings-toolbar>#settingsBackButton{margin-left:var(--worth-it-home-rail-compact,72px)}
+ body:has(#navLinks.open) .worth-it-settings-toolbar>#settingsBackButton{margin-left:var(--worth-it-home-rail-expanded,min(260px,90vw))}
  .worth-it-settings-section-nav{align-items:flex-start;flex-direction:column;gap:10px;margin-bottom:18px}
  .worth-it-settings-hero{align-items:flex-start;flex-direction:column;gap:16px;padding-bottom:22px}
  .worth-it-settings-grid{grid-template-columns:minmax(0,1fr);gap:10px}
@@ -25606,6 +25613,11 @@ body.worth-it-chat-open #signOutNavBtn {
 /* Keep the Web Shop's server-rendered SEO heading clear of the persistent Home rail.
    Only the eyebrow and H1 move; the explanatory copy and feature list stay aligned. */
 @media (max-width: 600px) {
+    html[data-worth-it-seo-route^="/tools/"] #seoRouteContent .seo-route-intro-eyebrow,
+    html[data-worth-it-seo-route^="/tools/"] #seoRouteContent .seo-route-intro-card h1 {
+        margin-left: 44px;
+    }
+
     html[data-worth-it-seo-route="/web-shop"] #seoRouteContent .seo-route-intro-eyebrow,
     html[data-worth-it-seo-route="/web-shop"] #seoRouteContent .seo-route-intro-card h1 {
         margin-left: calc(var(--worth-it-home-rail-compact, 72px) + 38px);

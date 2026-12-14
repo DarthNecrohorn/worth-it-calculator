@@ -8,7 +8,7 @@ const affiliateSource=readFileSync("shop-affiliates.js","utf8");
 const importerSource=readFileSync("scripts/import-awin-standard-feeds.mjs","utf8");
 const workflowSource=readFileSync(".github/workflows/awin-standard-feed-import.yml","utf8");
 const indexSource=readFileSync("index.html","utf8");
-const styleSource=readFileSync("style.css","utf8");
+const styleSource=readFileSync("style.css","utf8").replace(/\r\n/g,"\n");
 const shopSource=readFileSync("shop.js","utf8");
 const apiSource=readFileSync("functions/api/shop-products.js","utf8");
 const shippingProfiles=JSON.parse(readFileSync("data/shop-shipping-profiles.json","utf8"));
@@ -315,6 +315,7 @@ test("Cloud of Goods Awin feed reports upstream outages cleanly and validates lo
   assert.equal(feed.status,"error","Configured Cloud of Goods feed must report a clear importer error when unavailable");
   assert.equal(products.length,0,"A failed partner import must not leak incomplete Cloud of Goods products");
   assert.match(feed.error||"",/^HTTP [0-9]{3}:/,"The unavailable partner feed must retain its upstream HTTP status");
+  assert.doesNotMatch(feed.error||"",/apikey|\/datafeed\/download/i,"Feed errors must not publish the affiliate request path");
   return;
  }
  assert.ok(feed.rows>0);
@@ -342,6 +343,33 @@ test("Cloud of Goods Awin feed reports upstream outages cleanly and validates lo
    assert.equal(product.shippingCoverageType,undefined);
   }
  }
+});
+
+test("Shop hides empty categories and keeps new product categories discoverable",()=>{
+ assert.match(shopSource,/const visibleCategories = \[/);
+ assert.match(shopSource,/\.filter\(category => Number\(categoryCounts\[category\.id\]\) > 0\)/);
+ assert.match(shopSource,/Object\.entries\(categoryCounts\)[\s\S]*?Number\(count\) > 0/);
+ assert.match(shopSource,/shopViewState\.category = "all"/);
+ assert.match(shopSource,/categoryCounts\?\.\[categoryId\]/);
+});
+
+test("Awin feed category assignment reuses the existing taxonomy and creates a stable fallback",()=>{
+ assert.match(importerSource,/function categoryFor\(feed, row\)/);
+ assert.match(importerSource,/\["travel-mobility"/);
+ assert.match(importerSource,/if \(feed\.category\) return feed\.category/);
+ assert.match(importerSource,/normalizeKey\(categoryLabel\)\.replace\(\/\\s\+\/g, "-"\)/);
+});
+
+test("Awin importer records HTTP status without copying remote error bodies or feed URLs",()=>{
+ assert.match(importerSource,/throw new Error\("HTTP " \+ response\.status\)/);
+ assert.doesNotMatch(importerSource,/await response\.text\(\)/);
+ assert.match(importerSource,/Affiliate feed request failed\./);
+});
+
+test("Cloud of Goods directory status reflects its saved Awin feed error",()=>{
+ assert.match(shopSource,/function getPartnerFeed\(partnerId\)/);
+ assert.match(shopSource,/feed\?\.status === "error"\)return "Feed unavailable"/);
+ assert.match(shopSource,/HTTP 404\. Worth It is not currently receiving products from this programme\./);
 });
 
 

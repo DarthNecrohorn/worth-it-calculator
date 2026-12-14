@@ -2,9 +2,9 @@
   "ok": true,
   "configured": true,
   "source": "github-standard-feed-import",
-  "version": "20261214031117865",
-  "generatedAt": "2026-12-14T03:11:17.865Z",
-  "totalProducts": 41123,
+  "version": "20261214122929327",
+  "generatedAt": "2026-12-14T12:29:29.327Z",
+  "totalProducts": 40971,
   "loadedPartnerCount": 6,
   "uniqueDestinationCount": 52,
   "countryCodes": [
@@ -62,18 +62,23 @@
     "ZA"
   ],
   "categoryCounts": {
-    "beauty-skincare": 23714,
-    "personalized-gifts": 2426,
-    "fashion-accessories": 71,
-    "phone-accessories": 1755,
-    "gaming-office": 183,
-    "fitness-wellness": 7380,
-    "education-online-courses": 5594
+    "beauty-skincare": 23723,
+    "personalized-gifts": 1551,
+    "bathroom-home": 293,
+    "fashion-accessories": 1149,
+    "sleep-mattresses": 97,
+    "phone-accessories": 1848,
+    "travel-mobility": 22,
+    "gaming-office": 289,
+    "family-tech": 2,
+    "fitness-wellness": 6663,
+    "education-online-courses": 5317,
+    "family-experiences": 17
   },
   "partnerCounts": {
-    "stylevana": 23785,
+    "stylevana": 23766,
     "giftlab": 2426,
-    "fntcase": 1755,
+    "fntcase": 1622,
     "dowinx-eu": 183,
     "personalhour": 7380,
     "alison-us-ca": 5594
@@ -242,15 +247,15 @@
       "partnerId": "stylevana",
       "name": "Stylevana",
       "status": "loaded",
-      "rows": 23785,
-      "products": 23785
+      "rows": 23766,
+      "products": 23766
     },
     {
       "partnerId": "fntcase",
       "name": "Shenzhen Feinuote Electronic Technology Co., Ltd.",
       "status": "loaded",
-      "rows": 1755,
-      "products": 1755
+      "rows": 1622,
+      "products": 1622
     },
     {
       "partnerId": "dowinx-eu",
@@ -319,7 +324,7 @@
     {
       "partnerId": "cloud-of-goods",
       "status": "error",
-      "error": "HTTP 404: {\"path\":\"/datafeed/download/apikey/8aebaa74c32269187be5b8014891a1b8/language/en/fid/119585/rid/0/hasEnhancedFeeds/0/columns/aw_deep_link,product_name,aw_product_id,merchant_product_id,merchant_image_url,description,merchant_category,search_price,merchant_name,merchant_id,category_name,category_id,aw",
+      "error": "HTTP 404: Affiliate feed request failed.",
       "products": 0
     }
   ]

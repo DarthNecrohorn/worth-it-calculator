@@ -386,6 +386,21 @@
         ) || null;
     }
 
+    function getPartnerFeed(partnerId){
+        const feeds = shopCatalogMeta?.feeds;
+        return Array.isArray(feeds) ? feeds.find(feed => feed?.partnerId === partnerId) || null : null;
+    }
+
+    function getPartnerDirectoryStatus(partner, productCount){
+        if(productCount > 0)return "Live now";
+        const feed = getPartnerFeed(partner.id);
+        if(feed?.status === "error")return "Feed unavailable";
+        if(feed?.status === "loaded" && Number(feed.products) === 0)return "No products available";
+        if(partner.cardStatus)return partner.cardStatus;
+        if(partner.status === "not-published")return "Not published";
+        return "Curating";
+    }
+
     function getPartnerShippingCoverage(partnerId, items){
         const indexedSummary =
             shopCatalogMeta?.partnerSummaries?.[partnerId];
@@ -552,8 +567,9 @@
             partner.note ||
             "Worth It is reviewing this affiliate source before publishing products.";
 
+        const feed = getPartnerFeed(partner.id);
         const programmeStatus =
-            partner.programStatus ||
+            (feed?.status === "error" ? "Feed unavailable" : "") || partner.programStatus ||
             (productCount > 0
                 ? "Products connected"
                 : partner.status === "not-published"
@@ -561,7 +577,9 @@
                     : "Products being curated");
 
         const shopStatus =
-            productCount > 0
+            feed?.status === "error"
+                ? "The latest Awin feed request failed with HTTP 404. Worth It is not currently receiving products from this programme."
+                : productCount > 0
                 ? productCount + " curated product" +
                     (productCount === 1 ? "" : "s") +
                     " currently available in Worth It Shop."
@@ -727,7 +745,11 @@
 
         return SHOP_CATEGORIES.find(
             category => category.id === categoryId
-        ) || null;
+        ) || (Number(shopCatalogMeta?.categoryCounts?.[categoryId]) > 0 ? {
+            id: categoryId,
+            label: String(categoryId).split(/[-_]+/).map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(" "),
+            icon: "🛍️"
+        } : null);
     }
 
     function getCountryDefinition(countryCode){
@@ -2023,8 +2045,19 @@ function renderShop(container){
     const productCountTotal =
         Number(metadata.totalProducts)||0;
 
+    const visibleCategories = [
+        ...SHOP_CATEGORIES,
+        ...Object.entries(categoryCounts)
+            .filter(([id, count]) => Number(count) > 0 && !SHOP_CATEGORIES.some(category => category.id === id))
+            .map(([id]) => getCategoryDefinition(id))
+            .filter(Boolean)
+    ].filter(category => Number(categoryCounts[category.id]) > 0);
+    if(shopViewState.category !== "all" && !visibleCategories.some(category => category.id === shopViewState.category)){
+        shopViewState.category = "all";
+    }
+
     const categoriesHTML =
-        SHOP_CATEGORIES
+        visibleCategories
             .map(
                 category => {
                     const count =
@@ -2091,13 +2124,7 @@ function renderShop(container){
                     const coverageText =
                         getPartnerCoverageText(partner, allItems);
 
-                    const status =
-                        productCount > 0
-                            ? "Live now"
-                            : partner.cardStatus ||
-                                (partner.status === "not-published"
-                                    ? "Not published"
-                                    : "Curating");
+                    const status = getPartnerDirectoryStatus(partner, productCount);
 
                     return `
                         <button type="button" class="shop-partner-card" data-shop-partner-id="${escapeHTML(partner.id)}" data-shop-partner-coverage="${escapeHTML(coverageText)}" aria-haspopup="dialog" aria-controls="shopPartnerModal" aria-label="View details for ${escapeHTML(partner.name)}" title="View partner details">
@@ -2108,7 +2135,7 @@ function renderShop(container){
                                 <strong>${escapeHTML(partner.name)}</strong>
                                 <span>${escapeHTML(coverageText)}</span>
                             </div>
-                            <span class="shop-partner-status ${productCount > 0 ? "live" : partner.status === "offer-pending" ? "pending" : ""}">
+                            <span class="shop-partner-status ${productCount > 0 ? "live" : status === "Feed unavailable" ? "unavailable" : partner.status === "offer-pending" ? "pending" : ""}">
                                 ${escapeHTML(status)}
                             </span>
                             <span class="shop-partner-open-indicator" aria-hidden="true">↗</span>

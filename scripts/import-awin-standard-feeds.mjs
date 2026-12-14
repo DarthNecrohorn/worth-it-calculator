@@ -544,15 +544,27 @@ function categoryFor(feed, row) {
       row.product_name
     ].join(" ")
   );
+  const categories = [
+    ["fashion-accessories", /\b(fashion|clothing|apparel|shoes|bags|accessories)\b/],
+    ["beauty-skincare", /\b(beauty|skincare|skin care|cosmetic|makeup|fragrance|haircare)\b/],
+    ["phone-accessories", /\b(phone|mobile|smartphone|iphone|case|charger)\b/],
+    ["gaming-office", /\b(gaming|office|desk|chair|keyboard|mouse|monitor)\b/],
+    ["sleep-mattresses", /\b(sleep|mattress|bedroom|pillow|bedding)\b/],
+    ["bathroom-home", /\b(bathroom|home|kitchen|household|furniture|home decor)\b/],
+    ["personalized-gifts", /\b(personalized|personalised|custom gift|gift)\b/],
+    ["fitness-wellness", /\b(fitness|wellness|pilates|workout|yoga|gym|health)\b/],
+    ["family-experiences", /\b(experience|attraction|event|family entertainment)\b/],
+    ["travel-mobility", /\b(travel|mobility|rental|wheelchair|stroller|scooter|luggage)\b/],
+    ["family-tech", /\b(family tech|calendar|smart home|family organization)\b/],
+    ["education-online-courses", /\b(education|course|learning|training|online class)\b/]
+  ];
+  const matched = categories.find(([, pattern]) => pattern.test(text));
+  if (matched) return matched[0];
+  if (feed.category) return feed.category;
 
-  if (
-    feed.partnerId === "stylevana" &&
-    /(fashion|clothing|apparel|shoes|bags|accessories)/.test(text)
-  ) {
-    return "fashion-accessories";
-  }
-
-  return feed.category;
+  const merchantCategory = normalizeText(row.merchant_category || row.category_name || "");
+  const categoryLabel = merchantCategory || feed.name || feed.partnerId;
+  return normalizeKey(categoryLabel).replace(/\s+/g, "-") || "other";
 }
 
 function toProduct(row, feed, importedAt) {
@@ -785,14 +797,7 @@ async function downloadFeed(url) {
   });
 
   if (!response.ok) {
-    const body = await response.text();
-    throw new Error(
-      "HTTP " +
-        response.status +
-        (body
-          ? ": " + normalizeText(body).slice(0, 300)
-          : "")
-    );
+    throw new Error("HTTP " + response.status);
   }
 
   const buffer = Buffer.from(
@@ -867,13 +872,14 @@ for (const feed of FEEDS) {
       products: feedProducts.length
     });
   } catch (error) {
+    const status = String(error?.message || error).match(/\bHTTP\s+(\d{3})\b/i)?.[1];
     feedStatus.push({
       partnerId: feed.partnerId,
       advertiserId: feed.advertiserId,
       status: "error",
-      error: String(
-        error?.message || error
-      ).slice(0, 500),
+      error: status
+        ? "HTTP " + status + ": Affiliate feed request failed."
+        : "Affiliate feed request failed.",
       products: 0
     });
   }
