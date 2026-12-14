@@ -25692,3 +25692,26 @@ body.worth-it-chat-open #signOutNavBtn {
         padding: 0 !important;
     }
 }
+
+
+/* 2026-12-14: enforce a clearly visible mobile navigation trigger,
+   including large/XL UI scale overrides. Home and the opened drawer are untouched. */
+@media (max-width: 700px) {
+    .nav-inner .menu-btn,
+    html[data-ui-scale="large"] .nav-inner .menu-btn,
+    html[data-ui-scale="xl"] .nav-inner .menu-btn {
+        box-sizing: border-box !important;
+        display: grid !important;
+        place-items: center !important;
+        width: 42px !important;
+        min-width: 42px !important;
+        max-width: 42px !important;
+        height: 42px !important;
+        min-height: 42px !important;
+        max-height: 42px !important;
+        flex: 0 0 42px !important;
+        padding: 0 !important;
+        font-size: 22px !important;
+        line-height: 1 !important;
+    }
+}
