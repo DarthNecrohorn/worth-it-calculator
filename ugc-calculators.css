@@ -3359,3 +3359,16 @@ html[data-worth-it-custom-theme] .ugc-detail-description-editor textarea {
         margin-top: 0 !important;
     }
 }
+
+
+/* 2026-12-14: phone-only UGC attribution spacing for profile Favorites and catalogue cards.
+   These shared card classes also cover every newly rendered UGC calculator. */
+@media (max-width: 640px) {
+    .worth-it-profile-favourite-owner {
+        transform: translateY(-10px) !important;
+    }
+
+    .ugc-calculator-card .ugc-card-byline {
+        transform: translateY(10px) !important;
+    }
+}
