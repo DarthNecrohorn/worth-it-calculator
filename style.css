@@ -25671,8 +25671,8 @@ body.worth-it-chat-open #signOutNavBtn {
 }
 
 
-/* Keep Home available normally, but remove it entirely while auth fields are active. */
+/* Auth dialog is a direct child of body: place the complete dimmed dialog layer above
+   the fixed Home rail and the global navigation, rather than hiding Home. */
 .nav-home-button{z-index:39999!important}
-body:has(.auth-modal-overlay.open) .nav-home-button{visibility:hidden!important;pointer-events:none!important}
-.auth-modal-overlay.open{z-index:40000!important}
+.auth-modal-overlay.open{z-index:2147483647!important}
 .worth-it-user-search-overlay:not([hidden]){z-index:60000!important}
