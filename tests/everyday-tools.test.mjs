@@ -721,8 +721,8 @@ test("utility menu search runs on every page and filters matching buttons until 
     const timeMatches = buttons.filter(button => !button.hidden);
     assert.equal(timeMatches.length, 3);
     assert.match(timeMatches[0].textContent, /^Time Zone Converter/);
-    assert.match(timeMatches[1].textContent, /^Stopwatch & Countdown Timer/);
-    assert.match(timeMatches[2].textContent, /^Timestamp Converter/);
+    assert.match(timeMatches[1].textContent, /^Timestamp Converter/);
+    assert.match(timeMatches[2].textContent, /^Stopwatch & Countdown Timer/);
     assert.equal(status.textContent, "3 of 20 tools");
 
     input("timestamp");
