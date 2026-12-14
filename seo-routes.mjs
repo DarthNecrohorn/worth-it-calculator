@@ -313,6 +313,166 @@ export const TOOL_ROUTES = Object.freeze([
     "intro":"Paste names or other choices on separate lines and randomly select one or more entries. Shuffle the list or avoid picking the same entry again until you reset the selection.",
     "highlights":["Pick one or multiple unique entries from a custom list.","Avoid repeating previously selected items until reset.","Shuffle the list locally without sending it anywhere."],
     "indexable":true,"sectionId":"randomListPickerSection"
+  },
+  {
+    "slug": "barcode-generator",
+    "path": "/tools/barcode-generator",
+    "title": "Barcode Generator | Worth It",
+    "description": "Generate EAN-13 and UPC-A barcodes from a valid number, check digits and download the result as an SVG image.",
+    "pageType": "tool",
+    "heading": "Barcode Generator",
+    "intro": "Create a retail barcode from an EAN-13 or UPC-A number. The generator calculates a missing check digit or verifies a supplied one before creating a downloadable SVG.",
+    "highlights": [
+      "Generate EAN-13 or UPC-A barcodes.",
+      "Calculate or validate the final check digit.",
+      "Download a clean SVG barcode generated in your browser."
+    ],
+    "indexable": true,
+    "sectionId": "barcodeGeneratorSection"
+  },
+  {
+    "slug": "uuid-generator",
+    "path": "/tools/uuid-generator",
+    "title": "UUID Generator | Worth It",
+    "description": "Create secure random UUID version 4 identifiers in your browser, one at a time or in batches of up to one hundred.",
+    "pageType": "tool",
+    "heading": "UUID Generator",
+    "intro": "Generate random version 4 UUIDs for test records, software projects and other identifiers. The browser's cryptographically secure random-number generator creates each value locally.",
+    "highlights": [
+      "Generate one or up to 100 UUIDs at once.",
+      "Use secure browser randomness for version 4 identifiers.",
+      "Copy the generated IDs as a simple text list."
+    ],
+    "indexable": true,
+    "sectionId": "uuidGeneratorSection"
+  },
+  {
+    "slug": "sha-256-checksum-tool",
+    "path": "/tools/sha-256-checksum-tool",
+    "title": "SHA-256 Checksum Tool | Worth It",
+    "description": "Calculate SHA-256 checksums for pasted text or local files in your browser without uploading the original data.",
+    "pageType": "tool",
+    "heading": "SHA-256 Checksum Tool",
+    "intro": "Calculate a SHA-256 digest for text or a selected local file. Use the result to compare file integrity or verify that two pieces of content match.",
+    "highlights": [
+      "Hash pasted text or a local file up to 20 MB.",
+      "Use the browser's Web Crypto API for SHA-256.",
+      "Copy the hexadecimal checksum without uploading your data."
+    ],
+    "indexable": true,
+    "sectionId": "sha256ChecksumSection"
+  },
+  {
+    "slug": "xml-formatter-validator",
+    "path": "/tools/xml-formatter-validator",
+    "title": "XML Formatter & Validator | Worth It",
+    "description": "Format XML documents with readable indentation and validate well-formed markup locally in your browser.",
+    "pageType": "tool",
+    "heading": "XML Formatter & Validator",
+    "intro": "Paste XML to check whether its tags and document structure are well-formed, then display a consistently indented version. XML is parsed as data in the browser.",
+    "highlights": [
+      "Validate XML using the browser's XML parser.",
+      "Format nested tags with readable indentation.",
+      "Keep pasted XML in the current browser session."
+    ],
+    "indexable": true,
+    "sectionId": "xmlFormatterSection"
+  },
+  {
+    "slug": "yaml-json-converter",
+    "path": "/tools/yaml-json-converter",
+    "title": "YAML to JSON Converter | Worth It",
+    "description": "Convert common YAML mappings and lists to JSON, or turn JSON data into readable YAML directly in your browser.",
+    "pageType": "tool",
+    "heading": "YAML ↔ JSON Converter",
+    "intro": "Switch between common YAML and JSON representations without rewriting configuration data by hand. This lightweight converter supports nested mappings, lists and common scalar types.",
+    "highlights": [
+      "Convert common YAML maps and lists into formatted JSON.",
+      "Convert JSON objects and arrays into readable YAML.",
+      "Process data locally; anchors and block scalars are not supported."
+    ],
+    "indexable": true,
+    "sectionId": "yamlJsonConverterSection"
+  },
+  {
+    "slug": "html-entity-encoder",
+    "path": "/tools/html-entity-encoder",
+    "title": "HTML Entity Encoder | Worth It",
+    "description": "Encode special HTML characters and decode common named or numeric entities while treating all supplied content as plain text.",
+    "pageType": "tool",
+    "heading": "HTML Entity Encoder",
+    "intro": "Encode characters such as ampersands, angle brackets and quotation marks before placing text in HTML, or decode common named and numeric character references.",
+    "highlights": [
+      "Encode HTML-significant characters safely as text.",
+      "Decode common named, decimal and hexadecimal entities.",
+      "Optionally encode all non-ASCII characters as numeric references."
+    ],
+    "indexable": true,
+    "sectionId": "htmlEntityEncoderSection"
+  },
+  {
+    "slug": "css-gradient-generator",
+    "path": "/tools/css-gradient-generator",
+    "title": "CSS Gradient Generator | Worth It",
+    "description": "Create linear or radial CSS gradients, adjust colors and angle, preview the result and copy the generated CSS.",
+    "pageType": "tool",
+    "heading": "CSS Gradient Generator",
+    "intro": "Build a two-color CSS gradient visually. Choose a linear or radial style, adjust the colors and angle, and copy the resulting background declaration.",
+    "highlights": [
+      "Create linear or radial two-color gradients.",
+      "Adjust the gradient angle and color stops.",
+      "Preview and copy the generated CSS locally."
+    ],
+    "indexable": true,
+    "sectionId": "cssGradientGeneratorSection"
+  },
+  {
+    "slug": "css-shadow-generator",
+    "path": "/tools/css-shadow-generator",
+    "title": "CSS Shadow Generator | Worth It",
+    "description": "Adjust CSS box-shadow offsets, blur, spread, color and opacity with an instant preview and copyable CSS output.",
+    "pageType": "tool",
+    "heading": "CSS Shadow Generator",
+    "intro": "Tune a CSS box shadow through numeric controls and a live preview. Set horizontal and vertical offsets, blur, spread, color, opacity and inset mode.",
+    "highlights": [
+      "Adjust offsets, blur and spread values.",
+      "Choose a color, opacity and inset mode.",
+      "Preview and copy the CSS box-shadow declaration."
+    ],
+    "indexable": true,
+    "sectionId": "cssShadowGeneratorSection"
+  },
+  {
+    "slug": "qr-barcode-scanner",
+    "path": "/tools/qr-barcode-scanner",
+    "title": "QR & Barcode Scanner | Worth It",
+    "description": "Scan QR codes and supported barcodes from a camera or image in browsers that provide the native BarcodeDetector API.",
+    "pageType": "tool",
+    "heading": "QR & Barcode Scanner",
+    "intro": "Read QR codes and supported product barcodes with a camera or image file. Scanning runs locally with the browser's BarcodeDetector API, so availability depends on the browser.",
+    "highlights": [
+      "Scan with the rear camera after granting permission.",
+      "Scan a selected image without uploading it.",
+      "Show decoded text and barcode format in the page."
+    ],
+    "indexable": true,
+    "sectionId": "barcodeScannerSection"
+  },
+  {
+    "slug": "favicon-app-icon-generator",
+    "path": "/tools/favicon-app-icon-generator",
+    "title": "Favicon & App Icon Generator | Worth It",
+    "description": "Create simple text or emoji favicons and app icons as PNG files in common browser, mobile and PWA sizes.",
+    "pageType": "tool",
+    "heading": "Favicon & App Icon Generator",
+    "intro": "Create a compact icon from up to three characters or an emoji, choose foreground and background colors, and generate PNG versions for common web and app icon sizes.",
+    "highlights": [
+      "Customize icon text and background colors.",
+      "Generate 16, 32, 48, 180, 192 and 512 pixel PNGs.",
+      "Draw and download the icons locally in your browser."
+    ],
+    "indexable": true,
+    "sectionId": "faviconGeneratorSection"
   }
 ]);
 
