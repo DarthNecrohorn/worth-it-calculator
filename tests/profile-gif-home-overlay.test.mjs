@@ -8,10 +8,10 @@ const profileUi = readFileSync(new URL("../profile-ui.js", import.meta.url), "ut
 const profileApi = readFileSync(new URL("../functions/api/profile-avatar.js", import.meta.url), "utf8");
 const gifDecoder = readFileSync(new URL("../functions/lib/gif-frame-moderation.js", import.meta.url), "utf8");
 
-test("Home control is hidden while sign-in and create-account fields are active", () => {
+test("Sign-in and create-account dialog layer is above the Home rail and global navigation", () => {
     assert.ok(css.includes(".nav-home-button{z-index:39999!important}"));
-    assert.ok(css.includes("body:has(.auth-modal-overlay.open) .nav-home-button{visibility:hidden!important;pointer-events:none!important}"));
-    assert.ok(css.includes(".auth-modal-overlay.open{z-index:40000!important}"));
+    assert.ok(css.includes(".auth-modal-overlay.open{z-index:2147483647!important}"));
+    assert.ok(!css.includes("body:has(.auth-modal-overlay.open) .nav-home-button{visibility:hidden!important;pointer-events:none!important}"));
     assert.ok(css.includes(".worth-it-user-search-overlay:not([hidden]){z-index:60000!important}"));
     assert.ok(css.includes(".nav{"));
     assert.ok(css.includes("z-index:50000 !important"));
