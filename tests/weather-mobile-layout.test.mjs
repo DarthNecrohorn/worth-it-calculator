@@ -19,5 +19,5 @@ test("phone Web Shop shifts only its eyebrow and title clear of the fixed Home r
 test("mobile Weather and Web Shop styles use refreshed cache keys", () => {
     assert.match(html, /web-shop\.css\?v=[^"]*mobile-heading-title-offset=20261214d/);
     assert.match(html, /weather-compact\.css\?v=weather-mobile-pages-theme-glow-20261214a/);
-    assert.match(html, /weather-ui\.js\?v=weather-mobile-pagination-20261214a/);
+    assert.match(html, /weather-ui\.js\?v=weather-mobile-pagination-five-pages-20261214a/);
 });
