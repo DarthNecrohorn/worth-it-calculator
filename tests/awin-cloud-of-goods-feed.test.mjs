@@ -75,7 +75,7 @@ test("Shop has responsive 20-product desktop and 10-product phone pagination, pa
  assert.match(shopSource,/id="shopPartnerSelect"/);
  assert.ok(shopSource.includes("const data=await fetchShopPageProducts();"));
  assert.ok(shopSource.includes("const pageItems=getAllShopItems();"));
- assert.ok(apiSource.includes("selected.push(publicProduct)"));
+ assert.ok(apiSource.includes("selected.push(copyPublicProduct(product))"));
  assert.ok(apiSource.includes("totalCount>=requestedStart&&totalCount<requestedStart+pageSize"));
  assert.doesNotMatch(apiSource,/PAGE_SIZE\s*=\s*50/);
  assert.match(styleSource,/\.shop-grid\s*\{\s*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
@@ -271,10 +271,15 @@ test("The browser requests one responsive 20/10-product page and sends all Shop 
  assert.ok(apiSource.includes("index.sortOrders?.price"));
  assert.ok(apiSource.includes("index.sortOrders?.az"));
  assert.ok(apiSource.includes("productMatchesFilters(product,filters)"));
- assert.ok(apiSource.includes("selected.push(publicProduct)"));
+ assert.ok(apiSource.includes("selected.push(copyPublicProduct(product))"));
  assert.ok(importerSource.includes("const sortOrders={"));
  assert.ok(importerSource.includes("price:indexProducts.map"));
  assert.ok(importerSource.includes("az:indexProducts.map"));
+ assert.ok(apiSource.includes("index.filterOrders?.[sortKey]"));
+ assert.ok(importerSource.includes("function buildFilterOrders(order)"));
+ assert.ok(importerSource.includes("filterOrders,"));
+ assert.doesNotMatch(importerSource,/searchText:\[/);
+ assert.doesNotMatch(importerSource,/shippingCountries: countries,/);
  assert.ok(shopSource.includes("requested>shopPaginationTotalPages"));
 });
 
