@@ -25615,7 +25615,7 @@ body.worth-it-chat-open #signOutNavBtn {
 @media (max-width: 600px) {
     html[data-worth-it-seo-route^="/tools/"] #seoRouteContent .seo-route-intro-eyebrow,
     html[data-worth-it-seo-route^="/tools/"] #seoRouteContent .seo-route-intro-card h1 {
-        margin-left: 38px;
+        margin-left: 44px;
     }
 
     html[data-worth-it-seo-route="/web-shop"] #seoRouteContent .seo-route-intro-eyebrow,
