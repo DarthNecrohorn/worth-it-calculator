@@ -4,25 +4,30 @@ import { readFileSync } from "node:fs";
 
 const css = readFileSync(new URL("../style.css", import.meta.url), "utf8");
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const profileUi = readFileSync(new URL("../profile-ui.js", import.meta.url), "utf8");
 const profileApi = readFileSync(new URL("../functions/api/profile-avatar.js", import.meta.url), "utf8");
 const gifDecoder = readFileSync(new URL("../functions/lib/gif-frame-moderation.js", import.meta.url), "utf8");
 
-test("Home rail stays behind sign-in and create-account overlays", () => {
-    assert.match(css, /body:has\(\.auth-modal-overlay\.open\) \.nav-home-button\s*\{z-index:1199!important\}/);
-    assert.match(css, /\.auth-modal-overlay\s*\{[\s\S]*?z-index:\s*1200/);
+test("Sign-in and create-account dialog layer is above the Home rail and global navigation", () => {
+    assert.ok(css.includes(".nav-home-button{z-index:39999!important}"));
+    assert.ok(css.includes(".auth-modal-overlay.open{z-index:2147483647!important}"));
+    assert.ok(!css.includes("body:has(.auth-modal-overlay.open) .nav-home-button{visibility:hidden!important;pointer-events:none!important}"));
+    assert.ok(css.includes(".worth-it-user-search-overlay:not([hidden]){z-index:60000!important}"));
+    assert.ok(css.includes(".nav{"));
+    assert.ok(css.includes("z-index:50000 !important"));
+    assert.ok(html.includes('id="worthItUserSearchDialog"'));
+    assert.ok(html.includes('class="nav-home-button"'));
 });
 
-test("Home rail stays behind Find People overlay on phones and desktop", () => {
-    assert.match(css, /body:has\(\.worth-it-user-search-overlay:\s*not\(\[hidden\]\)\) \.nav-home-button\s*\{z-index:12019!important\}/);
-    assert.match(html, /class="worth-it-user-search-card" role="dialog" aria-modal="true"/);
-    assert.match(css, /\.worth-it-chat-manage-dialog,\.worth-it-user-search-overlay\s*\{[^}]*z-index:12020/);
-    assert.match(html, /id="worthItUserSearchDialog"/);
+test("profile banner is a full-screen fixed animated background during scrolling", () => {
+    assert.ok(css.includes(".profile-banner-backdrop{position:fixed!important;inset:0!important"));
+    assert.ok(css.includes("height:100svh!important"));
+    assert.ok(css.includes("object-fit:cover!important;object-position:center center!important"));
+    assert.ok(css.includes('html.profile-banner-active body:before{content:"";position:fixed;inset:0'));
+    assert.ok(!profileUi.includes("syncProfileBannerBackdropPosition"));
+    assert.ok(!profileUi.includes("--profile-banner-top"));
 });
 
-test("profile banner uses a stable small viewport and displays the full image without cover zoom", () => {
-    assert.match(css, /\.profile-banner-backdrop\{[^}]*height:calc\(100svh - var\(--profile-banner-top,72px\)\)!important[^}]*object-fit:contain;object-position:top center/);
-    assert.doesNotMatch(css, /\.profile-banner-backdrop\{[^}]*height:calc\(100dvh - var\(--profile-banner-top,72px\)\)!important/);
-});
 
 test("GIF moderation inspects every decoded frame and rejects a still one-frame GIF", () => {
     assert.match(gifDecoder, /sheets\.frameCount=count;return sheets/);
