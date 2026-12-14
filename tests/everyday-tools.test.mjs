@@ -182,7 +182,7 @@ test("time-zone offset helper reports seasonal UTC offsets", () => {
     assert.equal(tools.getTimeZoneOffsetMinutes(winter, "Invalid/Zone"), null);
 });
 
-test("the hamburger menu lists twenty separate utility pages immediately after Ship Tracking", () => {
+test("the hamburger menu lists thirty separate utility pages immediately after Ship Tracking", () => {
     const shipMenu = html.indexOf('onclick="openShipTrackingFromMenu()"');
     const heading = html.indexOf('class="nav-overflow-tools-heading"');
     const divider = html.indexOf('class="nav-overflow-tools-divider"');
@@ -196,7 +196,11 @@ test("the hamburger menu lists twenty separate utility pages immediately after S
         "openColorToolkitFromMenu", "openTextDiffCheckerFromMenu",
         "openPercentageDiscountCalculatorFromMenu", "openUnitPriceComparatorFromMenu",
         "openStopwatchCountdownFromMenu", "openAspectRatioCalculatorFromMenu",
-        "openMarkdownPreviewerFromMenu", "openRandomListPickerFromMenu"
+        "openMarkdownPreviewerFromMenu", "openRandomListPickerFromMenu",
+        "openBarcodeGeneratorFromMenu", "openUuidGeneratorFromMenu", "openSha256ToolFromMenu",
+        "openXmlFormatterFromMenu", "openYamlJsonConverterFromMenu", "openHtmlEntityEncoderFromMenu",
+        "openCssGradientGeneratorFromMenu", "openCssShadowGeneratorFromMenu", "openBarcodeScannerFromMenu",
+        "openFaviconGeneratorFromMenu"
     ];
     let previous = divider;
     for (const name of menuNames) {
@@ -206,7 +210,7 @@ test("the hamburger menu lists twenty separate utility pages immediately after S
     }
 });
 
-test("all twenty tools are standalone sections outside Ship Tracking", () => {
+test("all thirty tools are standalone sections outside Ship Tracking", () => {
     const shipStart = html.indexOf('<section class="ship-tracking-section" id="shipTrackingSection"');
     const shipEnd = html.indexOf("</section>", shipStart);
     const profile = html.indexOf('id="profileSection"');
@@ -216,7 +220,10 @@ test("all twenty tools are standalone sections outside Ship Tracking", () => {
         "qrCodeGeneratorSection", "imageToolboxSection", "passwordGeneratorSection",
         "pdfToolkitSection", "colorToolkitSection", "textDiffCheckerSection",
         "percentageDiscountToolSection", "unitPriceComparatorSection", "stopwatchCountdownSection",
-        "aspectRatioCalculatorSection", "markdownPreviewerSection", "randomListPickerSection"
+        "aspectRatioCalculatorSection", "markdownPreviewerSection", "randomListPickerSection",
+        "barcodeGeneratorSection", "uuidGeneratorSection", "sha256ChecksumSection", "xmlFormatterSection",
+        "yamlJsonConverterSection", "htmlEntityEncoderSection", "cssGradientGeneratorSection",
+        "cssShadowGeneratorSection", "barcodeScannerSection", "faviconGeneratorSection"
     ];
     assert.ok(shipStart >= 0 && shipEnd > shipStart && profile > shipEnd);
     assert.doesNotMatch(html.slice(shipStart, shipEnd), /et-tool-page|et-tools-area|Little tools that you might find useful/);
@@ -262,7 +269,17 @@ test("each utility has its own shareable route and the old tools routes redirect
         ["/tools/stopwatch-countdown-timer", "openStopwatchCountdown"],
         ["/tools/aspect-ratio-calculator", "openAspectRatioCalculator"],
         ["/tools/markdown-previewer", "openMarkdownPreviewer"],
-        ["/tools/random-list-picker", "openRandomListPicker"]
+        ["/tools/random-list-picker", "openRandomListPicker"],
+        ["/tools/barcode-generator", "openBarcodeGenerator"],
+        ["/tools/uuid-generator", "openUuidGenerator"],
+        ["/tools/sha-256-checksum-tool", "openSha256Tool"],
+        ["/tools/xml-formatter-validator", "openXmlFormatter"],
+        ["/tools/yaml-json-converter", "openYamlJsonConverter"],
+        ["/tools/html-entity-encoder", "openHtmlEntityEncoder"],
+        ["/tools/css-gradient-generator", "openCssGradientGenerator"],
+        ["/tools/css-shadow-generator", "openCssShadowGenerator"],
+        ["/tools/qr-barcode-scanner", "openBarcodeScanner"],
+        ["/tools/favicon-app-icon-generator", "openFaviconGenerator"]
     ];
     for (const [path, opener] of routes) {
         assert.match(routeSource, new RegExp('"' + path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + '"\\s*:\\s*"' + opener + '"'));
@@ -659,7 +676,17 @@ test("utility menu search runs on every page and filters matching buttons until 
         "Stopwatch & Countdown Timer Track elapsed time, laps and countdowns",
         "Aspect Ratio Calculator Calculate image, video and screen proportions",
         "Markdown Previewer Write Markdown and preview formatted text",
-        "Random List Picker Pick random items or shuffle a list"
+        "Random List Picker Pick random items or shuffle a list",
+"Barcode Generator Create EAN-13 and UPC-A barcodes",
+"UUID Generator Generate secure random IDs",
+"SHA-256 Checksum Tool Hash text and files locally",
+"XML Formatter & Validator Format and validate XML documents",
+"YAML ↔ JSON Converter Convert YAML and JSON formats",
+"HTML Entity Encoder Encode and decode HTML entities",
+"CSS Gradient Generator Build live CSS gradients",
+"CSS Shadow Generator Create CSS box shadows",
+"QR & Barcode Scanner Scan codes with a supported camera",
+"Favicon & App Icon Generator Create PNG icons in six sizes"
     ];
     let buttons = labels.map(textContent => ({ textContent, hidden: false }));
     const handlers = {};
@@ -708,9 +735,9 @@ test("utility menu search runs on every page and filters matching buttons until 
     };
 
     input("QR");
-    assert.equal(buttons.filter(button => !button.hidden).length, 1);
+    assert.equal(buttons.filter(button => !button.hidden).length, 2);
     assert.match(buttons.find(button => !button.hidden).textContent, /^QR Code Generator/);
-    assert.equal(status.textContent, "1 of 20 tools");
+    assert.equal(status.textContent, "2 of 30 tools");
 
     buttons[8].textContent = "QR Code Generator Create códigos QR";
     input("codigo");
@@ -723,13 +750,19 @@ test("utility menu search runs on every page and filters matching buttons until 
     assert.match(timeMatches[0].textContent, /^Time Zone Converter/);
     assert.match(timeMatches[1].textContent, /^Timestamp Converter/);
     assert.match(timeMatches[2].textContent, /^Stopwatch & Countdown Timer/);
-    assert.equal(status.textContent, "3 of 20 tools");
+    assert.equal(status.textContent, "3 of 30 tools");
 
     input("timestamp");
     assert.equal(buttons.filter(button => !button.hidden).length, 1);
     assert.match(buttons.find(button => !button.hidden).textContent, /^Timestamp Converter/);
-    assert.equal(status.textContent, "1 of 20 tools");
+    assert.equal(status.textContent, "1 of 30 tools");
 
+    input("uuid"); assert.equal(buttons.filter(button => !button.hidden).length, 1);
+    assert.match(buttons.find(button => !button.hidden).textContent, /^UUID Generator/);
+    input("sha-256"); assert.equal(buttons.filter(button => !button.hidden).length, 1);
+    assert.match(buttons.find(button => !button.hidden).textContent, /^SHA-256 Checksum Tool/);
+    input("css gradient"); assert.equal(buttons.filter(button => !button.hidden).length, 1);
+    assert.match(buttons.find(button => !button.hidden).textContent, /^CSS Gradient Generator/);
     input("resize");
     assert.equal(buttons.filter(button => !button.hidden).length, 1);
     assert.match(buttons.find(button => !button.hidden).textContent, /^Image Toolbox/);
@@ -747,7 +780,7 @@ test("utility menu search runs on every page and filters matching buttons until 
     emit("keydown", search, { key: "Escape" });
     assert.equal(search.value, "");
     assert.equal(buttons.filter(button => !button.hidden).length, 20);
-    assert.equal(status.textContent, "20 tools");
+    assert.equal(status.textContent, "30 tools");
 
     // Replacing the menu creates new controls; delegated events query the fresh list.
     buttons = labels.map(textContent => ({ textContent, hidden: false }));
@@ -755,15 +788,15 @@ test("utility menu search runs on every page and filters matching buttons until 
     input("timestamp");
     assert.equal(buttons.filter(button => !button.hidden).length, 1);
     assert.match(buttons.find(button => !button.hidden).textContent, /^Timestamp Converter/);
-    assert.equal(status.textContent, "1 of 20 tools");
+    assert.equal(status.textContent, "1 of 30 tools");
 
     // The observer reapplies an active query when the open menu is redrawn.
-    search.value = "QR";
+    search.value = "QR Code Generator";
     buttons = labels.map(textContent => ({ textContent, hidden: false }));
     mutationCallback([{ target: nav }]);
     assert.equal(buttons.filter(button => !button.hidden).length, 1);
     assert.match(buttons.find(button => !button.hidden).textContent, /^QR Code Generator/);
-    assert.equal(status.textContent, "1 of 20 tools");
+    assert.equal(status.textContent, "1 of 30 tools");
     const writesBeforeObserverStatusChange = statusWrites;
     mutationCallback([{ target: status }]);
     assert.equal(statusWrites, writesBeforeObserverStatusChange,
