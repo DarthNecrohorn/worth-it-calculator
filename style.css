@@ -25655,3 +25655,14 @@ body.worth-it-chat-open #signOutNavBtn {
     white-space: nowrap;
     text-overflow: ellipsis;
 }
+
+
+/* Keep Shop and Cryptocurrencies headings clear of the fixed Home control on phones. */
+@media (max-width: 600px) {
+    .shop-hero .shop-eyebrow,
+    .shop-hero h2,
+    .crypto-header .crypto-badge,
+    .crypto-header h2 {
+        margin-left: calc(var(--worth-it-home-rail-compact, 72px) + 8px) !important;
+    }
+}

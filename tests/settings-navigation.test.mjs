@@ -193,3 +193,8 @@ test("mobile Settings and utility tool Back controls clear the fixed Home rail",
     assert.match(css, /html\[data-worth-it-seo-route\^="\/tools\/"\] #seoRouteContent[\s\S]*?margin-left: 44px/);
     assert.match(readFileSync(new URL("../everyday-tools.css", import.meta.url), "utf8"), /\.et-page-toolbar \{ align-items: flex-start; flex-wrap: wrap; \}/);
 });
+
+
+test("mobile Shop and Cryptocurrencies headings clear the fixed Home rail", () => {
+    assert.match(css, /\.shop-hero \.shop-eyebrow,[\s\S]*?\.crypto-header h2[\s\S]*?margin-left: calc\(var\(--worth-it-home-rail-compact, 72px\) \+ 8px\) !important/);
+});
