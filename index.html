@@ -3346,7 +3346,7 @@ html.worth-it-initial-paint::before {
     <article class="et-card"><header class="et-card-header"><span class="et-card-icon">📷</span><div class="et-card-heading"><h2 id="etScannerTitle">QR &amp; Barcode Scanner</h2><p>Scan QR codes and supported retail or product barcodes with your camera, or inspect an image file. The scanner uses a browser-native API where available.</p></div></header>
       <div class="et-actions"><button class="et-button et-button-primary" id="etScannerStart" type="button">Start camera</button><button class="et-button" id="etScannerStop" type="button" disabled>Stop camera</button></div>
       <video id="etScannerVideo" class="et-scanner-video" playsinline muted hidden></video>
-      <div class="et-field"><label for="etScannerFile">Or choose an image to scan</label><input class="et-input" id="etScannerFile" type="file" accept="image/*"></div>
+      <div class="et-field"><label for="etScannerFile">Or choose an image to scan</label><input class="et-input" id="etScannerFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></div>
       <p class="et-inline-note" id="etScannerStatus" role="status" aria-live="polite">Camera access starts only after you press Start. This feature requires a browser with BarcodeDetector support.</p>
       <div class="et-scanner-results" id="etScannerResults" aria-live="polite"></div>
       <p class="et-privacy-note"><strong>Private by design.</strong> Camera frames and selected images are inspected locally and are not uploaded. Camera scanning requires HTTPS and permission.</p>
@@ -6678,8 +6678,8 @@ if($("carResults")){
 <script src="/vendor/qrcode-generator.js?v=qrcode-generator-mit-20261211a"></script>
 <script src="/everyday-tools.js?v=everyday-tools-twenty-20261214a"></script>
 <script src="/everyday-tools-ui.js?v=everyday-tools-twenty-20261214a"></script>
-<script src="/everyday-tools-extended.js?v=extended-tools-20261214a"></script>
-<script src="/everyday-tools-extended-ui.js?v=extended-tools-ui-20261214a"></script>
+<script src="/everyday-tools-extended.js?v=extended-tools-20261214b"></script>
+<script src="/everyday-tools-extended-ui.js?v=extended-tools-ui-20261214b"></script>
 <script src="/tools-menu-search.js?v=global-live-tool-search-20261211c"></script>
 <script src="/routing.js?v=profile-navigation-hardening-20261028b&amp;rev=ugc-calculator-profile-route-20261031a&amp;theme-preview-close=20261104b&amp;web-shop-settings-back=20261105a&amp;generic-route-back-20261109a&amp;hide-ugc-detail-on-route-20261109a&amp;ugc-deep-link-ready-20261213a"></script>
 

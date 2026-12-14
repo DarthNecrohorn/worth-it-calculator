@@ -250,11 +250,26 @@
         file?.addEventListener("change", async () => {
             const selected = file.files && file.files[0];
             if (!selected) return;
+            const acceptedImage = /^image\/(png|jpeg|webp|gif)$/i.test(selected.type) ||
+                /\.(png|jpe?g|webp|gif)$/i.test(selected.name);
+            if (!acceptedImage) {
+                file.value = "";
+                text("etScannerStatus", "Choose a PNG, JPG, WebP or GIF image to scan.");
+                return;
+            }
+            if (!selected.size || selected.size > 20 * 1024 * 1024) {
+                file.value = "";
+                text("etScannerStatus", "Choose an image larger than 0 bytes and no larger than 20 MB.");
+                return;
+            }
             try {
                 detector = await getDetector();
                 if (typeof createImageBitmap !== "function") throw new Error("Image scanning is not supported in this browser.");
                 const bitmap = await createImageBitmap(selected);
                 try {
+                    if (bitmap.width * bitmap.height > 40000000) {
+                        throw new Error("This image is too large to scan safely. Resize it to 40 megapixels or less.");
+                    }
                     const found = await detector.detect(bitmap);
                     if (!showDetections(found)) text("etScannerStatus", "No supported code was found in this image.");
                 } finally { bitmap.close(); }

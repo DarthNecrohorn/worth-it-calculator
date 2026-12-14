@@ -1127,6 +1127,7 @@
                 const PDFLib = await ensurePdfLibrary();
                 const output = await PDFLib.PDFDocument.create();
                 let outputName = "worth-it-pdf-toolkit.pdf";
+                let selectedPageCount = 0;
                 if (mode === "merge") {
                     for (const file of files) {
                         const source = await PDFLib.PDFDocument.load(await file.arrayBuffer());
@@ -1140,6 +1141,7 @@
                     const selected = mode === "reorder"
                         ? parsePdfPageOrder($("etPdfPages")?.value, pageCount)
                         : parsePdfPageRanges($("etPdfPages")?.value, pageCount);
+                    selectedPageCount = selected.length;
                     if (mode === "extract") {
                         const copied = await output.copyPages(source, selected);
                         copied.forEach(page => output.addPage(page));
@@ -1175,10 +1177,10 @@
                 showValue($("etPdfStatus"), mode === "merge"
                     ? files.length + " PDF files merged successfully."
                     : mode === "extract"
-                        ? selected.length + " page(s) extracted successfully."
+                        ? selectedPageCount + " page(s) extracted successfully."
                         : mode === "rotate"
-                            ? selected.length + " page(s) rotated successfully."
-                            : selected.length + " page(s) reordered successfully; unlisted pages were removed.");
+                            ? selectedPageCount + " page(s) rotated successfully."
+                            : selectedPageCount + " page(s) reordered successfully; unlisted pages were removed.");
             } catch (error) {
                 showValue($("etPdfStatus"), error?.message || "The PDF could not be processed. It may be damaged or password-protected.");
             } finally {

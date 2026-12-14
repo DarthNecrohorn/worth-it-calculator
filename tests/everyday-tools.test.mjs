@@ -913,3 +913,18 @@ test("built-in calculator descriptions remain readable on phones above the prima
     assert.ok(communityCss.includes("min-height: 180px !important;"));
     assert.ok(communityCss.includes("min-height: 36px !important;"));
 });
+
+
+test("PDF Toolkit keeps the selected page count in scope for its completion status", () => {
+    const start = uiSource.indexOf("function bindPdfTool");
+    const end = uiSource.indexOf("function renderTextDiff", start);
+    assert.ok(start >= 0 && end > start, "PDF Toolkit handler must be present");
+    const handler = uiSource.slice(start, end);
+    assert.match(handler, /let selectedPageCount = 0;/);
+    assert.match(handler, /selectedPageCount = selected\.length;/);
+    assert.match(handler, /selectedPageCount \+ " page\(s\) extracted successfully\."/);
+    assert.match(handler, /selectedPageCount \+ " page\(s\) rotated successfully\."/);
+    assert.match(handler, /selectedPageCount \+ " page\(s\) reordered successfully/);
+    assert.equal((handler.match(/selected\.length/g) || []).length, 1,
+        "the block-scoped selected array must not be referenced after its block");
+});

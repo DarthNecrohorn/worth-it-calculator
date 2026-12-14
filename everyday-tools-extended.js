@@ -93,33 +93,138 @@
         if (typeof parseAndSerialize !== "function") throw new Error("The browser XML parser is not available.");
         const serialized = String(parseAndSerialize(text) || "").trim();
         if (!serialized) throw new Error("The XML document is empty.");
-        const tokens = serialized.match(/<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<\?[\s\S]*?\?>|<!DOCTYPE[\s\S]*?>|<\/?[^>]+>|[^<]+/gi) || [];
-        const lines = [];
-        let indent = 0, current = "", sawRoot = false;
-        const flush = () => { if (current) lines.push(current); current = ""; };
-        tokens.forEach(token => {
-            if (/^<\/[^>]+>$/.test(token)) {
-                indent = Math.max(0, indent - 1);
-                if (current) current += token;
-                else current = "  ".repeat(indent) + token;
-                flush();
-            } else if (/^<[^!?/][^>]*>$/.test(token)) {
-                flush();
-                current = "  ".repeat(indent) + token;
-                sawRoot = true;
-                if (!/\/\s*>$/.test(token)) indent += 1;
-                else flush();
-            } else if (/^<\?/.test(token) || /^<!--/.test(token) || /^<!/.test(token)) {
-                flush(); current = "  ".repeat(indent) + token; flush();
-            } else if (token.trim()) {
-                if (!current) current = "  ".repeat(indent) + token.trim();
-                else current += token;
+
+        // Tokenize markup while respecting quoted attributes and DOCTYPE internal subsets.
+        // A plain /<...>/ expression can split valid XML when an attribute or entity contains ">".
+        const tokens = [];
+        let cursor = 0;
+        function findMarkupEnd(start, trackSubset) {
+            let quote = "";
+            let subsetDepth = 0;
+            for (let index = start + 1; index < serialized.length; index += 1) {
+                const character = serialized[index];
+                if (quote) {
+                    if (character === quote) quote = "";
+                    continue;
+                }
+                if (character === '"' || character === "'") {
+                    quote = character;
+                } else if (trackSubset && character === "[") {
+                    subsetDepth += 1;
+                } else if (trackSubset && character === "]") {
+                    subsetDepth = Math.max(0, subsetDepth - 1);
+                } else if (character === ">" && subsetDepth === 0) {
+                    return index + 1;
+                }
             }
+            return -1;
+        }
+
+        while (cursor < serialized.length) {
+            if (serialized[cursor] !== "<") {
+                const nextTag = serialized.indexOf("<", cursor);
+                const end = nextTag < 0 ? serialized.length : nextTag;
+                tokens.push({ type: "text", value: serialized.slice(cursor, end) });
+                cursor = end;
+                continue;
+            }
+
+            let end = -1;
+            let type = "tag";
+            if (serialized.startsWith("<!--", cursor)) {
+                end = serialized.indexOf("-->", cursor + 4);
+                if (end >= 0) { end += 3; type = "misc"; }
+            } else if (serialized.startsWith("<![CDATA[", cursor)) {
+                end = serialized.indexOf("]]>", cursor + 9);
+                if (end >= 0) { end += 3; type = "cdata"; }
+            } else if (serialized.startsWith("<?", cursor)) {
+                end = serialized.indexOf("?>", cursor + 2);
+                if (end >= 0) { end += 2; type = "misc"; }
+            } else {
+                const isDoctype = /^<!DOCTYPE\b/i.test(serialized.slice(cursor));
+                end = findMarkupEnd(cursor, isDoctype);
+                if (end >= 0 && serialized.startsWith("<!", cursor)) type = "misc";
+            }
+
+            if (end < 0) throw new Error("The XML markup could not be formatted safely.");
+            tokens.push({ type, value: serialized.slice(cursor, end) });
+            cursor = end;
+        }
+
+        const documentNode = { type: "document", children: [] };
+        const stack = [documentNode];
+        tokens.forEach(token => {
+            const parent = stack[stack.length - 1];
+            if (token.type !== "tag") {
+                parent.children.push(token);
+                return;
+            }
+
+            const closing = token.value.match(/^<\/\s*([^\s>]+)\s*>$/);
+            if (closing) {
+                if (stack.length === 1) throw new Error("The XML closing tag has no matching opening tag.");
+                const current = stack[stack.length - 1];
+                if (current.name !== closing[1]) throw new Error("The XML element nesting is inconsistent.");
+                current.closeTag = token.value;
+                stack.pop();
+                return;
+            }
+
+            const opening = token.value.match(/^<\s*([^\s/>]+)/);
+            if (!opening) {
+                parent.children.push({ type: "misc", value: token.value });
+                return;
+            }
+            const selfClosing = /\/\s*>$/.test(token.value);
+            const element = {
+                type: "element",
+                name: opening[1],
+                openTag: token.value,
+                closeTag: selfClosing ? "" : "",
+                selfClosing,
+                children: []
+            };
+            parent.children.push(element);
+            if (!selfClosing) stack.push(element);
         });
-        flush();
-        if (!sawRoot) throw new Error("No XML element was found.");
-        return lines.join("\n");
+
+        if (stack.length !== 1) throw new Error("The XML document contains an unclosed element.");
+        if (!documentNode.children.some(node => node.type === "element")) {
+            throw new Error("No XML element was found.");
+        }
+
+        function renderInline(node) {
+            if (node.type !== "element") return node.value || "";
+            if (node.selfClosing) return node.openTag;
+            return node.openTag + node.children.map(renderInline).join("") + node.closeTag;
+        }
+
+        function renderElement(node, depth, inheritedPreserve) {
+            const padding = "  ".repeat(depth);
+            const preserveSpace = inheritedPreserve ||
+                /\bxml:space\s*=\s*(["'])preserve\1/i.test(node.openTag);
+            const hasTextNodes = node.children.some(child => child.type === "text" || child.type === "cdata");
+            const hasElementChildren = node.children.some(child => child.type === "element");
+
+            // Preserve every text node, including whitespace-only nodes. Without a schema,
+            // the formatter cannot assume indentation whitespace is insignificant XML data.
+            if (node.selfClosing || preserveSpace || hasTextNodes || !hasElementChildren) {
+                return padding + renderInline(node);
+            }
+
+            return padding + node.openTag + "\n" +
+                node.children.map(child => child.type === "element"
+                    ? renderElement(child, depth + 1, preserveSpace)
+                    : (child.value || "")).join("\n") +
+                "\n" + padding + node.closeTag;
+        }
+
+        return documentNode.children
+            .filter(node => node.type !== "text" || node.value.trim() !== "")
+            .map(node => node.type === "element" ? renderElement(node, 0, false) : (node.value || ""))
+            .join("\n");
     }
+
     function stripYamlComment(value) {
         let quote = "", escaped = false;
         for (let index = 0; index < value.length; index += 1) {
@@ -179,7 +284,10 @@
         return text;
     }
     function parseYaml(source) {
-        const rawLines = String(source == null ? "" : source).replace(/^\uFEFF/, "").split(/\r\n?|\n/);
+        const yamlSource = String(source == null ? "" : source).replace(/^\uFEFF/, "");
+        if (yamlSource.length > 500000) throw new Error("YAML input is larger than the 500 KB safety limit.");
+        const rawLines = yamlSource.split(/\r\n?|\n/);
+        if (rawLines.length > 20000) throw new Error("YAML input contains too many lines to process safely.");
         const lines = [];
         rawLines.forEach((raw, index) => {
             if (/^\s*\t/.test(raw)) throw new Error("Use spaces, not tabs, for YAML indentation (line " + (index + 1) + ").");
@@ -189,11 +297,12 @@
             lines.push({ indent, content: clean.trim(), line: index + 1 });
         });
         if (!lines.length) return null;
-        function parseBlock(start, indent) {
+        function parseBlock(start, indent, depth = 0) {
+            if (depth > 50) throw new Error("YAML nesting is deeper than the 50-level safety limit.");
             const first = lines[start];
             if (!first || first.indent !== indent) throw new Error("Unexpected YAML indentation.");
             const sequence = first.content === "-" || first.content.startsWith("- ");
-            const output = sequence ? [] : {};
+            const output = sequence ? [] : Object.create(null);
             let index = start;
             while (index < lines.length && lines[index].indent === indent) {
                 const line = lines[index];
@@ -203,7 +312,7 @@
                     index += 1;
                     if (!rest) {
                         if (index < lines.length && lines[index].indent > indent) {
-                            const child = parseBlock(index, lines[index].indent); output.push(child.value); index = child.next;
+                            const child = parseBlock(index, lines[index].indent, depth + 1); output.push(child.value); index = child.next;
                         } else output.push(null);
                         continue;
                     }
@@ -211,13 +320,13 @@
                     if (colon >= 0) {
                         const key = String(parseYamlScalar(rest.slice(0, colon).trim()));
                         const valueText = rest.slice(colon + 1).trim();
-                        const item = {};
+                        const item = Object.create(null);
                         if (valueText) item[key] = parseYamlScalar(valueText);
                         else if (index < lines.length && lines[index].indent > indent + 1) {
-                            const child = parseBlock(index, lines[index].indent); item[key] = child.value; index = child.next;
+                            const child = parseBlock(index, lines[index].indent, depth + 1); item[key] = child.value; index = child.next;
                         } else item[key] = null;
                         if (index < lines.length && lines[index].indent > indent) {
-                            const child = parseBlock(index, lines[index].indent);
+                            const child = parseBlock(index, lines[index].indent, depth + 1);
                             if (!child.value || Array.isArray(child.value) || typeof child.value !== "object") throw new Error("A list item's continued fields must be a mapping.");
                             Object.keys(child.value).forEach(childKey => {
                                 if (Object.prototype.hasOwnProperty.call(item, childKey)) throw new Error("Duplicate YAML key: " + childKey);
@@ -240,7 +349,7 @@
                     index += 1;
                     if (valueText) output[key] = parseYamlScalar(valueText);
                     else if (index < lines.length && lines[index].indent > indent) {
-                        const child = parseBlock(index, lines[index].indent); output[key] = child.value; index = child.next;
+                        const child = parseBlock(index, lines[index].indent, depth + 1); output[key] = child.value; index = child.next;
                     } else output[key] = null;
                 }
                 if (index < lines.length && lines[index].indent > indent) throw new Error("Unexpected indentation at line " + lines[index].line + ".");
@@ -268,13 +377,14 @@
             }
             throw new Error("Unsupported YAML value.");
         }
-        function write(item, indent) {
+        function write(item, indent, depth = 0) {
+            if (depth > 50) throw new Error("YAML output is deeper than the 50-level safety limit.");
             const pad = " ".repeat(indent);
             if (Array.isArray(item)) {
                 if (!item.length) return [pad + "[]"];
                 const lines = [];
                 item.forEach(entry => {
-                    if (entry && typeof entry === "object") { lines.push(pad + "-"); lines.push(...write(entry, indent + 2)); }
+                    if (entry && typeof entry === "object") { lines.push(pad + "-"); lines.push(...write(entry, indent + 2, depth + 1)); }
                     else lines.push(pad + "- " + scalar(entry));
                 });
                 return lines;
@@ -288,14 +398,16 @@
                     if (entry && typeof entry === "object") {
                         if (Array.isArray(entry) && !entry.length) lines.push(pad + safeKey + ": []");
                         else if (!Array.isArray(entry) && !Object.keys(entry).length) lines.push(pad + safeKey + ": {}");
-                        else { lines.push(pad + safeKey + ":"); lines.push(...write(entry, indent + 2)); }
+                        else { lines.push(pad + safeKey + ":"); lines.push(...write(entry, indent + 2, depth + 1)); }
                     } else lines.push(pad + safeKey + ": " + scalar(entry));
                 });
                 return lines;
             }
             return [pad + scalar(item)];
         }
-        return write(value, 0).join("\n");
+        const output = write(value, 0).join("\n");
+        if (output.length > 500000) throw new Error("YAML output is larger than the 500 KB safety limit.");
+        return output;
     }
     const HTML_ENTITIES = Object.freeze({
         amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\u00a0", copy: "\u00a9",

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8");
-const html=read("index.html"), js=read("community-features.js"), css=read("community-features.css");
+const html=read("index.html").replace(/\r\n/g,"\n"), js=read("community-features.js"), css=read("community-features.css");
 const admin=read("admin-panel.js"), sql=read("supabase/worth-it-community-extras.sql");
 const adminCss=read("feedback-admin-overlays.css");
 const moderationDurationMigration=read("supabase/worth-it-community-moderation-warning-duration.sql");
