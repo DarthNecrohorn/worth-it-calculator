@@ -366,7 +366,7 @@ test("Cloud of Goods Awin feed reports upstream outages cleanly and validates lo
   return;
  }
  for(const product of products){
-  assert.equal(product.category,"travel-mobility");
+  assert.equal(product.category,"travel-mobility","Cloud of Goods rental product must remain in Travel & Mobility: "+product.id);
   assert.ok(product.title);
   assert.ok(Number.isFinite(product.price)&&product.price>0);
   assert.equal(new URL(product.image).protocol,"https:");
