@@ -746,7 +746,7 @@ test("utility menu search runs on every page and filters matching buttons until 
     search.value = "qr";
     emit("keydown", search, { key: "Escape" });
     assert.equal(search.value, "");
-    assert.equal(buttons.filter(button => !button.hidden).length, 14);
+    assert.equal(buttons.filter(button => !button.hidden).length, 20);
     assert.equal(status.textContent, "20 tools");
 
     // Replacing the menu creates new controls; delegated events query the fresh list.
