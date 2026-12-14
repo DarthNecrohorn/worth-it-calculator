@@ -190,6 +190,6 @@ test("Appearance and all Settings sections use the single shared Back control", 
 
 test("mobile Settings and utility tool Back controls clear the fixed Home rail", () => {
     assert.match(css, /worth-it-settings-toolbar>#settingsBackButton\{margin-left:var\(--worth-it-home-rail-compact,72px\)\}/);
-    assert.match(css, /html\[data-worth-it-seo-route\^="\/tools\/"\] #seoRouteContent[\s\S]*?margin-left: 38px/);
+    assert.match(css, /html\[data-worth-it-seo-route\^="\/tools\/"\] #seoRouteContent[\s\S]*?margin-left: 44px/);
     assert.match(readFileSync(new URL("../everyday-tools.css", import.meta.url), "utf8"), /\.et-page-toolbar \{ align-items: flex-start; flex-wrap: wrap; \}/);
 });
