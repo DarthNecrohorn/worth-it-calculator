@@ -10,6 +10,7 @@ const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const routing = readFileSync(new URL("../routing.js", import.meta.url), "utf8");
 const seoSource = readFileSync(new URL("../seo-routes.mjs", import.meta.url), "utf8");
 const css = readFileSync(new URL("../everyday-tools.css", import.meta.url), "utf8");
+const consoleAuditSource = readFileSync(new URL("../everyday-tools-console-audit.js", import.meta.url), "utf8");
 
 function loadTools() {
     const window = {};
@@ -149,6 +150,32 @@ test("barcode image scanning validates file type, file size and decoded pixel di
     assert.match(uiSource, /20 \* 1024 \* 1024/);
     assert.match(uiSource, /bitmap\.width \* bitmap\.height > 40000000/);
     assert.match(uiSource, /bitmap\.close\(\)/);
+});
+
+test("browser console audit covers all thirty tools without side effects", () => {
+    assert.ok(consoleAuditSource.includes("sectionCount === 30"));
+    assert.ok(consoleAuditSource.includes("window.__WORTH_IT_TOOLS_AUDIT__"));
+    assert.equal((consoleAuditSource.match(/await (?:run|info)\("/g) || []).length, 30,
+        "the browser audit must run one check for each of the thirty tools");
+    for (const id of [
+        "timeZoneToolSection", "dateCalculatorSection", "textToolkitSection", "unitConverterSection",
+        "jsonToolkitSection", "timestampConverterSection", "urlEncoderSection", "csvJsonConverterSection",
+        "qrCodeGeneratorSection", "imageToolboxSection", "passwordGeneratorSection", "pdfToolkitSection",
+        "colorToolkitSection", "textDiffCheckerSection", "percentageDiscountToolSection", "unitPriceComparatorSection",
+        "stopwatchCountdownSection", "aspectRatioCalculatorSection", "markdownPreviewerSection", "randomListPickerSection",
+        "barcodeGeneratorSection", "uuidGeneratorSection", "sha256ChecksumSection", "xmlFormatterSection",
+        "yamlJsonConverterSection", "htmlEntityEncoderSection", "cssGradientGeneratorSection", "cssShadowGeneratorSection",
+        "barcodeScannerSection", "faviconGeneratorSection"
+    ]) assert.ok(consoleAuditSource.includes('"' + id + '"'), "audit is missing " + id);
+
+    assert.doesNotMatch(consoleAuditSource, /\bgetUserMedia\s*\(/,
+        "the audit must not request camera permission");
+    assert.doesNotMatch(consoleAuditSource, /\bfetch\s*\(|XMLHttpRequest|localStorage|sessionStorage/,
+        "the audit must not send or persist user data");
+    assert.doesNotMatch(consoleAuditSource, /\.download\s*=/,
+        "the audit must not trigger file downloads");
+    assert.doesNotMatch(html, /everyday-tools-console-audit\.js/,
+        "the audit script must not run automatically on normal page loads");
 });
 
 test("all ten additional utilities have standalone sections, routes, full copy and local-only UI", () => {
