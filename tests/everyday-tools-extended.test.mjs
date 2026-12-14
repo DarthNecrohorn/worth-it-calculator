@@ -154,6 +154,7 @@ test("barcode image scanning validates file type, file size and decoded pixel di
     assert.match(uiSource, /20 \* 1024 \* 1024/);
     assert.match(uiSource, /bitmap\.width \* bitmap\.height > 40000000/);
     assert.match(uiSource, /bitmap\.close\(\)/);
+    assert.match(html, /id="etScannerFile" type="file" accept="image\/png,image\/jpeg,image\/webp,image\/gif"/);
 });
 
 test("browser console audit covers all thirty tools without side effects", () => {
