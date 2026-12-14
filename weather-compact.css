@@ -683,3 +683,16 @@ html[data-worth-it-custom-theme][data-worth-it-focus-appearance="prominent"] bod
     outline:3px solid color-mix(in srgb,var(--worth-it-hover-glow,var(--primary,#7c5cff)) 86%,transparent);
     outline-offset:3px;
 }
+
+
+/* 2026-12-14: keep the Weather heading and subtitle clear of the fixed Home rail on phones. */
+@media (max-width: 600px) {
+    #weatherSection .section-header h2,
+    #weatherSection .section-header p {
+        box-sizing: border-box;
+        width: calc(100% - var(--worth-it-home-rail-compact, 72px) - 12px);
+        margin-left: calc(var(--worth-it-home-rail-compact, 72px) + 12px) !important;
+        margin-right: 0 !important;
+        text-align: left !important;
+    }
+}

@@ -143,3 +143,9 @@ test("each UGC catalogue card opens its own calculator ID, including future card
     assert.match(maker, /window\.openWorthItUGCCalculator=function\(id,options\)/);
     assert.match(maker, /WORTH_IT_SET_ROUTE\("\/calculator\/ugc\/"\+clean\)/);
 });
+
+
+test("phone profile Favorite attribution is lifted 10px and catalogue attribution is lowered 10px", () => {
+    assert.match(css, /@media\\s*\\(max-width:\\s*640px\\)[\\s\\S]*?\\.worth-it-profile-favourite-owner\\s*\\{[\\s\\S]*?transform:\\s*translateY\\(-10px\\)/);
+    assert.match(css, /@media\\s*\\(max-width:\\s*640px\\)[\\s\\S]*?\\.ugc-calculator-card \\.ugc-card-byline\\s*\\{[\\s\\S]*?transform:\\s*translateY\\(10px\\)/);
+});

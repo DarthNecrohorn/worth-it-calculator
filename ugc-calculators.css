@@ -3358,4 +3358,12 @@ html[data-worth-it-custom-theme] .ugc-detail-description-editor textarea {
     .ugc-calculator-card .ugc-card-more {
         margin-top: 0 !important;
     }
+
+    /* Phone-only attribution spacing; shared templates include future UGC cards. */
+    .worth-it-profile-favourite-owner {
+        transform: translateY(-10px) !important;
+    }
+    .ugc-calculator-card .ugc-card-byline {
+        transform: translateY(10px) !important;
+    }
 }
