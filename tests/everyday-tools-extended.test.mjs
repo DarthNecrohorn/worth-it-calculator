@@ -82,7 +82,7 @@ test("JSON to YAML output round-trips common objects and arrays", () => {
 test("HTML entity encoder treats input as text and decoder handles named and numeric references", () => {
     const tools = loadTools();
     const encoded = tools.encodeHtmlEntities("<Worth It & tools> '©'", true);
-    assert.equal(encoded, "&lt;Worth It &amp; tools&gt; &#39;&#169;");
+    assert.equal(encoded, "&lt;Worth It &amp; tools&gt; &#39;&#169;&#39;");
     assert.equal(tools.decodeHtmlEntities("&lt;Worth It &amp; tools&gt; &#169; &#x1F49C;"),
         "<Worth It & tools> © 💜");
     assert.equal(tools.decodeHtmlEntities("&unknown;"), "&unknown;");
