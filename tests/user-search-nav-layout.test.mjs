@@ -328,3 +328,25 @@ test("guest hamburger navigation shows the public Little tools instead of accoun
     assert.match(themeCss, /#navLinks \[data-nav-account-required\]\[hidden\]\s*\{[\s\S]*?display: none !important/);
     assert.ok(html.includes("guest-nav-access=20261212a"), "the updated auth script has a fresh cache key");
 });
+
+
+test("long useful-tool menu labels and descriptions truncate with ellipses without changing tool-page copy", () => {
+    assert.match(css, /\.nav-overflow-item\.nav-tool-item\s*\{[^}]*min-width:\s*0;[^}]*overflow:\s*hidden;/);
+    assert.match(css, /\.nav-overflow-item\.nav-tool-item\s*>\s*span:last-child\s*\{[^}]*flex:\s*1 1 0%;[^}]*min-width:\s*0;[^}]*overflow:\s*hidden;/);
+    assert.match(css, /\.nav-overflow-item\.nav-tool-item strong,\s*\.nav-overflow-item\.nav-tool-item small\s*\{[^}]*overflow:\s*hidden;[^}]*white-space:\s*nowrap;[^}]*text-overflow:\s*ellipsis;/);
+
+    for (const [headingId, title, sectionId] of [
+        ["etPercentTitle", "Percentage & Discount Calculator", "percentageDiscountToolSection"],
+        ["etCompareTitle", "Unit Price Comparator", "unitPriceComparatorSection"],
+        ["etTimerTitle", "Stopwatch & Countdown Timer", "stopwatchCountdownSection"],
+        ["etAspectTitle", "Aspect Ratio Calculator", "aspectRatioCalculatorSection"],
+        ["etMarkdownTitle", "Markdown Previewer", "markdownPreviewerSection"],
+        ["etRandomTitle", "Random List Picker", "randomListPickerSection"]
+    ]) {
+        const sectionStart = html.indexOf('id="' + sectionId + '"');
+        const sectionEnd = html.indexOf("</section>", sectionStart);
+        const section = html.slice(sectionStart, sectionEnd);
+        assert.ok(section.includes('id="' + headingId + '">' + title + "</h2>"), title + " keeps its full page heading");
+        assert.match(section, /<p>[^<]{12,}<\/p>/, title + " keeps its full page description");
+    }
+});
