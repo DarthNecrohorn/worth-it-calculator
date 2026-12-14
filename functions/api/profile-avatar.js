@@ -377,7 +377,12 @@ export async function onRequestPost(context) {
             return json({ success: true, [urlField]: null, target, message: target === "banner" ? "Profile banner removed." : "Profile picture removed." });
         }
 
-        if (mimeType === "image/gif") moderationSheets = await decodeGifFramesToPngSheets(bytes);
+        if (mimeType === "image/gif") {
+            moderationSheets = await decodeGifFramesToPngSheets(bytes);
+            if (moderationSheets.frameCount < 2) {
+                return json({ error: "This GIF contains only one frame, so it is not animated. Download the original animated GIF from its source and try again." }, 415);
+            }
+        }
         await moderateAsset(config, bytes, mimeType, target, moderationSheets);
         const extension = mimeType === "image/gif" ? ".gif" : ".webp";
         const filename = Date.now() + "-" + crypto.randomUUID() + extension;
