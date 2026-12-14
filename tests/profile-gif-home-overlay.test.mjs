@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 const css = readFileSync(new URL("../style.css", import.meta.url), "utf8");
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const profileUi = readFileSync(new URL("../profile-ui.js", import.meta.url), "utf8");
 const profileApi = readFileSync(new URL("../functions/api/profile-avatar.js", import.meta.url), "utf8");
 const gifDecoder = readFileSync(new URL("../functions/lib/gif-frame-moderation.js", import.meta.url), "utf8");
 
@@ -19,7 +20,7 @@ test("Home control stays below navigation and modal overlays", () => {
 test("profile banner is a full-screen fixed animated background during scrolling", () => {
     assert.match(css, /\\.profile-banner-backdrop\\{[^}]*position:fixed!important;inset:0!important[^}]*height:100svh!important[^}]*object-fit:cover!important;object-position:center center!important/);
     assert.match(css, /html\\.profile-banner-active body:before\\{content:"";position:fixed;inset:0/);
-    assert.doesNotMatch(js, /syncProfileBannerBackdropPosition|--profile-banner-top/);
+    assert.doesNotMatch(profileUi, /syncProfileBannerBackdropPosition|--profile-banner-top/);
 });
 
 
