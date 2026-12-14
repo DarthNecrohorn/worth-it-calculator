@@ -25671,7 +25671,8 @@ body.worth-it-chat-open #signOutNavBtn {
 }
 
 
-/* Modal overlays must cover the fixed Home control (which is a direct body child). */
+/* Keep Home available normally, but remove it entirely while auth fields are active. */
 .nav-home-button{z-index:39999!important}
+body:has(.auth-modal-overlay.open) .nav-home-button{visibility:hidden!important;pointer-events:none!important}
 .auth-modal-overlay.open{z-index:40000!important}
 .worth-it-user-search-overlay:not([hidden]){z-index:60000!important}
