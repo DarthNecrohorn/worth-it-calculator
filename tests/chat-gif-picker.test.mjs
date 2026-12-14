@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const client = readFileSync(new URL("../chat-ui.js", import.meta.url), "utf8");
-const css = readFileSync(new URL("../style.css", import.meta.url), "utf8");
+const css = readFileSync(new URL("../style.css", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const polish = readFileSync(new URL("../chat-ux-polish.css", import.meta.url), "utf8");
 const encodedLibrary = readFileSync(new URL("../assets/worth-it-chat-gifs/library.base64.txt", import.meta.url), "utf8").trim();
 const library = Buffer.from(encodedLibrary, "base64");
