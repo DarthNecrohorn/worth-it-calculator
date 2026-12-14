@@ -60,11 +60,10 @@ test("Weather falls back to Cloudflare's approximate visitor location when brows
 });
 
 
-test("phone forecast is paginated into six cards and then the remaining forecast cards", () => {
-    assert.match(weather, /weatherForecastPage === 0 \? 0 : 6/);
-    assert.match(weather, /Math\.min\(6, weatherForecastData\.length\)/);
-    assert.match(weather, /: weatherForecastData\.length/);
-    assert.match(weather, /weatherForecastData\.length > 6 \? 2 : 1/);
+test("phone forecast is paginated into five pages of three, three, three, three, and two cards", () => {
+    assert.match(weather, /const pageCount = Math\.ceil\(weatherForecastData\.length \/ 3\)/);
+    assert.match(weather, /const firstIndex = weatherForecastPage \* 3/);
+    assert.match(weather, /Math\.min\(firstIndex \+ 3, weatherForecastData\.length\)/);
     assert.match(weather, /card\.hidden = index < firstIndex \|\| index >= lastIndex/);
     assert.match(weather, /window\.matchMedia\("\(max-width: 600px\)"\)/);
     assert.match(weather, /weather-forecast-pagination/);

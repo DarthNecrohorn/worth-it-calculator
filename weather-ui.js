@@ -1159,7 +1159,7 @@ function ensureWeatherForecastPagination(forecastContainer){
     pagination.setAttribute("aria-label", "Weather forecast pages");
     pagination.innerHTML = `
         <button type="button" class="weather-forecast-page-button" data-weather-page="previous" aria-label="Previous forecast page" disabled>←</button>
-        <span class="weather-forecast-page-indicator" aria-live="polite">1/2</span>
+        <span class="weather-forecast-page-indicator" aria-live="polite">1/5</span>
         <button type="button" class="weather-forecast-page-button" data-weather-page="next" aria-label="Next forecast page">→</button>
     `;
 
@@ -1182,7 +1182,7 @@ function ensureWeatherForecastPagination(forecastContainer){
 
 function setWeatherForecastPage(nextPage){
 
-    const pageCount = weatherForecastData.length > 6 ? 2 : 1;
+    const pageCount = Math.ceil(weatherForecastData.length / 3);
 
     weatherForecastPage = Math.max(
         0,
@@ -1208,7 +1208,7 @@ function applyWeatherForecastPage(){
         typeof window.matchMedia === "function" &&
         window.matchMedia("(max-width: 600px)").matches;
 
-    const pageCount = weatherForecastData.length > 6 ? 2 : 1;
+    const pageCount = Math.ceil(weatherForecastData.length / 3);
 
     if(!isPhone){
         weatherForecastPage = 0;
@@ -1226,10 +1226,8 @@ function applyWeatherForecastPage(){
         Math.min(pageCount - 1, weatherForecastPage)
     );
 
-    const firstIndex = weatherForecastPage === 0 ? 0 : 6;
-    const lastIndex = weatherForecastPage === 0
-        ? Math.min(6, weatherForecastData.length)
-        : weatherForecastData.length;
+    const firstIndex = weatherForecastPage * 3;
+    const lastIndex = Math.min(firstIndex + 3, weatherForecastData.length);
 
     cards.forEach(card => {
         const index = Number(card.dataset.forecastIndex);
