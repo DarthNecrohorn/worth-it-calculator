@@ -172,7 +172,6 @@
             element("etPdfFiles"); element("etPdfProcess"); element("etPdfDownload");
             assert(Array.from(core.parsePageRanges("1-3,5", 5)).join(",") === "0,1,2,4", "PDF page-range selection failed.");
             assert(Array.from(core.parsePageOrder("3,1,2", 3)).join(",") === "2,0,1", "PDF page ordering failed.");
-            assert(core.parsePageOrder("1,1", 2) === null ? false : true, ""); // Duplicate validation is checked below.
             let duplicateRejected = false;
             try { core.parsePageOrder("1,1", 2); } catch (_) { duplicateRejected = true; }
             assert(duplicateRejected, "Duplicate PDF pages were not rejected.");
