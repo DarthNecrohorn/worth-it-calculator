@@ -30,7 +30,7 @@ test("Cloud of Goods rental inventory keeps its configured Travel & Mobility cat
  const helperStart=importerSource.indexOf("function normalizeText(");
  const helperEnd=importerSource.indexOf("function toProduct(",helperStart);
  assert.ok(helperStart>=0&&helperEnd>helperStart,"Awin category helpers must be present");
- const helpers=vm.runInNewContext(importerSource.slice(helperStart,helperEnd)+"\\n;({categoryFor})");
+ const helpers=vm.runInNewContext(importerSource.slice(helperStart,helperEnd)+";({categoryFor})");
  assert.equal(
   helpers.categoryFor(
    {partnerId:"cloud-of-goods",category:"travel-mobility"},
