@@ -148,7 +148,7 @@ test("the persistent section cache is loaded after primary auth initializes and 
 
     assert.ok(appIndex >= 0, "primary app script exists");
     assert.ok(cacheIndex > appIndex, "cache wrapper loads after primary auth state setup");
-    const weatherIndex = html.indexOf('weather-ui.js?v=weather-mobile-pagination-20261214a');
+    const weatherIndex = html.indexOf('weather-ui.js?v=weather-mobile-pagination-five-pages-20261214a');
     assert.ok(weatherIndex > cacheIndex, "cache wrapper loads before remaining section UI scripts");
     assert.match(cacheSource, /window\.worthItCurrentAuthUser/);
     assert.match(cacheSource, /MAX_CACHE_ENTRIES_PER_ACCOUNT = 120/);
