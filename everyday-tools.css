@@ -222,7 +222,7 @@
     .et-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .et-json-controls { align-items: stretch; flex-direction: column; }
     .et-json-output-heading { align-items: flex-start; flex-direction: column; }
-    .et-page-toolbar { align-items: flex-start; }
+    .et-page-toolbar { align-items: flex-start; flex-wrap: wrap; }
 }
 @media (max-width: 380px) {
     .et-time-compare-grid { grid-template-columns: 1fr; }

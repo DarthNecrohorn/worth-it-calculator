@@ -97,14 +97,25 @@ function renderWorthItSettingsView(sectionKey) {
     const grid = settingsPage.querySelector(".worth-it-settings-grid");
     const sectionNav = document.getElementById("settingsSectionNav");
     const sectionNavTitle = document.getElementById("settingsSectionNavTitle");
+    const backButton = document.getElementById("settingsBackButton");
     const roadmap = settingsPage.querySelector(".worth-it-settings-roadmap");
 
     if (hero) hero.hidden = !overview;
     if (grid) grid.hidden = !overview;
-    // The dedicated Custom Themes/Appearance view keeps only the page-level
-    // "Back to Worth It" control; other Settings sections retain "Back to Settings".
     if (sectionNav) sectionNav.hidden = overview || section === "appearance";
     if (sectionNavTitle) sectionNavTitle.textContent = overview || section === "appearance" ? "" : WORTH_IT_SETTINGS_SECTIONS[section].title;
+    if (backButton) {
+        backButton.textContent = "Back";
+        backButton.onclick = function () {
+            if (typeof window.backFromWorthItRoute === "function") {
+                window.backFromWorthItRoute(overview ? "/" : "/settings");
+            } else if (overview && typeof window.showHome === "function") {
+                window.showHome();
+            } else {
+                openFullSettings();
+            }
+        };
+    }
     if (roadmap) roadmap.hidden = !overview;
 
     Object.entries(WORTH_IT_SETTINGS_SECTIONS).forEach(([key, config]) => {

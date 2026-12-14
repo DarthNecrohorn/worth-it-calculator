@@ -319,7 +319,7 @@
     {
       "partnerId": "cloud-of-goods",
       "status": "error",
-      "error": "HTTP 404: {\"path\":\"/datafeed/download/apikey/8aebaa74c32269187be5b8014891a1b8/language/en/fid/119585/rid/0/hasEnhancedFeeds/0/columns/aw_deep_link,product_name,aw_product_id,merchant_product_id,merchant_image_url,description,merchant_category,search_price,merchant_name,merchant_id,category_name,category_id,aw",
+      "error": "HTTP 404: Affiliate feed request failed.",
       "products": 0
     }
   ]

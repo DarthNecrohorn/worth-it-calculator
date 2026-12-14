@@ -63,7 +63,8 @@ test("dedicated section URLs support direct navigation and browser back/forward"
     assert.match(routing, /window\.addEventListener\("popstate"/);
     assert.match(settings, /openSettingsCategory = function\(panelId\)/);
     assert.match(settings, /window\[config\.openFunction\]\(\)/);
-    assert.match(html, /onclick="backFromWorthItRoute\('\/settings'\)">← Back to Settings/);
+    assert.match(html, /id="settingsBackButton"/);
+    assert.match(settings, /backButton\.onclick = function \(\)[\s\S]*?backFromWorthItRoute\(overview \? "\/" : "\/settings"\)/);
     for (const path of ["/settings", ...sections.map(section => section.path), appearance.path]) {
         assert.ok(routing.includes('"' + path + '"'), "Missing route " + path);
     }
@@ -143,9 +144,15 @@ test("Web Shop Back sits beside its title and restores the exact Settings route"
 });
 
 
-test("Settings Back returns to the route that opened it, with safe direct-link fallbacks", () => {
-    assert.match(html, /onclick="backFromWorthItRoute\('\/'\)">← Back to Worth It/);
-    assert.match(html, /onclick="backFromWorthItRoute\('\/settings'\)">← Back to Settings/);
+test("Settings has one Back control that follows the overview and detail hierarchy", () => {
+    const settingsStart = html.indexOf('<section id="settingsPage"');
+    const settingsEnd = html.indexOf('id="webShopSection"', settingsStart);
+    const settingsMarkup = html.slice(settingsStart, settingsEnd);
+    assert.equal((settingsMarkup.match(/id="settingsBackButton"/g) || []).length, 1);
+    assert.doesNotMatch(settingsMarkup, /Back to Settings|Back to Worth It/);
+    assert.match(settings, /backButton\.textContent = "Back"/);
+    assert.match(settings, /backFromWorthItRoute\(overview \? "\/" : "\/settings"\)/);
+    assert.match(settings, /openFullSettings\(\);/);
     assert.match(routing, /window\.backFromWorthItRoute = function \(fallbackPath\)/);
     assert.match(routing, /state\.worthItRoutePrevious/);
     assert.match(routing, /previousPath && previousPath !== currentPath && window\.history\.length > 1/);
@@ -173,9 +180,16 @@ test("Profile connection-list Back restores the prior profile entry without addi
 });
 
 
-test("Appearance/Custom Themes has only Back to Worth It while other Settings sections keep Back to Settings", () => {
+test("Appearance and all Settings sections use the single shared Back control", () => {
     assert.match(settings, /sectionNav\.hidden = overview \|\| section === "appearance"/);
     assert.match(settings, /setWorthItCustomThemeSettingsOpen\(overview \|\| section === "appearance"\)/);
-    assert.match(html, /id="settingsSectionNav"[\s\S]*?Back to Settings/);
-    assert.match(html, /onclick="backFromWorthItRoute\('\/'\)">← Back to Worth It/);
+    assert.match(html, /id="settingsSectionNav"[\s\S]*?settingsSectionNavTitle/);
+    assert.equal((html.match(/id="settingsBackButton"/g) || []).length, 1);
+    assert.match(settings, /backButton\.textContent = "Back"/);
+});
+
+test("mobile Settings and utility tool Back controls clear the fixed Home rail", () => {
+    assert.match(css, /worth-it-settings-toolbar>#settingsBackButton\{margin-left:var\(--worth-it-home-rail-compact,72px\)\}/);
+    assert.match(css, /html\[data-worth-it-seo-route\^="\/tools\/"\] #seoRouteContent[\s\S]*?margin-left: 38px/);
+    assert.match(readFileSync(new URL("../everyday-tools.css", import.meta.url), "utf8"), /\.et-page-toolbar \{ align-items: flex-start; flex-wrap: wrap; \}/);
 });
