@@ -18,9 +18,9 @@ import { applySeoMetadata } from "../functions/lib/seo-response.mjs";
 import { createRobotsResponse, createSitemapResponse } from "../functions/lib/seo-sitemap.mjs";
 
 test("SEO route manifest contains all public tools and built-in calculators exactly once", () => {
-    assert.equal(TOOL_ROUTES.length, 20);
+    assert.equal(TOOL_ROUTES.length, 30);
     assert.equal(CALCULATOR_ROUTES.length, 50);
-    assert.equal(getSitemapRoutes().length, 46);
+    assert.equal(getSitemapRoutes().length, 56);
 
     const paths = getSitemapRoutes().map((route) => route.path);
     assert.equal(new Set(paths).size, paths.length);
@@ -31,7 +31,7 @@ test("SEO route manifest contains all public tools and built-in calculators exac
 });
 
 test("all tool routes have unique titles, descriptions and canonical paths", () => {
-    assert.equal(new Set(TOOL_ROUTES.map((route) => route.path)).size, 20);
+    assert.equal(new Set(TOOL_ROUTES.map((route) => route.path)).size, 30);
     for (const route of TOOL_ROUTES) {
         assert.ok(route.title.endsWith("| Worth It"), route.path);
         assert.ok(route.description.length >= 50, route.path);
@@ -40,7 +40,7 @@ test("all tool routes have unique titles, descriptions and canonical paths", () 
     }
 });
 
-test("all 20 tool SEO routes match existing HTML sections and browser tool routes", () => {
+test("all 30 tool SEO routes match existing HTML sections and browser tool routes", () => {
     const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
     const ui = readFileSync(new URL("../everyday-tools-ui.js", import.meta.url), "utf8");
     for (const route of TOOL_ROUTES) {
