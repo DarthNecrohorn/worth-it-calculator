@@ -25683,8 +25683,8 @@ body.worth-it-chat-open #signOutNavBtn {
    against Home; desktop geometry is intentionally untouched. */
 @media (max-width: 700px) {
     :root {
-        --worth-it-home-rail-compact: 64px;
-        --worth-it-home-row-height: 64px;
+        --worth-it-home-rail-compact: 56px;
+        --worth-it-home-row-height: 56px;
     }
 
     .nav-home-button {
@@ -25698,13 +25698,13 @@ body.worth-it-chat-open #signOutNavBtn {
     }
 
     .nav-home-button svg {
-        width: 21px !important;
-        height: 21px !important;
-        flex-basis: 21px !important;
+        width: 19px !important;
+        height: 19px !important;
+        flex-basis: 19px !important;
     }
 
     .nav-home-button span {
-        font-size: 9px !important;
+        font-size: 8px !important;
         line-height: 1.1 !important;
     }
 
