@@ -122,12 +122,6 @@ window.hideWorthItProfileSection=function(){const n=$("profileSection");if(n)n.s
 function fallbackAvatar(name){const n=document.createElement("div");n.className="worth-it-profile-avatar-fallback";n.textContent=String(name||"W").trim().charAt(0).toUpperCase()||"W";return n;}
 function safeAvatarUrl(url){return typeof url==="string"&&/^https?:\/\//i.test(url)?url:"";}
 function renderAvatar(url,name,person){const host=$("worthItProfileAvatar");if(!host)return;host.replaceChildren();const safe=safeAvatarUrl(url);if(!safe)host.appendChild(fallbackAvatar(name));else{const img=document.createElement("img");img.className="worth-it-profile-avatar";img.alt="";img.referrerPolicy="no-referrer";img.src=safe;img.addEventListener("error",()=>{host.replaceChildren(fallbackAvatar(name));appendWorthItPresenceIndicator(host,person);},{once:true});host.appendChild(img);}appendWorthItPresenceIndicator(host,person);}
-function syncProfileBannerBackdropPosition(){
- if(!document.documentElement.classList.contains("profile-banner-active"))return;
- const nav=document.querySelector(".nav");
- const bottom=nav?nav.getBoundingClientRect().bottom:0;
- document.documentElement.style.setProperty("--profile-banner-top",Math.max(0,Math.round(bottom))+"px");
-}
 function clearProfileBannerBackdrop(removeSource){
  const section=$("profileSection"),cover=$("worthItProfileCover"),card=cover?.closest(".worth-it-profile-card"),image=$("worthItProfileBannerImage");
  document.documentElement.classList.remove("profile-banner-active");
@@ -144,7 +138,6 @@ function renderBanner(url){
  image.onerror=()=>{clearProfileBannerBackdrop(true);image.onerror=null;};
  image.src=safe;image.hidden=false;
  section.classList.add("has-banner");cover.classList.add("has-banner");
- syncProfileBannerBackdropPosition();
  document.documentElement.classList.add("profile-banner-active");
 }
 function renderSmallAvatar(host,url,name,imageClass,fallbackClass,person){if(!host)return;host.classList.remove(imageClass,fallbackClass);host.replaceChildren();const fallback=()=>{const node=document.createElement("div");node.className=fallbackClass;node.textContent=String(name||"W").trim().charAt(0).toUpperCase()||"W";host.appendChild(node);};const safe=safeAvatarUrl(url);if(!safe)fallback();else{const img=document.createElement("img");img.className=imageClass;img.alt="";img.referrerPolicy="no-referrer";img.src=safe;img.addEventListener("error",()=>{host.replaceChildren();fallback();appendWorthItPresenceIndicator(host,person);},{once:true});host.appendChild(img);}appendWorthItPresenceIndicator(host,person);}
