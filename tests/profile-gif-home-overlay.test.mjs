@@ -9,8 +9,11 @@ const profileApi = readFileSync(new URL("../functions/api/profile-avatar.js", im
 const gifDecoder = readFileSync(new URL("../functions/lib/gif-frame-moderation.js", import.meta.url), "utf8");
 
 test("Sign-in and create-account dialog layer is above the Home rail and global navigation", () => {
-    assert.ok(css.includes(".nav-home-button{z-index:39999!important}"));
-    assert.ok(css.includes(".auth-modal-overlay.open{z-index:2147483647!important}"));
+    assert.ok(css.includes("body:has(#authModalOverlay.open) > #navHomeButton{z-index:0!important}"));
+    assert.ok(css.includes("#authModalOverlay.open{z-index:2147483647!important}"));
+    assert.ok(html.includes('id="authModalOverlay"'));
+    assert.ok(html.includes('id="navHomeButton"'));
+    assert.ok(css.includes(".auth-modal-overlay.open{display:flex}"));
     assert.ok(!css.includes("body:has(.auth-modal-overlay.open) .nav-home-button{visibility:hidden!important;pointer-events:none!important}"));
     assert.ok(css.includes(".worth-it-user-search-overlay:not([hidden]){z-index:60000!important}"));
     assert.ok(css.includes(".nav{"));
