@@ -196,5 +196,5 @@ test("mobile Settings and utility tool Back controls clear the fixed Home rail",
 
 
 test("mobile Shop and Cryptocurrencies headings clear the fixed Home rail", () => {
-    assert.match(css, /\\.shop-hero \\.shop-eyebrow,[\\s\\S]*?\\.crypto-header h2[\\s\\S]*?margin-left: calc\\(var\\(--worth-it-home-rail-compact, 72px\\) \\+ 8px\\) !important/);
+    assert.match(css, /\.shop-hero \.shop-eyebrow,[\s\S]*?\.crypto-header h2[\s\S]*?margin-left: calc\(var\(--worth-it-home-rail-compact, 72px\) \+ 8px\) !important/);
 });
