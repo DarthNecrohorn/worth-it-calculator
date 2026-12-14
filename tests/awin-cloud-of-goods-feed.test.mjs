@@ -391,3 +391,8 @@ test("the affiliate-source directory opens by default on desktop and is collapse
  assert.ok(shopSource.includes('<div class="shop-partners-grid">'));
  assert.ok(indexSource.includes("shop-affiliate-directory-toggle-20261207a"));
 });
+
+
+test("the phone partner directory shows three rows before scrolling",()=>{
+ assert.match(styleSource, /@media\(max-width:700px\)\{[\s\S]*?\.shop-partners-grid\{\s*grid-template-columns:1fr;\s*max-height:calc\(\(3 \* var\(--shop-partner-card-height\)\) \+ 18px\);/);
+});
