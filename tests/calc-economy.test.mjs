@@ -305,10 +305,13 @@ test("a direct Web Shop refresh does not get hidden by the later wallet initiali
     assert.ok(init.includes('if(!isDirectWebShopRoute) section.style.display = "none"'));
 });
 
-test("phone Web Shop heading clears more of the fixed Home rail", () => {
-    const latest = shopCss.slice(shopCss.lastIndexOf("2026-12-14: on phones, offset the Web Shop heading"));
-    assert.ok(latest.includes("padding-left: calc(var(--worth-it-home-rail-compact, 72px) + 20px);"));
-    assert.match(html, /mobile-home-rail-heading-clearance=20261214c/);
+test("phone Web Shop eyebrow and title clear the fixed Home rail without shifting the copy below", () => {
+    const latest = shopCss.slice(shopCss.lastIndexOf("2026-12-14: keep the Web Shop copy"));
+    assert.ok(latest.includes("padding-left: 0;"));
+    assert.ok(latest.includes("margin-left: calc(var(--worth-it-home-rail-compact, 72px) + 38px);"));
+    assert.ok(latest.includes("#webShopSection .web-shop-eyebrow,"));
+    assert.ok(latest.includes("#webShopSection .web-shop-title"));
+    assert.match(html, /mobile-heading-title-offset=20261214d/);
 });
 
 test("phone catalogue and Favorites card spacing and desktop attribution use the latest requested offsets", () => {

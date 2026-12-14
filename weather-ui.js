@@ -71,6 +71,12 @@ let weatherLocationNameRequestSerial = 0;
 
 let weatherSelectedForecastIndex = 0;
 
+let weatherForecastData = [];
+
+let weatherForecastPage = 0;
+
+let weatherForecastResizeListenerAttached = false;
+
 
 /* =========================================================
    HELPER
@@ -241,6 +247,13 @@ async function loadWeatherInternal(){
 
     if(forecastContainer){
         forecastContainer.innerHTML = "";
+        weatherForecastData = [];
+        weatherForecastPage = 0;
+
+        const pagination = $("weatherForecastPagination");
+        if(pagination){
+            pagination.hidden = true;
+        }
     }
 
     hideWeatherDetails();
@@ -595,9 +608,9 @@ function renderWeatherData({
 
     ensureForecastHeading(forecastContainer, forecast.length);
 
-    renderForecastCards(forecastContainer, forecast);
-
     weatherSelectedForecastIndex = 0;
+
+    renderForecastCards(forecastContainer, forecast);
 
     renderSelectedDayDetails(forecast, 0);
 
@@ -1020,8 +1033,10 @@ function renderForecastCards(forecastContainer, forecast){
     }
 
     forecastContainer.innerHTML = "";
+    weatherForecastData = Array.isArray(forecast) ? forecast : [];
+    weatherForecastPage = 0;
 
-    forecast.forEach((forecastDay, index) => {
+    weatherForecastData.forEach((forecastDay, index) => {
 
         const forecastWeather =
             getWeatherDescription(
@@ -1094,7 +1109,7 @@ function renderForecastCards(forecastContainer, forecast){
         `;
 
         card.addEventListener("click", () => {
-            selectForecastDay(forecast, index);
+            selectForecastDay(weatherForecastData, index);
         });
 
         card.addEventListener("keydown", event => {
@@ -1103,7 +1118,7 @@ function renderForecastCards(forecastContainer, forecast){
 
                 event.preventDefault();
 
-                selectForecastDay(forecast, index);
+                selectForecastDay(weatherForecastData, index);
             }
 
         });
@@ -1111,6 +1126,135 @@ function renderForecastCards(forecastContainer, forecast){
         forecastContainer.appendChild(card);
 
     });
+
+    ensureWeatherForecastPagination(forecastContainer);
+
+    if(!weatherForecastResizeListenerAttached){
+        window.addEventListener("resize", applyWeatherForecastPage, { passive: true });
+        weatherForecastResizeListenerAttached = true;
+    }
+
+    applyWeatherForecastPage();
+
+}
+
+
+/* =========================================================
+   PHONE FORECAST PAGINATION
+   Phones show six cards first, then the remaining eight.
+   Desktop and tablet keep the complete forecast visible.
+========================================================= */
+
+function ensureWeatherForecastPagination(forecastContainer){
+
+    let pagination = $("weatherForecastPagination");
+
+    if(pagination){
+        return pagination;
+    }
+
+    pagination = document.createElement("nav");
+    pagination.id = "weatherForecastPagination";
+    pagination.className = "weather-forecast-pagination";
+    pagination.setAttribute("aria-label", "Weather forecast pages");
+    pagination.innerHTML = `
+        <button type="button" class="weather-forecast-page-button" data-weather-page="previous" aria-label="Previous forecast page" disabled>←</button>
+        <span class="weather-forecast-page-indicator" aria-live="polite">1/2</span>
+        <button type="button" class="weather-forecast-page-button" data-weather-page="next" aria-label="Next forecast page">→</button>
+    `;
+
+    pagination.querySelector('[data-weather-page="previous"]')
+        ?.addEventListener("click", () => {
+            setWeatherForecastPage(weatherForecastPage - 1);
+        });
+
+    pagination.querySelector('[data-weather-page="next"]')
+        ?.addEventListener("click", () => {
+            setWeatherForecastPage(weatherForecastPage + 1);
+        });
+
+    forecastContainer.insertAdjacentElement("afterend", pagination);
+
+    return pagination;
+
+}
+
+
+function setWeatherForecastPage(nextPage){
+
+    const pageCount = weatherForecastData.length > 6 ? 2 : 1;
+
+    weatherForecastPage = Math.max(
+        0,
+        Math.min(pageCount - 1, Number(nextPage) || 0)
+    );
+
+    applyWeatherForecastPage();
+
+}
+
+
+function applyWeatherForecastPage(){
+
+    const forecastContainer = $("weatherForecast");
+
+    if(!forecastContainer){
+        return;
+    }
+
+    const pagination = $("weatherForecastPagination");
+    const cards = forecastContainer.querySelectorAll(".weather-forecast-card");
+    const isPhone =
+        typeof window.matchMedia === "function" &&
+        window.matchMedia("(max-width: 600px)").matches;
+
+    const pageCount = weatherForecastData.length > 6 ? 2 : 1;
+
+    if(!isPhone){
+        weatherForecastPage = 0;
+        cards.forEach(card => {
+            card.hidden = false;
+        });
+        if(pagination){
+            pagination.hidden = true;
+        }
+        return;
+    }
+
+    weatherForecastPage = Math.max(
+        0,
+        Math.min(pageCount - 1, weatherForecastPage)
+    );
+
+    const firstIndex = weatherForecastPage === 0 ? 0 : 6;
+    const lastIndex = weatherForecastPage === 0
+        ? Math.min(6, weatherForecastData.length)
+        : weatherForecastData.length;
+
+    cards.forEach(card => {
+        const index = Number(card.dataset.forecastIndex);
+        card.hidden = index < firstIndex || index >= lastIndex;
+    });
+
+    if(pagination){
+        pagination.hidden = pageCount < 2;
+
+        const previous = pagination.querySelector('[data-weather-page="previous"]');
+        const next = pagination.querySelector('[data-weather-page="next"]');
+        const indicator = pagination.querySelector(".weather-forecast-page-indicator");
+
+        if(previous){
+            previous.disabled = weatherForecastPage === 0;
+        }
+
+        if(next){
+            next.disabled = weatherForecastPage >= pageCount - 1;
+        }
+
+        if(indicator){
+            indicator.textContent = `${weatherForecastPage + 1}/${pageCount}`;
+        }
+    }
 
 }
 
@@ -1475,7 +1619,10 @@ function ensureWeatherDetailsPanel(){
     panel.className = "weather-day-details";
     panel.style.display = "none";
 
-    forecastContainer.insertAdjacentElement(
+    const pagination = $("weatherForecastPagination");
+    const insertAfter = pagination || forecastContainer;
+
+    insertAfter.insertAdjacentElement(
         "afterend",
         panel
     );
