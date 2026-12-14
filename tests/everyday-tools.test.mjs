@@ -301,10 +301,10 @@ test("JSON to CSV uses stable columns and quotes values correctly", () => {
 });
 
 
-test("percentage discount and percentage change calculations are correct",()=>{const x=loadTools();assert.equal(x.calculatePercentageOf(250,20),50);assert.deepEqual(x.calculateDiscount(250,20),{discountAmount:50,finalPrice:200,discountPercent:20});assert.deepEqual(x.calculatePercentageChange(80,100),{change:20,percentage:25,direction:"increase"});assert.deepEqual(x.calculatePercentageChange(100,75),{change:-25,percentage:-25,direction:"decrease"});assert.equal(x.calculateDiscount(100,101),null);assert.equal(x.calculatePercentageChange(0,1),null);});
+test("percentage discount and percentage change calculations are correct",()=>{const x=loadTools(),discount=x.calculateDiscount(250,20),increase=x.calculatePercentageChange(80,100),decrease=x.calculatePercentageChange(100,75);assert.equal(x.calculatePercentageOf(250,20),50);assert.equal(discount.discountAmount,50);assert.equal(discount.finalPrice,200);assert.equal(discount.discountPercent,20);assert.equal(increase.change,20);assert.equal(increase.percentage,25);assert.equal(increase.direction,"increase");assert.equal(decrease.change,-25);assert.equal(decrease.percentage,-25);assert.equal(decrease.direction,"decrease");assert.equal(x.calculateDiscount(100,101),null);assert.equal(x.calculatePercentageChange(0,1),null);});
 test("unit price comparator normalizes quantities and rejects mixed unit categories",()=>{const x=loadTools(),n=x.compareUnitPrices(250,500,"g",360,800,"g");assert.equal(n.perUnitA,500);assert.equal(n.perUnitB,450);assert.equal(n.winner,"b");assert.equal(n.unitLabel,"kg");assert.equal(x.compareUnitPrices(2,500,"ml",5,1,"l").winner,"a");assert.equal(x.compareUnitPrices(10,6,"item",20,12,"item").winner,"tie");assert.equal(x.compareUnitPrices(10,1,"kg",10,1,"l"),null);});
 test("aspect ratio and countdown helpers cover standard ratios and boundaries",()=>{const x=loadTools();assert.equal(x.calculateAspectRatio(1920,1080,1280).ratio,"16:9");assert.equal(x.calculateAspectRatio(1920,1080,1280).targetHeight,720);assert.equal(x.calculateAspectRatio(1080,1920).ratio,"9:16");assert.equal(x.calculateAspectRatio(0,1080),null);assert.equal(x.countdownDurationMs(1,30),90000);assert.equal(x.countdownDurationMs(0,0),null);assert.equal(x.countdownDurationMs(1,60),null);assert.equal(x.formatTimerDuration(90560),"01:30.56");assert.equal(x.formatTimerDuration(3661000),"01:01:01.00");});
-test("random list picker avoids previous items and removes duplicate entries",()=>{const x=loadTools(),n=x.pickRandomItems("Ada\nGrace\nLinus",2,{avoidRepeats:true,previousItems:["Ada"],random:()=>0});assert.deepEqual(n.picked,["Linus","Grace"]);assert.equal(n.remainingCount,0);assert.deepEqual(x.shuffleListItems("A\nB\nA\n\nC",()=>0),["B","C","A"]);});
+test("random list picker avoids previous items and removes duplicate entries",()=>{const x=loadTools(),n=x.pickRandomItems("Ada\nGrace\nLinus",2,{avoidRepeats:true,previousItems:["Ada"],random:()=>0}),shuffled=x.shuffleListItems("A\nB\nA\n\nC",()=>0);assert.equal(n.picked.length,2);assert.equal(n.picked[0],"Grace");assert.equal(n.picked[1],"Linus");assert.equal(n.remainingCount,0);assert.equal(shuffled.length,3);assert.equal(shuffled[0],"B");assert.equal(shuffled[1],"C");assert.equal(shuffled[2],"A");});
 test("new standalone tool UI uses site theme tokens and safe Markdown DOM rendering",()=>{for(const id of ["etPercentResult","etCompareStatus","etTimerDisplay","etAspectRatioResult","etMarkdownPreview","etRandomResults"])assert.ok(html.includes('id="'+id+'"'));assert.match(uiSource,/function appendMarkdownInline/);assert.match(uiSource,/function renderMarkdownPreview/);assert.doesNotMatch(uiSource,/\.innerHTML\s*=/);assert.match(everydayCss,/background:\s*var\(--et-soft\)/);assert.match(everydayCss,/color:\s*var\(--text\)/);});
 
 test("calculator scripts have no stray punctuation text node before them", () => {
@@ -719,10 +719,11 @@ test("utility menu search runs on every page and filters matching buttons until 
 
     input("time");
     const timeMatches = buttons.filter(button => !button.hidden);
-    assert.equal(timeMatches.length, 2);
+    assert.equal(timeMatches.length, 3);
     assert.match(timeMatches[0].textContent, /^Time Zone Converter/);
-    assert.match(timeMatches[1].textContent, /^Timestamp Converter/);
-    assert.equal(status.textContent, "2 of 20 tools");
+    assert.match(timeMatches[1].textContent, /^Stopwatch & Countdown Timer/);
+    assert.match(timeMatches[2].textContent, /^Timestamp Converter/);
+    assert.equal(status.textContent, "3 of 20 tools");
 
     input("timestamp");
     assert.equal(buttons.filter(button => !button.hidden).length, 1);

@@ -317,8 +317,8 @@ test("guest hamburger navigation shows the public Little tools instead of accoun
 
     assert.ok(nav.includes("Little tools that you might find useful"));
     assert.ok(nav.includes('id="navToolsSearch"'));
-    assert.equal((nav.match(/class="nav-overflow-item nav-tool-item"/g) || []).length, 14,
-        "all fourteen public Little tools remain in the guest menu");
+    assert.equal((nav.match(/class="nav-overflow-item nav-tool-item"/g) || []).length, 20,
+        "all twenty public Little tools remain in the guest menu");
     assert.doesNotMatch(nav.slice(nav.indexOf('id="navToolsSearch"')), /data-nav-account-required/,
         "the tools and their search are not gated");
 
