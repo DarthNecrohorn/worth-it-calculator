@@ -3346,7 +3346,7 @@ html.worth-it-initial-paint::before {
     <article class="et-card"><header class="et-card-header"><span class="et-card-icon">📷</span><div class="et-card-heading"><h2 id="etScannerTitle">QR &amp; Barcode Scanner</h2><p>Scan QR codes and supported retail or product barcodes with your camera, or inspect an image file. The scanner uses a browser-native API where available.</p></div></header>
       <div class="et-actions"><button class="et-button et-button-primary" id="etScannerStart" type="button">Start camera</button><button class="et-button" id="etScannerStop" type="button" disabled>Stop camera</button></div>
       <video id="etScannerVideo" class="et-scanner-video" playsinline muted hidden></video>
-      <div class="et-field"><label for="etScannerFile">Or choose an image to scan</label><input class="et-input" id="etScannerFile" type="file" accept="image/*"></div>
+      <div class="et-field"><label for="etScannerFile">Or choose an image to scan</label><input class="et-input" id="etScannerFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></div>
       <p class="et-inline-note" id="etScannerStatus" role="status" aria-live="polite">Camera access starts only after you press Start. This feature requires a browser with BarcodeDetector support.</p>
       <div class="et-scanner-results" id="etScannerResults" aria-live="polite"></div>
       <p class="et-privacy-note"><strong>Private by design.</strong> Camera frames and selected images are inspected locally and are not uploaded. Camera scanning requires HTTPS and permission.</p>
