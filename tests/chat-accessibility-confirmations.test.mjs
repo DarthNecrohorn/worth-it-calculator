@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
 const client = readFileSync(new URL("../chat-ui.js", import.meta.url), "utf8");
-const style = readFileSync(new URL("../style.css", import.meta.url), "utf8");
+const style = readFileSync(new URL("../style.css", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const deleteConfirmCss = readFileSync(new URL("../chat-delete-confirm.css", import.meta.url), "utf8");
 
 test("Delete for everyone opens its confirmation above the chat immediately, only for the sender", () => {
