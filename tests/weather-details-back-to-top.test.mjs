@@ -7,7 +7,7 @@ const weather = readFileSync(new URL("../weather-ui.js", import.meta.url), "utf8
 const css = readFileSync(new URL("../weather-compact.css", import.meta.url), "utf8");
 
 test("Weather UI cache key is refreshed for the details return-to-top button", () => {
-    assert.match(html, /weather-ui\.js\?v=weather-details-back-to-top-20261030a/);
+    assert.match(html, /weather-ui\.js\?v=weather-mobile-pagination-20261214a/);
 });
 
 test("selected-day details place the return-to-top button between the heading and current weather", () => {
