@@ -58,5 +58,5 @@ export async function decodeGifFramesToPngSheets(bytes){
   count++;if(count>MAX_FRAMES)throw Error("GIF animations must contain 128 frames or fewer.");if(!sheet||slot===0){sheet=blankSheet();slot=0;}tile(sheet,canvas,w,h,slot);slot++;prev={disposal:ctl.disposal,left,top,w:fw,h:fh,snapshot};ctl={disposal:0,transparent:false,index:-1};
   if(slot===COLS*COLS){sheets.push(await toPng(sheet));sheet=null;slot=0;}
  }
- if(!count)throw Error("No decodable frames were found in this GIF.");if(sheet&&slot)sheets.push(await toPng(sheet));if(sheets.length>Math.ceil(MAX_FRAMES/(COLS*COLS)))throw Error("GIF contains too many frames to inspect safely.");return sheets;
+ if(!count)throw Error("No decodable frames were found in this GIF.");if(sheet&&slot)sheets.push(await toPng(sheet));if(sheets.length>Math.ceil(MAX_FRAMES/(COLS*COLS)))throw Error("GIF contains too many frames to inspect safely.");sheets.frameCount=count;return sheets;
 }
