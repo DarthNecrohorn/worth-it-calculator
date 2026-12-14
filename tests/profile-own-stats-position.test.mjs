@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 
 const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 const profileUi = read("profile-ui.js");
-const style = read("style.css");
+const style = read("style.css").replace(/\r\n/g, "\n");
 const html = read("index.html");
 
 test("only the current owner's profile receives the dedicated profile state", () => {
