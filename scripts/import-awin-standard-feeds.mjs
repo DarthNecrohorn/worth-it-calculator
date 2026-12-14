@@ -537,6 +537,13 @@ function firstValue(row, keys) {
 }
 
 function categoryFor(feed, row) {
+  // Cloud of Goods supplies rental inventory for mobility and travel use.
+  // Keep this partner's catalogue under its configured Shop category instead
+  // of letting generic product words (for example, "chair") misclassify it.
+  if (feed.partnerId === "cloud-of-goods") {
+    return feed.category || "travel-mobility";
+  }
+
   const text = normalizeKey(
     [
       row.merchant_category,
