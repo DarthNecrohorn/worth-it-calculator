@@ -5110,7 +5110,7 @@ html[data-theme="light"] .shop-select-box select option{
 
     .shop-partners-grid{
         grid-template-columns:1fr;
-        max-height:calc((6 * var(--shop-partner-card-height)) + 45px);
+        max-height:calc((3 * var(--shop-partner-card-height)) + 18px);
     }
 
     .shop-filter{
