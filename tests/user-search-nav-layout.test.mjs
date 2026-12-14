@@ -317,8 +317,8 @@ test("guest hamburger navigation shows the public Little tools instead of accoun
 
     assert.ok(nav.includes("Little tools that you might find useful"));
     assert.ok(nav.includes('id="navToolsSearch"'));
-    assert.equal((nav.match(/class="nav-overflow-item nav-tool-item"/g) || []).length, 20,
-        "all twenty public Little tools remain in the guest menu");
+    assert.equal((nav.match(/class="nav-overflow-item nav-tool-item"/g) || []).length, 30,
+        "all thirty public Little tools remain in the guest menu");
     assert.doesNotMatch(nav.slice(nav.indexOf('id="navToolsSearch"')), /data-nav-account-required/,
         "the tools and their search are not gated");
 
@@ -341,7 +341,17 @@ test("long useful-tool menu labels and descriptions truncate with ellipses witho
         ["etTimerTitle", "Stopwatch &amp; Countdown Timer", "stopwatchCountdownSection"],
         ["etAspectTitle", "Aspect Ratio Calculator", "aspectRatioCalculatorSection"],
         ["etMarkdownTitle", "Markdown Previewer", "markdownPreviewerSection"],
-        ["etRandomTitle", "Random List Picker", "randomListPickerSection"]
+        ["etRandomTitle", "Random List Picker", "randomListPickerSection"],
+        ["etBarcodeTitle", "Barcode Generator", "barcodeGeneratorSection"],
+        ["etUuidTitle", "UUID Generator", "uuidGeneratorSection"],
+        ["etShaTitle", "SHA-256 Checksum Tool", "sha256ChecksumSection"],
+        ["etXmlTitle", "XML Formatter &amp; Validator", "xmlFormatterSection"],
+        ["etYamlTitle", "YAML ↔ JSON Converter", "yamlJsonConverterSection"],
+        ["etEntityTitle", "HTML Entity Encoder", "htmlEntityEncoderSection"],
+        ["etGradientTitle", "CSS Gradient Generator", "cssGradientGeneratorSection"],
+        ["etShadowTitle", "CSS Shadow Generator", "cssShadowGeneratorSection"],
+        ["etScannerTitle", "QR &amp; Barcode Scanner", "barcodeScannerSection"],
+        ["etFaviconTitle", "Favicon &amp; App Icon Generator", "faviconGeneratorSection"]
     ]) {
         const sectionStart = html.indexOf('id="' + sectionId + '"');
         const sectionEnd = html.indexOf("</section>", sectionStart);
