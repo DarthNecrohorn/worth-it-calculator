@@ -25671,8 +25671,9 @@ body.worth-it-chat-open #signOutNavBtn {
 }
 
 
-/* Auth dialog is a direct child of body: place the complete dimmed dialog layer above
-   the fixed Home rail and the global navigation, rather than hiding Home. */
-.nav-home-button{z-index:39999!important}
-.auth-modal-overlay.open{z-index:2147483647!important}
+/* Auth dialog is a direct child of body. The Home rail has an ID and older,
+   more-specific :has() rules, so explicitly lower that exact element while auth
+   is open. Keep it rendered; the full-screen auth backdrop must cover it. */
+body:has(#authModalOverlay.open) > #navHomeButton{z-index:0!important}
+#authModalOverlay.open{z-index:2147483647!important}
 .worth-it-user-search-overlay:not([hidden]){z-index:60000!important}
