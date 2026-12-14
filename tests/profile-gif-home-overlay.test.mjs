@@ -14,7 +14,7 @@ test("Home rail stays behind sign-in and create-account overlays", () => {
 
 test("Home rail stays behind Find People overlay on phones and desktop", () => {
     assert.match(css, /body:has\(\.worth-it-user-search-overlay:\s*not\(\[hidden\]\)\) \.nav-home-button\s*\{z-index:12019!important\}/);
-    assert.match(css, /\.worth-it-user-search-dialog/);
+    assert.match(html, /class="worth-it-user-search-card" role="dialog" aria-modal="true"/);
     assert.match(css, /\.worth-it-chat-manage-dialog,\.worth-it-user-search-overlay\s*\{[^}]*z-index:12020/);
     assert.match(html, /id="worthItUserSearchDialog"/);
 });
