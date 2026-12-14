@@ -261,7 +261,8 @@
         function scalar(item) {
             if (item === null || item === undefined) return "null";
             if (typeof item === "string") return quoteYamlString(item);
-            if (typeof item === "number" || typeof item === "boolean") {
+            if (typeof item === "boolean") return String(item);
+            if (typeof item === "number") {
                 if (!Number.isFinite(item)) throw new Error("YAML output cannot contain non-finite numbers.");
                 return String(item);
             }
