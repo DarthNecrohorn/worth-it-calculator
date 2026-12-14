@@ -1373,7 +1373,17 @@
         openStopwatchCountdown: "stopwatchCountdownSection",
         openAspectRatioCalculator: "aspectRatioCalculatorSection",
         openMarkdownPreviewer: "markdownPreviewerSection",
-        openRandomListPicker: "randomListPickerSection"
+        openRandomListPicker: "randomListPickerSection",
+        openBarcodeGenerator: "barcodeGeneratorSection",
+        openUuidGenerator: "uuidGeneratorSection",
+        openSha256Tool: "sha256ChecksumSection",
+        openXmlFormatter: "xmlFormatterSection",
+        openYamlJsonConverter: "yamlJsonConverterSection",
+        openHtmlEntityEncoder: "htmlEntityEncoderSection",
+        openCssGradientGenerator: "cssGradientGeneratorSection",
+        openCssShadowGenerator: "cssShadowGeneratorSection",
+        openBarcodeScanner: "barcodeScannerSection",
+        openFaviconGenerator: "faviconGeneratorSection"
     };
     const toolPaths = {
         openTimeZoneTool: "/tools/time-zone-converter",
@@ -1395,7 +1405,17 @@
         openStopwatchCountdown: "/tools/stopwatch-countdown-timer",
         openAspectRatioCalculator: "/tools/aspect-ratio-calculator",
         openMarkdownPreviewer: "/tools/markdown-previewer",
-        openRandomListPicker: "/tools/random-list-picker"
+        openRandomListPicker: "/tools/random-list-picker",
+        openBarcodeGenerator: "/tools/barcode-generator",
+        openUuidGenerator: "/tools/uuid-generator",
+        openSha256Tool: "/tools/sha-256-checksum-tool",
+        openXmlFormatter: "/tools/xml-formatter-validator",
+        openYamlJsonConverter: "/tools/yaml-json-converter",
+        openHtmlEntityEncoder: "/tools/html-entity-encoder",
+        openCssGradientGenerator: "/tools/css-gradient-generator",
+        openCssShadowGenerator: "/tools/css-shadow-generator",
+        openBarcodeScanner: "/tools/qr-barcode-scanner",
+        openFaviconGenerator: "/tools/favicon-app-icon-generator"
     };
 
 
