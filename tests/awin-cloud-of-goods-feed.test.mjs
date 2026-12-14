@@ -75,7 +75,7 @@ test("Shop has responsive 20-product desktop and 10-product phone pagination, pa
  assert.match(shopSource,/id="shopPartnerSelect"/);
  assert.ok(shopSource.includes("const data=await fetchShopPageProducts();"));
  assert.ok(shopSource.includes("const pageItems=getAllShopItems();"));
- assert.ok(apiSource.includes("selected.push(publicProduct)"));
+ assert.ok(apiSource.includes("selected.push(copyPublicProduct(product))"));
  assert.ok(apiSource.includes("totalCount>=requestedStart&&totalCount<requestedStart+pageSize"));
  assert.doesNotMatch(apiSource,/PAGE_SIZE\s*=\s*50/);
  assert.match(styleSource,/\.shop-grid\s*\{\s*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
@@ -188,7 +188,8 @@ test("Shop API returns the requested 20-product desktop and 10-product phone pag
   partnerSummaries:{stylevana:{countryCount:1,countryCodes:["US"],regionalLabels:[],digitalLabels:[],coverageLabels:[]}},
   feeds:[{partnerId:"stylevana",name:"Stylevana",status:"loaded",products:125}]
  };
- const index=gzipSync(Buffer.from(JSON.stringify({version:"test-index",generatedAt:metadata.generatedAt,totalProducts:products.length,sortOrders,products})));
+ const filterOrders={az:{categories:{"beauty-skincare":sortOrders.az},partners:{stylevana:sortOrders.az}}};
+ const index=gzipSync(Buffer.from(JSON.stringify({version:"test-index",generatedAt:metadata.generatedAt,totalProducts:products.length,sortOrders,filterOrders,products})));
  const calls=[];
  const context={
   request:new Request("https://worth-it.test/api/shop-products?page=2&pageSize=20&partner=stylevana&category=beauty-skincare&country=US&q=item&sort=az"),
@@ -212,6 +213,8 @@ test("Shop API returns the requested 20-product desktop and 10-product phone pag
  assert.equal(payload.products.length,20);
  assert.equal(payload.products[0].title,"Test item 020");
  assert.equal(payload.products[19].title,"Test item 039");
+ assert.deepEqual(payload.products[0].shippingCountries,["US"]);
+ assert.equal(payload.products[0].shippingCoverageLabel,"United States");
  assert.deepEqual(payload.filters,{partner:"stylevana",category:"beauty-skincare",country:"US",query:"item",sort:"az",pageSize:20});
 
  context.request=new Request("https://worth-it.test/api/shop-products?page=2&pageSize=10&partner=stylevana&category=beauty-skincare&country=US&q=item&sort=az");
@@ -225,6 +228,14 @@ test("Shop API returns the requested 20-product desktop and 10-product phone pag
  assert.equal(phonePayload.products[0].title,"Test item 010");
  assert.equal(phonePayload.products[9].title,"Test item 019");
  assert.equal(phonePayload.filters.pageSize,10);
+ context.request=new Request("https://worth-it.test/api/shop-products?page=2&pageSize=20&partner=all&category=all&country=all&q=&sort=price");
+ const allResponse=await shopApiHandler.onRequestGet(context);
+ assert.equal(allResponse.status,200);
+ const allPayload=await allResponse.json();
+ assert.equal(allPayload.totalCount,125);
+ assert.equal(allPayload.page,2);
+ assert.equal(allPayload.products.length,20);
+ assert.ok(allPayload.products.every((product,index,items)=>index===0||items[index-1].price<=product.price));
  assert.ok(calls.includes("/data/shop-products-awin-index.json.gz"));
  assert.ok(!calls.includes("/data/shop-products-awin.json.gz"));
 });
@@ -271,10 +282,15 @@ test("The browser requests one responsive 20/10-product page and sends all Shop 
  assert.ok(apiSource.includes("index.sortOrders?.price"));
  assert.ok(apiSource.includes("index.sortOrders?.az"));
  assert.ok(apiSource.includes("productMatchesFilters(product,filters)"));
- assert.ok(apiSource.includes("selected.push(publicProduct)"));
+ assert.ok(apiSource.includes("selected.push(copyPublicProduct(product))"));
  assert.ok(importerSource.includes("const sortOrders={"));
  assert.ok(importerSource.includes("price:indexProducts.map"));
  assert.ok(importerSource.includes("az:indexProducts.map"));
+ assert.ok(apiSource.includes("index.filterOrders?.[sortKey]"));
+ assert.ok(importerSource.includes("function buildFilterOrders(order)"));
+ assert.ok(importerSource.includes("filterOrders,"));
+ assert.doesNotMatch(importerSource,/searchText:\[/);
+ assert.doesNotMatch(importerSource,/shippingCountries: countries,/);
  assert.ok(shopSource.includes("requested>shopPaginationTotalPages"));
 });
 

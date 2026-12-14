@@ -941,19 +941,6 @@ const indexProducts = finalProducts.map(product => {
     category: product.category,
     productUpdatedAt: product.productUpdatedAt,
     isOnDiscount: product.isOnDiscount === true,
-    shippingCountries: countries,
-    shippingCoverageType: product.shippingCoverageType || "unknown",
-    shippingCoverageLabel: product.shippingCoverageLabel || "",
-    shippingSourceLabel: product.shippingSourceLabel || "",
-    shippingSourceUrl: product.shippingSourceUrl || "",
-    shippingVerifiedAt: product.shippingVerifiedAt || "",
-    shippingNote: product.shippingNote || "",
-    searchText:[
-      product.title,
-      product.store || partner?.name || "",
-      partner?.name || "",
-      product.category
-    ].filter(Boolean).join(" ").toLowerCase(),
     availability
   };
 });
@@ -1052,12 +1039,30 @@ const sortOrders={
     titleCompare(indexProducts[a],indexProducts[b])
   )
 };
+ 
+function buildFilterOrders(order){
+  const categories={};
+  const partners={};
+  for(const productIndex of order){
+    const product=indexProducts[productIndex];
+    (categories[product.category] ||= []).push(productIndex);
+    (partners[product.partnerId] ||= []).push(productIndex);
+  }
+  return {categories,partners};
+}
+
+const filterOrders={
+  featured:buildFilterOrders(indexProducts.map((_,index)=>index)),
+  price:buildFilterOrders(sortOrders.price),
+  az:buildFilterOrders(sortOrders.az)
+};
 
 const indexJson = JSON.stringify({
   version: output.version,
   generatedAt: output.generatedAt,
   totalProducts: indexProducts.length,
   sortOrders,
+  filterOrders,
   products: indexProducts
 });
 const compressedIndex = gzipSync(
