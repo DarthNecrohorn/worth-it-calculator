@@ -3361,6 +3361,11 @@ html[data-worth-it-custom-theme] .ugc-detail-description-editor textarea {
 
     /* Phone-only attribution spacing; shared templates include future UGC cards. */
     .worth-it-profile-favourite-owner {
+        position: relative !important;
+        z-index: 2 !important;
+        overflow: visible !important;
+        line-height: 1.5 !important;
+        padding-block: 2px !important;
         transform: translateY(-10px) !important;
     }
     .ugc-calculator-card .ugc-card-byline {
