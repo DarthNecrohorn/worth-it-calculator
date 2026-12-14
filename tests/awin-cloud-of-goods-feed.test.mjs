@@ -26,6 +26,27 @@ test("Cloud of Goods is a visible, connected Travel & Mobility partner",()=>{
  assert.equal(affiliateConfig.SHOP_HIDDEN_SOURCE_IDS.has("cloud-of-goods"),false);
 });
 
+test("Cloud of Goods rental inventory keeps its configured Travel & Mobility category",()=>{
+ const helperStart=importerSource.indexOf("function normalizeText(");
+ const helperEnd=importerSource.indexOf("function toProduct(",helperStart);
+ assert.ok(helperStart>=0&&helperEnd>helperStart,"Awin category helpers must be present");
+ const helpers=vm.runInNewContext(importerSource.slice(helperStart,helperEnd)+"\\n;({categoryFor})");
+ assert.equal(
+  helpers.categoryFor(
+   {partnerId:"cloud-of-goods",category:"travel-mobility"},
+   {merchant_category:"Office Furniture",category_name:"Chairs",product_name:"Rental chair"}
+  ),
+  "travel-mobility"
+ );
+ assert.equal(
+  helpers.categoryFor(
+   {partnerId:"dowinx-eu",category:"gaming-office"},
+   {merchant_category:"Office Furniture",category_name:"Chairs",product_name:"Office chair"}
+  ),
+  "gaming-office"
+ );
+});
+
 test("Cloud of Goods profile contains its published 17-country/territory destination list",()=>{
  const profile=shippingProfiles.profiles?.["cloud-of-goods"];
  assert.equal(profile?.type,"regional");
