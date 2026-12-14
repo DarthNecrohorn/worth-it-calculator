@@ -146,9 +146,9 @@ test("YAML parser and writer stop safely at excessive input and nesting limits",
 
 test("barcode image scanning validates file type, file size and decoded pixel dimensions", () => {
     assert.match(uiSource, /Choose a PNG, JPG, WebP or GIF image to scan/);
-    assert.match(uiSource, /20 \\* 1024 \\* 1024/);
-    assert.match(uiSource, /bitmap\\.width \\* bitmap\\.height > 40000000/);
-    assert.match(uiSource, /bitmap\\.close\\(\\)/);
+    assert.match(uiSource, /20 \* 1024 \\* 1024/);
+    assert.match(uiSource, /bitmap\.width \* bitmap\.height > 40000000/);
+    assert.match(uiSource, /bitmap\.close\(\)/);
 });
 
 test("all ten additional utilities have standalone sections, routes, full copy and local-only UI", () => {
