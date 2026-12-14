@@ -258,7 +258,7 @@ test("generated sitemap contains all public canonical routes on the configured o
     assert.equal(response.status, 200);
     assert.match(response.headers.get("content-type"), /application\/xml/);
     assert.match(response.headers.get("X-Robots-Tag"), /noindex, nofollow, noarchive/);
-    assert.equal(urlCount, 46);
+    assert.equal(urlCount, 56);
     assert.match(xml, /https:\/\/future-domain\.example\//);
     assert.match(xml, /https:\/\/future-domain\.example\/tools\/qr-code-generator/);
     assert.match(xml, /https:\/\/future-domain\.example\/tools\/percentage-discount-calculator/);
