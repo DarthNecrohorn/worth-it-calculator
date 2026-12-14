@@ -149,3 +149,13 @@ test("phone profile Favorite attribution is lifted 10px and catalogue attributio
     assert.match(css, /@media\\s*\\(max-width:\\s*640px\\)[\\s\\S]*?\\.worth-it-profile-favourite-owner\\s*\\{[\\s\\S]*?transform:\\s*translateY\\(-10px\\)/);
     assert.match(css, /@media\\s*\\(max-width:\\s*640px\\)[\\s\\S]*?\\.ugc-calculator-card \\.ugc-card-byline\\s*\\{[\\s\\S]*?transform:\\s*translateY\\(10px\\)/);
 });
+
+
+test("phone profile Favorite owner text remains fully visible when lifted", () => {
+    const phone = css.slice(css.lastIndexOf("/* Phone-only attribution spacing"));
+    assert.match(phone, /\\.worth-it-profile-favourite-owner\\s*\\{[\\s\\S]*?position:\\s*relative !important/);
+    assert.match(phone, /\\.worth-it-profile-favourite-owner\\s*\\{[\\s\\S]*?z-index:\\s*2 !important/);
+    assert.match(phone, /\\.worth-it-profile-favourite-owner\\s*\\{[\\s\\S]*?overflow:\\s*visible !important/);
+    assert.match(phone, /\\.worth-it-profile-favourite-owner\\s*\\{[\\s\\S]*?line-height:\\s*1\\.5 !important/);
+    assert.match(phone, /\\.worth-it-profile-favourite-owner\\s*\\{[\\s\\S]*?transform:\\s*translateY\\(-10px\\) !important/);
+});
