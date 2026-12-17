@@ -2,9 +2,9 @@
   "ok": true,
   "configured": true,
   "source": "github-standard-feed-import",
-  "version": "20261217043517027",
-  "generatedAt": "2026-12-17T04:35:17.027Z",
-  "totalProducts": 52031,
+  "version": "20261217121955691",
+  "generatedAt": "2026-12-17T12:19:55.691Z",
+  "totalProducts": 52104,
   "loadedPartnerCount": 7,
   "uniqueDestinationCount": 55,
   "countryCodes": [
@@ -65,12 +65,12 @@
     "ZA"
   ],
   "categoryCounts": {
-    "beauty-skincare": 25023,
+    "beauty-skincare": 25098,
     "personalized-gifts": 1551,
     "bathroom-home": 293,
     "fashion-accessories": 1149,
     "sleep-mattresses": 97,
-    "phone-accessories": 1848,
+    "phone-accessories": 1846,
     "travel-mobility": 9782,
     "gaming-office": 289,
     "family-tech": 2,
@@ -79,9 +79,9 @@
     "family-experiences": 17
   },
   "partnerCounts": {
-    "stylevana": 25066,
+    "stylevana": 25141,
     "giftlab": 2426,
-    "fntcase": 1622,
+    "fntcase": 1620,
     "dowinx-eu": 183,
     "personalhour": 7380,
     "alison-us-ca": 5594,
@@ -280,15 +280,15 @@
       "partnerId": "stylevana",
       "name": "Stylevana",
       "status": "loaded",
-      "rows": 25066,
-      "products": 25066
+      "rows": 25141,
+      "products": 25141
     },
     {
       "partnerId": "fntcase",
       "name": "Shenzhen Feinuote Electronic Technology Co., Ltd.",
       "status": "loaded",
-      "rows": 1622,
-      "products": 1622
+      "rows": 1620,
+      "products": 1620
     },
     {
       "partnerId": "dowinx-eu",
