@@ -304,6 +304,44 @@ function cardDescriptionPreview(description){
  if(full.length<=limit)return full;
  return full.slice(0,limit).trimEnd().replace(/[.!?…]+$/,"")+"...";
 }
+/* Detect real card-content collisions on phone layouts and progressively
+   remove only decorative/secondary content. Action controls and required status
+   information are never hidden by this fallback. */
+let ugcCardLayoutObserver=null;
+function ugcCardHasLayoutCollision(card){
+ const nodes=Array.from(card.children).filter(node=>node.getClientRects().length);
+ const cardRect=card.getBoundingClientRect();
+ for(const node of nodes){
+  const rect=node.getBoundingClientRect();
+  if(rect.left<cardRect.left-1||rect.right>cardRect.right+1)return true;
+ }
+ for(let i=0;i<nodes.length;i++){
+  const a=nodes[i].getBoundingClientRect();
+  for(let j=i+1;j<nodes.length;j++){
+   const b=nodes[j].getBoundingClientRect();
+   const overlapX=Math.min(a.right,b.right)-Math.max(a.left,b.left);
+   const overlapY=Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top);
+   if(overlapX>2&&overlapY>2)return true;
+  }
+ }
+ return false;
+}
+function fitUgcCardLayout(card){
+ if(!card||!window.matchMedia("(max-width: 640px)").matches)return;
+ card.classList.remove("ugc-card-overflow-compact");
+ if(ugcCardHasLayoutCollision(card))card.classList.add("ugc-card-overflow-compact");
+}
+function observeUgcCardLayouts(host){
+ if(!window.matchMedia("(max-width: 640px)").matches)return;
+ const cards=host.querySelectorAll(".ugc-calculator-card");
+ const fitAll=()=>cards.forEach(fitUgcCardLayout);
+ requestAnimationFrame(()=>requestAnimationFrame(fitAll));
+ if(typeof ResizeObserver==="undefined")return;
+ if(!ugcCardLayoutObserver)ugcCardLayoutObserver=new ResizeObserver(entries=>{
+  entries.forEach(entry=>fitUgcCardLayout(entry.target));
+ });
+ cards.forEach(card=>ugcCardLayoutObserver.observe(card));
+}
 function renderCatalog(rows){
  const host=$("ugcCalculatorGrid");if(!host)return;
  host.replaceChildren();
@@ -372,6 +410,7 @@ function renderCatalog(rows){
   }
   host.appendChild(card);
  });
+ observeUgcCardLayouts(host);
  window.refreshWorthItCommunityFeatures?.();
 }
 function catalogPageSize(){return window.matchMedia("(max-width: 700px)").matches?6:12;}
