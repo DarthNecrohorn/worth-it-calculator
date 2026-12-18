@@ -3372,3 +3372,71 @@ html[data-worth-it-custom-theme] .ugc-detail-description-editor textarea {
         transform: translateY(10px) !important;
     }
 }
+
+
+/* Mobile-only UGC catalogue cards: give controls enough vertical room without
+   changing profile tiles, desktop cards, or any non-UGC calculator layout. */
+@media (max-width: 640px) {
+    #ugcCommunitySection #ugcCalculatorGrid .ugc-calculator-card {
+        aspect-ratio: auto !important;
+        min-height: 278px !important;
+        height: auto !important;
+        overflow: visible !important;
+        padding: 12px 10px 13px !important;
+        gap: 7px !important;
+    }
+    #ugcCommunitySection #ugcCalculatorGrid .ugc-card-head {
+        flex-wrap: wrap;
+        padding-right: 29px;
+        min-height: 25px;
+    }
+    #ugcCommunitySection #ugcCalculatorGrid .ugc-card-title {
+        line-height: 1.25 !important;
+        overflow-wrap: anywhere;
+    }
+    #ugcCommunitySection #ugcCalculatorGrid .ugc-card-byline {
+        position: relative !important;
+        top: auto !important;
+        transform: none !important;
+        margin-top: auto !important;
+        padding-top: 5px;
+    }
+    #ugcCommunitySection #ugcCalculatorGrid .ugc-card-actions {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        margin-top: 4px !important;
+        transform: none !important;
+    }
+    #ugcCommunitySection #ugcCalculatorGrid .ugc-card-actions button {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        min-height: 36px;
+        flex: 0 0 auto;
+        padding: 8px 9px;
+        line-height: 1.2;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+    #ugcCommunitySection #ugcCalculatorGrid .ugc-publish-visibility-label {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        width: 100%;
+        min-width: 0;
+        margin: 0;
+        line-height: 1.25;
+    }
+    #ugcCommunitySection #ugcCalculatorGrid .ugc-publish-visibility {
+        box-sizing: border-box;
+        width: 100%;
+        min-width: 0;
+        min-height: 38px;
+        padding: 7px 8px;
+        white-space: normal;
+    }
+}
