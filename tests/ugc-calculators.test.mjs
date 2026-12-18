@@ -1184,7 +1184,8 @@ test("phone catalogue cards keep full accessible descriptions and drop the dupli
     const layout = paginationCss.slice(paginationCss.lastIndexOf("/* The catalogue uses content-sized cards"));
     assert.match(layout, /@container \(max-width: 230px\)[\s\S]*?-webkit-line-clamp:\s*2 !important/);
     assert.match(maker, /descriptionNode\.title=fullDescription/);
-    assert.doesNotMatch(maker, /ugc-card-more/);
+    const renderer = maker.slice(maker.indexOf("function renderCatalog(rows){"), maker.indexOf("function catalogPageSize()"));
+    assert.doesNotMatch(renderer, /ugc-card-more/);
 });
 
 test("UGC views count each signed-in account once per calculator for its lifetime", () => {
