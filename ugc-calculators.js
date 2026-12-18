@@ -334,22 +334,35 @@ function fitUgcCardLayout(card){
  if(ugcCardHasLayoutCollision(card))card.classList.add('ugc-card-overflow-compact');
 }
 function observeUgcCardLayouts(host){
- if(!window.matchMedia("(max-width: 640px)").matches)return;
- const cards=host.querySelectorAll(".ugc-calculator-card");
- const fitAll=()=>cards.forEach(fitUgcCardLayout);
- requestAnimationFrame(()=>requestAnimationFrame(fitAll));
- if(typeof ResizeObserver==="undefined")return;
- if(!ugcCardLayoutObserver)ugcCardLayoutObserver=new ResizeObserver(entries=>{
-  entries.forEach(entry=>fitUgcCardLayout(entry.target));
- });
+ const cards=host.querySelectorAll('.ugc-calculator-card');
+ if(!ugcCardLayoutObserver){
+  if(typeof ResizeObserver==='undefined')return;
+  ugcCardLayoutObserver=new ResizeObserver(entries=>{
+   const isPhone=window.matchMedia('(max-width: 640px)').matches;
+   entries.forEach(entry=>{
+    if(isPhone)fitUgcCardLayout(entry.target);
+    else entry.target.classList.remove('ugc-card-overflow-compact');
+   });
+  });
+ }
+ // Detach previous render's cards so pagination/search does not retain stale nodes.
+ ugcCardLayoutObserver.disconnect();
  cards.forEach(card=>ugcCardLayoutObserver.observe(card));
+ const fitAll=()=>{
+  const isPhone=window.matchMedia('(max-width: 640px)').matches;
+  cards.forEach(card=>{
+   if(isPhone)fitUgcCardLayout(card);
+   else card.classList.remove('ugc-card-overflow-compact');
+  });
+ };
+ requestAnimationFrame(()=>requestAnimationFrame(fitAll));
 }
 function renderCatalog(rows){
  const host=$("ugcCalculatorGrid");if(!host)return;
  host.replaceChildren();
  if(!Array.isArray(rows)||!rows.length){
   const empty=state.sort==="mine"?"You have no published community calculators yet.":state.sort==="my-drafts"?"You have no saved drafts yet.":state.sort==="my-favorites"?"You have not favourited any public community calculators yet.":"No community calculators match this filter yet.";
-  host.appendChild(text("p","ugc-empty",empty));return;
+  host.appendChild(text("p","ugc-empty",empty));observeUgcCardLayouts(host);return;
  }
  rows.forEach(item=>{
   const card=document.createElement("article");card.className="calc-card ugc-calculator-card";
