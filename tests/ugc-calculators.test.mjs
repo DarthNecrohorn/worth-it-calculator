@@ -965,13 +965,15 @@ test("public UGC publications notify current followers and stop after unfollow",
 });
 
 
-test("UGC calculator cards are square, compact, and do not duplicate the parent category", () => {
+test("UGC calculator cards fit their content and do not duplicate the parent category", () => {
     assert.match(maker, /mainCategory=CATEGORY_LABELS\[item\.category\]/);
     assert.match(maker, /getCategoryLabels\(item\)\.filter\(label=>label!==mainCategory\)/);
-    assert.match(maker, /ugc-card-more.*Open calculator to see all the info/);
-    assert.match(paginationCss, /\.ugc-calculator-card\{[\s\S]*?aspect-ratio:1 \/ 1/);
-    assert.match(paginationCss, /-webkit-line-clamp:3/);
-    assert.match(paginationCss, /\.ugc-card-head\{[\s\S]*?padding-right:48px/);
+    const layout = paginationCss.slice(paginationCss.lastIndexOf("/* The catalogue uses content-sized cards"));
+    assert.match(layout, /grid-template-columns:\s*repeat\(auto-fit, minmax\(min\(100%, 270px\), 1fr\)\)/);
+    assert.match(layout, /align-items:\s*start !important/);
+    assert.match(layout, /aspect-ratio:\s*auto !important/);
+    assert.match(layout, /-webkit-line-clamp:\s*3 !important/);
+    assert.doesNotMatch(maker, /ugc-card-more.*Open calculator to see all the info/);
 });
 
 test("UGC page jump stays editable on a single page and explains unavailable future pages", () => {
@@ -1030,7 +1032,7 @@ test("UGC rating policy is owner-only, defaults on, and requires a completed cal
     assert.ok(workflow.includes("supabase/worth-it-ugc-reaction-policy-owner-privacy.sql"));
 });
 
-test("square UGC cards use responsive columns and explain creator reaction limits", () => {
+test("UGC cards use responsive columns and explain creator reaction limits", () => {
     assert.ok(paginationCss.includes(".ugc-calculator-grid{"));
     assert.ok(paginationCss.includes("grid-template-columns:repeat(auto-fit,minmax"));
     assert.ok(html.includes('id="ugcDetailReactionNote"'));
@@ -1038,13 +1040,11 @@ test("square UGC cards use responsive columns and explain creator reaction limit
 });
 
 
-test("UGC cards use four desktop columns and two phone columns with a true square footprint", () => {
-    const responsiveTileCss = paginationCss.slice(paginationCss.lastIndexOf("/* Responsive square UGC catalogue tiles"));
-    assert.match(responsiveTileCss, /grid-template-columns:repeat\(4,minmax\(0,1fr\)\)!important/);
-    assert.match(responsiveTileCss, /@media\(max-width:900px\)[\s\S]*?grid-template-columns:repeat\(3,minmax\(0,1fr\)\)!important/);
-    assert.match(responsiveTileCss, /@media\(max-width:700px\)[\s\S]*?grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important/);
-    assert.match(responsiveTileCss, /min-height:0!important/);
-    assert.match(responsiveTileCss, /aspect-ratio:1 \/ 1/);
+test("UGC cards wrap by available width and keep a natural content height", () => {
+    const responsiveTileCss = paginationCss.slice(paginationCss.lastIndexOf("/* The catalogue uses content-sized cards"));
+    assert.match(responsiveTileCss, /grid-template-columns:\s*repeat\(auto-fit, minmax\(min\(100%, 270px\), 1fr\)\)/);
+    assert.match(responsiveTileCss, /align-items:\s*start !important/);
+    assert.match(responsiveTileCss, /min-height:\s*0 !important;[\s\S]*?height:\s*auto !important;[\s\S]*?aspect-ratio:\s*auto !important/);
     assert.match(maker, /const ownerUsername=String\(item\.owner_username\|\|\"\"\)\.trim\(\)\.replace\(\/\^@\+\/\,\"\"\)/);
     assert.ok(maker.includes('ownerLabel=ownerUsername?"Made by @"+ownerUsername:"Made by Worth It member"'));
 });
@@ -1151,23 +1151,24 @@ test("Member profile UGC favourites render compact primary-category cards with c
     assert.match(paginationCss, /\.worth-it-profile-ugc-stat-icon[\s\S]*?font-size:16px/);
 });
 
-test("UGC catalogue cards show up to three subcategories beside the public number and main category", () => {
+test("UGC catalogue cards limit secondary category chips without repeating the main category", () => {
     const renderer = maker.slice(maker.indexOf("function renderCatalog(rows)"), maker.indexOf("function catalogPageKey()"));
     assert.match(renderer, /head\.appendChild\(text\("span","ugc-category"/);
-    assert.match(renderer, /getCategoryLabels\(item\)\.filter\(label=>label!==mainCategory\)\.slice\(0,3\)/);
+    assert.match(renderer, /getCategoryLabels\(item\)\.filter\(label=>label!==mainCategory\)\.slice\(0,2\)/);
     assert.match(renderer, /head\.appendChild\(text\("span","ugc-subcategory-chip",label\)\)/);
     assert.doesNotMatch(renderer, /card\.appendChild\(categoryChips\)/);
     assert.match(paginationCss, /\.ugc-card-head \.ugc-subcategory-chip/);
 });
 
-test("UGC card author and statistics share a byline lifted by 20px", () => {
+test("UGC card author and statistics share a naturally positioned byline", () => {
     const renderer = maker.slice(maker.indexOf("function renderCatalog(rows)"), maker.indexOf("function catalogPageKey()"));
     assert.match(renderer, /const byline=document\.createElement\("div"\);byline\.className="ugc-card-byline"/);
     assert.match(renderer, /byline\.appendChild\(owner\)/);
     assert.match(renderer, /byline\.appendChild\(stats\)/);
     assert.match(renderer, /card\.appendChild\(byline\)/);
-    assert.match(paginationCss, /\.ugc-card-byline\{[\s\S]*?margin-bottom:-20px[\s\S]*?top:-20px/);
-    assert.match(paginationCss, /\.ugc-card-byline \.ugc-card-owner\{[\s\S]*?font-size:12px/);
+    const layout = paginationCss.slice(paginationCss.lastIndexOf("/* The catalogue uses content-sized cards"));
+    assert.match(layout, /\.ugc-card-byline\s*\{[\s\S]*?position:\s*static;[\s\S]*?margin:\s*0 !important/);
+    assert.match(layout, /\.ugc-card-owner\s*\{[\s\S]*?margin:\s*0 !important/);
     assert.match(paginationCss, /\.ugc-card-byline \.ugc-stat-icon\{[\s\S]*?font-size:16px/);
 });
 
@@ -1179,9 +1180,12 @@ test("Phone header controls stay in their assigned rows without pixel-offset tra
     assert.doesNotMatch(webShopCss, /translateY\(-40px\)|translateY\(10px\)/);
 });
 
-test("Phone catalogue cards replace the long description with the calculator detail prompt", () => {
-    assert.match(paginationCss, /@media\(max-width:640px\)[\s\S]*?\.ugc-calculator-card \.ugc-card-description\{display:none!important\}/);
-    assert.match(paginationCss, /\.ugc-calculator-card \.ugc-card-more\{[\s\S]*?display:block!important/);
+test("phone catalogue cards keep full accessible descriptions and drop the duplicate Open prompt", () => {
+    const layout = paginationCss.slice(paginationCss.lastIndexOf("/* The catalogue uses content-sized cards"));
+    assert.match(layout, /@container \(max-width: 230px\)[\s\S]*?-webkit-line-clamp:\s*2 !important/);
+    assert.match(maker, /descriptionNode\.title=fullDescription/);
+    const renderer = maker.slice(maker.indexOf("function renderCatalog(rows){"), maker.indexOf("function catalogPageSize()"));
+    assert.doesNotMatch(renderer, /ugc-card-more/);
 });
 
 test("UGC views count each signed-in account once per calculator for its lifetime", () => {
@@ -1208,36 +1212,23 @@ test("UGC like and dislike controls are wired, debounced during writes, and supp
     assert.match(paginationFixture, /Switching from like to dislike did not update the existing reaction/);
 });
 
-test("Basic and UGC panels allow page scroll chaining and desktop cards show longer descriptions", () => {
+test("Basic and UGC panels allow page scroll chaining and UGC cards keep a readable summary", () => {
     const scrollAndDesktopPolish = paginationCss.slice(paginationCss.lastIndexOf("/* Let the page continue scrolling"));
     assert.match(scrollAndDesktopPolish, /overscroll-behavior-y:auto!important/);
-    assert.match(scrollAndDesktopPolish, /@media\(min-width:701px\)/);
-    assert.match(scrollAndDesktopPolish, /display:block!important/);
-    assert.match(scrollAndDesktopPolish, /-webkit-line-clamp:unset!important/);
-    assert.match(scrollAndDesktopPolish, /overflow:visible!important/);
-    assert.match(scrollAndDesktopPolish, /\.ugc-card-byline\{\s*margin-top:0!important/);
-    assert.match(scrollAndDesktopPolish, /\.ugc-card-actions\{\s*margin-top:auto/);
+    const layout = paginationCss.slice(paginationCss.lastIndexOf("/* The catalogue uses content-sized cards"));
+    assert.match(layout, /-webkit-line-clamp:\s*3 !important/);
+    assert.match(layout, /\.ugc-card-byline\s*\{[\s\S]*?position:\s*static/);
+    assert.match(layout, /\.ugc-card-actions\s*\{[\s\S]*?margin:\s*0 !important/);
 });
 
 
-test("UGC catalogue descriptions use the same 120-character preview and placement on every calculator card", () => {
-    const helperStart = maker.indexOf("function cardDescriptionPreview(description){");
-    const helperEnd = maker.indexOf("\n}", helperStart) + 2;
-    assert.ok(helperStart >= 0 && helperEnd > helperStart, "The shared UGC description preview helper must exist.");
-    const preview = runInNewContext("(" + maker.slice(helperStart, helperEnd) + ")");
-    const longDescription = "Compare the cost of keeping your current monthly subscription with switching to a cheaper alternative. Enter the current monthly amount and compare it with another plan.";
-    assert.equal(
-        preview(longDescription),
-        "Compare the cost of keeping your current monthly subscription with switching to a cheaper alternative. Enter the current..."
-    );
-    assert.equal(preview("A short calculator description."), "A short calculator description.");
-    assert.ok(maker.includes("const limit=isDesktop?91:120"));
-    const desktopPreview = runInNewContext("(" + maker.slice(helperStart, helperEnd) + ")", {
-        window: { matchMedia: () => ({ matches: true }) }
-    });
-    const requestedExcerpt = "Evaluates whether a purchase, upgrade, or recurring commitment is worth the net cost over a";
-    assert.equal(desktopPreview(requestedExcerpt + " premium replacement or subscription over time."), requestedExcerpt + "...");
-    assert.ok(maker.includes('replace(/[.!?…]+$/,"")+"..."'));
+test("UGC catalogue descriptions stay complete while CSS chooses a responsive visual excerpt", () => {
+    const renderStart = maker.indexOf("function renderCatalog(rows)");
+    const renderEnd = maker.indexOf("function catalogPageSize()", renderStart);
+    const render = maker.slice(renderStart, renderEnd);
+    assert.ok(renderStart >= 0 && renderEnd > renderStart);
+    assert.match(render, /const fullDescription=String\(item\.description\|\|""\)\.trim\(\)\.replace\(\/\\s\+\/g," "\)/);
+    assert.match(render, /text\("p","ugc-card-description",fullDescription\|\|"No description provided\."\)/);
     assert.ok(maker.includes("descriptionNode.title=fullDescription"));
     assert.ok(maker.includes('description.textContent=calculator.description||"No description provided."'));
     assert.ok(maker.includes("descInput.maxLength=500"));
@@ -1250,12 +1241,13 @@ test("UGC catalogue descriptions use the same 120-character preview and placemen
     assert.ok(maker.includes('get_worth_it_ugc_title_status'));
     assert.ok(sqlEnhancements.includes("char_length(v_description)>500"));
     assert.ok(visibilitySql.includes("char_length(v_description)>500"));
-    assert.ok(paginationCss.includes(".ugc-calculator-card .ugc-card-description{\n transform:translateY(0px);\n}"));
+    const catalogueLayout = paginationCss.slice(paginationCss.lastIndexOf("/* The catalogue uses content-sized cards"));
+    assert.match(catalogueLayout, /height:\s*auto !important;[\s\S]*?aspect-ratio:\s*auto !important/);
+    assert.match(catalogueLayout, /\.ugc-card-description\s*\{[\s\S]*?margin:\s*0 !important/);
     assert.match(paginationCss,/\.ugc-detail-description-editor\{position:relative;top:-10px\}/);
     assert.match(paginationCss,/\.ugc-maker-description-field,\.ugc-maker-description-help\{position:relative;top:-10px\}/);
     assert.match(communityStyle,/\.calc-favorite-icon\{display:inline-block;line-height:1;transform:translateY\(0px\)\}/);
-    assert.match(paginationCss, /@media\(min-width:701px\)\{\s*\.ugc-calculator-card \.ugc-card-description\{\s*transform:translateY\(-5px\);\s*\}\s*\}/);
-    assert.doesNotMatch(paginationCss, /@media\(max-width:700px\)\{[^}]*\.ugc-calculator-card \.ugc-card-description\{[^}]*transform:translateY\(-5px\)/);
+    assert.match(catalogueLayout, /\.ugc-card-description\s*\{[\s\S]*?margin:\s*0 !important/);
     assert.ok(!paginationCss.includes(".ugc-calculator-card.ugc-card-subscription-savings .ugc-card-description"));
 });
 
@@ -1286,13 +1278,15 @@ test("opening Settings or another page hides UGC detail, and UGC Back restores t
 });
 
 
-test("Subscription Savings keeps its title spacing while descriptions use the shared UGC card position", () => {
+test("Subscription Savings uses the same content-sized UGC card layout as every calculator", () => {
     assert.ok(paginationCss.includes(".ugc-calculator-card.ugc-card-subscription-savings .ugc-card-title{"));
     assert.ok(paginationCss.includes("line-height:1.35!important;"));
     assert.ok(paginationCss.includes("padding-bottom:3px;"));
     assert.ok(maker.includes('normalizedCardTitle==="subscription savings calculator"'));
     assert.ok(maker.includes('card.classList.add("ugc-card-subscription-savings")'));
-    assert.ok(paginationCss.includes(".ugc-calculator-card .ugc-card-description{\n transform:translateY(0px);\n}"));
+    const catalogueLayout = paginationCss.slice(paginationCss.lastIndexOf("/* The catalogue uses content-sized cards"));
+    assert.match(catalogueLayout, /height:\s*auto !important;[\s\S]*?aspect-ratio:\s*auto !important/);
+    assert.match(catalogueLayout, /\.ugc-card-description\s*\{[\s\S]*?margin:\s*0 !important/);
     assert.ok(!paginationCss.includes(".ugc-calculator-card.ugc-card-subscription-savings .ugc-card-description"));
 });
 
