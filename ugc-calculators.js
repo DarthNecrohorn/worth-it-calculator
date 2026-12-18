@@ -308,17 +308,19 @@ function cardDescriptionPreview(description){
    secondary copy when essential information or controls are crowded. */
 let ugcCardLayoutObserver=null;
 function ugcCardHasLayoutCollision(card){
- const essential=Array.from(card.querySelectorAll('.ugc-card-head,.ugc-card-title,.ugc-card-byline,.ugc-card-actions')).filter(node=>node.getClientRects().length);
+ const critical=Array.from(card.querySelectorAll('.ugc-card-head,.ugc-card-title,.ugc-card-byline,.ugc-card-actions')).filter(node=>node.getClientRects().length);
+ const regions=Array.from(card.querySelectorAll('.ugc-card-head,.ugc-card-title,.ugc-card-description,.ugc-card-more,.ugc-card-byline,.ugc-card-actions')).filter(node=>node.getClientRects().length);
  const cardRect=card.getBoundingClientRect();
- for(const node of essential){
+ for(const node of critical){
   const rect=node.getBoundingClientRect();
   if(rect.left<cardRect.left-1||rect.right>cardRect.right+1||rect.top<cardRect.top-1||rect.bottom>cardRect.bottom+1)return true;
  }
- for(let i=0;i<essential.length;i++){
-  const aNode=essential[i];
+ // Compare all visible content regions so secondary copy cannot cover a button.
+ for(let i=0;i<regions.length;i++){
+  const aNode=regions[i];
   const a=aNode.getBoundingClientRect();
-  for(let j=i+1;j<essential.length;j++){
-   const bNode=essential[j];
+  for(let j=i+1;j<regions.length;j++){
+   const bNode=regions[j];
    // Ignore ancestor/descendant pairs if the card markup is extended later.
    if(aNode.contains(bNode)||bNode.contains(aNode))continue;
    const b=bNode.getBoundingClientRect();
