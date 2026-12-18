@@ -304,46 +304,48 @@ function cardDescriptionPreview(description){
  if(full.length<=limit)return full;
  return full.slice(0,limit).trimEnd().replace(/[.!?…]+$/,"")+"...";
 }
-/* Detect real card-content collisions on phone layouts and progressively
-   remove only decorative/secondary content. Action controls and required status
-   information are never hidden by this fallback. */
+/* Detect card-content collisions at every viewport width and remove only
+   secondary copy when essential information or controls are crowded. */
 let ugcCardLayoutObserver=null;
 function ugcCardHasLayoutCollision(card){
  const essential=Array.from(card.querySelectorAll('.ugc-card-head,.ugc-card-title,.ugc-card-byline,.ugc-card-actions')).filter(node=>node.getClientRects().length);
  const cardRect=card.getBoundingClientRect();
  for(const node of essential){
   const rect=node.getBoundingClientRect();
-  if(rect.left<cardRect.left-1||rect.right>cardRect.right+1)return true;
+  if(rect.left<cardRect.left-1||rect.right>cardRect.right+1||rect.top<cardRect.top-1||rect.bottom>cardRect.bottom+1)return true;
  }
  for(let i=0;i<essential.length;i++){
-  const a=essential[i].getBoundingClientRect();
+  const aNode=essential[i];
+  const a=aNode.getBoundingClientRect();
   for(let j=i+1;j<essential.length;j++){
-   const b=essential[j].getBoundingClientRect();
+   const bNode=essential[j];
+   // Ignore ancestor/descendant pairs if the card markup is extended later.
+   if(aNode.contains(bNode)||bNode.contains(aNode))continue;
+   const b=bNode.getBoundingClientRect();
    const overlapX=Math.min(a.right,b.right)-Math.max(a.left,b.left);
    const overlapY=Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top);
    if(overlapX>3&&overlapY>3)return true;
   }
  }
- return Array.from(card.querySelectorAll('.ugc-card-title,.ugc-card-owner,.ugc-card-actions button,.ugc-publish-visibility')).some(node=>{
+ return Array.from(card.querySelectorAll('.ugc-card-head,.ugc-card-title,.ugc-card-owner,.ugc-card-byline,.ugc-card-actions button,.ugc-publish-visibility-label,.ugc-publish-visibility')).some(node=>{
   if(!node.getClientRects().length)return false;
   return node.scrollHeight>node.clientHeight+2||node.scrollWidth>node.clientWidth+2;
  });
 }
 function fitUgcCardLayout(card){
  if(!card||card.classList.contains('ugc-card-overflow-compact'))return;
- // Sticky for the current render: the compact fallback must not trigger an
- // expand/compact ResizeObserver feedback loop after secondary content is hidden.
+ // Sticky for the current render: compacting once avoids ResizeObserver feedback loops.
  if(ugcCardHasLayoutCollision(card))card.classList.add('ugc-card-overflow-compact');
 }
 function observeUgcCardLayouts(host){
  const cards=host.querySelectorAll('.ugc-calculator-card');
  if(typeof ResizeObserver!=='undefined'){
   if(!ugcCardLayoutObserver)ugcCardLayoutObserver=new ResizeObserver(entries=>entries.forEach(entry=>fitUgcCardLayout(entry.target)));
-  // Only observe the currently rendered page; detach stale cards after re-render.
+  // Observe only the current catalogue page; old cards are detached on every render.
   ugcCardLayoutObserver.disconnect();
   cards.forEach(card=>ugcCardLayoutObserver.observe(card));
  }
- // Initial measurement also runs on browsers without ResizeObserver.
+ // Always measure after layout settles, including browsers without ResizeObserver.
  requestAnimationFrame(()=>requestAnimationFrame(()=>cards.forEach(fitUgcCardLayout)));
 }
 
