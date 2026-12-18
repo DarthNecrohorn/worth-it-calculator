@@ -3443,6 +3443,12 @@ html[data-worth-it-custom-theme] .ugc-detail-description-editor textarea {
 
 
 /* Responsive UGC card collision fallback: applies on phones, tablets and desktop. */
+#ugcCommunitySection #ugcCalculatorGrid .ugc-calculator-card.ugc-card-overflow-compact {
+    aspect-ratio: auto !important;
+    height: auto !important;
+    overflow: visible !important;
+}
+
 #ugcCommunitySection #ugcCalculatorGrid .ugc-calculator-card.ugc-card-overflow-compact .ugc-subcategory-chip,
 #ugcCommunitySection #ugcCalculatorGrid .ugc-calculator-card.ugc-card-overflow-compact .ugc-card-description,
 #ugcCommunitySection #ugcCalculatorGrid .ugc-calculator-card.ugc-card-overflow-compact .ugc-card-more { display:none !important; }
