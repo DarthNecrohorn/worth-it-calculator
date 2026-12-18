@@ -38,20 +38,27 @@ test("phone Favorite cards show three lines of description before the Open promp
     assert.match(css, /\.worth-it-profile-favourite-open\s*\{[\s\S]*?min-height:\s*20px !important/);
 });
 
-test("phone catalogue cards show a shorter two-line description above the Open detail prompt", () => {
-    const mobileCatalog = css.slice(css.lastIndexOf("/* Phone UGC catalogue cards reveal"));
-    assert.match(mobileCatalog, /\.ugc-calculator-card \.ugc-card-description\s*\{[\s\S]*?-webkit-line-clamp:\s*2;[\s\S]*?font-size:\s*10px/);
-    assert.match(mobileCatalog, /\.ugc-calculator-card \.ugc-card-more\s*\{[\s\S]*?display:\s*block !important;[\s\S]*?margin:\s*auto 0 0 !important/);
-    assert.match(mobileCatalog, /\.ugc-calculator-card \.ugc-card-actions\s*\{[\s\S]*?margin-top:\s*0 !important/);
+test("UGC catalogue cards size to content and keep controls inside the card", () => {
+    const layout = css.slice(css.lastIndexOf("/* The catalogue uses content-sized cards"));
+    assert.match(layout, /grid-template-columns:\s*repeat\(auto-fit, minmax\(min\(100%, 270px\), 1fr\)\)/);
+    assert.match(layout, /align-items:\s*start !important/);
+    assert.match(layout, /min-height:\s*0 !important;[\s\S]*?height:\s*auto !important;[\s\S]*?aspect-ratio:\s*auto !important/);
+    assert.match(layout, /\.ugc-card-title\s*\{[\s\S]*?overflow-wrap:\s*anywhere/);
+    assert.match(layout, /\.ugc-card-description\s*\{[\s\S]*?-webkit-line-clamp:\s*3 !important/);
+    assert.match(layout, /\.ugc-card-actions\s*\{[\s\S]*?display:\s*grid;[\s\S]*?grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)/);
+    assert.match(layout, /\.ugc-publish-visibility-label\s*\{[\s\S]*?grid-column:\s*1 \/ -1/);
+    assert.doesNotMatch(layout, /ugc-card-more/);
 });
 
-test("UGC catalogue previews append three dots when the source description exceeds the device limit", () => {
-    const start = maker.indexOf("function cardDescriptionPreview(description)");
-    const end = maker.indexOf("function renderCatalog(rows)", start);
-    const preview = maker.slice(start, end);
+test("UGC descriptions use their full text and let CSS adapt the visible preview", () => {
+    const start = maker.indexOf("function renderCatalog(rows)");
+    const end = maker.indexOf("function catalogPageSize()", start);
+    const render = maker.slice(start, end);
     assert.ok(start >= 0 && end > start);
-    assert.match(preview, /const limit=isDesktop\?91:120/);
-    assert.match(preview, /full\.slice\(0,limit\)[\s\S]*?\+"\.\.\."/);
+    assert.match(render, /const fullDescription=String\(item\.description\|\|\"\"\)\.trim\(\)\.replace\(\/\\s\+\/g,\" \"\)/);
+    assert.match(render, /text\(\"p\",\"ugc-card-description\",fullDescription\|\|\"No description provided\.\"\)/);
+    assert.match(render, /descriptionNode\.title=fullDescription/);
+    assert.doesNotMatch(render, /matchMedia\(/);
 });
 
 
@@ -67,11 +74,16 @@ test("phone Favorite cards retain three description lines and place the prompt u
     assert.match(latest, /\.worth-it-profile-favourite-more\s*\{[\s\S]*?margin-top:\s*6px !important/);
 });
 
-test("phone UGC catalogue cards show one ellipsized description line and a prompt above the byline", () => {
-    const latest = css.slice(css.lastIndexOf("/* PR: clearer title/description hierarchy"));
-    assert.match(latest, /\.ugc-calculator-card \.ugc-card-description\s*\{[\s\S]*?-webkit-line-clamp:\s*1 !important;[\s\S]*?text-overflow:\s*ellipsis/);
-    assert.match(latest, /\.ugc-calculator-card \.ugc-card-more\s*\{[\s\S]*?margin:\s*3px 0 0 !important/);
-    assert.match(latest, /\.ugc-calculator-card \.ugc-card-byline\s*\{[\s\S]*?margin-top:\s*auto !important/);
+test("the catalogue sets its content view on every render and gives drafts an Open action", () => {
+    const start = maker.indexOf("function renderCatalog(rows)");
+    const end = maker.indexOf("function catalogPageSize()", start);
+    const render = maker.slice(start, end);
+    assert.match(render, /host\.dataset\.view=state\.sort/);
+    assert.match(render, /state\.sort==="my-drafts"[\s\S]*?actions\.append\(button\("Open calculator →"/);
+    assert.match(render, /Visibility when publishing this draft/);
+    assert.match(render, /Private — only you can see it/);
+    assert.match(render, /Public — anyone can discover it/);
+    assert.doesNotMatch(render, /ugc-card-more/);
 });
 
 
@@ -120,11 +132,10 @@ test("UGC anchor clicks are handled before numeric profile-ID parsing", () => {
 });
 
 
-test("phone UGC catalogue spacing and desktop creator attribution use the requested positions", () => {
-    const latest = css.slice(css.lastIndexOf("/* 2026-12-14: fine-tune attribution"));
-    assert.match(latest, /@media\s*\(min-width:\s*701px\)[\s\S]*?\.ugc-calculator-card \.ugc-card-byline\s*\{[\s\S]*?top:\s*-10px !important/);
-    assert.match(latest, /@media\s*\(max-width:\s*700px\)[\s\S]*?\.ugc-calculator-card \.ugc-card-description\s*\{[\s\S]*?margin-top:\s*7px !important/);
-    assert.match(latest, /\.ugc-calculator-card \.ugc-card-more\s*\{[\s\S]*?margin:\s*1px 0 0 !important/);
+test("the final catalogue layout cancels legacy fixed offsets", () => {
+    const latest = css.slice(css.lastIndexOf("/* The catalogue uses content-sized cards"));
+    assert.match(latest, /\.ugc-card-byline\s*\{[\s\S]*?position:\s*static;[\s\S]*?top:\s*auto !important;[\s\S]*?margin:\s*0 !important/);
+    assert.match(latest, /\.ugc-card-description\s*\{[\s\S]*?max-height:\s*4\.2em !important;[\s\S]*?margin:\s*0 !important/);
 });
 
 test("phone UGC detail toolbar clears the fixed Home rail", () => {
@@ -139,7 +150,7 @@ test("each UGC catalogue card opens its own calculator ID, including future card
     const render = maker.slice(start, end);
     assert.ok(start >= 0 && end > start);
     assert.match(render, /card\.dataset\.ugcId=String\(item\.id\|\|""\)/);
-    assert.equal((render.match(/window\.openWorthItUGCCalculator\(item\.id\)/g) || []).length, 2);
+    assert.equal((render.match(/window\.openWorthItUGCCalculator\(item\.id\)/g) || []).length, 3);
     assert.match(maker, /window\.openWorthItUGCCalculator=function\(id,options\)/);
     assert.match(maker, /WORTH_IT_SET_ROUTE\("\/calculator\/ugc\/"\+clean\)/);
 });

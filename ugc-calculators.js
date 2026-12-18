@@ -296,16 +296,9 @@ async function loadCreatorLeaderboards(){
   console.warn("Creator leaderboard load failed:",error);
  }
 }
-function cardDescriptionPreview(description){
- const full=String(description||"").trim().replace(/\s+/g," ");
- if(!full)return "No description provided.";
- const isDesktop=typeof window!=="undefined"&&typeof window.matchMedia==="function"&&window.matchMedia("(min-width: 701px)").matches;
- const limit=isDesktop?91:120;
- if(full.length<=limit)return full;
- return full.slice(0,limit).trimEnd().replace(/[.!?…]+$/,"")+"...";
-}
 function renderCatalog(rows){
  const host=$("ugcCalculatorGrid");if(!host)return;
+ host.dataset.view=state.sort;
  host.replaceChildren();
  if(!Array.isArray(rows)||!rows.length){
   const empty=state.sort==="mine"?"You have no published community calculators yet.":state.sort==="my-drafts"?"You have no saved drafts yet.":state.sort==="my-favorites"?"You have not favourited any public community calculators yet.":"No community calculators match this filter yet.";
@@ -321,18 +314,17 @@ function renderCatalog(rows){
   if(Number.isSafeInteger(publicNumber)&&publicNumber>=51)head.appendChild(text("span","ugc-number","#"+publicNumber));
   head.appendChild(text("span","ugc-category",CATEGORY_LABELS[item.category]||"Other"));
   const mainCategory=CATEGORY_LABELS[item.category]||"Other";
-  getCategoryLabels(item).filter(label=>label!==mainCategory).slice(0,3).forEach(label=>{
+  getCategoryLabels(item).filter(label=>label!==mainCategory).slice(0,2).forEach(label=>{
    head.appendChild(text("span","ugc-subcategory-chip",label));
   });
-  if(state.sort==="mine")head.appendChild(text("span","ugc-state",item.visibility==="public"?"Public":"Private"));
+  if(state.sort==="mine")head.appendChild(text("span","ugc-state",item.visibility==="public"?"Public":"Private · only you"));
   if(state.sort==="my-drafts")head.appendChild(text("span","ugc-state","Draft"));
   card.appendChild(head);
   card.appendChild(text("h3","ugc-card-title",item.title||"Untitled calculator"));
-  const fullDescription=String(item.description||"").trim();
-  const descriptionNode=text("p","ugc-card-description",cardDescriptionPreview(fullDescription));
+  const fullDescription=String(item.description||"").trim().replace(/\s+/g," ");
+  const descriptionNode=text("p","ugc-card-description",fullDescription||"No description provided.");
   if(fullDescription)descriptionNode.title=fullDescription;
   card.appendChild(descriptionNode);
-  card.appendChild(text("p","ugc-card-more","Open calculator to see all the info →"));
   const ownerUsername=String(item.owner_username||"").trim().replace(/^@+/,"");
   const ownerLabel=ownerUsername?"Made by @"+ownerUsername:"Made by Worth It member";
   const owner=text("a","ugc-card-owner",ownerLabel);
@@ -357,7 +349,7 @@ function renderCatalog(rows){
    const select=document.createElement("select");select.className="ugc-publish-visibility";select.setAttribute("aria-label","Visibility when publishing this draft");
    [["private","Private — only you can see it"],["public","Public — anyone can discover it"]].forEach(([value,title])=>{const option=document.createElement("option");option.value=value;option.textContent=title;select.appendChild(option);});
    label.appendChild(select);
-   actions.append(button("Edit calculator","ugc-action-secondary",()=>editCalculatorManually(item.id)),label,button("Publish","ugc-action-primary",()=>publishCalculator(item.id,select.value)));
+   actions.append(button("Open calculator →","ugc-action-primary",()=>window.openWorthItUGCCalculator(item.id)),button("Edit calculator","ugc-action-secondary",()=>editCalculatorManually(item.id)),label,button("Publish","ugc-action-primary",()=>publishCalculator(item.id,select.value)));
    card.appendChild(actions);
   }else{
    const stats=document.createElement("div");stats.className="ugc-card-stats";
