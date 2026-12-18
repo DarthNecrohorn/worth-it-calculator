@@ -330,20 +330,20 @@ function ugcCardHasLayoutCollision(card){
  });
 }
 function fitUgcCardLayout(card){
- if(!card)return;
- const compact=ugcCardHasLayoutCollision(card);
- card.classList.toggle('ugc-card-overflow-compact',compact);
+ if(!card||card.classList.contains('ugc-card-overflow-compact'))return;
+ // Sticky for the current render: the compact fallback must not trigger an
+ // expand/compact ResizeObserver feedback loop after secondary content is hidden.
+ if(ugcCardHasLayoutCollision(card))card.classList.add('ugc-card-overflow-compact');
 }
-
 function observeUgcCardLayouts(host){
  const cards=host.querySelectorAll('.ugc-calculator-card');
- if(!ugcCardLayoutObserver){
-  if(typeof ResizeObserver==='undefined')return;
-  ugcCardLayoutObserver=new ResizeObserver(entries=>entries.forEach(entry=>fitUgcCardLayout(entry.target)));
+ if(typeof ResizeObserver!=='undefined'){
+  if(!ugcCardLayoutObserver)ugcCardLayoutObserver=new ResizeObserver(entries=>entries.forEach(entry=>fitUgcCardLayout(entry.target)));
+  // Only observe the currently rendered page; detach stale cards after re-render.
+  ugcCardLayoutObserver.disconnect();
+  cards.forEach(card=>ugcCardLayoutObserver.observe(card));
  }
- // Disconnect old cards on every render; observe only the current catalogue page.
- ugcCardLayoutObserver.disconnect();
- cards.forEach(card=>ugcCardLayoutObserver.observe(card));
+ // Initial measurement also runs on browsers without ResizeObserver.
  requestAnimationFrame(()=>requestAnimationFrame(()=>cards.forEach(fitUgcCardLayout)));
 }
 
