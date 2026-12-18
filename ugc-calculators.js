@@ -304,16 +304,65 @@ function cardDescriptionPreview(description){
  if(full.length<=limit)return full;
  return full.slice(0,limit).trimEnd().replace(/[.!?…]+$/,"")+"...";
 }
+/* Detect card-content collisions at every viewport width and remove only
+   secondary copy when essential information or controls are crowded. */
+let ugcCardLayoutObserver=null;
+function ugcCardHasLayoutCollision(card){
+ const critical=Array.from(card.querySelectorAll('.ugc-card-head,.ugc-card-title,.ugc-card-byline,.ugc-card-actions')).filter(node=>node.getClientRects().length);
+ const regions=Array.from(card.querySelectorAll('.ugc-card-head,.ugc-card-title,.ugc-card-description,.ugc-card-more,.ugc-card-byline,.ugc-card-actions')).filter(node=>node.getClientRects().length);
+ const cardRect=card.getBoundingClientRect();
+ for(const node of critical){
+  const rect=node.getBoundingClientRect();
+  if(rect.left<cardRect.left-1||rect.right>cardRect.right+1||rect.top<cardRect.top-1||rect.bottom>cardRect.bottom+1)return true;
+ }
+ // Compare all visible content regions so secondary copy cannot cover a button.
+ for(let i=0;i<regions.length;i++){
+  const aNode=regions[i];
+  const a=aNode.getBoundingClientRect();
+  for(let j=i+1;j<regions.length;j++){
+   const bNode=regions[j];
+   // Ignore ancestor/descendant pairs if the card markup is extended later.
+   if(aNode.contains(bNode)||bNode.contains(aNode))continue;
+   const b=bNode.getBoundingClientRect();
+   const overlapX=Math.min(a.right,b.right)-Math.max(a.left,b.left);
+   const overlapY=Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top);
+   if(overlapX>3&&overlapY>3)return true;
+  }
+ }
+ return Array.from(card.querySelectorAll('.ugc-card-head,.ugc-card-title,.ugc-card-owner,.ugc-card-byline,.ugc-card-actions button,.ugc-publish-visibility-label,.ugc-publish-visibility')).some(node=>{
+  if(!node.getClientRects().length)return false;
+  return node.scrollHeight>node.clientHeight+2||node.scrollWidth>node.clientWidth+2;
+ });
+}
+function fitUgcCardLayout(card){
+ if(!card||card.classList.contains('ugc-card-overflow-compact'))return;
+ // Sticky for the current render: compacting once avoids ResizeObserver feedback loops.
+ if(ugcCardHasLayoutCollision(card))card.classList.add('ugc-card-overflow-compact');
+}
+function observeUgcCardLayouts(host){
+ const cards=host.querySelectorAll('.ugc-calculator-card');
+ if(typeof ResizeObserver!=='undefined'){
+  if(!ugcCardLayoutObserver)ugcCardLayoutObserver=new ResizeObserver(entries=>entries.forEach(entry=>fitUgcCardLayout(entry.target)));
+  // Observe only the current catalogue page; old cards are detached on every render.
+  ugcCardLayoutObserver.disconnect();
+  cards.forEach(card=>ugcCardLayoutObserver.observe(card));
+ }
+ // Always measure after layout settles, including browsers without ResizeObserver.
+ requestAnimationFrame(()=>requestAnimationFrame(()=>cards.forEach(fitUgcCardLayout)));
+}
+
 function renderCatalog(rows){
  const host=$("ugcCalculatorGrid");if(!host)return;
  host.replaceChildren();
  if(!Array.isArray(rows)||!rows.length){
   const empty=state.sort==="mine"?"You have no published community calculators yet.":state.sort==="my-drafts"?"You have no saved drafts yet.":state.sort==="my-favorites"?"You have not favourited any public community calculators yet.":"No community calculators match this filter yet.";
-  host.appendChild(text("p","ugc-empty",empty));return;
+  host.appendChild(text("p","ugc-empty",empty));observeUgcCardLayouts(host);return;
  }
  rows.forEach(item=>{
   const card=document.createElement("article");card.className="calc-card ugc-calculator-card";
   card.dataset.calculatorOrigin="ugc";card.dataset.ugcId=String(item.id||"");
+  if(state.sort==="mine")card.classList.add("ugc-card-mine");
+  if(state.sort==="my-drafts")card.classList.add("ugc-card-draft");
   const normalizedCardTitle=String(item.title||"").trim().toLowerCase().replace(/\s+/g," ");
   if(normalizedCardTitle==="subscription savings calculator")card.classList.add("ugc-card-subscription-savings");
   const head=document.createElement("div");head.className="ugc-card-head";
@@ -370,6 +419,7 @@ function renderCatalog(rows){
   }
   host.appendChild(card);
  });
+ observeUgcCardLayouts(host);
  window.refreshWorthItCommunityFeatures?.();
 }
 function catalogPageSize(){return window.matchMedia("(max-width: 700px)").matches?6:12;}
