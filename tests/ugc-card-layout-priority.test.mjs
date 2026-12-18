@@ -8,6 +8,7 @@ const style = read("ugc-calculators.css");
 
 test("responsive UGC card detection checks essential content, clipping and real sibling collisions", () => {
     assert.match(script, /function ugcCardHasLayoutCollision\(card\)/);
+    assert.match(script, /\.ugc-card-description,\.ugc-card-more,\.ugc-card-byline,\.ugc-card-actions/);
     assert.match(script, /rect\.top<cardRect\.top-1\|\|rect\.bottom>cardRect\.bottom\+1/);
     assert.match(script, /aNode\.contains\(bNode\)\|\|bNode\.contains\(aNode\)/);
     assert.match(script, /ugc-publish-visibility-label/);
