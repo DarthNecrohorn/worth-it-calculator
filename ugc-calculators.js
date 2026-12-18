@@ -331,9 +331,10 @@ function ugcCardHasLayoutCollision(card){
 }
 function fitUgcCardLayout(card){
  if(!card)return;
- if(ugcCardHasLayoutCollision(card))card.classList.add('ugc-card-overflow-compact');
- else card.classList.remove('ugc-card-overflow-compact');
+ const compact=ugcCardHasLayoutCollision(card);
+ card.classList.toggle('ugc-card-overflow-compact',compact);
 }
+
 function observeUgcCardLayouts(host){
  const cards=host.querySelectorAll('.ugc-calculator-card');
  if(!ugcCardLayoutObserver){
