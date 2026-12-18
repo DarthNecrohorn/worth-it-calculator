@@ -3440,3 +3440,24 @@ html[data-worth-it-custom-theme] .ugc-detail-description-editor textarea {
         white-space: normal;
     }
 }
+
+
+/* Collision fallback for very narrow phones or unusually long translated content.
+   Hide only secondary decoration/preview copy; never hide actions, status or title. */
+@media (max-width: 640px) {
+    #ugcCommunitySection #ugcCalculatorGrid .ugc-calculator-card.ugc-card-overflow-compact .ugc-subcategory-chip,
+    #ugcCommunitySection #ugcCalculatorGrid .ugc-calculator-card.ugc-card-overflow-compact .ugc-card-description,
+    #ugcCommunitySection #ugcCalculatorGrid .ugc-calculator-card.ugc-card-overflow-compact .ugc-card-more {
+        display: none !important;
+    }
+    #ugcCommunitySection #ugcCalculatorGrid .ugc-calculator-card.ugc-card-overflow-compact .ugc-card-head {
+        gap: 4px !important;
+    }
+    #ugcCommunitySection #ugcCalculatorGrid .ugc-calculator-card.ugc-card-overflow-compact .ugc-card-title {
+        overflow-wrap: anywhere;
+        word-break: normal;
+    }
+    #ugcCommunitySection #ugcCalculatorGrid .ugc-calculator-card.ugc-card-overflow-compact .ugc-card-actions {
+        margin-top: auto !important;
+    }
+}
