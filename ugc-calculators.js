@@ -309,19 +309,19 @@ function cardDescriptionPreview(description){
    information are never hidden by this fallback. */
 let ugcCardLayoutObserver=null;
 function ugcCardHasLayoutCollision(card){
- const nodes=Array.from(card.children).filter(node=>node.getClientRects().length);
+ const essential=Array.from(card.querySelectorAll('.ugc-card-head,.ugc-card-title,.ugc-card-byline,.ugc-card-actions')).filter(node=>node.getClientRects().length);
  const cardRect=card.getBoundingClientRect();
- for(const node of nodes){
+ for(const node of essential){
   const rect=node.getBoundingClientRect();
   if(rect.left<cardRect.left-1||rect.right>cardRect.right+1)return true;
  }
- for(let i=0;i<nodes.length;i++){
-  const a=nodes[i].getBoundingClientRect();
-  for(let j=i+1;j<nodes.length;j++){
-   const b=nodes[j].getBoundingClientRect();
+ for(let i=0;i<essential.length;i++){
+  const a=essential[i].getBoundingClientRect();
+  for(let j=i+1;j<essential.length;j++){
+   const b=essential[j].getBoundingClientRect();
    const overlapX=Math.min(a.right,b.right)-Math.max(a.left,b.left);
    const overlapY=Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top);
-   if(overlapX>2&&overlapY>2)return true;
+   if(overlapX>3&&overlapY>3)return true;
   }
  }
  return Array.from(card.querySelectorAll('.ugc-card-title,.ugc-card-owner,.ugc-card-actions button,.ugc-publish-visibility')).some(node=>{
@@ -330,33 +330,22 @@ function ugcCardHasLayoutCollision(card){
  });
 }
 function fitUgcCardLayout(card){
- if(!card||!window.matchMedia('(max-width: 640px)').matches||card.classList.contains('ugc-card-overflow-compact'))return;
+ if(!card)return;
  if(ugcCardHasLayoutCollision(card))card.classList.add('ugc-card-overflow-compact');
+ else card.classList.remove('ugc-card-overflow-compact');
 }
 function observeUgcCardLayouts(host){
  const cards=host.querySelectorAll('.ugc-calculator-card');
  if(!ugcCardLayoutObserver){
   if(typeof ResizeObserver==='undefined')return;
-  ugcCardLayoutObserver=new ResizeObserver(entries=>{
-   const isPhone=window.matchMedia('(max-width: 640px)').matches;
-   entries.forEach(entry=>{
-    if(isPhone)fitUgcCardLayout(entry.target);
-    else entry.target.classList.remove('ugc-card-overflow-compact');
-   });
-  });
+  ugcCardLayoutObserver=new ResizeObserver(entries=>entries.forEach(entry=>fitUgcCardLayout(entry.target)));
  }
- // Detach previous render's cards so pagination/search does not retain stale nodes.
+ // Disconnect old cards on every render; observe only the current catalogue page.
  ugcCardLayoutObserver.disconnect();
  cards.forEach(card=>ugcCardLayoutObserver.observe(card));
- const fitAll=()=>{
-  const isPhone=window.matchMedia('(max-width: 640px)').matches;
-  cards.forEach(card=>{
-   if(isPhone)fitUgcCardLayout(card);
-   else card.classList.remove('ugc-card-overflow-compact');
-  });
- };
- requestAnimationFrame(()=>requestAnimationFrame(fitAll));
+ requestAnimationFrame(()=>requestAnimationFrame(()=>cards.forEach(fitUgcCardLayout)));
 }
+
 function renderCatalog(rows){
  const host=$("ugcCalculatorGrid");if(!host)return;
  host.replaceChildren();
