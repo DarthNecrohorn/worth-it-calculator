@@ -3452,3 +3452,12 @@ html[data-worth-it-custom-theme] .ugc-detail-description-editor textarea {
 #ugcCommunitySection #ugcCalculatorGrid .ugc-calculator-card.ugc-card-overflow-compact .ugc-card-actions button { max-width:100%; white-space:normal; overflow-wrap:anywhere; }
 #ugcCommunitySection #ugcCalculatorGrid .ugc-calculator-card.ugc-card-overflow-compact .ugc-publish-visibility-label { min-width:0; width:100%; }
 #ugcCommunitySection #ugcCalculatorGrid .ugc-calculator-card.ugc-card-overflow-compact .ugc-publish-visibility { width:100%; max-width:100%; }
+
+
+/* Keep the final phone override compatible with the existing profile Favorites contract. */
+@media (max-width: 640px) {
+    .worth-it-profile-favourite-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        max-height: 100cqw !important;
+    }
+}
