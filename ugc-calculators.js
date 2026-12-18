@@ -314,6 +314,8 @@ function renderCatalog(rows){
  rows.forEach(item=>{
   const card=document.createElement("article");card.className="calc-card ugc-calculator-card";
   card.dataset.calculatorOrigin="ugc";card.dataset.ugcId=String(item.id||"");
+  if(state.sort==="mine")card.classList.add("ugc-card-mine");
+  if(state.sort==="my-drafts")card.classList.add("ugc-card-draft");
   const normalizedCardTitle=String(item.title||"").trim().toLowerCase().replace(/\s+/g," ");
   if(normalizedCardTitle==="subscription savings calculator")card.classList.add("ugc-card-subscription-savings");
   const head=document.createElement("div");head.className="ugc-card-head";
