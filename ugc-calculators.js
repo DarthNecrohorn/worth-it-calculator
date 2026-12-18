@@ -324,12 +324,14 @@ function ugcCardHasLayoutCollision(card){
    if(overlapX>2&&overlapY>2)return true;
   }
  }
- return false;
+ return Array.from(card.querySelectorAll('.ugc-card-title,.ugc-card-owner,.ugc-card-actions button,.ugc-publish-visibility')).some(node=>{
+  if(!node.getClientRects().length)return false;
+  return node.scrollHeight>node.clientHeight+2||node.scrollWidth>node.clientWidth+2;
+ });
 }
 function fitUgcCardLayout(card){
- if(!card||!window.matchMedia("(max-width: 640px)").matches)return;
- card.classList.remove("ugc-card-overflow-compact");
- if(ugcCardHasLayoutCollision(card))card.classList.add("ugc-card-overflow-compact");
+ if(!card||!window.matchMedia('(max-width: 640px)').matches||card.classList.contains('ugc-card-overflow-compact'))return;
+ if(ugcCardHasLayoutCollision(card))card.classList.add('ugc-card-overflow-compact');
 }
 function observeUgcCardLayouts(host){
  if(!window.matchMedia("(max-width: 640px)").matches)return;
