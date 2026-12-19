@@ -3680,7 +3680,9 @@ html[data-worth-it-custom-theme] .ugc-detail-description-editor textarea {
 
 /* UGC catalogue: four desktop columns, two phone columns, and native touch scrolling. */
 .ugc-sort-tabs {
-    touch-action: pan-x pan-y;
+    /* The browser keeps vertical page scrolling; the UGC script handles horizontal touch drags. */
+    touch-action: pan-y;
+    touch-action: pan-y pinch-zoom;
     -webkit-overflow-scrolling: touch;
     overscroll-behavior-x: contain;
 }
