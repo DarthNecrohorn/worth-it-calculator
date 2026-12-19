@@ -3493,8 +3493,8 @@ html[data-worth-it-custom-theme] .ugc-detail-description-editor textarea {
 /* Profile favourites reuse the public, content-sized UGC catalogue card system. */
 #worthItProfileFavouriteCalculators.worth-it-profile-favourite-grid {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 14px;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 14px !important;
     align-items: start;
     align-content: start;
     max-height: none !important;
@@ -3596,8 +3596,8 @@ html[data-worth-it-custom-theme] .ugc-detail-description-editor textarea {
 }
 @media (max-width: 780px) {
     #worthItProfileFavouriteCalculators.worth-it-profile-favourite-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 9px;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 9px !important;
     }
 }
 @media (max-width: 640px) {
