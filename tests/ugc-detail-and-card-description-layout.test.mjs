@@ -39,7 +39,9 @@ test("phone Favorite cards show three lines of description before the Open promp
 });
 
 test("UGC catalogue cards size to content and keep controls inside the card", () => {
-    const layout = css.slice(css.lastIndexOf("/* The catalogue uses content-sized cards"));
+    const layoutStart = css.lastIndexOf("/* The catalogue uses content-sized cards");
+    const profileResetStart = css.indexOf("/* Final profile-favourites reset:", layoutStart);
+    const layout = css.slice(layoutStart, profileResetStart >= 0 ? profileResetStart : undefined);
     assert.match(layout, /grid-template-columns:\s*repeat\(auto-fit, minmax\(min\(100%, 270px\), 1fr\)\)/);
     assert.match(layout, /align-items:\s*start !important/);
     assert.match(layout, /min-height:\s*0 !important;[\s\S]*?height:\s*auto !important;[\s\S]*?aspect-ratio:\s*auto !important/);
