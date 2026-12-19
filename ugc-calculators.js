@@ -3873,11 +3873,84 @@ function openManualCalculatorMaker(){
  $("ugcMakerPreview").hidden=false;
  loadManualTemplate("simple-cost");
 }
+function bindUGCSortTabsTouchScroll(){
+ const track=document.querySelector(".ugc-sort-tabs");
+ if(!track||track.dataset.touchDragBound==="true")return;
+ track.dataset.touchDragBound="true";
+ let gesture=null;
+ let suppressClick=false;
+ let suppressClickTimer=0;
+
+ track.addEventListener("touchstart",event=>{
+  if(event.touches.length!==1){gesture=null;return;}
+  const touch=event.touches[0];
+  gesture={
+   identifier:touch.identifier,
+   startX:touch.clientX,
+   startY:touch.clientY,
+   startScrollLeft:track.scrollLeft,
+   axis:"pending",
+   dragged:false
+  };
+ },{passive:true});
+
+ track.addEventListener("touchmove",event=>{
+  if(!gesture||event.touches.length!==1)return;
+  const touch=event.touches[0];
+  if(touch.identifier!==gesture.identifier)return;
+  const deltaX=touch.clientX-gesture.startX;
+  const deltaY=touch.clientY-gesture.startY;
+  const absX=Math.abs(deltaX);
+  const absY=Math.abs(deltaY);
+
+  if(gesture.axis==="pending"){
+   if(absX<8&&absY<8)return;
+   if(absX>absY*1.15)gesture.axis="x";
+   else if(absY>absX)gesture.axis="y";
+   else return;
+  }
+  if(gesture.axis!=="x")return;
+
+  if(event.cancelable)event.preventDefault();
+  track.scrollLeft=gesture.startScrollLeft-deltaX;
+  gesture.dragged=true;
+ },{passive:false});
+
+ track.addEventListener("touchend",event=>{
+  if(!gesture)return;
+  const ended=Array.from(event.changedTouches).some(touch=>touch.identifier===gesture.identifier);
+  if(!ended)return;
+  if(gesture.dragged){
+   suppressClick=true;
+   if(suppressClickTimer)window.clearTimeout(suppressClickTimer);
+   suppressClickTimer=window.setTimeout(()=>{
+    suppressClick=false;
+    suppressClickTimer=0;
+   },500);
+  }
+  gesture=null;
+ },{passive:true});
+
+ track.addEventListener("touchcancel",()=>{
+  gesture=null;
+ },{passive:true});
+
+ track.addEventListener("click",event=>{
+  if(!suppressClick)return;
+  suppressClick=false;
+  if(suppressClickTimer)window.clearTimeout(suppressClickTimer);
+  suppressClickTimer=0;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+ },true);
+}
+
 async function init(){
  try{await getSession();}catch(_){state.session=null;state.userId="";}
  if(resolveWorthItUGCReady){resolveWorthItUGCReady({userId:state.userId});resolveWorthItUGCReady=null;}
  setExploreInitialView(window.location.pathname.startsWith("/calculator/ugc/")?"community":"basic");
  const navActions=$("ugcNavigationActions");if(navActions)navActions.hidden=!state.userId;
+ bindUGCSortTabsTouchScroll();
  $("ugcCatalogJumpButton")?.addEventListener("click",()=>{void switchCalculatorExploreView("community");});
  $("ugcBackToBasicButton")?.addEventListener("click",()=>{void switchCalculatorExploreView("basic");});
  $("ugcOpenDiscoveryButton")?.addEventListener("click",()=>{void switchCalculatorExploreView("discovery");});
