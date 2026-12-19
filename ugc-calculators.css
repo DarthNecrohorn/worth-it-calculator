@@ -3931,3 +3931,33 @@ html[data-worth-it-custom-theme] .ugc-detail-description-editor textarea {
         overflow-wrap: anywhere;
     }
 }
+
+
+/* Final profile-favourites reset: catalogue-only phone offsets must not move
+   the byline or description over adjacent content on member profile cards. */
+@media (max-width: 700px) {
+    #worthItProfileFavouriteCalculators .ugc-card-description {
+        margin: 0 !important;
+        transform: none !important;
+    }
+    #worthItProfileFavouriteCalculators .ugc-card-more {
+        margin: 0 !important;
+        transform: none !important;
+    }
+    #worthItProfileFavouriteCalculators .ugc-card-byline {
+        position: static !important;
+        inset: auto !important;
+        top: auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        transform: none !important;
+    }
+    #worthItProfileFavouriteCalculators .ugc-card-owner {
+        position: static !important;
+        inset: auto !important;
+        top: auto !important;
+        margin: 0 !important;
+        padding-block: 0 !important;
+        transform: none !important;
+    }
+}
