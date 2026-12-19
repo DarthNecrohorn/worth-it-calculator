@@ -506,7 +506,7 @@ async function loadWorthItProfileFavorites(worthItId){
 
    const title=document.createElement("h3");title.className="ugc-card-title";
    title.textContent=String(item.title||"Untitled calculator");card.appendChild(title);
-   const fullDescription=String(item.description||"").trim().replace(/\\s+/g," ");
+   const fullDescription=String(item.description||"").trim().replace(/\s+/g," ");
    const description=document.createElement("p");description.className="ugc-card-description";
    description.textContent=fullDescription||"No description provided.";
    if(fullDescription)description.title=fullDescription;
