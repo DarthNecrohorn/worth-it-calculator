@@ -57,6 +57,15 @@ test("profile favourite cards keep the catalogue category tags and compact descr
     assert.match(profileCards, /#worthItProfileFavouriteCalculators\s+\.ugc-card-description\s*\{/);
     assert.match(profileCards, /#worthItProfileFavouriteCalculators\s+\.ugc-card-byline[\s\S]*?\.ugc-card-owner/);
 });
+test("phone profile favourite cards keep text, statistics and actions in separate rows", () => {
+    const mobileFix = ugc.slice(ugc.lastIndexOf("/* Mobile profile favourites:"));
+    assert.notEqual(ugc.lastIndexOf("/* Mobile profile favourites:"), -1);
+    assert.match(mobileFix, /@media\\s*\\(max-width:\\s*640px\\)/);
+    assert.match(mobileFix, /#worthItProfileFavouriteCalculators\\s+\\.ugc-card-byline\\s*\\{[\\s\\S]*?flex-direction:\\s*column[\\s\\S]*?margin:\\s*0\\s*!important/);
+    assert.doesNotMatch(mobileFix, /margin-bottom:\\s*-\\d/);
+    assert.match(mobileFix, /#worthItProfileFavouriteCalculators\\s+\\.ugc-card-stats\\s*\\{[\\s\\S]*?display:\\s*grid[\\s\\S]*?repeat\\(2,\\s*minmax\\(0,\\s*1fr\\)\\)/);
+    assert.match(mobileFix, /#worthItProfileFavouriteCalculators\\s+\\.ugc-card-actions\\s*>\\s*a\\.ugc-action-primary\\s*\\{[\\s\\S]*?min-height:\\s*36px/);
+});
 test("updated profile and styling assets have distinct cache revisions", () => {
     assert.match(html, /home-layout-full-width=20261213a/);
     assert.match(html, /profile-favourites-square-scroll=20261213a/);
