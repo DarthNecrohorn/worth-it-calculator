@@ -25,32 +25,38 @@ test("Notifications is layered above Home and Sign out is hidden while chat is o
         assert.match(style, /body:has\(#worthItChatOverlay:not\(\[hidden\]\)\) #signOutNavBtn,[\s\S]*?display:\s*none\s*!important/);
 });
 
-test("desktop profile favourites show five square cards and scroll after two rows", () => {
+test("desktop profile favourites reuse four-column content-sized UGC catalogue cards", () => {
+    const profileCards = ugc.slice(ugc.indexOf("/* Profile favourites reuse"), ugc.indexOf("/* The catalogue uses content-sized cards"));
+    assert.match(profileCards, /#worthItProfileFavouriteCalculators\.worth-it-profile-favourite-grid\s*\{[\s\S]*?grid-template-columns:\s*repeat\(4,\s*minmax\(0,\s*1fr\)\)\s*!important/);
     assert.match(ugc, /\.worth-it-profile-favourite-grid\s*\{[\s\S]*?grid-template-columns:\s*repeat\(5,\s*minmax\(0,\s*1fr\)\)\s*!important/);
-    assert.match(ugc, /max-height:\s*calc\(\(100cqw - 52px\) \* 2 \/ 5 \+ 13px\)\s*!important/);
-    assert.match(ugc, /overflow-y:\s*auto\s*!important/);
-    assert.match(ugc, /\.worth-it-profile-favourite-card\s*\{[\s\S]*?aspect-ratio:\s*1\s*\/\s*1\s*!important/);
+    assert.match(profileCards, /max-height:\s*none\s*!important/);
+    assert.match(profileCards, /#worthItProfileFavouriteCalculators\s*>\s*\.ugc-calculator-card\s*\{[\s\S]*?aspect-ratio:\s*auto\s*!important/);
+    assert.match(profileCards, /\.ugc-card-byline/);
+    assert.match(profileCards, /\.ugc-card-actions/);
 });
 
-test("phone profile favourites show two square cards per row and scroll after two rows", () => {
-    const phone = ugc.slice(ugc.lastIndexOf("@media (max-width: 640px)"));
-    assert.match(phone, /grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)\s*!important/);
-    assert.match(phone, /max-height:\s*100cqw\s*!important/);
-    assert.match(ugc, /overflow-y:\s*auto\s*!important/);
-    assert.match(phone, /\.worth-it-profile-favourite-title\s*\{[\s\S]*?display:\s*-webkit-box\s*!important/);
-    assert.match(phone, /\.worth-it-profile-favourite-description\s*\{[\s\S]*?-webkit-line-clamp:\s*2\s*!important/);
+test("phone profile favourites reuse two-column UGC cards without a nested two-row scroll area", () => {
+    const profileCards = ugc.slice(ugc.indexOf("/* Profile favourites reuse"), ugc.indexOf("/* The catalogue uses content-sized cards"));
+    assert.match(profileCards, /@media\s*\(max-width:\s*780px\)[\s\S]*?grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)\s*!important/);
+    assert.match(ugc, /@media\s*\(max-width:\s*640px\)[\s\S]*?\.worth-it-profile-favourite-grid\s*\{[\s\S]*?grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)\s*!important/);
+    assert.doesNotMatch(profileCards, /max-height:\s*100cqw/);
+    assert.match(profileCards, /#worthItProfileFavouriteCalculators\s+\.ugc-card-description\s*\{[\s\S]*?display:\s*none\s*!important/);
+    assert.match(profileCards, /#worthItProfileFavouriteCalculators\s+\.ugc-card-more\s*\{[\s\S]*?display:\s*block\s*!important/);
 });
 
-test("favourite cards use only the primary category and a 220-character desktop description preview", () => {
+test("profile favourite cards keep the catalogue category tags and compact description preview", () => {
     assert.match(profile, /get_worth_it_profile_favorite_calculators/);
-    assert.doesNotMatch(profile, /const subcategories\s*=/);
+    assert.match(profile, /const mainCategoryLabel=/);
+    assert.match(profile, /Array\.isArray\(item\.subcategories\)/);
+    assert.match(profile, /ugc-subcategory-chip/);
+    assert.match(profile, /\.slice\(0,2\)/);
     assert.match(profile, /fullDescription\.length>220\?fullDescription\.slice\(0,217\)\.trimEnd\(\)\+"…"/);
     assert.match(profile, /appendProfileUgcStat\(stats,"👁",item\.views,"Views"\)/);
     assert.match(profile, /appendProfileUgcStat\(stats,"★",item\.favorites,"Favourites"\)/);
-    assert.match(ugc, /\.worth-it-profile-favourite-description\s*\{[\s\S]*?-webkit-line-clamp:\s*4/);
-    assert.match(ugc, /\.worth-it-profile-favourite-owner\s*\{[\s\S]*?width:\s*fit-content\s*!important/);
+    const profileCards = ugc.slice(ugc.indexOf("/* Profile favourites reuse"), ugc.indexOf("/* The catalogue uses content-sized cards"));
+    assert.match(profileCards, /#worthItProfileFavouriteCalculators\s+\.ugc-card-description\s*\{/);
+    assert.match(profileCards, /#worthItProfileFavouriteCalculators\s+\.ugc-card-byline[\s\S]*?\.ugc-card-owner/);
 });
-
 test("updated profile and styling assets have distinct cache revisions", () => {
     assert.match(html, /home-layout-full-width=20261213a/);
     assert.match(html, /profile-favourites-square-scroll=20261213a/);

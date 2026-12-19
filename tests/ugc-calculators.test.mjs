@@ -1132,7 +1132,13 @@ test("UGC save rejects incomplete custom ISO currency codes before the server wr
 test("Member profile UGC favourites render compact primary-category cards with creator and all four statistics", () => {
     assert.match(profile, /function appendProfileUgcStat/);
     assert.match(profile, /PROFILE_UGC_CATEGORY_LABELS/);
-    assert.doesNotMatch(profile, /const subcategories\s*=/);
+    assert.match(profile, /Array\.isArray\(item\.subcategories\)/);
+    assert.match(profile, /ugc-subcategory-chip/);
+    assert.match(profile, /\.slice\(0,2\)/);
+    assert.match(profile, /request!==profileFavoritesRequest/);
+    assert.match(community, /profileGrid\.dataset\.profileIsOwn!=="true"/);
+    assert.match(community, /card\.hidden=!active/);
+    assert.match(community, /#worthItProfileFavouriteCalculators \.calc-card/);
     assert.doesNotMatch(profile, /ugc-profile-favourite-tag/);
     assert.match(profile, /fullDescription\.length>220\?fullDescription\.slice\(0,217\)\.trimEnd\(\)\+"…"/);
     assert.match(profile, /Made by @/);

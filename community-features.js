@@ -1232,10 +1232,20 @@ function decorateCard(card){
   return;
  }
  const key=calculatorKey(card);
- if(!key||existing)return;
+ if(!key)return;
+ if(existing){updateFavouriteButton(existing,key);return;}
  const button=document.createElement("button");
  button.type="button";button.className="calc-favorite-toggle";
  button.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();void toggleFavourite(key,button);});
+ const profileGrid=card.closest("#worthItProfileFavouriteCalculators");
+ if(profileGrid){
+  button._worthItFavouriteChanged=active=>{
+   if(profileGrid.dataset.profileIsOwn!=="true")return;
+   card.hidden=!active;
+   const empty=$("worthItProfileFavouritesEmpty");
+   if(empty)empty.hidden=Array.from(profileGrid.querySelectorAll(".ugc-calculator-card")).some(node=>!node.hidden);
+  };
+ }
  updateFavouriteButton(button,key);card.appendChild(button);
 }
 function updateFavouritesToggle(){
@@ -1268,7 +1278,7 @@ function refreshFavouriteFilter(){
  });
 }
 function decorateCards(root){
- (root||document).querySelectorAll?.("#calculatorGrid .calc-card, #ugcCalculatorGrid .calc-card")?.forEach(decorateCard);
+ (root||document).querySelectorAll?.("#calculatorGrid .calc-card, #ugcCalculatorGrid .calc-card, #worthItProfileFavouriteCalculators .calc-card")?.forEach(decorateCard);
  refreshFavouriteFilter();
 }
 function installFavouriteFilter(){
@@ -1575,7 +1585,7 @@ function init(){
   if(ownEdit)observer.observe(ownEdit,{attributes:true,attributeFilter:["hidden"]});
  }
  decorateCards();
- [$("calculatorGrid"),$("ugcCalculatorGrid")].filter(Boolean).forEach(grid=>{
+ [$("calculatorGrid"),$("ugcCalculatorGrid"),$("worthItProfileFavouriteCalculators")].filter(Boolean).forEach(grid=>{
   if(typeof MutationObserver==="function")new MutationObserver(records=>{
    if(records.some(record=>record.addedNodes.length))decorateCards(grid);
   }).observe(grid,{childList:true});
