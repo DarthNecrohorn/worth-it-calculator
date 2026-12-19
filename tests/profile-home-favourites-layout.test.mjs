@@ -27,7 +27,8 @@ test("Notifications is layered above Home and Sign out is hidden while chat is o
 
 test("desktop profile favourites reuse four-column content-sized UGC catalogue cards", () => {
     const profileCards = ugc.slice(ugc.indexOf("/* Profile favourites reuse"), ugc.indexOf("/* The catalogue uses content-sized cards"));
-    assert.match(profileCards, /#worthItProfileFavouriteCalculators\.worth-it-profile-favourite-grid\s*\{[\s\S]*?grid-template-columns:\s*repeat\(4,\s*minmax\(0,\s*1fr\)\)/);
+    assert.match(profileCards, /#worthItProfileFavouriteCalculators\.worth-it-profile-favourite-grid\s*\{[\s\S]*?grid-template-columns:\s*repeat\(4,\s*minmax\(0,\s*1fr\)\)\s*!important/);
+    assert.match(ugc, /\.worth-it-profile-favourite-grid\s*\{[\s\S]*?grid-template-columns:\s*repeat\(5,\s*minmax\(0,\s*1fr\)\)\s*!important/);
     assert.match(profileCards, /max-height:\s*none\s*!important/);
     assert.match(profileCards, /#worthItProfileFavouriteCalculators\s*>\s*\.ugc-calculator-card\s*\{[\s\S]*?aspect-ratio:\s*auto\s*!important/);
     assert.match(profileCards, /\.ugc-card-byline/);
@@ -36,7 +37,8 @@ test("desktop profile favourites reuse four-column content-sized UGC catalogue c
 
 test("phone profile favourites reuse two-column UGC cards without a nested two-row scroll area", () => {
     const profileCards = ugc.slice(ugc.indexOf("/* Profile favourites reuse"), ugc.indexOf("/* The catalogue uses content-sized cards"));
-    assert.match(profileCards, /@media\s*\(max-width:\s*780px\)[\s\S]*?grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
+    assert.match(profileCards, /@media\s*\(max-width:\s*780px\)[\s\S]*?grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)\s*!important/);
+    assert.match(ugc, /@media\s*\(max-width:\s*640px\)[\s\S]*?\.worth-it-profile-favourite-grid\s*\{[\s\S]*?grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)\s*!important/);
     assert.doesNotMatch(profileCards, /max-height:\s*100cqw/);
     assert.match(profileCards, /#worthItProfileFavouriteCalculators\s+\.ugc-card-description\s*\{[\s\S]*?display:\s*none\s*!important/);
     assert.match(profileCards, /#worthItProfileFavouriteCalculators\s+\.ugc-card-more\s*\{[\s\S]*?display:\s*block\s*!important/);
