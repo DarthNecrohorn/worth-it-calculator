@@ -4,6 +4,7 @@
 const $=id=>document.getElementById(id);
 const BASE_URL="https://worth-it-calculator.pages.dev";
 let currentUser=null,currentOwnProfile=null,currentOwnProfileRequest=null,activeProfileRequest=0,currentProfileLink="",currentDisplayedProfileId=0,currentDisplayedProfileIsOwn=false,avatarOperationInProgress=false,assetLimitTimers={avatar:null,banner:null},currentSocialContext=null,activeSocialRefresh=0,activeConnectionsRequest=0,socialActionInProgress=false,profileDescriptionStatusRequest=0,profileDescriptionSaving=false,profileDescriptionStatusReady=false,profileDescriptionSavedValue="",profileDescriptionNextSaveAt=0,profileDescriptionCooldownTimer=null;
+let profileFavoritesRequest=0;
 const client=()=>window.supabaseClient||null;
 const PRESENCE_ONLINE_WINDOW_MS=150000;
 let presenceHeartbeatTimer=null,presenceDisplayTimer=null,presenceLastHeartbeatAt=0,presenceHeartbeatBusy=false,presenceDisplayBusy=false;
@@ -476,15 +477,18 @@ function appendProfileUgcStat(host,icon,value,label){
  item.append(glyph,count);host.appendChild(item);
 }
 async function loadWorthItProfileFavorites(worthItId){
+ const request=++profileFavoritesRequest;
+ const profileId=Number(worthItId);
  const section=$("worthItProfileFavouritesSection"),host=$("worthItProfileFavouriteCalculators"),empty=$("worthItProfileFavouritesEmpty");
  if(!section||!host)return;
- host.dataset.profileOwnerId=String(worthItId);
- host.dataset.profileIsOwn=String(Boolean(currentDisplayedProfileIsOwn&&Number(currentDisplayedProfileId)===Number(worthItId)));
+ host.dataset.profileOwnerId=String(profileId);
+ host.dataset.profileIsOwn=String(Boolean(currentDisplayedProfileIsOwn&&Number(currentDisplayedProfileId)===profileId));
  host.replaceChildren();section.hidden=true;if(empty)empty.hidden=true;
  try{
-  const result=await client().rpc("get_worth_it_profile_favorite_calculators",{p_worth_it_id:Number(worthItId)});
+  const result=await client().rpc("get_worth_it_profile_favorite_calculators",{p_worth_it_id:profileId});
   if(result.error)throw result.error;
-  const rows=Array.isArray(result.data)?result.data:[];
+  if(request!==profileFavoritesRequest||Number(currentDisplayedProfileId)!==profileId)return;
+  const rows=Array.isArray(result.data)?result.data.filter(item=>item&&String(item.id||"").trim()):[];
   if(!rows.length){section.hidden=false;if(empty)empty.hidden=false;return;}
   rows.forEach(item=>{
    const calculatorId=String(item.id||"").trim();
@@ -499,9 +503,18 @@ async function loadWorthItProfileFavorites(worthItId){
    if(Number.isSafeInteger(number)&&number>=51){
     const idTag=document.createElement("span");idTag.className="ugc-number";idTag.textContent="#"+number;head.appendChild(idTag);
    }
+   const mainCategoryLabel=PROFILE_UGC_CATEGORY_LABELS[item.category]||"Other";
    const category=document.createElement("span");category.className="ugc-category";
-   category.textContent=PROFILE_UGC_CATEGORY_LABELS[item.category]||"Other";
+   category.textContent=mainCategoryLabel;
    head.appendChild(category);
+   const subcategoryKeys=Array.isArray(item.subcategories)?item.subcategories:[];
+   const secondaryLabels=subcategoryKeys
+    .map(key=>PROFILE_UGC_CATEGORY_LABELS[String(key)])
+    .filter((label,index,all)=>Boolean(label)&&label!==mainCategoryLabel&&all.indexOf(label)===index)
+    .slice(0,2);
+   secondaryLabels.forEach(label=>{
+    const chip=document.createElement("span");chip.className="ugc-subcategory-chip";chip.textContent=label;head.appendChild(chip);
+   });
    card.appendChild(head);
 
    const title=document.createElement("h3");title.className="ugc-card-title";
@@ -539,6 +552,7 @@ async function loadWorthItProfileFavorites(worthItId){
   });
   section.hidden=false;
  }catch(error){
+  if(request!==profileFavoritesRequest||Number(currentDisplayedProfileId)!==profileId)return;
   section.hidden=true;
   console.warn("Favorite community calculators could not be loaded:",error);
  }
