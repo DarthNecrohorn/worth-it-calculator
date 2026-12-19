@@ -50,7 +50,7 @@ test("profile favourite cards keep the catalogue category tags and compact descr
     assert.match(profile, /Array\.isArray\(item\.subcategories\)/);
     assert.match(profile, /ugc-subcategory-chip/);
     assert.match(profile, /\.slice\(0,2\)/);
-    assert.match(profile, /fullDescription\.length>220\?fullDescription\.slice\(0,217\)\.trimEnd\(\)+"…"/);
+    assert.match(profile, /fullDescription\.length>220\?fullDescription\.slice\(0,217\)\.trimEnd\(\)\+"…"/);
     assert.match(profile, /appendProfileUgcStat\(stats,"👁",item\.views,"Views"\)/);
     assert.match(profile, /appendProfileUgcStat\(stats,"★",item\.favorites,"Favourites"\)/);
     const profileCards = ugc.slice(ugc.indexOf("/* Profile favourites reuse"), ugc.indexOf("/* The catalogue uses content-sized cards"));
