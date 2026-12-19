@@ -72,3 +72,12 @@ test("updated profile and styling assets have distinct cache revisions", () => {
     assert.match(html, /compact-profile-favourites=20261213a/);
     assert.match(html, /profile-favourites-phone-flow=20261219a/);
 });
+
+test("profile favourites neutralize catalogue-only phone offsets", () => {
+    const finalReset = ugc.slice(ugc.lastIndexOf("/* Final profile-favourites reset:"));
+    assert.notEqual(ugc.lastIndexOf("/* Final profile-favourites reset:"), -1);
+    assert.match(finalReset, /@media\\s*\\(max-width:\\s*700px\\)/);
+    assert.match(finalReset, /#worthItProfileFavouriteCalculators\\s+\\.ugc-card-description\\s*\\{[\\s\\S]*?margin:\\s*0\\s*!important[\\s\\S]*?transform:\\s*none\\s*!important/);
+    assert.match(finalReset, /#worthItProfileFavouriteCalculators\\s+\\.ugc-card-byline\\s*\\{[\\s\\S]*?position:\\s*static\\s*!important[\\s\\S]*?transform:\\s*none\\s*!important/);
+    assert.match(finalReset, /#worthItProfileFavouriteCalculators\\s+\\.ugc-card-owner\\s*\\{[\\s\\S]*?transform:\\s*none\\s*!important/);
+});
