@@ -2,9 +2,9 @@
   "ok": true,
   "configured": true,
   "source": "github-standard-feed-import",
-  "version": "20261218213355493",
-  "generatedAt": "2026-12-18T21:33:55.493Z",
-  "totalProducts": 52173,
+  "version": "20261219034735905",
+  "generatedAt": "2026-12-19T03:47:35.905Z",
+  "totalProducts": 52326,
   "loadedPartnerCount": 7,
   "uniqueDestinationCount": 55,
   "countryCodes": [
@@ -65,13 +65,13 @@
     "ZA"
   ],
   "categoryCounts": {
-    "beauty-skincare": 25167,
+    "beauty-skincare": 25314,
     "personalized-gifts": 1551,
     "bathroom-home": 293,
     "fashion-accessories": 1149,
-    "sleep-mattresses": 97,
+    "sleep-mattresses": 99,
     "phone-accessories": 1846,
-    "travel-mobility": 9782,
+    "travel-mobility": 9786,
     "gaming-office": 289,
     "family-tech": 2,
     "fitness-wellness": 6663,
@@ -79,7 +79,7 @@
     "family-experiences": 17
   },
   "partnerCounts": {
-    "stylevana": 25210,
+    "stylevana": 25363,
     "giftlab": 2426,
     "fntcase": 1620,
     "dowinx-eu": 183,
@@ -280,8 +280,8 @@
       "partnerId": "stylevana",
       "name": "Stylevana",
       "status": "loaded",
-      "rows": 25210,
-      "products": 25210
+      "rows": 25363,
+      "products": 25363
     },
     {
       "partnerId": "fntcase",
