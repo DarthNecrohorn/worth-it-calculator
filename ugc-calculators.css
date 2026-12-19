@@ -3676,3 +3676,21 @@ html[data-worth-it-custom-theme] .ugc-detail-description-editor textarea {
         line-height: 1.15 !important;
     }
 }
+
+
+/* UGC catalogue: four desktop columns, two phone columns, and native touch scrolling. */
+.ugc-sort-tabs {
+    touch-action: pan-x pan-y;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+}
+@media (min-width: 781px) {
+    #ugcCommunitySection #ugcCalculatorGrid.ugc-calculator-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    }
+}
+@media (max-width: 780px) {
+    #ugcCommunitySection #ugcCalculatorGrid.ugc-calculator-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+}
