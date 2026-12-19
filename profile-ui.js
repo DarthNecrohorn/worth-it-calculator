@@ -532,7 +532,7 @@ async function loadWorthItProfileFavorites(worthItId){
 
    const actions=document.createElement("div");actions.className="ugc-card-actions";
    const open=document.createElement("a");open.className="ugc-action-primary";
-   open.href="/calculator/ugc/"+encodeURIComponent(calculatorId);
+   open.href="/calculator/ugc/"+encodeURIComponent(String(item.id||""));
    open.textContent="Open calculator →";
    actions.appendChild(open);card.appendChild(actions);
    host.appendChild(card);
