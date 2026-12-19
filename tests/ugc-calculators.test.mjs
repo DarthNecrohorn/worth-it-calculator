@@ -1136,6 +1136,9 @@ test("Member profile UGC favourites render compact primary-category cards with c
     assert.match(profile, /ugc-subcategory-chip/);
     assert.match(profile, /\.slice\(0,2\)/);
     assert.match(profile, /request!==profileFavoritesRequest/);
+    assert.match(community, /profileGrid\.dataset\.profileIsOwn!=="true"/);
+    assert.match(community, /card\.hidden=!active/);
+    assert.match(community, /#worthItProfileFavouriteCalculators \\.calc-card/);
     assert.doesNotMatch(profile, /ugc-profile-favourite-tag/);
     assert.match(profile, /fullDescription\.length>220\?fullDescription\.slice\(0,217\)\.trimEnd\(\)\+"…"/);
     assert.match(profile, /Made by @/);
