@@ -1232,7 +1232,8 @@ function decorateCard(card){
   return;
  }
  const key=calculatorKey(card);
- if(!key||existing)return;
+ if(!key)return;
+ if(existing){updateFavouriteButton(existing,key);return;}
  const button=document.createElement("button");
  button.type="button";button.className="calc-favorite-toggle";
  button.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();void toggleFavourite(key,button);});
