@@ -3858,3 +3858,76 @@ html[data-worth-it-custom-theme] .ugc-detail-description-editor textarea {
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     }
 }
+
+/* Mobile profile favourites: keep every card row in normal flow. */
+@media (max-width: 640px) {
+    #worthItProfileFavouriteCalculators > .ugc-calculator-card {
+        gap: 8px;
+        padding: 10px !important;
+    }
+    #worthItProfileFavouriteCalculators .ugc-card-head {
+        gap: 4px;
+        padding-right: 42px;
+    }
+    #worthItProfileFavouriteCalculators .ugc-card-title {
+        min-width: 0;
+        width: 100%;
+        padding-right: 0 !important;
+        overflow-wrap: anywhere;
+        word-break: normal;
+    }
+    #worthItProfileFavouriteCalculators .ugc-card-byline {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+        width: 100%;
+        min-width: 0;
+        margin: 0 !important;
+    }
+    #worthItProfileFavouriteCalculators .ugc-card-byline .ugc-card-owner {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        text-overflow: clip;
+        line-height: 1.25;
+    }
+    #worthItProfileFavouriteCalculators .ugc-card-stats {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: center;
+        width: 100%;
+        min-width: 0;
+        gap: 5px 6px;
+    }
+    #worthItProfileFavouriteCalculators .ugc-stat-item {
+        display: inline-flex;
+        align-items: center;
+        min-width: 0;
+        gap: 3px;
+        white-space: nowrap;
+    }
+    #worthItProfileFavouriteCalculators .ugc-stat-count {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+    #worthItProfileFavouriteCalculators .ugc-card-actions {
+        display: flex;
+        align-items: stretch;
+        width: 100%;
+        min-width: 0;
+        margin: 0 !important;
+    }
+    #worthItProfileFavouriteCalculators .ugc-card-actions > a.ugc-action-primary {
+        flex: 1 1 100%;
+        width: 100%;
+        min-width: 0;
+        min-height: 36px;
+        padding: 7px 6px;
+        line-height: 1.2;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+}
