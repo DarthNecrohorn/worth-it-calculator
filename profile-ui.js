@@ -452,7 +452,7 @@ async function loadWorthItProfileBadges(worthItId,isOwn){
 }
 function textBadgeMessage(message){const node=document.createElement("p");node.className="ugc-detail-status";node.textContent=message;return node;}
 const PROFILE_UGC_CATEGORY_LABELS={
- cars:"Cars",money:"Money",technology:"Technology",home:"Home",other:"Other",
+ cars:"Cars",money:"Money",technology:"Technology",home:"Home Costs",other:"Other",
  "car-ownership":"Car ownership","ev-ownership":"Electric vehicles","fuel-costs":"Fuel costs",
  "vehicle-financing":"Car financing","car-insurance":"Insurance","car-maintenance":"Maintenance & repairs",
  "depreciation-resale":"Depreciation & resale","vehicle-comparison":"Vehicle comparisons",
@@ -469,15 +469,17 @@ const PROFILE_UGC_CATEGORY_LABELS={
 };
 function appendProfileUgcStat(host,icon,value,label){
  const amount=Math.max(0,Number(value)||0);
- const item=document.createElement("span");item.className="worth-it-profile-ugc-stat";
+ const item=document.createElement("span");item.className="ugc-stat-item";
  item.title=label+": "+amount;item.setAttribute("aria-label",label+": "+amount);
- const glyph=document.createElement("span");glyph.className="worth-it-profile-ugc-stat-icon";glyph.setAttribute("aria-hidden","true");glyph.textContent=icon;
- const count=document.createElement("strong");count.className="worth-it-profile-ugc-stat-count";count.textContent=String(amount);
+ const glyph=document.createElement("span");glyph.className="ugc-stat-icon";glyph.setAttribute("aria-hidden","true");glyph.textContent=icon;
+ const count=document.createElement("span");count.className="ugc-stat-count";count.textContent=String(amount);
  item.append(glyph,count);host.appendChild(item);
 }
 async function loadWorthItProfileFavorites(worthItId){
  const section=$("worthItProfileFavouritesSection"),host=$("worthItProfileFavouriteCalculators"),empty=$("worthItProfileFavouritesEmpty");
  if(!section||!host)return;
+ host.dataset.profileOwnerId=String(worthItId);
+ host.dataset.profileIsOwn=String(Boolean(currentDisplayedProfileIsOwn&&Number(currentDisplayedProfileId)===Number(worthItId)));
  host.replaceChildren();section.hidden=true;if(empty)empty.hidden=true;
  try{
   const result=await client().rpc("get_worth_it_profile_favorite_calculators",{p_worth_it_id:Number(worthItId)});
@@ -485,42 +487,54 @@ async function loadWorthItProfileFavorites(worthItId){
   const rows=Array.isArray(result.data)?result.data:[];
   if(!rows.length){section.hidden=false;if(empty)empty.hidden=false;return;}
   rows.forEach(item=>{
-   const card=document.createElement("article");card.className="worth-it-profile-favourite-card";
-   const head=document.createElement("div");head.className="worth-it-profile-favourite-head";
+   const calculatorId=String(item.id||"").trim();
+   if(!calculatorId)return;
+   const card=document.createElement("article");
+   card.className="calc-card ugc-calculator-card";
+   card.dataset.calculatorOrigin="ugc";
+   card.dataset.ugcId=calculatorId;
+
+   const head=document.createElement("div");head.className="ugc-card-head";
    const number=Number(item.calculator_number);
    if(Number.isSafeInteger(number)&&number>=51){
-    const idTag=document.createElement("span");idTag.className="worth-it-profile-favourite-number";idTag.textContent="#"+number;head.appendChild(idTag);
+    const idTag=document.createElement("span");idTag.className="ugc-number";idTag.textContent="#"+number;head.appendChild(idTag);
    }
-   const category=document.createElement("span");category.className="worth-it-profile-favourite-category";
-   category.textContent=PROFILE_UGC_CATEGORY_LABELS[item.category]||"Other";head.appendChild(category);
+   const category=document.createElement("span");category.className="ugc-category";
+   category.textContent=PROFILE_UGC_CATEGORY_LABELS[item.category]||"Other";
+   head.appendChild(category);
    card.appendChild(head);
 
-   const title=document.createElement("h3");title.className="worth-it-profile-favourite-title";
-   title.textContent=String(item.title||"Community calculator");card.appendChild(title);
-   const description=document.createElement("p");description.className="worth-it-profile-favourite-description";
-   const fullDescription=String(item.description||"No description provided.").trim();
-   description.textContent=fullDescription.length>220?fullDescription.slice(0,217).trimEnd()+"…":fullDescription;
+   const title=document.createElement("h3");title.className="ugc-card-title";
+   title.textContent=String(item.title||"Untitled calculator");card.appendChild(title);
+   const fullDescription=String(item.description||"").trim().replace(/\\s+/g," ");
+   const description=document.createElement("p");description.className="ugc-card-description";
+   description.textContent=fullDescription||"No description provided.";
+   if(fullDescription)description.title=fullDescription;
    card.appendChild(description);
-   card.appendChild(textBadgeMessage("Open calculator to see all the info →")).classList.add("worth-it-profile-favourite-more");
+   const more=document.createElement("p");more.className="ugc-card-more";
+   more.textContent="Open calculator to see all the info →";card.appendChild(more);
 
    const ownerUsername=String(item.owner_username||"").trim().replace(/^@+/,"");
    const ownerLabel=ownerUsername?"Made by @"+ownerUsername:"Made by Worth It member";
-   const owner=document.createElement("a");owner.className="worth-it-profile-favourite-owner";
+   const owner=document.createElement("a");owner.className="ugc-card-owner";
    owner.textContent=ownerLabel;owner.setAttribute("aria-label",ownerLabel);
    owner.href=item.owner_worth_it_id?"/profile/"+encodeURIComponent(String(item.owner_worth_it_id)):"#";
    if(!item.owner_worth_it_id)owner.addEventListener("click",event=>event.preventDefault());
-   card.appendChild(owner);
+   const byline=document.createElement("div");byline.className="ugc-card-byline";
+   byline.appendChild(owner);
 
-   const stats=document.createElement("div");stats.className="worth-it-profile-favourite-stats";
+   const stats=document.createElement("div");stats.className="ugc-card-stats";
    appendProfileUgcStat(stats,"👁",item.views,"Views");
    appendProfileUgcStat(stats,"👍",item.likes,"Likes");
    appendProfileUgcStat(stats,"★",item.favorites,"Favourites");
    appendProfileUgcStat(stats,"👎",item.dislikes,"Dislikes");
-   card.appendChild(stats);
+   byline.appendChild(stats);card.appendChild(byline);
 
-   const open=document.createElement("a");open.className="worth-it-profile-favourite-open";
-   open.href="/calculator/ugc/"+encodeURIComponent(String(item.id||""));
-   open.textContent="Open calculator →";card.appendChild(open);
+   const actions=document.createElement("div");actions.className="ugc-card-actions";
+   const open=document.createElement("a");open.className="ugc-action-primary";
+   open.href="/calculator/ugc/"+encodeURIComponent(calculatorId);
+   open.textContent="Open calculator →";
+   actions.appendChild(open);card.appendChild(actions);
    host.appendChild(card);
   });
   section.hidden=false;
