@@ -40,7 +40,8 @@ test("phone profile favourites reuse two-column UGC cards without a nested two-r
     assert.match(profileCards, /@media\s*\(max-width:\s*780px\)[\s\S]*?grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)\s*!important/);
     assert.match(ugc, /@media\s*\(max-width:\s*640px\)[\s\S]*?\.worth-it-profile-favourite-grid\s*\{[\s\S]*?grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)\s*!important/);
     assert.doesNotMatch(profileCards, /max-height:\s*100cqw/);
-    const phoneMatch = ugc.slice(ugc.lastIndexOf("/* Profile favourites match the phone catalogue card"));
+    const phoneMatchStart = ugc.lastIndexOf("/* Profile favourites match the phone catalogue card");
+    const phoneMatch = ugc.slice(phoneMatchStart);
     assert.match(phoneMatch, /#worthItProfileFavouriteCalculators\s+\.ugc-card-description\s*\{[\s\S]*?display:\s*-webkit-box !important[\s\S]*?-webkit-line-clamp:\s*2 !important/);
     assert.match(phoneMatch, /#worthItProfileFavouriteCalculators\s+\.ugc-card-more\s*\{[\s\S]*?display:\s*none !important/);
     assert.match(phoneMatch, /#worthItProfileFavouriteCalculators\s+\.ugc-card-stats\s*\{[\s\S]*?flex-wrap:\s*nowrap !important/);
