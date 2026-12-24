@@ -283,6 +283,82 @@ function dedupeThemeContrastSamples(samples){
   seen.add(key);return true;
  }).slice(0,24);
 }
+function themeCssColourTokens(value){
+ const input=String(value||"");
+ const tokens=[];
+ for(let index=0;index<input.length;){
+  if(input[index]==="#"){
+   const hex=input.slice(index).match(/^#[0-9a-f]{3,8}\b/i);
+   if(hex){tokens.push(hex[0]);index+=hex[0].length;continue;}
+  }
+  const fn=input.slice(index).match(/^(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color-mix|color|var)\s*\(/i);
+  if(fn){
+   const opening=index+fn[0].indexOf("(");
+   let depth=0,finish=-1;
+   for(let cursor=opening;cursor<input.length;cursor++){
+    if(input[cursor]==="(")depth++;
+    else if(input[cursor]===")"){
+     depth--;
+     if(depth===0){finish=cursor+1;break;}
+    }
+   }
+   if(finish>index){tokens.push(input.slice(index,finish));index=finish;continue;}
+  }
+  index++;
+ }
+ const named=input.match(/\b(?:transparent|currentcolor|black|white|red|blue|green|yellow|orange|purple|gray|grey|silver|navy|teal|lime|fuchsia|aqua|maroon|olive|rebeccapurple)\b/gi)||[];
+ tokens.push(...named);
+ return Array.from(new Set(tokens));
+}
+function themeResolveCssColour(value,context,cache){
+ const token=String(value||"").trim();
+ if(!token)return null;
+ const colourCache=cache?(cache.cssColours||(cache.cssColours=new Map())):null;
+ if(colourCache?.has(token))return colourCache.get(token);
+ let colour=parseThemeCssColor(token);
+ if(!colour&&token.toLowerCase()==="transparent")colour={r:0,g:0,b:0,a:0};
+ if(!colour&&typeof document!=="undefined"&&typeof window!=="undefined"&&document.createElement){
+  let probe=null,host=null;
+  try{
+   probe=document.createElement("span");
+   probe.setAttribute("aria-hidden","true");
+   probe.style.position="absolute";
+   probe.style.visibility="hidden";
+   probe.style.pointerEvents="none";
+   probe.style.width="0";
+   probe.style.height="0";
+   probe.style.color=token;
+   if(probe.style.color){
+    const tag=String(context?.tagName||"").toUpperCase();
+    host=context?.appendChild&&!["INPUT","IMG","BR","HR","META","LINK","SVG","PATH","CIRCLE","RECT","LINE","POLYLINE","POLYGON","ELLIPSE"].includes(tag)
+     ?context
+     :(context?.parentElement||document.body||document.documentElement);
+    host?.appendChild(probe);
+    if(probe.isConnected)colour=parseThemeCssColor(window.getComputedStyle(probe).color);
+   }
+  }catch(_){}
+  finally{if(probe?.parentNode)probe.parentNode.removeChild(probe);}
+ }
+ if(colourCache)colourCache.set(token,colour);
+ return colour;
+}
+function themeBackgroundImageSamples(element,image,samples,cache){
+ const source=String(image||"none").trim();
+ if(!source||source==="none")return samples;
+ // A photographic or otherwise external image has no dependable CSS colour sample.
+ if(/\burl\s*\(/i.test(source))return null;
+ const tokens=themeCssColourTokens(source);
+ const layers=tokens.map(token=>themeResolveCssColour(token,element,cache)).filter(Boolean);
+ // Never fall back to an ancestor's colour when a visible gradient is unknown:
+ // that would confidently choose black or white against the wrong surface.
+ if(!layers.length)return null;
+ const result=[];
+ for(const background of samples){
+  layers.forEach(layer=>result.push(compositeThemeColour(layer,background)));
+  if(layers.some(layer=>layer.a<0.999))result.push(background);
+ }
+ return dedupeThemeContrastSamples(result);
+}
 function themeBackgroundSamplesForElement(element,cache){
  if(cache.has(element))return cache.get(element);
  const parent=element.parentElement;
@@ -296,13 +372,8 @@ function themeBackgroundSamplesForElement(element,cache){
  const style=window.getComputedStyle(element);
  const ownBackground=parseThemeCssColor(style.backgroundColor);
  if(ownBackground&&ownBackground.a>0)samples=samples.map(background=>compositeThemeColour(ownBackground,background));
- const image=String(style.backgroundImage||"none");
- if(image!=="none"){
-  if(/\burl\s*\(/i.test(image)){cache.set(element,null);return null;}
-  const tokens=image.match(/rgba?\([^)]*\)|#[0-9a-f]{3,8}\b/gi)||[];
-  const layers=tokens.map(parseThemeCssColor).filter(Boolean);
-  if(layers.length)samples=dedupeThemeContrastSamples(samples.flatMap(background=>layers.map(layer=>compositeThemeColour(layer,background))));
- }
+ samples=themeBackgroundImageSamples(element,style.backgroundImage,samples,cache);
+ if(!samples||!samples.length){cache.set(element,null);return null;}
  samples=dedupeThemeContrastSamples(samples);
  cache.set(element,samples.length?samples:null);
  return samples.length?samples:null;
@@ -314,14 +385,8 @@ function themePseudoBackgroundSamples(element,pseudo,cache){
  let samples=base;
  const ownBackground=parseThemeCssColor(style.backgroundColor);
  if(ownBackground&&ownBackground.a>0)samples=samples.map(background=>compositeThemeColour(ownBackground,background));
- const image=String(style.backgroundImage||"none");
- if(image!=="none"){
-  if(/\burl\s*\(/i.test(image))return null;
-  const tokens=image.match(/rgba?\([^)]*\)|#[0-9a-f]{3,8}\b/gi)||[];
-  const layers=tokens.map(parseThemeCssColor).filter(Boolean);
-  if(layers.length)samples=dedupeThemeContrastSamples(samples.flatMap(background=>layers.map(layer=>compositeThemeColour(layer,background))));
- }
- return samples;
+ samples=themeBackgroundImageSamples(element,style.backgroundImage,samples,cache);
+ return samples&&samples.length?dedupeThemeContrastSamples(samples):null;
 }
 function themeContrastOriginalValue(element,key,currentValue){
  let values=themeContrastOriginals.get(element);
@@ -359,8 +424,13 @@ function scanThemeContrastSubtree(root){
  if(!root||root.nodeType!==1)return;
  const cache=new Map();
  const elements=[];
+ const pendingCorrections=[];
+ const pendingRemovals=[];
  if(root.matches?.("*"))elements.push(root);
  if(root.querySelectorAll)elements.push(...root.querySelectorAll("*"));
+ // Snapshot every foreground and its rendered surface before changing any marker.
+ // Applying a parent correction during collection would alter inherited text/currentColor
+ // on descendants and SVG paths later in this same scan.
  for(const element of elements){
   const tag=String(element.tagName||"").toUpperCase();
   if(["SCRIPT","STYLE","NOSCRIPT","TEMPLATE"].includes(tag))continue;
@@ -368,51 +438,71 @@ function scanThemeContrastSubtree(root){
   try{visibilityStyle=window.getComputedStyle(element);}catch(_){continue;}
   const visible=visibilityStyle&&visibilityStyle.display!=="none"&&visibilityStyle.visibility!=="hidden"&&!element.closest?.("[hidden],[aria-hidden='true']");
   if(!visible){
-   ["data-wt-auto-contrast","data-wt-auto-contrast-before","data-wt-auto-contrast-after","data-wt-auto-contrast-placeholder"].forEach(attribute=>element.removeAttribute?.(attribute));
+   pendingRemovals.push({element,attributes:["data-wt-auto-contrast","data-wt-auto-contrast-before","data-wt-auto-contrast-after","data-wt-auto-contrast-placeholder"]});
    continue;
   }
   if(themeElementHasReadableText(element)){
-   const textStyle=visibilityStyle;
-   const foreground=themeContrastOriginalValue(element,"text",textStyle.color);
+   const foreground=themeContrastOriginalValue(element,"text",visibilityStyle.color);
    const backgrounds=themeBackgroundSamplesForElement(element,cache);
-   updateThemeContrastMarker(element,"data-wt-auto-contrast",foreground,backgrounds,textStyle.opacity);
+   pendingCorrections.push({element,attribute:"data-wt-auto-contrast",foreground,backgrounds,opacity:visibilityStyle.opacity});
   }else if(element.hasAttribute("data-wt-auto-contrast")){
-   element.removeAttribute("data-wt-auto-contrast");
+   pendingRemovals.push({element,attributes:["data-wt-auto-contrast"]});
   }
   const pseudoCandidates=[];
   if(element.classList?.length||element.hasAttribute("role")||tag==="BUTTON"||tag==="A")pseudoCandidates.push("::before","::after");
   if((tag==="INPUT"||tag==="TEXTAREA")&&element.hasAttribute("placeholder"))pseudoCandidates.push("::placeholder");
-  if(!pseudoCandidates.includes("::before"))element.removeAttribute("data-wt-auto-contrast-before");
-  if(!pseudoCandidates.includes("::after"))element.removeAttribute("data-wt-auto-contrast-after");
-  if(!pseudoCandidates.includes("::placeholder"))element.removeAttribute("data-wt-auto-contrast-placeholder");
+  if(!pseudoCandidates.includes("::before"))pendingRemovals.push({element,attributes:["data-wt-auto-contrast-before"]});
+  if(!pseudoCandidates.includes("::after"))pendingRemovals.push({element,attributes:["data-wt-auto-contrast-after"]});
+  if(!pseudoCandidates.includes("::placeholder"))pendingRemovals.push({element,attributes:["data-wt-auto-contrast-placeholder"]});
   for(const pseudo of pseudoCandidates){
    const attribute=pseudo==="::before"?"data-wt-auto-contrast-before":pseudo==="::after"?"data-wt-auto-contrast-after":"data-wt-auto-contrast-placeholder";
    try{
     const initialPseudoStyle=window.getComputedStyle(element,pseudo);
     const content=String(initialPseudoStyle.content||"");
-    if(pseudo==="::placeholder"&&!element.hasAttribute("placeholder")){element.removeAttribute(attribute);continue;}
+    if(pseudo==="::placeholder"&&!element.hasAttribute("placeholder")){
+     pendingRemovals.push({element,attributes:[attribute]});continue;
+    }
     if(pseudo!=="::placeholder"&&(!content||content==="none"||content==="normal"||content==='""'||content==="''")){
-     element.removeAttribute(attribute);continue;
+     pendingRemovals.push({element,attributes:[attribute]});continue;
     }
     const key=pseudo.slice(2);
     const foreground=themeContrastOriginalValue(element,key,initialPseudoStyle.color);
-    updateThemeContrastMarker(element,attribute,foreground,themePseudoBackgroundSamples(element,pseudo,cache),initialPseudoStyle.opacity);
-   }catch(_){element.removeAttribute(attribute);}
+    const backgrounds=themePseudoBackgroundSamples(element,pseudo,cache);
+    pendingCorrections.push({element,attribute,foreground,backgrounds,opacity:initialPseudoStyle.opacity});
+   }catch(_){pendingRemovals.push({element,attributes:[attribute]});}
   }
  }
  const shapes=root.matches?.("svg path,svg circle,svg rect,svg line,svg polyline,svg polygon,svg ellipse")?[root]:[];
  if(root.querySelectorAll)shapes.push(...root.querySelectorAll("svg path,svg circle,svg rect,svg line,svg polyline,svg polygon,svg ellipse"));
  for(const shape of shapes){
-  const style=window.getComputedStyle(shape);
+  let style;
+  try{style=window.getComputedStyle(shape);}catch(_){continue;}
+  const visible=style&&style.display!=="none"&&style.visibility!=="hidden"&&!shape.closest?.("[hidden],[aria-hidden='true']");
+  if(!visible){
+   pendingRemovals.push({element:shape,attributes:["data-wt-auto-contrast-fill","data-wt-auto-contrast-stroke"]});
+   continue;
+  }
   const backgrounds=themeBackgroundSamplesForElement(shape,cache);
   if(style.fill&&style.fill!=="none"&&!/url\s*\(/i.test(style.fill)){
    const foreground=themeContrastOriginalValue(shape,"fill",style.fill);
-   updateThemeContrastMarker(shape,"data-wt-auto-contrast-fill",foreground,backgrounds,style.fillOpacity);
+   pendingCorrections.push({element:shape,attribute:"data-wt-auto-contrast-fill",foreground,backgrounds,opacity:style.fillOpacity});
+  }else{
+   pendingRemovals.push({element:shape,attributes:["data-wt-auto-contrast-fill"]});
   }
   if(style.stroke&&style.stroke!=="none"&&!/url\s*\(/i.test(style.stroke)){
    const foreground=themeContrastOriginalValue(shape,"stroke",style.stroke);
-   updateThemeContrastMarker(shape,"data-wt-auto-contrast-stroke",foreground,backgrounds,style.strokeOpacity);
+   pendingCorrections.push({element:shape,attribute:"data-wt-auto-contrast-stroke",foreground,backgrounds,opacity:style.strokeOpacity});
+  }else{
+   pendingRemovals.push({element:shape,attributes:["data-wt-auto-contrast-stroke"]});
   }
+ }
+ // Only mutate the DOM after text, pseudo-elements and all SVG shapes have
+ // been measured from the same uncorrected computed-style snapshot.
+ for(const removal of pendingRemovals){
+  removal.attributes.forEach(attribute=>removal.element.removeAttribute(attribute));
+ }
+ for(const correction of pendingCorrections){
+  updateThemeContrastMarker(correction.element,correction.attribute,correction.foreground,correction.backgrounds,correction.opacity);
  }
 }
 function clearThemeContrastMarkers(){
