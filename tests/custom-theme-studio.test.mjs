@@ -128,6 +128,19 @@ test("Owner access is permanent while subscriptions are required for other plans
 });
 
 test("switching accounts clears the previous user's theme library before wallet verification", () => {
+    const helper = js.match(/function resetThemeLibraryAccessForAccountSwitch\(nextUserId\)\s*\{([\s\S]*?)\n\}/)?.[1] || "";
+    assert.ok(helper, "a dedicated account-switch cleanup exists");
+    for (const expected of [
+        "themeUserId=String(nextUserId||\"\")",
+        "++themeLibraryRequest",
+        "themeLibraryItems=[]",
+        "themeEntitled=false",
+        "themeEntitlementResolved=false",
+        "themeBootAccess=null",
+        "updateThemeAccessUI()",
+        "renderThemeLibrary()"
+    ]) assert.ok(helper.includes(expected), "account-switch cleanup must include " + expected);
+
     const start = js.indexOf("async function loadThemeForSession(){");
     const end = js.indexOf("\n}\nfunction releaseInitialThemeCover", start);
     assert.ok(start >= 0 && end > start, "theme session hydration function exists");
@@ -135,12 +148,10 @@ test("switching accounts clears the previous user's theme library before wallet 
     const switchAt = session.indexOf("if(previousThemeUserId&&previousThemeUserId!==userId){");
     const walletAt = session.indexOf("wallet=await window.refreshWorthItCalcWallet");
     assert.ok(switchAt >= 0 && walletAt > switchAt, "account change is handled before the new wallet request");
-    const transition = session.slice(switchAt, walletAt);
-    assert.ok(transition.includes("++themeLibraryRequest"));
-    assert.ok(transition.includes("themeLibraryItems=[]"));
-    assert.ok(transition.includes("themeEntitled=false"));
-    assert.ok(transition.includes("themeEntitlementResolved=false"));
-    assert.ok(transition.includes("themeBootAccess=null"));
-    assert.ok(transition.includes("updateThemeAccessUI()"));
-    assert.ok(transition.includes("renderThemeLibrary()"));
+    assert.ok(session.slice(switchAt, walletAt).includes("resetThemeLibraryAccessForAccountSwitch(userId)"));
+
+    const authListener = js.match(/onAuthStateChange\(\(_event,session\)=>\{([\s\S]*?)\n \}\);/)?.[1] || "";
+    assert.ok(authListener, "Supabase auth listener receives the next session");
+    assert.ok(authListener.indexOf("resetThemeLibraryAccessForAccountSwitch(nextUserId)") < authListener.indexOf("setTimeout("),
+        "private rows are cleared synchronously before asynchronous session refresh");
 });
