@@ -9,7 +9,7 @@ const settings = readFileSync(new URL("../settings.js", import.meta.url), "utf8"
 
 test("a returning Premium member's saved theme is applied synchronously before first paint", () => {
     const start = html.indexOf("function applyCachedThemeBootSnapshot");
-    const end = html.indexOf("    try {", start);
+    const end = html.indexOf("\n    try {", start);
     const boot = html.slice(start, end);
     assert.ok(start >= 0 && end > start, "the synchronous first-paint snapshot reader exists");
     assert.match(boot, /snapshot\.version !== 1/);
@@ -265,7 +265,7 @@ test("the paired first-paint snapshot change refreshes the cached Custom Theme s
 
 test("the first-paint boot snapshot accepts normalized themes against the last verified commit or legacy cache fields", () => {
     const start = html.indexOf("function applyCachedThemeBootSnapshot");
-    const end = html.indexOf("    try {", start);
+    const end = html.indexOf("\n    try {", start);
     const boot = html.slice(start, end);
     assert.match(boot, /worthItCustomThemeCommit:v1:/);
     assert.match(boot, /const referenceTheme = committedTheme \|\| cachedTheme/);
