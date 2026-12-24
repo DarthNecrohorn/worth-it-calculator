@@ -385,12 +385,12 @@ function renderThemeQualityCheck(theme){
  const note=document.createElement("p");note.textContent="Checks four key text/background pairs against WCAG AA 4.5:1. Readable fallbacks are applied where needed; this is not a full accessibility audit.";
  host.replaceChildren(summary,meter,note);
 }
-function recentThemeColours(){try{const values=JSON.parse(readLocal(THEME_RECENT_KEY)||"[]");return Array.isArray(values)?values.filter(validHex).slice(0,10):[];}catch(_){return [];}}
+function recentThemeColours(){try{const values=JSON.parse(readLocal(THEME_RECENT_KEY)||"[]");if(!Array.isArray(values))return [];const seen=new Set();return values.filter(validHex).map(value=>String(value).toUpperCase()).filter(value=>{if(seen.has(value))return false;seen.add(value);return true;}).slice(0,10);}catch(_){return [];}}
 function rememberRecentThemeColour(value){if(!validHex(value))return;const colour=String(value).toUpperCase();writeLocal(THEME_RECENT_KEY,JSON.stringify([colour,...recentThemeColours().filter(item=>item!==colour)].slice(0,10)));renderRecentThemeColours();}
 function renderRecentThemeColours(){
  const host=$("worthItThemeRecentColours");if(!host)return;host.replaceChildren();const values=recentThemeColours();
  if(!values.length){const empty=document.createElement("span");empty.className="worth-it-theme-recent-empty";empty.textContent="Your recently used colours will appear here.";host.appendChild(empty);return;}
- values.forEach(value=>{const button=document.createElement("button");button.type="button";button.className="worth-it-theme-recent-swatch";button.style.backgroundColor=value;button.title=value;button.setAttribute("aria-label","Use recent colour "+value);button.addEventListener("click",()=>{const input=$(lastActiveThemeColorId)||$("worthItThemePrimary");if(!input)return;recordThemeHistory(activeTheme);input.value=value;const hex=$(input.id+"Hex");if(hex)hex.value=value;applyTheme(readThemeFromForm());themePreviewActive=true;});host.appendChild(button);});
+ values.forEach(value=>{const button=document.createElement("button");button.type="button";button.className="worth-it-theme-recent-swatch";button.style.setProperty("--worth-it-recent-swatch-color",value);button.style.setProperty("background-color",value,"important");button.style.setProperty("background-image","none","important");button.title=value;button.dataset.recentColour=value;button.setAttribute("aria-label","Use recent colour "+value);button.addEventListener("click",()=>{const input=$(lastActiveThemeColorId)||$("worthItThemePrimary");if(!input)return;recordThemeHistory(activeTheme);input.value=button.dataset.recentColour;const hex=$(input.id+"Hex");if(hex)hex.value=button.dataset.recentColour;applyTheme(readThemeFromForm());themePreviewActive=true;});host.appendChild(button);});
 }
 function setMoreThemePresetsExpanded(expanded){
  themeExtraPresetsExpanded=Boolean(expanded);
@@ -469,7 +469,8 @@ function generateMatchingThemePalette(){
  const dark=contrastRatio("#FFFFFF",theme.background)>=contrastRatio("#000000",theme.background);
  const background=dark?"#080D1A":"#F6F8FC",surface=dark?"#141D30":"#FFFFFF";
  const next=cleanTheme({...theme,
-  primary:hslToHex(hue,Math.max(48,Math.min(82,saturation)),dark?64:46),
+  // Keep the user-selected Primary accent exactly; derive the supporting colours from its hue.
+  primary:theme.primary,
   secondary:hslToHex(hue+156,Math.max(52,Math.min(78,saturation+4)),dark?62:43),
   hover:hslToHex(hue,Math.max(48,Math.min(82,saturation)),dark?73:38),
   header:dark?hslToHex(hue,42,13):"#FFFFFF",background,surface,
@@ -1774,7 +1775,7 @@ function init(){
   themeSettingsOpen=true;
   recordThemeHistory(activeTheme);
   const theme=readThemeFromForm();
-  recordThemeHistory(activeTheme);applyTheme(theme);themePreviewActive=true;
+  applyTheme(theme);themePreviewActive=true;
   setThemeStatus(themeEntitled
    ?"Live preview. Save your complete theme to keep all colours and styles active across Worth It; leaving without saving restores your saved design."
    :"Free live preview. Try colours, fonts, heading styles, buttons and corners. Your preview resets when you leave Settings; Premium Lite and Premium members can save it.",false);
