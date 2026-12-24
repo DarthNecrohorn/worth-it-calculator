@@ -12,6 +12,7 @@ test("dark/light theme and the standard UI scale initialize before content is pa
     assert.match(html, /bootThemeMode = localStorage\.getItem\("worthItTheme"\) === "light" \? "light" : "dark"/);
     assert.match(html, /const snapshotMode = themeModeForBackground\(snapshotBackground\)/);
     assert.match(html, /root\.dataset\.theme = bootThemeMode/);
+    assert.match(html, /root\.style\.setProperty\("--worth-it-theme-color-scheme", bootThemeMode\)/);
     assert.doesNotMatch(html, /root\.dataset\.theme = localStorage\.getItem\("worthItTheme"\)/);
     assert.match(html, /document\.documentElement\.dataset\.uiScale = "normal"/);
     assert.match(settings, /function setUIScale\(\)\s*\{[\s\S]*?setProperty\("--ui-scale", "1"\)[\s\S]*?dataset\.uiScale = "normal"/);
