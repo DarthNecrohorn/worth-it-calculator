@@ -258,6 +258,9 @@ function updateThemeAccessUI(){
  const librarySave=$("worthItThemeLibrarySaveButton"),activeStatus=$("worthItThemeActiveStatus");
  if(librarySave)librarySave.textContent=themeEntitled?"Save to My Themes":"Unlock to save to My Themes";
  if(activeStatus)activeStatus.textContent=themeEntitled?"Premium access active · Saved themes available":"Temporary preview only · Saved themes require active Premium";
+ const librarySave=$("worthItThemeLibrarySaveButton"),activeStatus=$("worthItThemeActiveStatus");
+ if(librarySave)librarySave.textContent=themeEntitled?"Save to My Themes":"Unlock to save to My Themes";
+ if(activeStatus)activeStatus.textContent=themeEntitled?"Premium access active · Saved themes available":"Temporary preview only · Saved themes require active Premium";
  if(save)save.textContent=themeEntitled?"Save my theme":"Unlock to save →";
  if(previewLabel)previewLabel.textContent=themeEntitled?"Live preview · Save to keep it active":"Free live preview · Save with Premium";
  if(reset)reset.textContent=themeEntitled?"Restore default theme":"Reset preview theme";
@@ -963,7 +966,7 @@ async function loadThemeForSession(){
   return;
  }
  if(!userId){
-  themeRemoteAvailable=false;themeEntitled=false;themeEntitlementResolved=true;themeBootAccess=null;savedTheme=DEFAULT_THEME;
+  themeRemoteAvailable=false;themeEntitled=false;themeEntitlementResolved=true;themeBootAccess=null;savedTheme=DEFAULT_THEME;themeLibraryItems=[];renderThemeLibrary();
   updateThemeAccessUI();applyTheme(livePreview||DEFAULT_THEME);
   setThemeStatus("You can preview all Custom Theme options here. Sign in with Premium Lite or Premium to save a theme.",false);
   return;
@@ -1013,6 +1016,7 @@ async function loadThemeForSession(){
  themeEntitled=hasPremiumThemeAccess(wallet);
  themeEntitlementResolved=true;
  updateThemeAccessUI();
+ void loadThemeLibrary(userId);
  if(!themeEntitled){
   const hadSavedTheme=Boolean(readLocal(scopedKey(THEME_KEY,userId)));
   const freePreview=livePreview&&!livePreviewMatchesSavedTheme?livePreview:null;
@@ -1695,6 +1699,9 @@ window.setWorthItCustomThemeSettingsOpen=function(isOpen){
 function init(){
  installFavouriteFilter();
  $("worthItThemeSaveButton")?.addEventListener("click",saveCustomTheme);
+ $("worthItThemeLibrarySaveButton")?.addEventListener("click",()=>{void saveThemeToLibrary();});
+ $("worthItThemeGeneratePalette")?.addEventListener("click",generateMatchingThemePalette);
+ setupThemeStudioTabs();
  $("worthItThemeResetButton")?.addEventListener("click",resetCustomTheme);
  $("worthItThemeUndoButton")?.addEventListener("click",undoThemeChanges);
  $("worthItThemeRandomPalette")?.addEventListener("click",()=>{
