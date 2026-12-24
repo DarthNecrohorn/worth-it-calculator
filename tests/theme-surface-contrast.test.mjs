@@ -50,7 +50,7 @@ test("per-surface fallback preserves readable Kyoto Moss text and corrects dark 
 
 test("visible input action buttons are included in the real per-element contrast scan", () => {
     const source = extractFunction("themeElementHasReadableText") +
-        "\\n({ themeElementHasReadableText })";
+        "\n({ themeElementHasReadableText })";
     const { themeElementHasReadableText } = vm.runInNewContext(source, { String, Array });
 
     const input = type => ({
