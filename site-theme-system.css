@@ -2685,3 +2685,23 @@ html[data-worth-it-custom-theme] body svg [data-wt-auto-contrast-stroke="dark"]:
     stroke: #000000 !important;
 }
 
+html[data-worth-it-custom-theme] body [data-wt-auto-contrast="preserve"]:not(#worth-it-contrast-priority) {
+    color: var(--wt-auto-contrast-original-text) !important;
+}
+html[data-worth-it-custom-theme] body [data-wt-auto-contrast-before="preserve"]:not(#worth-it-contrast-priority)::before {
+    color: var(--wt-auto-contrast-original-before) !important;
+}
+html[data-worth-it-custom-theme] body [data-wt-auto-contrast-after="preserve"]:not(#worth-it-contrast-priority)::after {
+    color: var(--wt-auto-contrast-original-after) !important;
+}
+html[data-worth-it-custom-theme] body [data-wt-auto-contrast-placeholder="preserve"]:not(#worth-it-contrast-priority)::placeholder {
+    color: var(--wt-auto-contrast-original-placeholder) !important;
+    opacity: 1 !important;
+}
+html[data-worth-it-custom-theme] body svg [data-wt-auto-contrast-fill="preserve"]:not(#worth-it-contrast-priority) {
+    fill: var(--wt-auto-contrast-original-fill) !important;
+}
+html[data-worth-it-custom-theme] body svg [data-wt-auto-contrast-stroke="preserve"]:not(#worth-it-contrast-priority) {
+    stroke: var(--wt-auto-contrast-original-stroke) !important;
+}
+

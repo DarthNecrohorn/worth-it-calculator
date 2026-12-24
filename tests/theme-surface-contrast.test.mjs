@@ -109,7 +109,8 @@ test("first-paint contrast is recalculated after the hidden hydration cover is r
 });
 
 test("the guard avoids guessing over image-backed surfaces and is removed when Custom Theme is disabled", () => {
-    assert.ok(js.includes("if(/\\burl\\s*\\(/i.test(image)){cache.set(element,null);return null;}"));
+    assert.match(js, /function themeBackgroundImageSamples\(element,image,samples,cache\)/);
+    assert.ok(js.includes("if(/\\burl\\s*\\(/i.test(source))return null;"));
     assert.match(js, /function disableThemeContrastGuard\(\)/);
     assert.match(js, /clearThemeContrastMarkers\(\)/);
     assert.match(js, /themeContrastObserver\.disconnect\(\)/);
@@ -119,7 +120,7 @@ test("the guard avoids guessing over image-backed surfaces and is removed when C
 test("contrast scans preserve the original foreground and never toggle correction markers to read styles", () => {
     assert.match(js, /let themeContrastOriginals = new WeakMap\(\);/);
     assert.match(js, /function themeContrastOriginalValue\(element,key,currentValue\)/);
-    assert.match(js, /themeContrastOriginalValue\(element,"text",textStyle\.color\)/);
+    assert.match(js, /themeContrastOriginalValue\(element,"text",visibilityStyle\.color\)/);
     assert.match(js, /themeContrastOriginalValue\(element,key,initialPseudoStyle\.color\)/);
     assert.doesNotMatch(js, /if\(hadMarker\)element\.removeAttribute\("data-wt-auto-contrast"\)/);
     assert.doesNotMatch(js, /if\(hadMarker\)element\.removeAttribute\(attribute\)/);
@@ -141,4 +142,74 @@ test("switching Custom Themes freezes CSS transitions and performs one immediate
     assert.ok(release > scan, "restore normal transitions only after contrast correction");
 
     assert.match(systemCss, /html\[data-wt-theme-contrast-refreshing\] body\s*,[\s\S]*?html\[data-wt-theme-contrast-refreshing\] body \*::after\s*\{\s*transition:\s*none !important;/);
+});
+
+test("the contrast scanner snapshots text, pseudo-elements and SVG colours before applying any correction", () => {
+    const scan = extractFunction("scanThemeContrastSubtree");
+    const snapshotStart = scan.indexOf("const pendingCorrections=[]");
+    const textSnapshot = scan.indexOf('pendingCorrections.push({element,attribute:"data-wt-auto-contrast"');
+    const svgSnapshot = scan.indexOf("window.getComputedStyle(shape)");
+    const applyRemovals = scan.indexOf("for(const removal of pendingRemovals)");
+    const applyCorrections = scan.indexOf("updateThemeContrastMarker(correction.element");
+
+    assert.ok(snapshotStart >= 0 && textSnapshot > snapshotStart, "text colours are queued, not applied during traversal");
+    assert.ok(svgSnapshot > textSnapshot && svgSnapshot < applyRemovals, "SVG fill and stroke are measured before any marker is written");
+    assert.ok(applyRemovals > svgSnapshot && applyCorrections > applyRemovals, "DOM corrections happen only after the complete snapshot");
+    assert.ok(scan.indexOf("clearThemeContrastMarker(removal.element") > applyRemovals, "stale markers are also removed after measurement");
+});
+
+test("gradient background parsing recognises nested color-mix and CSS variable stops", () => {
+    const source = extractFunction("themeCssColourTokens") + "\n({ themeCssColourTokens })";
+    const { themeCssColourTokens } = vm.runInNewContext(source, { String, Array, Set });
+    const tokens = themeCssColourTokens(
+        "radial-gradient(ellipse at 5% 0%,color-mix(in srgb,var(--primary) 18%,transparent),transparent 38%),linear-gradient(145deg,var(--bg),var(--bg2))"
+    );
+
+    assert.ok(tokens.includes("color-mix(in srgb,var(--primary) 18%,transparent)"));
+    assert.ok(tokens.includes("var(--bg)"));
+    assert.ok(tokens.includes("var(--bg2)"));
+    assert.ok(tokens.includes("transparent"));
+    assert.match(js, /if\(!layers\.length\)return null/);
+    assert.match(js, /themeBackgroundImageSamples\(element,style\.backgroundImage,samples,cache\)/);
+});
+
+test("readable descendants keep their original foreground when an ancestor receives an automatic correction", () => {
+    const source = extractFunction("parseThemeCssColor") +
+        "\n" + extractFunction("themeContrastColoursMatch") +
+        "\n" + extractFunction("themeContrastInheritedCorrection") +
+        "\n({ themeContrastInheritedCorrection })";
+    const { themeContrastInheritedCorrection } = vm.runInNewContext(source, {
+        String, Math, Number, parseInt
+    });
+    const parent = { parentElement: null };
+    const child = { parentElement: parent };
+    const correction = { foreground: "rgb(255, 255, 255)", mode: "dark" };
+    const corrected = new Map([[parent, correction]]);
+
+    assert.equal(
+        themeContrastInheritedCorrection(child, "#ffffff", corrected),
+        correction,
+        "an inherited white foreground must be preserved when its ancestor changes to black"
+    );
+    assert.equal(
+        themeContrastInheritedCorrection(child, "rgb(20, 30, 40)", corrected),
+        null,
+        "a descendant with its own different foreground must not inherit the preservation override"
+    );
+    assert.equal(
+        themeContrastInheritedCorrection(parent, "#fff", corrected, true),
+        correction,
+        "pseudo-elements on the corrected element itself must also be protected"
+    );
+});
+
+test("the stylesheet can preserve inherited text, pseudo-element and SVG foregrounds", () => {
+    assert.match(systemCss, /data-wt-auto-contrast="preserve"[^}]*color:\s*var\(--wt-auto-contrast-original-text\)/);
+    assert.match(systemCss, /data-wt-auto-contrast-before="preserve"[^}]*color:\s*var\(--wt-auto-contrast-original-before\)/);
+    assert.match(systemCss, /data-wt-auto-contrast-after="preserve"[^}]*color:\s*var\(--wt-auto-contrast-original-after\)/);
+    assert.match(systemCss, /data-wt-auto-contrast-placeholder="preserve"[^}]*color:\s*var\(--wt-auto-contrast-original-placeholder\)/);
+    assert.match(systemCss, /data-wt-auto-contrast-fill="preserve"[^}]*fill:\s*var\(--wt-auto-contrast-original-fill\)/);
+    assert.match(systemCss, /data-wt-auto-contrast-stroke="preserve"[^}]*stroke:\s*var\(--wt-auto-contrast-original-stroke\)/);
+    assert.match(js, /function clearThemeContrastMarker\(element,attribute\)/);
+    assert.match(js, /style\?\.removeProperty\(variable\)/);
 });
