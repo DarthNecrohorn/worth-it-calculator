@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const css = readFileSync(new URL("../style.css", import.meta.url), "utf8");
 const communityCss = readFileSync(new URL("../community-features.css", import.meta.url), "utf8");
+const customThemeSystemCss = readFileSync(new URL("../site-theme-system.css", import.meta.url), "utf8");
 const settings = readFileSync(new URL("../settings.js", import.meta.url), "utf8");
 
 test("dark/light theme and the standard UI scale initialize before content is painted", () => {
@@ -16,6 +17,13 @@ test("dark/light theme and the standard UI scale initialize before content is pa
     assert.match(settings, /function setUIScale\(\)\s*\{[\s\S]*?setProperty\("--ui-scale", "1"\)[\s\S]*?dataset\.uiScale = "normal"/);
     assert.match(settings, /document\.documentElement\.dataset\.theme = value/);
     assert.match(settings, /document\.documentElement\.dataset\.uiScale = "normal"/);
+});
+
+test("Custom Theme native controls inherit the resolved palette scheme instead of forcing Dark", () => {
+    assert.doesNotMatch(communityCss, /color-scheme\s*:\s*dark\s*!important/i);
+    assert.match(customThemeSystemCss, /html\[data-worth-it-custom-theme\]\s*\{[^}]*color-scheme:\s*var\(--worth-it-theme-color-scheme, dark\)\s*!important/);
+    assert.match(customThemeSystemCss, /html\[data-worth-it-custom-theme\]\s+body\s*\{[^}]*color-scheme:\s*var\(--worth-it-theme-color-scheme, dark\)\s*!important/);
+    assert.match(html, /per-element-contrast=20261224a/);
 });
 
 test("both themes receive native control palettes and readable semantic status colors", () => {
