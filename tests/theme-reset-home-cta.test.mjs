@@ -116,7 +116,7 @@ test("pending reset is retried before any saved account theme can be hydrated", 
 
 test("legacy theme reset uses a narrowly scoped RPC while the expired row stays unreadable", () => {
     const helper = community.match(/async function deleteAndVerifySavedTheme\(userId\)\s*\{([\s\S]*?)\n\}/)?.[1] || "";
-    const migration = read("supabase/worth-it-community-theme-library.sql");
+    const migration = readFileSync(new URL("../supabase/worth-it-community-theme-library.sql", import.meta.url), "utf8");
     assert.match(helper, /rpc\("delete_worth_it_custom_theme"\)/);
     assert.match(helper, /payload\.success!==true/);
     assert.match(helper, /payload\.deleted/);
