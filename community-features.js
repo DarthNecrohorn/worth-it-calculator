@@ -376,6 +376,7 @@ function renderThemeQualityCheck(theme){
  const host=$("worthItThemeQualityCheck");if(!host)return;
  const checks=[["Main text","text","background"],["Headings","heading","surface"],["Secondary text","muted","surface"],["Links","link","surface"]];
  const passed=checks.filter(([,fg,bg])=>contrastRatio(theme[fg],theme[bg])>=4.5).length;
+ const fixButton=$("worthItThemeFixContrast");if(fixButton)fixButton.disabled=passed===4;
  const summary=document.createElement("div");summary.className="worth-it-theme-quality-summary";
  const title=document.createElement("strong");title.textContent=passed===4?"Excellent text contrast":passed>=2?"Some contrast improvements recommended":"Review text contrast";
  const count=document.createElement("span");count.textContent=passed+" / 4 AA checks passed";summary.append(title,count);
@@ -490,7 +491,7 @@ function resetThemeGroup(group){
 }
 function undoThemeChanges(){if(!themeUndoStack.length)return false;themeRedoStack.push(cleanTheme(activeTheme));const theme=themeUndoStack.pop();setThemeFormValues(theme);applyTheme(theme);themePreviewActive=true;updateThemeHistoryButtons();setThemeStatus("Undid the last theme change. Use Redo to restore it if needed.",false);return true;}
  function redoThemeChanges(){if(!themeRedoStack.length)return false;themeUndoStack.push(cleanTheme(activeTheme));const theme=themeRedoStack.pop();setThemeFormValues(theme);applyTheme(theme);themePreviewActive=true;updateThemeHistoryButtons();setThemeStatus("Restored the change. You can still undo it.",false);return true;}
- function fixThemeContrast(){const theme=readThemeFromForm();recordThemeHistory(activeTheme);theme.text=accessibleThemeText(theme.text,[theme.background]);theme.heading=accessibleThemeText(theme.heading,[theme.surface]);theme.muted=accessibleThemeText(theme.muted,[theme.surface]);theme.link=accessibleThemeText(theme.link,[theme.surface]);const fixed=cleanTheme(theme);setThemeFormValues(fixed);applyTheme(fixed);themePreviewActive=true;setThemeStatus("Contrast suggestions applied to text and accent colours. Review the four WCAG AA checks before saving.",false);}
+ function fixThemeContrast(){const theme=readThemeFromForm();theme.text=accessibleThemeText(theme.text,[theme.background]);theme.heading=accessibleThemeText(theme.heading,[theme.surface]);theme.muted=accessibleThemeText(theme.muted,[theme.surface]);theme.link=accessibleThemeText(theme.link,[theme.surface]);const fixed=cleanTheme(theme);if(sameThemeSnapshot(theme,fixed)){setThemeStatus("The four audited text pairs already meet WCAG AA. No colours needed to change.",false);return false;}recordThemeHistory(activeTheme);setThemeFormValues(fixed);applyTheme(fixed);themePreviewActive=true;setThemeStatus("Contrast suggestions applied to text and accent colours. All four audited text pairs now meet WCAG AA. Review the result before saving.",false);return true;}
 function applyTheme(value){
  const selectedTheme=cleanTheme(value);
  activeTheme=selectedTheme;renderThemeDirtyState(selectedTheme);
@@ -1266,6 +1267,7 @@ async function resetCustomTheme(){
   toast("A theme update is still in progress. Try Reset again in a moment.");
   return false;
  }
+ clearThemeHistory();
  ++themeRequest;
  themeMutationInProgress=true;
  const knownUserId=String(themeUserId||document.documentElement?.dataset?.worthItBootUserId||"");
