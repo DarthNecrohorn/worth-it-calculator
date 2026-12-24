@@ -267,3 +267,20 @@ test("mobile hamburger and Home toggle do not animate the glow frame during touc
     assert.match(block, /animation: none !important/);
     assert.doesNotMatch(block, /transition:[^;]*box-shadow/);
 });
+
+test("the mobile hamburger drawer slides in and out as one panel without changing desktop navigation", () => {
+    const css = readFileSync(new URL("../site-theme-system.css", import.meta.url), "utf8");
+    const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+    const marker = "/* Animate the complete mobile/tablet hamburger drawer as one surface.";
+    const start = css.lastIndexOf(marker);
+    assert.ok(start >= 0, "the dedicated drawer animation override exists");
+    const block = css.slice(start);
+
+    assert.match(block, /@media \(max-width: 1000px\)/);
+    assert.match(block, /html body #navLinks\.nav-links\s*\{[\s\S]*?transform 280ms cubic-bezier\(\.22, \.78, \.24, 1\)/);
+    assert.match(block, /html body #navLinks\.nav-links\.open\s*\{[\s\S]*?transform 280ms cubic-bezier\(\.22, \.78, \.24, 1\)/);
+    assert.match(block, /visibility 0s linear 280ms/);
+    assert.match(block, /visibility 0s linear 0s/);
+    assert.match(block, /prefers-reduced-motion: reduce[\s\S]*?transition: none !important/);
+    assert.match(html, /hamburger-drawer-animation=20261224a/);
+});
