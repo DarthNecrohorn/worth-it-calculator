@@ -109,7 +109,8 @@ test("first-paint contrast is recalculated after the hidden hydration cover is r
 });
 
 test("the guard avoids guessing over image-backed surfaces and is removed when Custom Theme is disabled", () => {
-    assert.ok(js.includes("if(/\\burl\\s*\\(/i.test(image)){cache.set(element,null);return null;}"));
+    assert.match(js, /function themeBackgroundImageSamples\(element,image,samples,cache\)/);
+    assert.ok(js.includes("if(/\\burl\\s*\\(/i.test(source))return null;"));
     assert.match(js, /function disableThemeContrastGuard\(\)/);
     assert.match(js, /clearThemeContrastMarkers\(\)/);
     assert.match(js, /themeContrastObserver\.disconnect\(\)/);
@@ -119,7 +120,7 @@ test("the guard avoids guessing over image-backed surfaces and is removed when C
 test("contrast scans preserve the original foreground and never toggle correction markers to read styles", () => {
     assert.match(js, /let themeContrastOriginals = new WeakMap\(\);/);
     assert.match(js, /function themeContrastOriginalValue\(element,key,currentValue\)/);
-    assert.match(js, /themeContrastOriginalValue\(element,"text",textStyle\.color\)/);
+    assert.match(js, /themeContrastOriginalValue\(element,"text",visibilityStyle\.color\)/);
     assert.match(js, /themeContrastOriginalValue\(element,key,initialPseudoStyle\.color\)/);
     assert.doesNotMatch(js, /if\(hadMarker\)element\.removeAttribute\("data-wt-auto-contrast"\)/);
     assert.doesNotMatch(js, /if\(hadMarker\)element\.removeAttribute\(attribute\)/);
