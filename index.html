@@ -183,6 +183,9 @@
     // For a Custom Theme this selects its matching CSS base, not the stored
     // standard Dark/Light preference.
     root.dataset.theme = bootThemeMode;
+    // Keep native controls aligned even when a legacy saved snapshot predates
+    // the dedicated Custom Theme color-scheme token.
+    root.style.setProperty("--worth-it-theme-color-scheme", bootThemeMode);
     root.dataset.worthItBootUserId = sessionUserId;
     root.style.setProperty("--worth-it-boot-background", bootBackground);
     root.classList.add("worth-it-initial-paint");
