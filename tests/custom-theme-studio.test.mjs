@@ -79,7 +79,10 @@ test("theme library actions require verified active Premium and keep ownership s
     ]) assert.ok(js.includes(fn), "missing " + fn);
     assert.ok(js.includes('rpc("save_worth_it_theme_library",{p_theme:theme})'));
     assert.ok(js.includes('from("worth_it_user_theme_library")'));
-    assert.ok(js.includes("if(!await loadThemeLibrary(themeUserId))throw new Error"));
+    assert.ok(js.includes("await fetchThemeLibraryRows(importUserId)"));
+    assert.ok(js.includes("await saveThemeToLibrary({...imported,name})"));
+    assert.ok(js.includes("await fetchThemeLibraryRows(saveUserId)"));
+    assert.ok(js.includes("++themeLibraryRequest"));
     assert.match(js,/async function loadThemeLibrary[\s\S]*?return true/);
     assert.ok(js.includes('if(!themeEntitlementResolved||!themeEntitled)'));
     assert.ok(migration.includes("unique (user_id, theme_name)"));
