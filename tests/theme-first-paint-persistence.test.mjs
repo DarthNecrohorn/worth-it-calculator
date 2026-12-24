@@ -388,3 +388,147 @@ test("live Custom Theme application sets the CSS base mode from its palette and 
     assert.ok(apply.includes('readLocal("worthItTheme")==="light"?"light":"dark"'));
     assert.ok(apply.includes("root.dataset.theme=themeMode"));
 });
+
+
+test("the head bootstrap uses the Custom Theme's palette mode instead of the saved standard preference", () => {
+    const scriptStart = html.indexOf("<script>");
+    const scriptBodyStart = html.indexOf(">", scriptStart) + 1;
+    const scriptEnd = html.indexOf("</script>", scriptBodyStart);
+    assert.ok(scriptStart >= 0 && scriptEnd > scriptBodyStart, "the first-paint bootstrap script exists");
+    const bootstrap = html.slice(scriptBodyStart, scriptEnd);
+    const userId = "11111111-2222-4333-8444-555555555555";
+    const customTheme = {
+        name: "Amber Observatory",
+        primary: "#D97706", secondary: "#0D9488", hover: "#B45309", header: "#1A1614",
+        background: "#FBF7F2", surface: "#FFFFFF", surfaceAlt: "#F2EAE1",
+        text: "#29221E", heading: "#14100E", muted: "#6B5E54", link: "#B45309",
+        border: "#DFD4C8", fontFamily: "palatino", headingStyle: "editorial",
+        bodyTextStyle: "humanist", bodyStyle: "comfortable", fontSize: "default",
+        headingScale: "balanced", lineHeight: "relaxed", corners: "soft",
+        buttonStyle: "solid", cardStyle: "solid", buttonAnimation: "subtle",
+        hoverEffect: "lift", shadowIntensity: "soft", borderThickness: "thin",
+        focusAppearance: "prominent"
+    };
+    const snapshot = {
+        version: 1, userId, owner: true, plan: "owner",
+        expiresAt: null, theme: customTheme, background: customTheme.background,
+        properties: { "--bg": customTheme.background, "--text": customTheme.text },
+        dataset: { worthItCustomTheme: customTheme.name }
+    };
+    const storage = initial => {
+        const values = new Map(Object.entries(initial || {}));
+        return {
+            get length() { return values.size; },
+            key(index) { return Array.from(values.keys())[index] ?? null; },
+            getItem(key) { return values.has(key) ? values.get(key) : null; },
+            setItem(key, value) { values.set(key, String(value)); },
+            removeItem(key) { values.delete(key); }
+        };
+    };
+    const run = (standardMode, options = {}) => {
+        const local = storage({
+            worthItTheme: standardMode,
+            worth_it_auth_remember_until_v1: "0",
+            ["worthItCustomThemeBoot:v1:" + userId]: JSON.stringify(snapshot),
+            ["worthItCustomTheme:v1:" + userId]: JSON.stringify(customTheme),
+            ...(options.resetPending ? { ["worthItCustomThemeResetPending:v1:" + userId]: "1" } : {})
+        });
+        const session = storage({
+            "sb-test-auth-token": JSON.stringify({ currentSession: { user: { id: userId } } })
+        });
+        const attributes = new Set();
+        const properties = {};
+        const dataset = {};
+        const root = {
+            dataset,
+            style: { setProperty(name, value) { properties[name] = value; } },
+            classList: {
+                add(name) { attributes.add(name); },
+                contains(name) { return attributes.has(name); },
+                remove(name) { attributes.delete(name); }
+            }
+        };
+        const document = {
+            documentElement: root,
+            head: { appendChild() {} },
+            createElement() { return {}; }
+        };
+        const window = { location: { pathname: "/" } };
+        vm.runInNewContext(bootstrap, {
+            document, window, localStorage: local, sessionStorage: session,
+            Date, JSON, Math, String, Number, parseInt
+        });
+        return { dataset, properties, classes: attributes, local, session };
+    };
+
+    const lightPalette = run("dark");
+    assert.equal(lightPalette.dataset.theme, "light");
+    assert.equal(lightPalette.dataset.worthItCustomTheme, "Amber Observatory");
+    assert.equal(lightPalette.properties["--worth-it-boot-background"], "#FBF7F2");
+    assert.ok(lightPalette.classes.has("worth-it-initial-paint"));
+
+    const darkPalette = {
+        ...customTheme, name: "Midnight Observatory", background: "#1A1614"
+    };
+    const darkSnapshot = {
+        ...snapshot, theme: darkPalette, background: darkPalette.background
+    };
+    const darkRunStorage = {
+        worthItTheme: "light",
+        worth_it_auth_remember_until_v1: "0",
+        ["worthItCustomThemeBoot:v1:" + userId]: JSON.stringify(darkSnapshot),
+        ["worthItCustomTheme:v1:" + userId]: JSON.stringify(darkPalette)
+    };
+    const darkLocal = storage(darkRunStorage);
+    const darkSession = storage({ "sb-test-auth-token": JSON.stringify({ currentSession: { user: { id: userId } } }) });
+    const darkRootAttrs = new Set();
+    const darkRoot = {
+        dataset: {},
+        style: { setProperty(name, value) { this[name] = value; } },
+        classList: { add(name) { darkRootAttrs.add(name); }, contains(name) { return darkRootAttrs.has(name); }, remove(name) { darkRootAttrs.delete(name); } }
+    };
+    vm.runInNewContext(bootstrap, {
+        document: { documentElement: darkRoot, head: { appendChild() {} }, createElement() { return {}; } },
+        window: { location: { pathname: "/" } }, localStorage: darkLocal, sessionStorage: darkSession,
+        Date, JSON, Math, String, Number, parseInt
+    });
+    assert.equal(darkRoot.dataset.theme, "dark");
+    assert.equal(darkRoot.style["--worth-it-boot-background"], "#1A1614");
+
+    const resetLocal = storage({
+        worthItTheme: "light",
+        worth_it_auth_remember_until_v1: "0",
+        ["worthItCustomThemeBoot:v1:" + userId]: JSON.stringify(snapshot),
+        ["worthItCustomTheme:v1:" + userId]: JSON.stringify(customTheme),
+        ["worthItCustomThemeResetPending:v1:" + userId]: "1"
+    });
+    const resetRoot = {
+        dataset: {},
+        style: { setProperty(name, value) { this[name] = value; } },
+        classList: { add() {}, contains() { return false; }, remove() {} }
+    };
+    vm.runInNewContext(bootstrap, {
+        document: { documentElement: resetRoot, head: { appendChild() {} }, createElement() { return {}; } },
+        window: { location: { pathname: "/" } }, localStorage: resetLocal, sessionStorage: session,
+        Date, JSON, Math, String, Number, parseInt
+    });
+    assert.equal(resetRoot.dataset.theme, "light", "a pending reset must ignore the saved Custom Theme");
+    assert.equal(resetRoot.dataset.worthItCustomTheme, undefined);
+});
+
+test("the Custom Theme base-mode helper distinguishes palette lightness from the standard preference", () => {
+    const extract = name => {
+        const match = community.match(new RegExp("function " + name + "\\([^)]*\\)\\s*\\{[\\s\\S]*?\\n\\}"));
+        assert.ok(match, name + " exists");
+        return match[0];
+    };
+    const source = [
+        extract("hexRgb"), extract("relativeLuminance"), extract("resolveThemeBaseMode"),
+        "resolveThemeBaseMode"
+    ].join("\\n");
+    const resolve = vm.runInNewContext(source, {});
+    assert.equal(resolve(true, "#FBF7F2", "dark"), "light");
+    assert.equal(resolve(true, "#1A1614", "light"), "dark");
+    assert.equal(resolve(false, "#FBF7F2", "light"), "light");
+    assert.equal(resolve(false, "#070B14", "dark"), "dark");
+});
