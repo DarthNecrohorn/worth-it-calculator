@@ -316,14 +316,28 @@ test("a temporary Premium wallet lookup failure keeps the unexpired confirmed th
 });
 
 test("JSON theme import is not cancelled by a superseded library render and waits for the verified save", () => {
-    assert.match(community, /async function fetchThemeLibraryRows\(userId\)/);
-    const start = community.indexOf("function importThemeLibraryFile(file)");
-    const end = community.indexOf("async function deleteThemeLibraryItem", start);
+    assert.ok(community.includes("async function fetchThemeLibraryRows(userId)"));
+    const start = community.indexOf("async function importThemeLibraryObject(parsed)");
+    const end = community.indexOf("async function importThemeLibraryText()", start);
     const importer = community.slice(start, end);
-    assert.match(importer, /await fetchThemeLibraryRows\(importUserId\)/);
-    assert.match(importer, /await saveThemeToLibrary\(\{\.\.\.imported,name\}\)/);
+    assert.ok(importer.includes("await fetchThemeLibraryRows(importUserId)"));
+    assert.ok(importer.includes("await saveThemeToLibrary({...imported,name})"));
+    assert.ok(importer.includes("themeEntitlementResolved"));
+    assert.ok(importer.includes("themeImportInProgress"));
     assert.doesNotMatch(importer, /!await loadThemeLibrary\(/);
     assert.doesNotMatch(importer, /void saveThemeToLibrary\(/);
+});
+
+test("My Themes accepts pasted JSON directly beneath the AI prompt without requiring a file", () => {
+    assert.ok(html.includes('id="worthItThemeJsonText"'));
+    assert.ok(html.includes('id="worthItThemeImportTextButton"'));
+    assert.ok(html.includes("Paste your theme JSON"));
+    assert.ok(community.includes("function parseThemeImportPayload(value)"));
+    assert.ok(community.includes("async function importThemeLibraryText()"));
+    assert.ok(community.includes("importThemeLibraryObject(parsed)"));
+    assert.ok(community.includes('worthItThemeImportTextButton")?.addEventListener'));
+    assert.ok(community.includes("Paste the complete theme JSON into the field first"));
+    assert.ok(community.includes("paste the JSON into the field below and choose Import pasted JSON"));
 });
 
 
@@ -349,4 +363,28 @@ test("the refresh fallback prefers the last verified theme commit, then local ca
     assert.match(reader, /readValidThemeBootSnapshot\(userId\)/);
     assert.match(reader, /isCustomTheme\(snapshotTheme\)\?snapshotTheme:null/);
     assert.match(html, /const referenceTheme = committedTheme \|\| cachedTheme \|\| snapshot\.theme/);
+});
+
+test("the first paint chooses the saved Custom Theme color scheme before assigning data-theme", () => {
+    const start = html.indexOf("(function () {");
+    const end = html.indexOf("</script>", start);
+    const bootstrap = html.slice(start, end);
+    assert.ok(bootstrap.includes("function themeModeForBackground(value)"));
+    assert.ok(bootstrap.includes("const snapshotApplied = !resetPending && applyCachedThemeBootSnapshot(snapshot, sessionUserId)"));
+    assert.ok(bootstrap.includes("const themeForMode = committedTheme || cachedTheme || snapshot?.theme"));
+    assert.ok(bootstrap.includes("root.dataset.theme = bootThemeMode"));
+    assert.ok(!bootstrap.includes('root.dataset.theme = localStorage.getItem("worthItTheme")'));
+    assert.ok(bootstrap.indexOf("root.dataset.theme = bootThemeMode") > bootstrap.indexOf("applyCachedThemeBootSnapshot"));
+    assert.ok(html.includes("html.worth-it-initial-paint body *::before"));
+    assert.ok(html.includes("animation: none !important"));
+});
+
+test("live Custom Theme application sets the CSS base mode from its palette and restores the standard preference", () => {
+    const start = community.indexOf("function applyTheme(value){");
+    const end = community.indexOf("\nfunction setThemeLibraryStatus", start);
+    const apply = community.slice(start, end);
+    assert.ok(apply.includes("const customThemeActive=isCustomTheme(theme)"));
+    assert.ok(apply.includes('relativeLuminance(theme.background)>=0.42?"light":"dark"'));
+    assert.ok(apply.includes('readLocal("worthItTheme")==="light"?"light":"dark"'));
+    assert.ok(apply.includes("root.dataset.theme=themeMode"));
 });
