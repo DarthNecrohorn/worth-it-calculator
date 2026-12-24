@@ -325,3 +325,16 @@ test("JSON theme import is not cancelled by a superseded library render and wait
     assert.doesNotMatch(importer, /!await loadThemeLibrary\(/);
     assert.doesNotMatch(importer, /void saveThemeToLibrary\(/);
 });
+
+
+test("a verified theme save refreshes My Themes directly and invalidates stale list reads", () => {
+    const start = community.indexOf("async function saveThemeToLibrary(");
+    const end = community.indexOf("function getLibraryTheme", start);
+    const save = community.slice(start, end);
+    assert.match(save, /const saveUserId=String\(themeUserId\|\|""\)/);
+    assert.match(save, /\\.select\\("id,theme_name,theme_data,created_at,updated_at"\\)\\.eq\\("user_id",saveUserId\\)/);
+    assert.match(save, /await fetchThemeLibraryRows\\(saveUserId\\)/);
+    assert.match(save, /\\+\\+themeLibraryRequest/);
+    assert.match(save, /themeLibraryItems=rows;renderThemeLibrary\\(\\)/);
+    assert.doesNotMatch(save, /await loadThemeLibrary\\(themeUserId\\)/);
+});
