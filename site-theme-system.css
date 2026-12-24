@@ -2366,8 +2366,8 @@ html[data-worth-it-custom-theme] body .worth-it-chat-sidebar-search>span{
 }
 
 
-/* Mobile Home rail toggle. The control is a horizontal button directly
-   below Home; its arrow points toward the action available in the current state. */
+/* Mobile Home rail toggle. Keep the small control transparent and palette-aware,
+   and avoid animated focus/active halos on touch interactions. */
 .nav-home-rail-toggle {
     display: none !important;
 }
@@ -2384,37 +2384,37 @@ html[data-worth-it-custom-theme] body .worth-it-chat-sidebar-search>span{
     #navHomeRailToggle {
         position: fixed !important;
         z-index: 50002 !important;
-        top: calc(var(--worth-it-home-rail-top) + var(--worth-it-home-row-height) + 4px) !important;
-        left: 8px !important;
+        top: calc(var(--worth-it-home-rail-top) + var(--worth-it-home-row-height) + 2px) !important;
+        left: 14px !important;
         display: flex !important;
         align-items: center !important;
         justify-content: center !important;
-        width: 56px !important;
-        min-width: 56px !important;
-        height: 38px !important;
-        min-height: 38px !important;
+        width: 44px !important;
+        min-width: 44px !important;
+        height: 34px !important;
+        min-height: 34px !important;
         margin: 0 !important;
         padding: 0 !important;
         box-sizing: border-box !important;
-        border: 1px solid var(--border) !important;
-        border-radius: 9px !important;
-        background: var(--card-solid, var(--bg)) !important;
+        border: 1px solid color-mix(in srgb, var(--border) 72%, transparent) !important;
+        border-radius: var(--worth-it-theme-control-radius, 8px) !important;
+        background: color-mix(in srgb, var(--surface-soft, var(--card-solid, var(--bg))) 22%, transparent) !important;
+        background-color: color-mix(in srgb, var(--surface-soft, var(--card-solid, var(--bg))) 22%, transparent) !important;
         color: var(--text) !important;
-        box-shadow: 0 2px 9px rgba(0, 0, 0, .16) !important;
+        box-shadow: none !important;
+        -webkit-backdrop-filter: blur(3px) saturate(1.08);
+        backdrop-filter: blur(3px) saturate(1.08);
         font: inherit !important;
-        font-size: 22px !important;
+        font-size: 20px !important;
         font-weight: 800 !important;
         line-height: 1 !important;
         cursor: pointer !important;
         opacity: 1 !important;
         visibility: visible !important;
         transform: none !important;
-        transition: none !important;
+        transition: background-color .16s ease, border-color .16s ease, color .16s ease, transform .16s ease !important;
+        animation: none !important;
         -webkit-tap-highlight-color: transparent;
-    }
-
-    html[data-home-rail-transition="true"] #navHomeButton {
-        transition: transform .22s ease !important;
     }
 
     #navHomeRailToggle > span {
@@ -2423,16 +2423,52 @@ html[data-worth-it-custom-theme] body .worth-it-chat-sidebar-search>span{
         pointer-events: none !important;
     }
 
+    /* Keep the header buttons visually stable on touch: active/focus rings
+       are not animated through multiple browser interaction states. */
+    body .nav .nav-inner > .menu-btn,
+    body .nav .nav-inner > .menu-btn:hover,
+    body .nav .nav-inner > .menu-btn:focus,
+    body .nav .nav-inner > .menu-btn:focus-visible,
+    body .nav .nav-inner > .menu-btn:active,
+    #navHomeRailToggle,
     #navHomeRailToggle:hover,
-    #navHomeRailToggle:focus-visible {
-        background: var(--surface-soft, var(--card-solid, var(--bg))) !important;
-        border-color: var(--primary) !important;
-        color: var(--text) !important;
+    #navHomeRailToggle:focus,
+    #navHomeRailToggle:focus-visible,
+    #navHomeRailToggle:active {
+        animation: none !important;
+        transition-property: background-color, border-color, color, transform !important;
+    }
+
+    body .nav .nav-inner > .menu-btn:active,
+    #navHomeRailToggle:active,
+    body .nav .nav-inner > .menu-btn:focus:not(:focus-visible),
+    #navHomeRailToggle:focus:not(:focus-visible) {
+        box-shadow: none !important;
         outline: none !important;
     }
 
+    body .nav .nav-inner > .menu-btn:focus-visible,
     #navHomeRailToggle:focus-visible {
-        box-shadow: inset 0 0 0 2px var(--primary), 0 2px 9px rgba(0, 0, 0, .16) !important;
+        outline: 2px solid var(--worth-it-hover-glow, var(--primary)) !important;
+        outline-offset: 2px !important;
+        box-shadow: none !important;
+    }
+
+    /* On pointer devices, hover is a single steady state; no box-shadow
+       interpolation is used, which prevents the repeated glow/pulse. */
+    @media (hover: hover) and (pointer: fine) {
+        body .nav .nav-inner > .menu-btn:hover:not(:active):not(:focus-visible),
+        #navHomeRailToggle:hover:not(:active):not(:focus-visible) {
+            border-color: var(--worth-it-hover-glow, var(--primary)) !important;
+            box-shadow: 0 0 0 1px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary)) 26%, transparent) !important;
+        }
+    }
+
+    @media (hover: none), (pointer: coarse) {
+        body .nav .nav-inner > .menu-btn:hover,
+        #navHomeRailToggle:hover {
+            box-shadow: none !important;
+        }
     }
 
     html[data-home-rail-collapsed="true"]:not(:has(#navLinks.open)) #navHomeButton {
@@ -2452,9 +2488,99 @@ html[data-worth-it-custom-theme] body .worth-it-chat-sidebar-search>span{
     }
 }
 
+/* Custom Themes: follow the live palette, selected button style, radius,
+   border thickness, hover mode, focus appearance and animation preset. */
+html[data-worth-it-custom-theme] #navHomeRailToggle {
+    font-family: var(--worth-it-theme-body-font-family, var(--worth-it-theme-font-family, inherit)) !important;
+    color: var(--worth-it-theme-card-text, var(--text)) !important;
+    border-radius: var(--worth-it-theme-control-radius, 8px) !important;
+    border-color: color-mix(in srgb, var(--border) 72%, transparent) !important;
+    background: color-mix(in srgb, var(--surface-soft, var(--card-solid, var(--bg))) 22%, transparent) !important;
+    background-color: color-mix(in srgb, var(--surface-soft, var(--card-solid, var(--bg))) 22%, transparent) !important;
+}
+html[data-worth-it-custom-theme][data-worth-it-button-style="solid"] #navHomeRailToggle {
+    color: var(--worth-it-primary-foreground, var(--text)) !important;
+    border-color: color-mix(in srgb, var(--worth-it-button-primary-background, var(--primary)) 58%, transparent) !important;
+    background: color-mix(in srgb, var(--worth-it-button-primary-background, var(--primary)) 17%, transparent) !important;
+    background-color: color-mix(in srgb, var(--worth-it-button-primary-background, var(--primary)) 17%, transparent) !important;
+}
+html[data-worth-it-custom-theme][data-worth-it-button-style="outline"] #navHomeRailToggle {
+    color: var(--worth-it-primary-readable, var(--text)) !important;
+    border-color: var(--primary) !important;
+    background: transparent !important;
+    background-color: transparent !important;
+}
+html[data-worth-it-custom-theme][data-worth-it-button-style="gradient"] #navHomeRailToggle {
+    color: var(--worth-it-gradient-foreground, var(--text)) !important;
+    border-color: color-mix(in srgb, var(--primary) 62%, transparent) !important;
+    background: color-mix(in srgb, var(--primary) 16%, transparent) !important;
+    background-color: color-mix(in srgb, var(--primary) 16%, transparent) !important;
+}
+html[data-worth-it-custom-theme][data-worth-it-border-thickness="thin"] #navHomeRailToggle,
+html[data-worth-it-custom-theme][data-worth-it-border-thickness="normal"] #navHomeRailToggle {
+    border-width: 1px !important;
+}
+html[data-worth-it-custom-theme][data-worth-it-border-thickness="thick"] #navHomeRailToggle {
+    border-width: 2px !important;
+}
+
+/* Hover modes only apply to a real pointer hover; keyboard focus uses its
+   separate Focus Appearance setting and touch presses do not pulse. */
+@media (hover: hover) and (pointer: fine) {
+    html[data-worth-it-custom-theme][data-worth-it-hover-effect="glow"] #navHomeRailToggle:hover:not(:active):not(:focus-visible) {
+        border-color: var(--worth-it-hover-glow, var(--primary)) !important;
+        box-shadow:
+            0 0 0 1px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary)) 52%, transparent),
+            0 0 14px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary)) 30%, transparent) !important;
+    }
+    html[data-worth-it-custom-theme][data-worth-it-hover-effect="lift"] #navHomeRailToggle:hover:not(:active):not(:focus-visible) {
+        transform: translateY(-1px) !important;
+    }
+    html[data-worth-it-custom-theme][data-worth-it-hover-effect="none"] #navHomeRailToggle:hover:not(:active):not(:focus-visible) {
+        transform: none !important;
+        box-shadow: none !important;
+    }
+}
+
+html[data-worth-it-custom-theme][data-worth-it-focus-appearance="subtle"] body .nav .nav-inner > .menu-btn:focus-visible,
+html[data-worth-it-custom-theme][data-worth-it-focus-appearance="subtle"] #navHomeRailToggle:focus-visible {
+    outline-width: 1px !important;
+    outline-offset: 2px !important;
+    box-shadow: none !important;
+}
+html[data-worth-it-custom-theme][data-worth-it-focus-appearance="standard"] body .nav .nav-inner > .menu-btn:focus-visible,
+html[data-worth-it-custom-theme][data-worth-it-focus-appearance="standard"] #navHomeRailToggle:focus-visible {
+    outline-width: 2px !important;
+    outline-offset: 2px !important;
+    box-shadow: none !important;
+}
+html[data-worth-it-custom-theme][data-worth-it-focus-appearance="prominent"] body .nav .nav-inner > .menu-btn:focus-visible,
+html[data-worth-it-custom-theme][data-worth-it-focus-appearance="prominent"] #navHomeRailToggle:focus-visible {
+    outline-width: 3px !important;
+    outline-offset: 2px !important;
+    box-shadow: none !important;
+}
+
+/* Custom Theme button animation presets affect colour/position only, never the
+   focus/hover halo; this keeps the frame stable while still respecting timing. */
+html[data-worth-it-custom-theme][data-worth-it-button-animation="none"] body .nav .nav-inner > .menu-btn,
+html[data-worth-it-custom-theme][data-worth-it-button-animation="none"] #navHomeRailToggle {
+    transition: none !important;
+}
+html[data-worth-it-custom-theme][data-worth-it-button-animation="subtle"] body .nav .nav-inner > .menu-btn,
+html[data-worth-it-custom-theme][data-worth-it-button-animation="subtle"] #navHomeRailToggle {
+    transition: background-color .18s ease, border-color .18s ease, color .18s ease, transform .18s ease !important;
+}
+html[data-worth-it-custom-theme][data-worth-it-button-animation="smooth"] body .nav .nav-inner > .menu-btn,
+html[data-worth-it-custom-theme][data-worth-it-button-animation="smooth"] #navHomeRailToggle {
+    transition: background-color .32s ease, border-color .32s ease, color .32s ease, transform .32s ease !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
     #navHomeButton,
-    #navHomeRailToggle {
+    #navHomeRailToggle,
+    body .nav .nav-inner > .menu-btn {
         transition: none !important;
+        animation: none !important;
     }
 }
