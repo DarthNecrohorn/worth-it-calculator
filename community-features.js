@@ -853,6 +853,10 @@ function importThemeLibraryFile(file){
  reader.readAsText(file);
 }
 async function deleteThemeLibraryItem(id){
+ if(!themeEntitlementResolved||!themeEntitled){
+  setThemeLibraryStatus("Removing saved themes requires active Premium Lite or Premium access.",true);
+  return false;
+ }
  if(!themeUserId)return false;
  if(typeof window.confirm==="function"&&!window.confirm("Remove this saved theme from My Themes? This cannot be undone."))return false;
  try{
@@ -1039,7 +1043,11 @@ async function loadThemeForSession(){
   const retainedTheme=resetPending?DEFAULT_THEME:(validBootSnapshot&&previousThemeUserId===bootstrapUserId&&isCustomTheme(activeTheme)
    ?activeTheme:cachedTheme||DEFAULT_THEME);
   if(bootstrapUserId)themeUserId=bootstrapUserId;
-  themeEntitled=false;themeEntitlementResolved=false;updateThemeAccessUI();
+  // A failed session check must also hide and invalidate any previously loaded
+  // private library rows; no destructive action is allowed while access is unknown.
+  ++themeLibraryRequest;
+  themeLibraryItems=[];
+  themeEntitled=false;themeEntitlementResolved=false;updateThemeAccessUI();renderThemeLibrary();
   // Reuse only the theme cached for the browser's bootstrap session account.
   // Session failure never grants permission to save or sync a Custom Theme.
   applyTheme(livePreview||retainedTheme);
