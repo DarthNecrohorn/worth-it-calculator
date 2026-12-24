@@ -468,6 +468,7 @@ test("the head bootstrap uses the Custom Theme's palette mode instead of the sav
 
     const lightPalette = run("dark");
     assert.equal(lightPalette.dataset.theme, "light");
+    assert.equal(lightPalette.properties["--worth-it-theme-color-scheme"], "light");
     assert.equal(lightPalette.dataset.worthItCustomTheme, "Amber Observatory");
     assert.equal(lightPalette.properties["--worth-it-boot-background"], "#FBF7F2");
     assert.ok(lightPalette.classes.has("worth-it-initial-paint"));
@@ -498,6 +499,7 @@ test("the head bootstrap uses the Custom Theme's palette mode instead of the sav
         Date, JSON, Math, String, Number, parseInt
     });
     assert.equal(darkRoot.dataset.theme, "dark");
+    assert.equal(darkRoot.style["--worth-it-theme-color-scheme"], "dark");
     assert.equal(darkRoot.style["--worth-it-boot-background"], "#1A1614");
 
     const resetLocal = storage({
