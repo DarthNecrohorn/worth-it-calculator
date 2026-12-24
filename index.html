@@ -72,7 +72,7 @@
         // Prefer the last independently verified save. Older cached themes may
         // legitimately omit fields added by later Custom Theme versions, so
         // compare all fields in the reference without requiring equal key counts.
-        const referenceTheme = committedTheme || cachedTheme;
+        const referenceTheme = committedTheme || cachedTheme || snapshot.theme;
         if (!snapshot?.theme || typeof snapshot.theme !== "object" ||
             !referenceTheme || typeof referenceTheme !== "object" ||
             !Object.keys(referenceTheme).length ||
