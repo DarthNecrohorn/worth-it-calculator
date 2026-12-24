@@ -719,6 +719,16 @@ function setupThemeStudioTabs(){
  });
  switchThemeStudioTab("presets");
 }
+function resetThemeLibraryAccessForAccountSwitch(nextUserId){
+ themeUserId=String(nextUserId||"");
+ ++themeLibraryRequest;
+ themeLibraryItems=[];
+ themeEntitled=false;
+ themeEntitlementResolved=false;
+ themeBootAccess=null;
+ updateThemeAccessUI();
+ renderThemeLibrary();
+}
 function renderThemeLibrary(){
  const host=$("worthItThemeLibraryList");if(!host)return;
  host.replaceChildren();
@@ -1018,13 +1028,7 @@ async function loadThemeForSession(){
  if(previousThemeUserId&&previousThemeUserId!==userId){
   // Never leave one account's saved designs or entitlement active while the
   // next account's wallet is still being verified.
-  ++themeLibraryRequest;
-  themeLibraryItems=[];
-  themeEntitled=false;
-  themeEntitlementResolved=false;
-  themeBootAccess=null;
-  updateThemeAccessUI();
-  renderThemeLibrary();
+  resetThemeLibraryAccessForAccountSwitch(userId);
  }
  if(themeExpiryTimer){window.clearTimeout(themeExpiryTimer);themeExpiryTimer=null;}
  if(!sessionResolved){
@@ -1854,8 +1858,14 @@ function init(){
  window.addEventListener("focus",refreshThemeOnReturn);
  window.addEventListener("pageshow",refreshThemeOnReturn);
  document.addEventListener("visibilitychange",refreshThemeOnReturn);
- if(sb()?.auth?.onAuthStateChange)sb().auth.onAuthStateChange(()=>{
+ if(sb()?.auth?.onAuthStateChange)sb().auth.onAuthStateChange((_event,session)=>{
   if(initialThemeHydrationPending)return;
+  const nextUserId=String(session?.user?.id||"");
+  if(themeUserId&&themeUserId!==nextUserId){
+   // Clear private rows synchronously with the auth event, before any async
+   // session or wallet refresh can leave the previous account's UI visible.
+   resetThemeLibraryAccessForAccountSwitch(nextUserId);
+  }
   setTimeout(()=>{void loadFavouritesForSession();void loadThemeForSession();scheduleReportButtonUpdate();},0);
  });
 }
