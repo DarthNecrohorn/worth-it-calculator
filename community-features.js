@@ -346,7 +346,7 @@ function scanThemeContrastSubtree(root){
   try{visibilityStyle=window.getComputedStyle(element);}catch(_){continue;}
   const visible=visibilityStyle&&visibilityStyle.display!=="none"&&visibilityStyle.visibility!=="hidden"&&!element.closest?.("[hidden],[aria-hidden='true']");
   if(!visible){
-   ["data-wt-auto-contrast","data-wt-auto-contrast-before","data-wt-auto-contrast-after"].forEach(attribute=>element.removeAttribute?.(attribute));
+   ["data-wt-auto-contrast","data-wt-auto-contrast-before","data-wt-auto-contrast-after","data-wt-auto-contrast-placeholder"].forEach(attribute=>element.removeAttribute?.(attribute));
    continue;
   }
   if(themeElementHasReadableText(element)){
@@ -357,12 +357,14 @@ function scanThemeContrastSubtree(root){
   }else if(element.hasAttribute("data-wt-auto-contrast")){
    element.removeAttribute("data-wt-auto-contrast");
   }
-  for(const pseudo of ["::before","::after"]){
-   const attribute=pseudo==="::before"?"data-wt-auto-contrast-before":"data-wt-auto-contrast-after";
+  for(const pseudo of ["::before","::after","::placeholder"]){
+   const attribute=pseudo==="::before"?"data-wt-auto-contrast-before":pseudo==="::after"?"data-wt-auto-contrast-after":"data-wt-auto-contrast-placeholder";
    try{
     const initialPseudoStyle=window.getComputedStyle(element,pseudo);
     const content=String(initialPseudoStyle.content||"");
-    if(!content||content==="none"||content==="normal"||content==='""'||content==="''"){
+    const hasPlaceholder=pseudo==="::placeholder"&&Boolean(element.getAttribute("placeholder"));
+    if(pseudo==="::placeholder"&&!hasPlaceholder){element.removeAttribute(attribute);continue;}
+    if(pseudo!=="::placeholder"&&(!content||content==="none"||content==="normal"||content==='""'||content==="''")){
      element.removeAttribute(attribute);continue;
     }
     element.removeAttribute(attribute);
@@ -387,8 +389,8 @@ function scanThemeContrastSubtree(root){
  }
 }
 function clearThemeContrastMarkers(){
- document.querySelectorAll("[data-wt-auto-contrast],[data-wt-auto-contrast-before],[data-wt-auto-contrast-after],[data-wt-auto-contrast-fill],[data-wt-auto-contrast-stroke]").forEach(element=>{
-  ["data-wt-auto-contrast","data-wt-auto-contrast-before","data-wt-auto-contrast-after","data-wt-auto-contrast-fill","data-wt-auto-contrast-stroke"].forEach(attribute=>element.removeAttribute(attribute));
+ document.querySelectorAll("[data-wt-auto-contrast],[data-wt-auto-contrast-before],[data-wt-auto-contrast-after],[data-wt-auto-contrast-placeholder],[data-wt-auto-contrast-fill],[data-wt-auto-contrast-stroke]").forEach(element=>{
+  ["data-wt-auto-contrast","data-wt-auto-contrast-before","data-wt-auto-contrast-after","data-wt-auto-contrast-placeholder","data-wt-auto-contrast-fill","data-wt-auto-contrast-stroke"].forEach(attribute=>element.removeAttribute(attribute));
  });
 }
 function disableThemeContrastGuard(){
