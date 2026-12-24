@@ -235,7 +235,8 @@ test("mobile Home toggle is narrow, close to Home, translucent and theme-aware",
     assert.match(block, /top:\s*calc\(var\(--worth-it-home-rail-top\) \+ var\(--worth-it-home-row-height\) \+ 2px\) !important/);
     assert.match(block, /left:\s*14px !important/);
     assert.match(block, /background(?:-color)?:\s*color-mix\(in srgb, var\(--surface-soft[\s\S]*?22%, transparent\) !important/);
-    assert.match(block, /backdrop-filter:\s*blur\(3px\)/);
+    assert.match(block, /-webkit-backdrop-filter:\s*blur\(1px\) saturate\(1\.04\)/);
+    assert.match(block, /backdrop-filter:\s*blur\(1px\) saturate\(1\.04\)/);
     assert.match(html, /site-theme-system\.css\?v=[^"]*home-rail-toggle=20261224b/);
 
     assert.match(block, /html\[data-worth-it-custom-theme\] #navHomeRailToggle/);

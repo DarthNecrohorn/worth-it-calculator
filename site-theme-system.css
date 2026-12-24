@@ -2338,8 +2338,8 @@ html[data-worth-it-custom-theme][data-worth-it-focus-appearance="prominent"] bod
         background-color: color-mix(in srgb, var(--surface-soft, var(--card-solid, var(--bg))) 22%, transparent) !important;
         color: var(--text) !important;
         box-shadow: none !important;
-        -webkit-backdrop-filter: blur(3px) saturate(1.08);
-        backdrop-filter: blur(3px) saturate(1.08);
+        -webkit-backdrop-filter: blur(1px) saturate(1.04);
+        backdrop-filter: blur(1px) saturate(1.04);
         font: inherit !important;
         font-size: 20px !important;
         font-weight: 800 !important;
