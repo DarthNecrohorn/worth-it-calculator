@@ -525,7 +525,7 @@ test("the Custom Theme base-mode helper distinguishes palette lightness from the
     const source = [
         extract("hexRgb"), extract("relativeLuminance"), extract("resolveThemeBaseMode"),
         "resolveThemeBaseMode"
-    ].join("\\n");
+    ].join("\n");
     const resolve = vm.runInNewContext(source, {});
     assert.equal(resolve(true, "#FBF7F2", "dark"), "light");
     assert.equal(resolve(true, "#1A1614", "light"), "dark");
