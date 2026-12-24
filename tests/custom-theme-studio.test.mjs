@@ -71,7 +71,7 @@ test("expired subscriptions cannot read, load or apply the saved theme library",
     assert.ok(migration.includes("private.worth_it_can_save_custom_theme()"));
     assert.ok(migration.includes("Active Premium users can view their own custom theme"));
     assert.ok(js.includes("My Themes is locked. Saved designs are kept securely"));
-    assert.ok(js.includes("Saved themes are temporarily unavailable until account access is confirmed"));
+    assert.ok(js.includes("saved themes are temporarily unavailable until account access is confirmed"));
     assert.ok(js.includes("themeLibraryItems=[];renderThemeLibrary()"));
     const expiry = js.match(/async function clearThemeAfterExpiry\(userId,request\)\s*\{([\s\S]*?)\n\}/)?.[1] || "";
     assert.ok(expiry.includes("removeLocal(scopedKey(THEME_KEY,userId))"));
