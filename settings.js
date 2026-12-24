@@ -238,7 +238,12 @@ window.WORTH_IT_SETTINGS_SECTIONS = WORTH_IT_SETTINGS_SECTIONS;
     }
 
     function applySettings(){
-        setTheme(localStorage.getItem(THEME_KEY) || "dark");
+        // The head bootstrap and Custom Theme hydrator own the initial appearance.
+        // Do not reapply the stored standard Dark/Light mode while the first-paint
+        // cover is active; doing so can flash over a valid saved Custom Theme.
+        if (!document.documentElement?.classList.contains("worth-it-initial-paint")) {
+            setTheme(localStorage.getItem(THEME_KEY) || "dark");
+        }
         setUIScale("normal");
     }
 
