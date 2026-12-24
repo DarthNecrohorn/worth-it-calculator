@@ -142,3 +142,32 @@ test("switching Custom Themes freezes CSS transitions and performs one immediate
 
     assert.match(systemCss, /html\[data-wt-theme-contrast-refreshing\] body\s*,[\s\S]*?html\[data-wt-theme-contrast-refreshing\] body \*::after\s*\{\s*transition:\s*none !important;/);
 });
+
+test("the contrast scanner snapshots text, pseudo-elements and SVG colours before applying any correction", () => {
+    const scan = extractFunction("scanThemeContrastSubtree");
+    const snapshotStart = scan.indexOf("const pendingCorrections=[]");
+    const textSnapshot = scan.indexOf('pendingCorrections.push({element,attribute:"data-wt-auto-contrast"');
+    const svgSnapshot = scan.indexOf("window.getComputedStyle(shape)");
+    const applyRemovals = scan.indexOf("for(const removal of pendingRemovals)");
+    const applyCorrections = scan.indexOf("updateThemeContrastMarker(correction.element");
+
+    assert.ok(snapshotStart >= 0 && textSnapshot > snapshotStart, "text colours are queued, not applied during traversal");
+    assert.ok(svgSnapshot > textSnapshot && svgSnapshot < applyRemovals, "SVG fill and stroke are measured before any marker is written");
+    assert.ok(applyRemovals > svgSnapshot && applyCorrections > applyRemovals, "DOM corrections happen only after the complete snapshot");
+    assert.ok(scan.indexOf("removeAttribute(") > applyRemovals, "stale markers are also removed after measurement");
+});
+
+test("gradient background parsing recognises nested color-mix and CSS variable stops", () => {
+    const source = extractFunction("themeCssColourTokens") + "\\n({ themeCssColourTokens })";
+    const { themeCssColourTokens } = vm.runInNewContext(source, { String, Array, Set });
+    const tokens = themeCssColourTokens(
+        "radial-gradient(ellipse at 5% 0%,color-mix(in srgb,var(--primary) 18%,transparent),transparent 38%),linear-gradient(145deg,var(--bg),var(--bg2))"
+    );
+
+    assert.ok(tokens.includes("color-mix(in srgb,var(--primary) 18%,transparent)"));
+    assert.ok(tokens.includes("var(--bg)"));
+    assert.ok(tokens.includes("var(--bg2)"));
+    assert.ok(tokens.includes("transparent"));
+    assert.match(js, /if\(!layers\.length\)return null/);
+    assert.match(js, /themeBackgroundImageSamples\(element,style\.backgroundImage,samples,cache\)/);
+});
