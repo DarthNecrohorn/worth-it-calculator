@@ -492,7 +492,7 @@ function undoThemeChanges(){if(!themeUndoStack.length)return false;themeRedoStac
  function fixThemeContrast(){const theme=readThemeFromForm();recordThemeHistory(activeTheme);theme.text=accessibleThemeText(theme.text,[theme.background]);theme.heading=accessibleThemeText(theme.heading,[theme.surface]);theme.muted=accessibleThemeText(theme.muted,[theme.surface,theme.surfaceAlt]);theme.link=accessibleThemeText(theme.link,[theme.surface,theme.surfaceAlt,theme.background]);theme.primary=accessibleButtonBackground(theme.primary,gradientForeground(theme.primary,theme.secondary));const fixed=cleanTheme(theme);setThemeFormValues(fixed);applyTheme(fixed);themePreviewActive=true;setThemeStatus("Contrast suggestions applied to text and accent colours. Review the four WCAG AA checks before saving.",false);}
 function applyTheme(value){
  const selectedTheme=cleanTheme(value);
- activeTheme=selectedTheme;
+ activeTheme=selectedTheme;renderThemeDirtyState(selectedTheme);
  const root=document.documentElement;
  // Keep Custom Themes active on every section, including public member profiles.
  // The profile banner is layered independently and styled by the final theme stylesheet.
@@ -1768,7 +1768,7 @@ function init(){
   if(!isThemeEditorVisible()){setThemeStatus("Open Settings → Appearance & Accessibility to preview Custom Themes.",false);return;}
   themeSettingsOpen=true;
   const theme=readThemeFromForm();
-  applyTheme(theme);themePreviewActive=true;
+  recordThemeHistory(activeTheme);applyTheme(theme);themePreviewActive=true;
   setThemeStatus(themeEntitled
    ?"Live preview. Save your complete theme to keep all colours and styles active across Worth It; leaving without saving restores your saved design."
    :"Free live preview. Try colours, fonts, heading styles, buttons and corners. Your preview resets when you leave Settings; Premium Lite and Premium members can save it.",false);
