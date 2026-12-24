@@ -2660,6 +2660,14 @@ html[data-worth-it-custom-theme] body [data-wt-auto-contrast="dark"]::placeholde
     color: #000000 !important;
     opacity: 1 !important;
 }
+html[data-worth-it-custom-theme] body [data-wt-auto-contrast-placeholder="light"]::placeholder {
+    color: #ffffff !important;
+    opacity: 1 !important;
+}
+html[data-worth-it-custom-theme] body [data-wt-auto-contrast-placeholder="dark"]::placeholder {
+    color: #000000 !important;
+    opacity: 1 !important;
+}
 html[data-worth-it-custom-theme] body svg [data-wt-auto-contrast-fill="light"] {
     fill: #ffffff !important;
 }
