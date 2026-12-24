@@ -1710,7 +1710,7 @@ function init(){
   if(next)applyThemePreset(next.id);
  });
  $("worthItThemePresetMoreToggle")?.addEventListener("click",()=>setMoreThemePresetsExpanded(!themeExtraPresetsExpanded));
- setupMobileThemeAccordions();
+ // Studio tabs replace the former long accordion stack on mobile.
  $("worthItThemePresetGrid")?.addEventListener("click",event=>{const button=event.target.closest("[data-theme-preset]");if(button)applyThemePreset(button.dataset.themePreset);});
  $("worthItThemePreviewSwitcher")?.addEventListener("click",event=>{const button=event.target.closest("[data-theme-preview-view]");if(!button)return;activeThemePreviewView=button.dataset.themePreviewView||"website";renderThemePreview();});
  document.querySelectorAll("[data-theme-reset-group]").forEach(button=>button.addEventListener("click",()=>resetThemeGroup(button.dataset.themeResetGroup)));
