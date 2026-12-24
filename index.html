@@ -60,7 +60,10 @@
         if (!snapshot || snapshot.version !== 1 || snapshot.userId !== expectedUserId) return false;
         // The paint snapshot and saved theme are written separately. Never flash
         // an older palette if a refresh catches an interrupted or stale cache write.
-        const cachedTheme = JSON.parse(localStorage.getItem("worthItCustomTheme:v1:" + expectedUserId) || "null");
+        let cachedTheme = null;
+        try {
+            cachedTheme = JSON.parse(localStorage.getItem("worthItCustomTheme:v1:" + expectedUserId) || "null");
+        } catch (_) {}
         let committedTheme = null;
         try {
             const committed = JSON.parse(localStorage.getItem("worthItCustomThemeCommit:v1:" + expectedUserId) || "null");
