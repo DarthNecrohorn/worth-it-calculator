@@ -7,6 +7,15 @@ const css = readFileSync(new URL("../style.css", import.meta.url), "utf8");
 const communityCss = readFileSync(new URL("../community-features.css", import.meta.url), "utf8");
 const customThemeSystemCss = readFileSync(new URL("../site-theme-system.css", import.meta.url), "utf8");
 const settings = readFileSync(new URL("../settings.js", import.meta.url), "utf8");
+const communityFeatures = readFileSync(new URL("../community-features.js", import.meta.url), "utf8");
+
+test("applying a saved Custom Theme preserves the currently selected Studio category", () => {
+    const activation = communityFeatures.match(/async function activateThemeLibraryItem\(id\)\s*\{[\s\S]*?\n\}/)?.[0] || "";
+    assert.ok(activation, "saved theme activation handler exists");
+    assert.match(activation, /setThemeFormValues\(theme\);\s*applyTheme\(theme\);/);
+    assert.doesNotMatch(activation, /switchThemeStudioTab\(/);
+    assert.match(communityFeatures, /function switchThemeStudioTab\(name\)[\s\S]*?function setupThemeStudioTabs\(\)/);
+});
 
 test("dark/light theme and the standard UI scale initialize before content is painted", () => {
     assert.match(html, /bootThemeMode = localStorage\.getItem\("worthItTheme"\) === "light" \? "light" : "dark"/);
