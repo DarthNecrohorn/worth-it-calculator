@@ -329,11 +329,6 @@ function themeContrastOriginalValue(element,key,currentValue){
  if(!Object.prototype.hasOwnProperty.call(values,key))values[key]=currentValue;
  return values[key];
 }
-function resetThemeContrastOriginals(root){
- if(!root||root.nodeType!==1)return;
- themeContrastOriginals.delete(root);
- root.querySelectorAll?.("*").forEach(element=>themeContrastOriginals.delete(element));
-}
 function updateThemeContrastMarker(element,attribute,foreground,backgrounds,opacity=1){
  if(!element)return;
  const mode=themeContrastModeForCssColour(foreground,backgrounds,opacity);
@@ -461,7 +456,6 @@ function enableThemeContrastGuard(scanImmediately=false){
     }else if(record.type==="characterData"){
      scheduleThemeContrastScan(record.target?.parentElement);
     }else if(record.target?.nodeType===1){
-     if(record.attributeName==="style"||record.attributeName==="class")resetThemeContrastOriginals(record.target);
      if(record.attributeName==="style"){
       const styleText=String(record.oldValue||"")+" "+String(record.target.getAttribute("style")||"");
       if(!/(?:^|[;\s])(?:color|background(?:-color|-image)?|border(?:-color)?|opacity|fill|stroke)\s*:/i.test(styleText))continue;
