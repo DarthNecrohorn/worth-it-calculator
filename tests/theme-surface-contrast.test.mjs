@@ -55,6 +55,13 @@ test("the live guard checks rendered text, pseudo-elements, native controls and 
     assert.match(systemCss, /data-wt-auto-contrast-stroke="dark"/);
 });
 
+test("first-paint contrast is recalculated after the hidden hydration cover is removed", () => {
+    const release = extractFunction("releaseInitialThemeCover");
+    const reveal = release.indexOf('classList.remove("worth-it-initial-paint")');
+    const scan = release.indexOf("enableThemeContrastGuard(true)");
+    assert.ok(reveal >= 0 && scan > reveal, "the visible DOM is scanned immediately after the cover is removed");
+});
+
 test("the guard avoids guessing over image-backed surfaces and is removed when Custom Theme is disabled", () => {
     assert.ok(js.includes("if(/\\burl\\s*\\(/i.test(image)){cache.set(element,null);return null;}"));
     assert.match(js, /function disableThemeContrastGuard\(\)/);
