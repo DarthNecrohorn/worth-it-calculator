@@ -318,7 +318,10 @@ set role authenticated;
 do $$
 begin
     insert into public.worth_it_user_themes(user_id,theme_name,primary_color)
-    values (auth.uid(),'Owner theme','#999999');
+    values (auth.uid(),'Owner theme','#999999')
+    on conflict (user_id) do update set
+        theme_name = excluded.theme_name,
+        primary_color = excluded.primary_color;
 end
 $$;
 reset role;
