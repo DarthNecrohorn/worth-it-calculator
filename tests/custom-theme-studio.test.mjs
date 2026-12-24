@@ -1,0 +1,96 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8").replace(/\r\n/g, "\n");
+const html = read("index.html");
+const js = read("community-features.js");
+const css = read("community-features.css");
+const migration = read("supabase/worth-it-community-theme-library.sql");
+
+test("Custom Theme Studio gives each design area its own accessible panel", () => {
+    for (const tab of ["presets", "colors", "typography", "effects", "accessibility", "library"]) {
+        assert.ok(html.includes('data-theme-studio-tab="' + tab + '"'), "missing Studio tab " + tab);
+        assert.ok(html.includes('data-theme-studio-panel="' + tab + '"'), "missing Studio panel " + tab);
+    }
+    assert.ok(html.includes('id="worthItThemeStudioNav"'));
+    assert.ok(html.includes('id="worthItThemePreview"'));
+    assert.ok(html.includes('id="worthItThemeActiveStatus"'));
+    assert.ok(css.includes(".worth-it-theme-studio-nav"));
+    assert.ok(css.includes(".worth-it-theme-studio-preview"));
+    assert.ok(css.includes("@media(max-width:700px)"));
+});
+
+test("the existing complete editor, palette collection and preview modes remain available", () => {
+    for (const id of [
+        "worthItThemePrimary", "worthItThemeSecondary", "worthItThemeHover", "worthItThemeHeader",
+        "worthItThemeBackground", "worthItThemeSurface", "worthItThemeSurfaceAlt",
+        "worthItThemeText", "worthItThemeHeading", "worthItThemeMuted", "worthItThemeLink",
+        "worthItThemeBorder", "worthItThemeFontFamily", "worthItThemeHeadingStyle",
+        "worthItThemeBodyTextStyle", "worthItThemeBodyStyle", "worthItThemeFontSize",
+        "worthItThemeHeadingScale", "worthItThemeLineHeight", "worthItThemeCorners",
+        "worthItThemeButtonStyle", "worthItThemeCardStyle", "worthItThemeButtonAnimation",
+        "worthItThemeHoverEffect", "worthItThemeShadowIntensity", "worthItThemeBorderThickness",
+        "worthItThemeFocusAppearance"
+    ]) assert.ok(html.includes('id="' + id + '"'), "missing existing control " + id);
+    assert.equal((js.match(/group:"more"/g) || []).length, 24);
+    for (const mode of ["website", "calculator", "shop", "chat", "cards", "forms"]) {
+        assert.ok(html.includes('data-theme-preview-view="' + mode + '"'));
+    }
+});
+
+test("the palette generator and contrast quality check use the current editor settings", () => {
+    assert.ok(html.includes('id="worthItThemeGeneratePalette"'));
+    assert.ok(html.includes('id="worthItThemeQualityCheck"'));
+    assert.ok(js.includes("function generateMatchingThemePalette"));
+    assert.ok(js.includes("function hexToHsl"));
+    assert.ok(js.includes("function hslToHex"));
+    assert.ok(js.includes("function renderThemeQualityCheck"));
+    assert.ok(js.includes("contrastRatio(theme[fg],theme[bg])>=4.5"));
+});
+
+test("theme library actions require verified active Premium and keep ownership scoped", () => {
+    assert.ok(html.includes('id="worthItThemeLibrarySaveButton"'));
+    assert.ok(html.includes('id="worthItThemeImportButton"'));
+    assert.ok(html.includes('id="worthItThemeImportFile"'));
+    for (const fn of [
+        "function loadThemeLibrary", "function saveThemeToLibrary", "function activateThemeLibraryItem",
+        "function duplicateThemeLibraryItem", "function exportThemeLibraryItem",
+        "function importThemeLibraryFile", "function deleteThemeLibraryItem"
+    ]) assert.ok(js.includes(fn), "missing " + fn);
+    assert.ok(js.includes('rpc("save_worth_it_theme_library",{p_theme:theme})'));
+    assert.ok(js.includes('from("worth_it_user_theme_library")'));
+    assert.ok(js.includes('if(!themeEntitlementResolved||!themeEntitled)'));
+    assert.ok(migration.includes("unique (user_id, theme_name)"));
+    assert.ok(migration.includes("v_count >= 24"));
+    assert.ok(migration.includes("auth.uid()) = user_id"));
+});
+
+test("expired subscriptions cannot read, load or apply the saved theme library", () => {
+    assert.ok(migration.includes("Active Premium users can view their own saved custom themes"));
+    assert.ok(migration.includes("private.worth_it_can_save_custom_theme()"));
+    assert.ok(migration.includes("Active Premium users can view their own custom theme"));
+    assert.ok(js.includes("My Themes is locked. Saved designs are kept securely"));
+    assert.ok(js.includes("Saved themes are temporarily unavailable until account access is confirmed"));
+    assert.ok(js.includes("themeLibraryItems=[];renderThemeLibrary()"));
+    const expiry = js.match(/async function clearThemeAfterExpiry\(userId,request\)\s*\{([\s\S]*?)\n\}/)?.[1] || "";
+    assert.ok(expiry.includes("removeLocal(scopedKey(THEME_KEY,userId))"));
+    assert.ok(expiry.includes("removeLocal(scopedKey(THEME_BOOT_KEY,userId))"));
+    assert.ok(!expiry.includes('.from("worth_it_user_themes").delete()'));
+    assert.ok(js.includes("livePreviewMatchesSavedTheme"));
+    assert.ok(js.includes("applyTheme(freePreview||DEFAULT_THEME)"));
+});
+
+test("the library migration carries forward existing saved designs without deleting them", () => {
+    assert.ok(migration.includes("insert into public.worth_it_user_theme_library"));
+    assert.ok(migration.includes("from public.worth_it_user_themes as current_theme"));
+    assert.ok(migration.includes("on conflict (user_id, theme_name) do nothing"));
+    assert.ok(migration.includes("on delete cascade"));
+});
+
+test("Owner access is permanent while subscriptions are required for other plans", () => {
+    assert.ok(js.includes("if(wallet.is_owner===true)return true"));
+    assert.ok(js.includes('["premium","premium_lite"].includes(plan)'));
+    assert.ok(js.includes("expiry>Date.now()"));
+    assert.ok(migration.includes("private.worth_it_can_save_custom_theme()"));
+});
