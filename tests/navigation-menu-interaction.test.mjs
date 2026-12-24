@@ -144,14 +144,24 @@ test("the mobile Home rail toggle remembers its own state independently of the h
         querySelector(selector) { return selector === "[data-home-rail-toggle-icon]" ? icon : null; }
     };
     const root = { dataset: { homeRailCollapsed: "false" } };
+    const timers = new Map();
+    let nextTimerId = 1;
+    const window = {
+        setTimeout(callback, delay) {
+            const id = nextTimerId++;
+            timers.set(id, { callback, delay });
+            return id;
+        },
+        clearTimeout(id) { timers.delete(id); }
+    };
     const context = vm.createContext({
         document: {
             documentElement: root,
             getElementById(id) { return id === "navHomeRailToggle" ? toggle : null; }
         },
-        window: {}
+        window
     });
-    const start = app.indexOf("function setHomeRailCollapsed(collapsed)");
+    const start = app.indexOf("function setHomeRailTransition(active)");
     const end = app.indexOf("window.toggleHomeRail = toggleHomeRail;", start);
     assert.ok(start >= 0 && end > start, "Home rail toggle controller exists");
     vm.runInContext(app.slice(start, end + "window.toggleHomeRail = toggleHomeRail;".length), context);
@@ -161,12 +171,20 @@ test("the mobile Home rail toggle remembers its own state independently of the h
     assert.equal(attributes["aria-expanded"], "false");
     assert.equal(attributes["aria-label"], "Show Home button");
     assert.equal(icon.textContent, "›");
+    assert.equal(root.dataset.homeRailTransition, "true");
+    assert.equal(timers.size, 1, "a direct Home tap briefly enables animation");
 
     context.toggleHomeRail();
     assert.equal(root.dataset.homeRailCollapsed, "false");
     assert.equal(attributes["aria-expanded"], "true");
     assert.equal(attributes["aria-label"], "Hide Home button");
     assert.equal(icon.textContent, "‹");
+    assert.equal(root.dataset.homeRailTransition, "true");
+    assert.equal(timers.size, 1, "a repeated tap replaces rather than stacks its animation timer");
+
+    context.setHomeRailTransition(false);
+    assert.equal("homeRailTransition" in root.dataset, false);
+    assert.equal(timers.size, 0, "hamburger state changes can cancel the Home transition");
 
     const homeIndex = html.indexOf('id="navHomeButton"');
     const toggleIndex = html.indexOf('id="navHomeRailToggle"');
