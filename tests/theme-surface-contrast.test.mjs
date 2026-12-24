@@ -115,3 +115,14 @@ test("the guard avoids guessing over image-backed surfaces and is removed when C
     assert.match(js, /themeContrastObserver\.disconnect\(\)/);
     assert.match(js, /if\(customThemeActive\)enableThemeContrastGuard/);
 });
+
+test("contrast scans preserve the original foreground and never toggle correction markers to read styles", () => {
+    assert.match(js, /let themeContrastOriginals = new WeakMap\(\);/);
+    assert.match(js, /function themeContrastOriginalValue\(element,key,currentValue\)/);
+    assert.match(js, /themeContrastOriginalValue\(element,"text",textStyle\.color\)/);
+    assert.match(js, /themeContrastOriginalValue\(element,key,initialPseudoStyle\.color\)/);
+    assert.doesNotMatch(js, /if\(hadMarker\)element\.removeAttribute\("data-wt-auto-contrast"\)/);
+    assert.doesNotMatch(js, /if\(hadMarker\)element\.removeAttribute\(attribute\)/);
+    assert.match(js, /themeContrastOriginals=new WeakMap\(\)/);
+    assert.match(js, /if\(!sameThemeAppearance\(activeTheme,selectedTheme\)\)\{\s*clearThemeContrastMarkers\(\);\s*themeContrastOriginals=new WeakMap\(\);/);
+});
