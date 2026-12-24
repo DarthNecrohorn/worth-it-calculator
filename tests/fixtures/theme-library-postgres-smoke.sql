@@ -30,6 +30,13 @@ begin
       from public.worth_it_user_theme_library
      where user_id = auth.uid() and theme_name = 'Legacy theme';
 
+    if not exists (
+        select 1 from public.worth_it_user_themes
+         where user_id = auth.uid() and theme_name = 'Legacy theme'
+    ) then
+        raise exception 'The legacy active-theme row was deleted during migration.';
+    end if;
+
     if v_count <> 1
        or v_theme ->> 'name' <> 'Legacy theme'
        or v_theme ->> 'primary' <> '#112233'
