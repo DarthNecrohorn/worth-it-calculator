@@ -116,6 +116,11 @@ function writeThemeCommit(userId,updatedAt,theme){
 function sameThemeSnapshot(left,right){
  return Boolean(left&&right&&JSON.stringify(cleanTheme(left))===JSON.stringify(cleanTheme(right)));
 }
+function sameThemeAppearance(left,right){
+ if(!left||!right)return false;
+ const first=cleanTheme(left),second=cleanTheme(right);
+ return Object.keys(DEFAULT_THEME).filter(key=>key!=="name").every(key=>first[key]===second[key]);
+}
 function isRemoteThemeRowNewerThanCommit(commit,remoteUpdatedAt){
  const committedAt=Number(commit?.updatedAt);
  const remoteAt=Date.parse(String(remoteUpdatedAt||""));
@@ -248,6 +253,9 @@ function updateThemeAccessUI(){
  if(locked)locked.hidden=themeEntitled;
  if(miniPromo)miniPromo.hidden=themeEntitled;
  const save=$("worthItThemeSaveButton"),reset=$("worthItThemeResetButton"),previewLabel=$("worthItThemePreviewLabel");
+ const librarySave=$("worthItThemeLibrarySaveButton"),activeStatus=$("worthItThemeActiveStatus");
+ if(librarySave)librarySave.textContent=themeEntitled?"Save to My Themes":"Unlock to save to My Themes";
+ if(activeStatus)activeStatus.textContent=themeEntitled?"Premium access active · Saved themes available":"Temporary preview only · Saved themes require active Premium";
  if(save)save.textContent=themeEntitled?"Save my theme":"Unlock to save →";
  if(previewLabel)previewLabel.textContent=themeEntitled?"Live preview · Save to keep it active":"Free live preview · Save with Premium";
  if(reset)reset.textContent=themeEntitled?"Restore default theme":"Reset preview theme";
@@ -674,22 +682,15 @@ function applyStandardDarkTheme(){
  }catch(_){}
 }
 async function clearThemeAfterExpiry(userId,request){
+ // Remove every local copy, but retain the account's saved design for the locked
+ // Theme Library. The entitlement-gated RLS policy prevents an expired account
+ // from reading or applying that row until Premium is active again.
  savedTheme=DEFAULT_THEME;
  themeBootAccess=null;
  removeLocal(scopedKey(THEME_KEY,userId));
  removeLocal(scopedKey(THEME_BOOT_KEY,userId));
  removeLocal(scopedKey(THEME_COMMIT_KEY,userId));
  themeRemoteAvailable=userId?null:false;
- if(userId&&themeRemoteAvailable!==false){
-  try{
-   const result=await sb().from("worth_it_user_themes").delete().eq("user_id",userId);
-   if(result.error)throw result.error;
-   themeRemoteAvailable=true;
-  }catch(error){
-   if(isMissingCommunitySchema(error))themeRemoteAvailable=false;
-   else console.warn("Expired Custom Theme could not be removed from the account:",error);
-  }
- }
  if(request!==themeRequest||themeUserId!==userId)return false;
  return true;
 }
@@ -776,6 +777,7 @@ async function loadThemeForSession(){
  if(themeMutationInProgress){themeReloadAfterMutation=true;return;}
  const request=++themeRequest;let session=null,wallet=null,sessionResolved=false,walletResolved=false;
  const livePreview=themePreviewActive&&themeSettingsOpen?activeTheme:null;
+ const livePreviewMatchesSavedTheme=Boolean(livePreview&&sameThemeAppearance(livePreview,savedTheme));
  try{
   const result=await sb()?.auth?.getSession?.();
   if(result?.error)throw result.error;
@@ -841,15 +843,12 @@ async function loadThemeForSession(){
  if(request!==themeRequest||themeUserId!==userId)return;
  if(!walletResolved){
   themeEntitled=false;themeEntitlementResolved=false;updateThemeAccessUI();
-  const validBootSnapshot=readValidThemeBootSnapshot(userId);
-  const cachedTheme=validBootSnapshot?readCachedCustomTheme(userId):null;
-  const retainedTheme=validBootSnapshot&&previouslyAppliedTheme&&isCustomTheme(previouslyAppliedTheme)
-   ?previouslyAppliedTheme
-   :cachedTheme||DEFAULT_THEME;
-  // A transient wallet/network failure is not proof that the user lost their
-  // entitlement. Keep this account-scoped theme while verification retries.
-  applyTheme(livePreview||retainedTheme);
-  setThemeStatus("Your subscription could not be verified; no saved theme has been changed, and your current account theme is being kept. Please retry when the account service is available.",true);
+  // Fail closed while subscription status cannot be confirmed: a cached saved
+  // theme must never remain usable after expiry. A distinct, unsaved preview
+  // remains temporary and is allowed only while Settings stays open.
+  const freePreview=livePreview&&!livePreviewMatchesSavedTheme?livePreview:null;
+  applyTheme(freePreview||DEFAULT_THEME);
+  setThemeStatus("Your subscription could not be verified. Saved themes are temporarily unavailable until account access is confirmed; an unsaved preview remains temporary while Settings is open.",true);
   return;
  }
  themeBootAccess={owner:wallet.is_owner===true,plan:String(wallet.premium_plan||""),expiresAt:String(wallet.premium_expires_at||"")};
@@ -858,11 +857,14 @@ async function loadThemeForSession(){
  updateThemeAccessUI();
  if(!themeEntitled){
   const hadSavedTheme=Boolean(readLocal(scopedKey(THEME_KEY,userId)));
+  const freePreview=livePreview&&!livePreviewMatchesSavedTheme?livePreview:null;
+  if(livePreviewMatchesSavedTheme)themePreviewActive=false;
   await clearThemeAfterExpiry(userId,request);
   if(request!==themeRequest||themeUserId!==userId)return;
-  applyTheme(livePreview||DEFAULT_THEME);
+  themeLibraryItems=[];renderThemeLibrary();
+  applyTheme(freePreview||DEFAULT_THEME);
   setThemeStatus(hadSavedTheme
-   ?"Your Premium subscription is no longer active. Your saved Custom Theme was reset to the default. You can continue trying colours for free."
+   ?"Your Premium subscription has expired. Your saved designs are locked and cannot be applied. You can still try new changes temporarily while Settings is open."
    :"Try every colour below. Your preview lasts while Settings is open; saving and keeping it active across Worth It is a Premium Lite and Premium benefit.",false);
   return;
  }
