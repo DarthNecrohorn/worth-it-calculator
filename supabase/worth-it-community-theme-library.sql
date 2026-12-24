@@ -93,11 +93,6 @@ declare
     v_existing boolean := false;
     v_count integer;
 begin
-    -- Allow the database migration role to re-run the legacy backfill safely.
-    if current_user = 'postgres' and v_user_id is null then
-        return new;
-    end if;
-
     if v_user_id is null or new.user_id is distinct from v_user_id then
         raise exception 'A saved theme must belong to the signed-in user'
             using errcode = '42501';
@@ -176,6 +171,10 @@ end;
 $theme_guard$;
 
 revoke all on function private.worth_it_guard_theme_library_write() from public, anon, authenticated;
+
+-- Pause the write guard while the privileged migration performs its own backfill.
+drop trigger if exists worth_it_user_theme_library_guard_write
+    on public.worth_it_user_theme_library;
 
 -- Migrate each existing saved theme into the new library without deleting the
 -- existing active-theme row. Expiry removes local boot/cache state, not this record.
