@@ -958,3 +958,27 @@ html[data-worth-it-custom-theme] .et-tool-page .et-diff-remove {
 @media(max-width:390px){
  .worth-it-theme-studio-panel .worth-it-theme-fields{grid-template-columns:minmax(0,1fr)}
 }
+
+/* My Themes: external AI prompt builder that returns import-ready Worth It JSON. */
+.worth-it-theme-ai-prompt{display:grid;gap:9px;min-width:0;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--card2)}
+.worth-it-theme-ai-prompt-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.worth-it-theme-ai-prompt-heading>div{display:grid;gap:4px;min-width:0}
+.worth-it-theme-ai-prompt-heading h5{margin:0;color:var(--text);font-size:13px;font-weight:850}
+.worth-it-theme-ai-prompt-heading p{margin:0;color:var(--muted);font-size:11px;line-height:1.5}
+.worth-it-theme-ai-prompt-heading>span{flex:0 0 auto;padding:4px 7px;border:1px solid var(--border);border-radius:99px;color:var(--muted);font-size:9px;font-weight:800}
+.worth-it-theme-ai-prompt>label{color:var(--text);font-size:11px;font-weight:800}
+.worth-it-theme-ai-prompt textarea{display:block;width:100%;min-height:76px;max-height:180px;resize:vertical;padding:10px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text);font:inherit;font-size:12px;line-height:1.5}
+.worth-it-theme-ai-prompt textarea::placeholder{color:var(--muted);opacity:.85}
+.worth-it-theme-ai-prompt textarea:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.worth-it-theme-ai-prompt-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.worth-it-theme-ai-prompt-footer>span{flex:1 1 180px;color:var(--muted);font-size:10.5px;line-height:1.45}
+.worth-it-theme-ai-prompt-footer button{flex:0 0 auto;min-height:38px}
+.worth-it-theme-ai-prompt-status{min-height:16px;margin:0;color:var(--muted);font-size:10.5px;line-height:1.5}
+.worth-it-theme-ai-prompt-status.is-error{color:var(--danger)}
+@media(max-width:700px){
+ .worth-it-theme-ai-prompt{padding:10px}
+ .worth-it-theme-ai-prompt-heading{flex-direction:column}
+ .worth-it-theme-ai-prompt-heading>span{align-self:flex-start}
+ .worth-it-theme-ai-prompt-footer{align-items:stretch;flex-direction:column}
+ .worth-it-theme-ai-prompt-footer button{width:100%;min-height:42px}
+}
