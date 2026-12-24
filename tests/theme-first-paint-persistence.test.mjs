@@ -540,9 +540,11 @@ test("the Custom Theme base-mode helper distinguishes palette lightness from the
 
 
 test("theme access permits Owner and only unexpired Premium or Premium Lite subscriptions", () => {
-    const helper = community.match(/function hasPremiumThemeAccess\\(wallet\\)\\s*\\{([\\s\\S]*?)\\n\\}/)?.[0] || "";
-    assert.ok(helper, "the single Premium entitlement helper exists");
-    const hasAccess = vm.runInNewContext(helper + "\\nhasPremiumThemeAccess", { Date });
+    const start = community.indexOf("function hasPremiumThemeAccess(wallet){");
+    const end = community.indexOf("\n}", start);
+    assert.ok(start >= 0 && end > start, "the single Premium entitlement helper exists");
+    const helper = community.slice(start, end + 2);
+    const hasAccess = vm.runInNewContext(helper + "\nhasPremiumThemeAccess", { Date });
     const future = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
     const expired = new Date(Date.now() - 1000).toISOString();
 
@@ -576,11 +578,12 @@ test("file and pasted JSON imports share the same active-entitlement gate before
 });
 
 test("database RLS, trigger and save RPC enforce active Premium plans while exempting the owner", () => {
-    assert.match(themePremiumGate, /wallet\\.premium_plan in \\('premium_lite', 'premium'\\)/);
-    assert.match(themePremiumGate, /wallet\\.premium_expires_at > pg_catalog\\.now\\(\\)/);
-    assert.match(themePremiumGate, /auth\\.jwt\\(\\) ->> 'email'.*pedjasebez3545@gmail\\.com/s);
-    assert.match(themeLibraryMigration, /private\\.worth_it_can_save_custom_theme\\(\\)/);
-    assert.match(themeLibraryMigration, /create policy "Active Premium users can view their own saved custom themes"/);
-    assert.match(themeLibraryMigration, /create trigger worth_it_user_theme_library_guard_write/);
-    assert.match(themeLibraryMigration, /create or replace function public\\.save_worth_it_theme_library\\(p_theme jsonb\\)/);
+    assert.ok(themePremiumGate.includes("wallet.premium_plan in ('premium_lite', 'premium')"));
+    assert.ok(themePremiumGate.includes("wallet.premium_expires_at > pg_catalog.now()"));
+    assert.ok(themePremiumGate.includes("auth.jwt() ->> 'email'"));
+    assert.ok(themePremiumGate.includes("pedjasebez3545@gmail.com"));
+    assert.ok(themeLibraryMigration.includes("private.worth_it_can_save_custom_theme()"));
+    assert.ok(themeLibraryMigration.includes('create policy "Active Premium users can view their own saved custom themes"'));
+    assert.ok(themeLibraryMigration.includes("create trigger worth_it_user_theme_library_guard_write"));
+    assert.ok(themeLibraryMigration.includes("create or replace function public.save_worth_it_theme_library(p_theme jsonb)"));
 });
