@@ -388,7 +388,7 @@ function rememberRecentThemeColour(value){if(!validHex(value))return;const colou
 function renderRecentThemeColours(){
  const host=$("worthItThemeRecentColours");if(!host)return;host.replaceChildren();const values=recentThemeColours();
  if(!values.length){const empty=document.createElement("span");empty.className="worth-it-theme-recent-empty";empty.textContent="Your recently used colours will appear here.";host.appendChild(empty);return;}
- values.forEach(value=>{const button=document.createElement("button");button.type="button";button.className="worth-it-theme-recent-swatch";button.style.backgroundColor=value;button.title=value;button.setAttribute("aria-label","Use recent colour "+value);button.addEventListener("click",()=>{const input=$(lastActiveThemeColorId)||$("worthItThemePrimary");if(!input)return;input.value=value;const hex=$(input.id+"Hex");if(hex)hex.value=value;applyTheme(readThemeFromForm());themePreviewActive=true;});host.appendChild(button);});
+ values.forEach(value=>{const button=document.createElement("button");button.type="button";button.className="worth-it-theme-recent-swatch";button.style.backgroundColor=value;button.title=value;button.setAttribute("aria-label","Use recent colour "+value);button.addEventListener("click",()=>{const input=$(lastActiveThemeColorId)||$("worthItThemePrimary");if(!input)return;recordThemeHistory(activeTheme);input.value=value;const hex=$(input.id+"Hex");if(hex)hex.value=value;applyTheme(readThemeFromForm());themePreviewActive=true;});host.appendChild(button);});
 }
 function setMoreThemePresetsExpanded(expanded){
  themeExtraPresetsExpanded=Boolean(expanded);
@@ -441,7 +441,7 @@ function decorateThemeColourFields(preview){
   const hex=document.createElement("input");hex.type="text";hex.id=id+"Hex";hex.className="worth-it-theme-hex-input";hex.value=input.value.toUpperCase();hex.maxLength=7;hex.autocomplete="off";hex.spellcheck=false;hex.placeholder="#RRGGBB";hex.setAttribute("aria-label",(label?.textContent?.trim().split("\n")[0]||key)+" HEX colour");
   const copy=document.createElement("button");copy.type="button";copy.className="worth-it-theme-small-action";copy.textContent="Copy";
   copy.addEventListener("click",async event=>{event.preventDefault();event.stopPropagation();try{if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(input.value.toUpperCase());else{hex.focus();hex.select();if(!document.execCommand("copy"))throw new Error("Clipboard unavailable");}toast("Copied "+input.value.toUpperCase());}catch(_){hex.focus();hex.select();toast("Select and copy the HEX value manually.");}});
-  const reset=document.createElement("button");reset.type="button";reset.className="worth-it-theme-small-action";reset.textContent="Reset";reset.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();input.value=DEFAULT_THEME[key];hex.value=input.value;applyTheme(readThemeFromForm());themePreviewActive=true;});
+  const reset=document.createElement("button");reset.type="button";reset.className="worth-it-theme-small-action";reset.textContent="Reset";reset.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();recordThemeHistory(activeTheme);input.value=DEFAULT_THEME[key];hex.value=input.value;applyTheme(readThemeFromForm());themePreviewActive=true;});
   row.append(hex,copy,reset);input.insertAdjacentElement("afterend",row);
   const rgb=document.createElement("small");rgb.id=id+"Rgb";rgb.className="worth-it-theme-rgb";row.insertAdjacentElement("afterend",rgb);
   const activate=()=>{lastActiveThemeColorId=id;};input.addEventListener("focus",activate);hex.addEventListener("focus",activate);
@@ -489,7 +489,7 @@ function resetThemeGroup(group){
 }
 function undoThemeChanges(){if(!themeUndoStack.length)return false;themeRedoStack.push(cleanTheme(activeTheme));const theme=themeUndoStack.pop();setThemeFormValues(theme);applyTheme(theme);themePreviewActive=true;updateThemeHistoryButtons();setThemeStatus("Undid the last theme change. Use Redo to restore it if needed.",false);return true;}
  function redoThemeChanges(){if(!themeRedoStack.length)return false;themeUndoStack.push(cleanTheme(activeTheme));const theme=themeRedoStack.pop();setThemeFormValues(theme);applyTheme(theme);themePreviewActive=true;updateThemeHistoryButtons();setThemeStatus("Restored the change. You can still undo it.",false);return true;}
- function fixThemeContrast(){const theme=readThemeFromForm();recordThemeHistory(activeTheme);theme.text=accessibleThemeText(theme.text,[theme.background]);theme.heading=accessibleThemeText(theme.heading,[theme.surface]);theme.muted=accessibleThemeText(theme.muted,[theme.surface,theme.surfaceAlt]);theme.link=accessibleThemeText(theme.link,[theme.surface,theme.surfaceAlt,theme.background]);theme.primary=accessibleButtonBackground(theme.primary,gradientForeground(theme.primary,theme.secondary));const fixed=cleanTheme(theme);setThemeFormValues(fixed);applyTheme(fixed);themePreviewActive=true;setThemeStatus("Contrast suggestions applied to text and accent colours. Review the four WCAG AA checks before saving.",false);}
+ function fixThemeContrast(){const theme=readThemeFromForm();recordThemeHistory(activeTheme);theme.text=accessibleThemeText(theme.text,[theme.background]);theme.heading=accessibleThemeText(theme.heading,[theme.surface]);theme.muted=accessibleThemeText(theme.muted,[theme.surface]);theme.link=accessibleThemeText(theme.link,[theme.surface]);const fixed=cleanTheme(theme);setThemeFormValues(fixed);applyTheme(fixed);themePreviewActive=true;setThemeStatus("Contrast suggestions applied to text and accent colours. Review the four WCAG AA checks before saving.",false);}
 function applyTheme(value){
  const selectedTheme=cleanTheme(value);
  activeTheme=selectedTheme;renderThemeDirtyState(selectedTheme);
@@ -1767,6 +1767,7 @@ function init(){
  const previewThemeFromForm=()=>{
   if(!isThemeEditorVisible()){setThemeStatus("Open Settings → Appearance & Accessibility to preview Custom Themes.",false);return;}
   themeSettingsOpen=true;
+  recordThemeHistory(activeTheme);
   const theme=readThemeFromForm();
   recordThemeHistory(activeTheme);applyTheme(theme);themePreviewActive=true;
   setThemeStatus(themeEntitled
