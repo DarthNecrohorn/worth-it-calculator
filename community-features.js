@@ -83,6 +83,7 @@ let themeContrastTimer = null;
 let themeContrastPendingRoots = new Set();
 let themeContrastInteractionHandler = null;
 let themeContrastLastScanAt = 0;
+let themeContrastOriginals = new WeakMap();
 
 let favouritesRemoteAvailable = null;
 let favouritesLocalNoticeShown = false;
@@ -322,6 +323,12 @@ function themePseudoBackgroundSamples(element,pseudo,cache){
  }
  return samples;
 }
+function themeContrastOriginalValue(element,key,currentValue){
+ let values=themeContrastOriginals.get(element);
+ if(!values){values=Object.create(null);themeContrastOriginals.set(element,values);}
+ if(!Object.prototype.hasOwnProperty.call(values,key))values[key]=currentValue;
+ return values[key];
+}
 function updateThemeContrastMarker(element,attribute,foreground,backgrounds,opacity=1){
  if(!element)return;
  const mode=themeContrastModeForCssColour(foreground,backgrounds,opacity);
@@ -365,11 +372,10 @@ function scanThemeContrastSubtree(root){
    continue;
   }
   if(themeElementHasReadableText(element)){
-   const hadMarker=element.hasAttribute("data-wt-auto-contrast");
-   if(hadMarker)element.removeAttribute("data-wt-auto-contrast");
-   const textStyle=hadMarker?window.getComputedStyle(element):visibilityStyle;
+   const textStyle=visibilityStyle;
+   const foreground=themeContrastOriginalValue(element,"text",textStyle.color);
    const backgrounds=themeBackgroundSamplesForElement(element,cache);
-   updateThemeContrastMarker(element,"data-wt-auto-contrast",textStyle.color,backgrounds,textStyle.opacity);
+   updateThemeContrastMarker(element,"data-wt-auto-contrast",foreground,backgrounds,textStyle.opacity);
   }else if(element.hasAttribute("data-wt-auto-contrast")){
    element.removeAttribute("data-wt-auto-contrast");
   }
@@ -388,25 +394,24 @@ function scanThemeContrastSubtree(root){
     if(pseudo!=="::placeholder"&&(!content||content==="none"||content==="normal"||content==='""'||content==="''")){
      element.removeAttribute(attribute);continue;
     }
-    const hadMarker=element.hasAttribute(attribute);
-    if(hadMarker)element.removeAttribute(attribute);
-    const basePseudoStyle=hadMarker?window.getComputedStyle(element,pseudo):initialPseudoStyle;
-    updateThemeContrastMarker(element,attribute,basePseudoStyle.color,themePseudoBackgroundSamples(element,pseudo,cache),basePseudoStyle.opacity);
+    const key=pseudo.slice(2);
+    const foreground=themeContrastOriginalValue(element,key,initialPseudoStyle.color);
+    updateThemeContrastMarker(element,attribute,foreground,themePseudoBackgroundSamples(element,pseudo,cache),initialPseudoStyle.opacity);
    }catch(_){element.removeAttribute(attribute);}
   }
  }
  const shapes=root.matches?.("svg path,svg circle,svg rect,svg line,svg polyline,svg polygon,svg ellipse")?[root]:[];
  if(root.querySelectorAll)shapes.push(...root.querySelectorAll("svg path,svg circle,svg rect,svg line,svg polyline,svg polygon,svg ellipse"));
  for(const shape of shapes){
-  shape.removeAttribute("data-wt-auto-contrast-fill");
-  shape.removeAttribute("data-wt-auto-contrast-stroke");
   const style=window.getComputedStyle(shape);
   const backgrounds=themeBackgroundSamplesForElement(shape,cache);
   if(style.fill&&style.fill!=="none"&&!/url\s*\(/i.test(style.fill)){
-   updateThemeContrastMarker(shape,"data-wt-auto-contrast-fill",style.fill,backgrounds,style.fillOpacity);
+   const foreground=themeContrastOriginalValue(shape,"fill",style.fill);
+   updateThemeContrastMarker(shape,"data-wt-auto-contrast-fill",foreground,backgrounds,style.fillOpacity);
   }
   if(style.stroke&&style.stroke!=="none"&&!/url\s*\(/i.test(style.stroke)){
-   updateThemeContrastMarker(shape,"data-wt-auto-contrast-stroke",style.stroke,backgrounds,style.strokeOpacity);
+   const foreground=themeContrastOriginalValue(shape,"stroke",style.stroke);
+   updateThemeContrastMarker(shape,"data-wt-auto-contrast-stroke",foreground,backgrounds,style.strokeOpacity);
   }
  }
 }
@@ -778,6 +783,7 @@ function undoThemeChanges(){if(!themeUndoStack.length)return false;themeRedoStac
  function fixThemeContrast(){const theme=readThemeFromForm();theme.text=accessibleThemeText(theme.text,[theme.background]);theme.heading=accessibleThemeText(theme.heading,[theme.surface]);theme.muted=accessibleThemeText(theme.muted,[theme.surface]);theme.link=accessibleThemeText(theme.link,[theme.surface]);const fixed=cleanTheme(theme);if(sameThemeSnapshot(theme,fixed)){setThemeStatus("The four audited text pairs already meet WCAG AA. No colours needed to change.",false);return false;}recordThemeHistory(activeTheme);setThemeFormValues(fixed);applyTheme(fixed);themePreviewActive=true;setThemeStatus("Contrast suggestions applied to text and accent colours. All four audited text pairs now meet WCAG AA. Review the result before saving.",false);return true;}
 function applyTheme(value){
  const selectedTheme=cleanTheme(value);
+ if(!sameThemeAppearance(activeTheme,selectedTheme))themeContrastOriginals=new WeakMap();
  activeTheme=selectedTheme;renderThemeDirtyState(selectedTheme);
  const root=document.documentElement;
  // Keep Custom Themes active on every section, including public member profiles.
