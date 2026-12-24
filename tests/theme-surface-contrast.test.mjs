@@ -154,7 +154,7 @@ test("the contrast scanner snapshots text, pseudo-elements and SVG colours befor
     assert.ok(snapshotStart >= 0 && textSnapshot > snapshotStart, "text colours are queued, not applied during traversal");
     assert.ok(svgSnapshot > textSnapshot && svgSnapshot < applyRemovals, "SVG fill and stroke are measured before any marker is written");
     assert.ok(applyRemovals > svgSnapshot && applyCorrections > applyRemovals, "DOM corrections happen only after the complete snapshot");
-    assert.ok(scan.indexOf("removeAttribute(") > applyRemovals, "stale markers are also removed after measurement");
+    assert.ok(scan.indexOf("clearThemeContrastMarker(removal.element") > applyRemovals, "stale markers are also removed after measurement");
 });
 
 test("gradient background parsing recognises nested color-mix and CSS variable stops", () => {
@@ -170,4 +170,44 @@ test("gradient background parsing recognises nested color-mix and CSS variable s
     assert.ok(tokens.includes("transparent"));
     assert.match(js, /if\(!layers\.length\)return null/);
     assert.match(js, /themeBackgroundImageSamples\(element,style\.backgroundImage,samples,cache\)/);
+});
+
+test("readable descendants keep their original foreground when an ancestor receives an automatic correction", () => {
+    const source = extractFunction("parseThemeCssColor") +
+        "\n" + extractFunction("themeContrastColoursMatch") +
+        "\n" + extractFunction("themeContrastInheritedCorrection") +
+        "\n({ themeContrastInheritedCorrection })";
+    const { themeContrastInheritedCorrection } = vm.runInNewContext(source, {
+        String, Math, Number, parseInt
+    });
+    const parent = { parentElement: null };
+    const child = { parentElement: parent };
+    const correction = { foreground: "rgb(255, 255, 255)", mode: "dark" };
+    const corrected = new Map([[parent, correction]]);
+
+    assert.equal(
+        themeContrastInheritedCorrection(child, "#ffffff", corrected),
+        correction,
+        "an inherited white foreground must be preserved when its ancestor changes to black"
+    );
+    assert.equal(
+        themeContrastInheritedCorrection(child, "rgb(20, 30, 40)", corrected),
+        null,
+        "a descendant with its own different foreground must not inherit the preservation override"
+    );
+    assert.equal(
+        themeContrastInheritedCorrection(parent, "#fff", corrected, true),
+        correction,
+        "pseudo-elements on the corrected element itself must also be protected"
+    );
+});
+
+test("the stylesheet can preserve inherited text, pseudo-element and SVG foregrounds", () => {
+    assert.match(systemCss, /data-wt-auto-contrast="preserve"[^}]*color:\s*var\(--wt-auto-contrast-original-text\)/);
+    assert.match(systemCss, /data-wt-auto-contrast-before="preserve"[^}]*color:\s*var\(--wt-auto-contrast-original-before\)/);
+    assert.match(systemCss, /data-wt-auto-contrast-after="preserve"[^}]*color:\s*var\(--wt-auto-contrast-original-after\)/);
+    assert.match(systemCss, /data-wt-auto-contrast-fill="preserve"[^}]*fill:\s*var\(--wt-auto-contrast-original-fill\)/);
+    assert.match(systemCss, /data-wt-auto-contrast-stroke="preserve"[^}]*stroke:\s*var\(--wt-auto-contrast-original-stroke\)/);
+    assert.match(js, /function clearThemeContrastMarker\(element,attribute\)/);
+    assert.match(js, /style\?\.removeProperty\(variable\)/);
 });
