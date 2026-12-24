@@ -1184,7 +1184,7 @@ async function loadThemeForSession(){
   if(bootstrapTheme)savedTheme=bootstrapTheme;
   const freePreview=livePreview&&!livePreviewMatchesSavedTheme?livePreview:null;
   applyTheme(freePreview||bootstrapTheme||DEFAULT_THEME);
-  setThemeStatus("Your subscription could not be verified. Your last confirmed theme remains visible on this device, but My Themes and saved-theme actions stay locked until account access is confirmed.",true);
+  setThemeStatus("Your subscription could not be verified; no saved theme has been changed. Your last confirmed theme remains visible on this device, but My Themes and saved-theme actions stay locked until account access is confirmed.",true);
   return;
  }
  themeBootAccess={owner:wallet.is_owner===true,plan:String(wallet.premium_plan||""),expiresAt:String(wallet.premium_expires_at||"")};
