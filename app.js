@@ -3641,6 +3641,35 @@ function showHomeKeepNavigationOpen() {
 }
 window.showHomeKeepNavigationOpen = showHomeKeepNavigationOpen;
 
+/* The mobile Home rail can be collapsed without changing the hamburger's
+   independent open/close state. The drawer temporarily reveals Home, while
+   this preference remains untouched so closing the drawer restores it. */
+function setHomeRailCollapsed(collapsed) {
+    const root = document.documentElement;
+    const isCollapsed = Boolean(collapsed);
+    root.dataset.homeRailCollapsed = String(isCollapsed);
+
+    const toggle = document.getElementById("navHomeRailToggle");
+    if (!toggle) return;
+
+    const label = isCollapsed ? "Show Home button" : "Hide Home button";
+    toggle.setAttribute("aria-expanded", String(!isCollapsed));
+    toggle.setAttribute("aria-label", label);
+    toggle.setAttribute("title", label);
+
+    const icon = toggle.querySelector("[data-home-rail-toggle-icon]");
+    if (icon) icon.textContent = isCollapsed ? "›" : "‹";
+}
+
+function toggleHomeRail() {
+    const root = document.documentElement;
+    const isCollapsed = root.dataset.homeRailCollapsed === "true";
+    setHomeRailCollapsed(!isCollapsed);
+    return false;
+}
+window.toggleHomeRail = toggleHomeRail;
+
+
 
 function showCategory(category) {
     showHome();
