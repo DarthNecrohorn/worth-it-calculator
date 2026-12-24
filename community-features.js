@@ -1047,12 +1047,20 @@ function scheduleThemeExpiry(wallet,userId){
 }
 function readCachedCustomTheme(userId){
  if(!userId)return null;
+ const committed=readThemeCommit(userId)?.theme;
+ if(isCustomTheme(committed))return cleanTheme(committed);
  try{
   const raw=readLocal(scopedKey(THEME_KEY,userId));
-  if(!raw)return null;
-  const cached=cleanTheme(JSON.parse(raw));
-  return isCustomTheme(cached)?cached:null;
- }catch(_){return null;}
+  if(raw){
+   const cached=cleanTheme(JSON.parse(raw));
+   if(isCustomTheme(cached))return cached;
+  }
+ }catch(_){}
+ // The verified boot snapshot also contains the normalized design. It is a
+ // safe visual fallback when one of the separate local cache entries is missing.
+ const snapshot=readValidThemeBootSnapshot(userId);
+ const snapshotTheme=snapshot?.theme&&typeof snapshot.theme==="object"?cleanTheme(snapshot.theme):null;
+ return isCustomTheme(snapshotTheme)?snapshotTheme:null;
 }
 function readValidThemeBootSnapshot(userId){
  if(!userId)return null;
