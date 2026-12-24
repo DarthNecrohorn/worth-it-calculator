@@ -142,7 +142,9 @@ test("theme script cache key changes for the confirmed-save and unconditional-re
 test("first paint does not reveal a cached Custom Theme while its account reset is pending", () => {
     assert.match(html, /const resetPending = localStorage\.getItem\("worthItCustomThemeResetPending:v1:" \+ sessionUserId\) === "1"/);
     assert.match(html, /const snapshot = resetPending \? null/);
-    assert.match(html, /if \(!resetPending && !applyCachedThemeBootSnapshot/);
+    assert.match(html, /const snapshotApplied = !resetPending && applyCachedThemeBootSnapshot\(snapshot, sessionUserId\)/);
+    assert.match(html, /root\.dataset\.theme = bootThemeMode/);
+    assert.ok(html.indexOf("root.dataset.theme = bootThemeMode") > html.indexOf("applyCachedThemeBootSnapshot"));
 });
 
 
@@ -262,7 +264,7 @@ test("a newer remote Custom Theme timestamp syncs across browsers, while older o
 
 
 test("the paired first-paint snapshot change refreshes the cached Custom Theme script URL", () => {
-    assert.match(html, /community-features\.js\?[^"]*ai-theme-prompt=20261224a/);
+    assert.match(html, /community-features\.js\?[^"]*ai-theme-prompt=20261224b/);
 });
 
 
@@ -337,7 +339,7 @@ test("My Themes accepts pasted JSON directly beneath the AI prompt without requi
     assert.ok(community.includes("importThemeLibraryObject(parsed)"));
     assert.ok(community.includes('worthItThemeImportTextButton")?.addEventListener'));
     assert.ok(community.includes("Paste the complete theme JSON into the field first"));
-    assert.ok(community.includes("paste the JSON into the field below and choose Import pasted JSON"));
+    assert.ok(community.includes("then paste the returned JSON into the field below and choose Import pasted JSON"));
 });
 
 
@@ -384,8 +386,9 @@ test("live Custom Theme application sets the CSS base mode from its palette and 
     const end = community.indexOf("\nfunction setThemeLibraryStatus", start);
     const apply = community.slice(start, end);
     assert.ok(apply.includes("const customThemeActive=isCustomTheme(theme)"));
-    assert.ok(apply.includes('relativeLuminance(theme.background)>=0.42?"light":"dark"'));
-    assert.ok(apply.includes('readLocal("worthItTheme")==="light"?"light":"dark"'));
+    assert.ok(apply.includes("resolveThemeBaseMode(customThemeActive,theme.background,readLocal(\"worthItTheme\"))"));
+    assert.ok(community.includes('customThemeActive\n  ?(relativeLuminance(background)>=0.42?"light":"dark")'));
+    assert.ok(community.includes(':(String(standardPreference||"")==="light"?"light":"dark")'));
     assert.ok(apply.includes("root.dataset.theme=themeMode"));
 });
 
