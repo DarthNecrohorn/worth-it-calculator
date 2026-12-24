@@ -43,7 +43,7 @@ test("per-surface fallback preserves readable Kyoto Moss text and corrects dark 
     assert.equal(Math.round(modern.b), 77);
     assert.equal(modern.a, 0.25);
     const linear = helpers.parseThemeCssColor("color(srgb-linear 0.0031308 0.21404114 1)");
-    assert.ok(Math.abs(linear.r - 10) < 0.1);
+    assert.ok(Math.abs(linear.r - (12.92 * 0.0031308 * 255)) < 0.01);
     assert.ok(Math.abs(linear.g - 127.5) < 0.1);
     assert.equal(linear.b, 255);
 });
