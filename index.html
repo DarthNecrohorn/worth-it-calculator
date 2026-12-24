@@ -3932,6 +3932,7 @@ html.worth-it-initial-paint::before {
             <span class="settings-note" id="worthItThemePreviewLabel">Free live preview · Save with Premium</span>
           </div>
           <div class="worth-it-theme-active-status" id="worthItThemeActiveStatus" role="status">Temporary preview only · Saved themes require active Premium</div>
+          <p class="worth-it-theme-unsaved-status" id="worthItThemeUnsavedStatus" role="status" hidden>Unsaved changes · Save your theme to keep this design.</p>
           <label class="worth-it-theme-field" for="worthItThemeName">Theme name<input id="worthItThemeName" class="worth-it-theme-name" type="text" maxlength="24" value="Worth It" autocomplete="off"></label>
           <section class="worth-it-theme-studio-preview" aria-label="Live theme preview">
           <div class="worth-it-theme-preview-switcher" id="worthItThemePreviewSwitcher" role="group" aria-label="Preview different website areas">
@@ -4118,6 +4119,7 @@ html.worth-it-initial-paint::before {
           <div class="worth-it-theme-design-section">
             <div class="worth-it-theme-subhead"><span><h4>Accessibility &amp; contrast</h4><p>WCAG AA uses a 4.5:1 contrast target for normal text. Low-contrast text receives a readable fallback on the website.</p></span></div>
             <div id="worthItThemeQualityCheck" class="worth-it-theme-quality-check" aria-live="polite"></div>
+            <button type="button" class="worth-it-theme-small-action" id="worthItThemeFixContrast">Fix contrast</button>
             <div id="worthItThemeContrastAudit" class="worth-it-theme-contrast-audit" aria-live="polite"></div>
           </div>
           </section>
@@ -4127,7 +4129,7 @@ html.worth-it-initial-paint::before {
             <p class="worth-it-theme-library-status" id="worthItThemeLibraryStatus" role="status" aria-live="polite">Sign in to see themes saved to your account.</p>
             <div class="worth-it-theme-library-list" id="worthItThemeLibraryList"></div>
           </section>
-          <div class="worth-it-theme-actions"><button type="button" class="settings-option" id="worthItThemeUndoButton">Undo unsaved changes</button><button type="button" class="settings-option" id="worthItThemeSaveButton">Unlock to save →</button><button type="button" class="settings-option" id="worthItThemeResetButton">Reset preview theme</button></div>
+          <div class="worth-it-theme-actions"><button type="button" class="settings-option" id="worthItThemeUndoButton" disabled>Undo</button><button type="button" class="settings-option" id="worthItThemeRedoButton" disabled>Redo</button><button type="button" class="settings-option" id="worthItThemeSaveButton">Unlock to save →</button><button type="button" class="settings-option" id="worthItThemeResetButton">Reset preview theme</button></div>
           <p id="worthItThemeStatus" class="worth-it-theme-status" role="status" aria-live="polite">Change the colours above to preview your own Worth It look. Free previews are temporary; Premium Lite and Premium members can save them.</p>
         </div>
       </div>
