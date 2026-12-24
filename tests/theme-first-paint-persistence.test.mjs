@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const community = readFileSync(new URL("../community-features.js", import.meta.url), "utf8");
+const settings = readFileSync(new URL("../settings.js", import.meta.url), "utf8");
 
 test("a returning Premium member's saved theme is applied synchronously before first paint", () => {
     const start = html.indexOf("function applyCachedThemeBootSnapshot");
@@ -259,4 +260,41 @@ test("a newer remote Custom Theme timestamp syncs across browsers, while older o
 
 test("the paired first-paint snapshot change refreshes the cached Custom Theme script URL", () => {
     assert.match(html, /community-features\.js\?[^"]*custom-theme-studio=20261224b/);
+});
+
+
+test("the first-paint boot snapshot accepts normalized themes against the last verified commit or legacy cache fields", () => {
+    const start = html.indexOf("function applyCachedThemeBootSnapshot");
+    const end = html.indexOf("    try {", start);
+    const boot = html.slice(start, end);
+    assert.match(boot, /worthItCustomThemeCommit:v1:/);
+    assert.match(boot, /const referenceTheme = committedTheme \|\| cachedTheme/);
+    assert.match(boot, /Object\.keys\(referenceTheme\)\.some\(key => snapshot\.theme\[key\] !== referenceTheme\[key\]\)/);
+    assert.doesNotMatch(boot, /Object\.keys\(snapshot\.theme\)\.length !== Object\.keys\(cachedTheme\)\.length/);
+});
+
+test("legacy local themes are normalized before the new boot snapshot is persisted", () => {
+    const start = community.indexOf("const raw=readLocal(scopedKey(THEME_KEY,userId))");
+    const end = community.indexOf("applyTheme(livePreview||savedTheme);", start);
+    const block = community.slice(start, end);
+    assert.match(block, /savedTheme=raw\?cleanTheme\(JSON\.parse\(raw\)\):DEFAULT_THEME/);
+    assert.match(block, /writeLocal\(scopedKey\(THEME_KEY,userId\),JSON\.stringify\(savedTheme\)\)/);
+});
+
+test("standard Dark/Light settings do not overwrite the theme during initial first-paint hydration", () => {
+    const apply = settings.match(/function applySettings\(\)\s*\{([\s\S]*?)\n\s*\}/)?.[1] || "";
+    assert.match(apply, /classList\.contains\("worth-it-initial-paint"\)/);
+    assert.match(apply, /setTheme\(localStorage\.getItem\(THEME_KEY\)\s*\|\|\s*"dark"\)/);
+});
+
+test("My Themes exposes an external-AI prompt builder and a copy action", () => {
+    assert.match(html, /id="worthItThemeAiDescription"/);
+    assert.match(html, /id="worthItThemeCopyAiPromptButton"/);
+    assert.match(html, /Leave this blank and the AI will invent a random, original theme/);
+    assert.match(community, /function buildThemeAiPrompt\(description\)/);
+    assert.match(community, /async function copyThemeAiPrompt\(\)/);
+    assert.match(community, /worthItThemeCopyAiPromptButton.*addEventListener/);
+    assert.match(community, /Copying AI theme prompts and importing designs requires active Premium Lite or Premium access/);
+    assert.match(community, /Return exactly one complete JSON object and nothing else/);
+    assert.match(community, /At least one theme value must differ from the default Worth It theme/);
 });
