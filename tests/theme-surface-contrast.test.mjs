@@ -48,6 +48,40 @@ test("per-surface fallback preserves readable Kyoto Moss text and corrects dark 
     assert.equal(Math.round(linear.b), 255);
 });
 
+test("visible input action buttons are included in the real per-element contrast scan", () => {
+    const source = extractFunction("themeElementHasReadableText") +
+        "\\n({ themeElementHasReadableText })";
+    const { themeElementHasReadableText } = vm.runInNewContext(source, { String, Array });
+
+    const input = type => ({
+        tagName: "INPUT",
+        type,
+        childNodes: [],
+        isContentEditable: false,
+        matches: () => false,
+        getAttribute: () => null
+    });
+
+    for (const type of ["button", "submit", "reset"]) {
+        assert.equal(
+            themeElementHasReadableText(input(type)),
+            true,
+            "input[type=" + type + "] renders a visible value and must be contrast-checked"
+        );
+    }
+
+    for (const type of ["hidden", "checkbox", "radio", "range", "color", "file", "image"]) {
+        assert.equal(
+            themeElementHasReadableText(input(type)),
+            false,
+            "input[type=" + type + "] is not a text-label control"
+        );
+    }
+
+    assert.equal(themeElementHasReadableText(input("text")), true);
+    assert.equal(themeElementHasReadableText(input("search")), true);
+});
+
 test("the live guard checks rendered text, pseudo-elements, native controls and SVG icons only in Custom Themes", () => {
     assert.match(js, /function scanThemeContrastSubtree\(root\)/);
     assert.match(js, /function themeBackgroundSamplesForElement\(element,cache\)/);
