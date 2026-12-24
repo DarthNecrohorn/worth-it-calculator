@@ -2302,70 +2302,6 @@ html[data-worth-it-custom-theme][data-worth-it-focus-appearance="prominent"] bod
 }
 
 
-/* Final ID-specific anchor guard: the shared glow rules above must never
-   displace the centred Chat "Travel back to present" shortcut. */
-#worthItChatTravelPresentBtn:not([disabled]):hover,
-#worthItChatTravelPresentBtn:not([disabled]):focus-visible {
-    transform: translateX(-50%) scale(1.045) !important;
-}
-#worthItChatTravelPresentBtn:not([disabled]):active {
-    transform: translateX(-50%) scale(.96) !important;
-}
-
-
-/* Light theme: the Bugs & Suggestions header action should use a clean
-   white surface like Home, not the old translucent grey utility-button fill. */
-html[data-theme="light"]:not([data-worth-it-custom-theme]) .nav .feedback-nav-btn {
-    color: #0f172a !important;
-    background: #fff !important;
-    background-color: #fff !important;
-    border-color: rgba(15, 23, 42, .13) !important;
-}
-
-html[data-theme="light"]:not([data-worth-it-custom-theme]) .nav .feedback-nav-btn:is(
-    :hover, :focus, :focus-visible, :active
-) {
-    color: #0f172a !important;
-    background: color-mix(in srgb, var(--worth-it-hover-glow, var(--primary, #7c5cff)) 8%, #fff) !important;
-    background-color: color-mix(in srgb, var(--worth-it-hover-glow, var(--primary, #7c5cff)) 8%, #fff) !important;
-    border-color: var(--worth-it-hover-glow, var(--primary, #7c5cff)) !important;
-}
-
-
-/* Guest hamburger navigation: account-only destinations are hidden until the
-   primary auth flow confirms a signed-in user. This beats the menu card display
-   rules and also keeps hidden controls out of touch and keyboard navigation. */
-#navLinks [data-nav-account-required][hidden] {
-    display: none !important;
-    visibility: hidden !important;
-    pointer-events: none !important;
-}
-
-
-/* Keep the chat sidebar search as one opaque palette surface in Custom Themes.
-   The nested input must stay transparent so it cannot create a separate white/grey block. */
-html[data-worth-it-custom-theme] body .worth-it-chat-sidebar-search,
-html[data-worth-it-custom-theme] body .worth-it-chat-sidebar-search:focus-within{
-    background:var(--card-solid,var(--surface,#fff)) !important;
-    border-color:var(--border) !important;
-    color:var(--muted) !important;
-}
-html[data-worth-it-custom-theme] body .worth-it-chat-sidebar-search input{
-    background:transparent !important;
-    background-color:transparent !important;
-    border:0 !important;
-    color:var(--text) !important;
-    box-shadow:none !important;
-}
-html[data-worth-it-custom-theme] body .worth-it-chat-sidebar-search input::placeholder{
-    color:var(--muted) !important;
-    opacity:1;
-}
-html[data-worth-it-custom-theme] body .worth-it-chat-sidebar-search>span{
-    color:var(--muted) !important;
-}
-
-
 /* Mobile Home rail toggle. Keep the small control transparent and palette-aware,
    and avoid animated focus/active halos on touch interactions. */
 .nav-home-rail-toggle {
@@ -2634,3 +2570,69 @@ html[data-worth-it-custom-theme][data-worth-it-button-animation="smooth"] #navHo
         outline-width: 3px !important;
     }
 }
+
+
+/* Final ID-specific anchor guard: the shared glow rules above must never
+   displace the centred Chat "Travel back to present" shortcut. */
+#worthItChatTravelPresentBtn:not([disabled]):hover,
+#worthItChatTravelPresentBtn:not([disabled]):focus-visible {
+    transform: translateX(-50%) scale(1.045) !important;
+}
+#worthItChatTravelPresentBtn:not([disabled]):active {
+    transform: translateX(-50%) scale(.96) !important;
+}
+
+
+/* Light theme: the Bugs & Suggestions header action should use a clean
+   white surface like Home, not the old translucent grey utility-button fill. */
+html[data-theme="light"]:not([data-worth-it-custom-theme]) .nav .feedback-nav-btn {
+    color: #0f172a !important;
+    background: #fff !important;
+    background-color: #fff !important;
+    border-color: rgba(15, 23, 42, .13) !important;
+}
+
+html[data-theme="light"]:not([data-worth-it-custom-theme]) .nav .feedback-nav-btn:is(
+    :hover, :focus, :focus-visible, :active
+) {
+    color: #0f172a !important;
+    background: color-mix(in srgb, var(--worth-it-hover-glow, var(--primary, #7c5cff)) 8%, #fff) !important;
+    background-color: color-mix(in srgb, var(--worth-it-hover-glow, var(--primary, #7c5cff)) 8%, #fff) !important;
+    border-color: var(--worth-it-hover-glow, var(--primary, #7c5cff)) !important;
+}
+
+
+/* Guest hamburger navigation: account-only destinations are hidden until the
+   primary auth flow confirms a signed-in user. This beats the menu card display
+   rules and also keeps hidden controls out of touch and keyboard navigation. */
+#navLinks [data-nav-account-required][hidden] {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+}
+
+
+/* Keep the chat sidebar search as one opaque palette surface in Custom Themes.
+   The nested input must stay transparent so it cannot create a separate white/grey block. */
+html[data-worth-it-custom-theme] body .worth-it-chat-sidebar-search,
+html[data-worth-it-custom-theme] body .worth-it-chat-sidebar-search:focus-within{
+    background:var(--card-solid,var(--surface,#fff)) !important;
+    border-color:var(--border) !important;
+    color:var(--muted) !important;
+}
+html[data-worth-it-custom-theme] body .worth-it-chat-sidebar-search input{
+    background:transparent !important;
+    background-color:transparent !important;
+    border:0 !important;
+    color:var(--text) !important;
+    box-shadow:none !important;
+}
+html[data-worth-it-custom-theme] body .worth-it-chat-sidebar-search input::placeholder{
+    color:var(--muted) !important;
+    opacity:1;
+}
+html[data-worth-it-custom-theme] body .worth-it-chat-sidebar-search>span{
+    color:var(--muted) !important;
+}
+
+
