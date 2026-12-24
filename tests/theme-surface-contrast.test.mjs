@@ -93,7 +93,7 @@ test("the live guard checks rendered text, pseudo-elements, native controls and 
     assert.ok(js.includes('pseudoCandidates.push("::before","::after")'));
     assert.ok(js.includes('pseudoCandidates.push("::placeholder")'));
     assert.ok(js.includes("svg path,svg circle,svg rect,svg line,svg polyline,svg polygon,svg ellipse"));
-    assert.match(js, /if\(customThemeActive\)enableThemeContrastGuard\(initialThemeHydrationPending\)/);
+    assert.match(js, /enableThemeContrastGuard\(themeAppearanceChanged\|\|initialThemeHydrationPending\)/);
     assert.match(js, /else disableThemeContrastGuard\(\)/);
     assert.match(systemCss, /data-wt-auto-contrast="light"/);
     assert.match(systemCss, /data-wt-auto-contrast-placeholder="light"/);
@@ -124,7 +124,7 @@ test("contrast scans preserve the original foreground and never toggle correctio
     assert.doesNotMatch(js, /if\(hadMarker\)element\.removeAttribute\("data-wt-auto-contrast"\)/);
     assert.doesNotMatch(js, /if\(hadMarker\)element\.removeAttribute\(attribute\)/);
     assert.match(js, /themeContrastOriginals=new WeakMap\(\)/);
-    assert.match(js, /if\(!sameThemeAppearance\(activeTheme,selectedTheme\)\)\{\s*clearThemeContrastMarkers\(\);\s*themeContrastOriginals=new WeakMap\(\);/);
+    assert.match(js, /const themeAppearanceChanged=!sameThemeAppearance\(activeTheme,selectedTheme\);\s*if\(themeAppearanceChanged\)\{[\s\S]*?clearThemeContrastMarkers\(\);\s*themeContrastOriginals=new WeakMap\(\);/);
 });
 
 test("switching Custom Themes freezes CSS transitions and performs one immediate contrast scan", () => {
