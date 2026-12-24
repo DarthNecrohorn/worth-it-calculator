@@ -20,6 +20,8 @@ test("dark/light theme and the standard UI scale initialize before content is pa
 });
 
 test("Custom Theme native controls inherit the resolved palette scheme instead of forcing Dark", () => {
+    assert.doesNotMatch(css, /html\[data-worth-it-custom-theme\]\s*\{[^}]*color-scheme\s*:\s*dark/i);
+    assert.doesNotMatch(css, /html\[data-worth-it-custom-theme\]\s+body\s*\{[^}]*color-scheme\s*:\s*dark/i);
     assert.doesNotMatch(communityCss, /color-scheme\s*:\s*dark\s*!important/i);
     assert.match(customThemeSystemCss, /html\[data-worth-it-custom-theme\]\s*\{[^}]*color-scheme:\s*var\(--worth-it-theme-color-scheme, dark\)\s*!important/);
     assert.match(customThemeSystemCss, /html\[data-worth-it-custom-theme\]\s+body\s*\{[^}]*color-scheme:\s*var\(--worth-it-theme-color-scheme, dark\)\s*!important/);
