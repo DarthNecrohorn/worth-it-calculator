@@ -126,3 +126,19 @@ test("contrast scans preserve the original foreground and never toggle correctio
     assert.match(js, /themeContrastOriginals=new WeakMap\(\)/);
     assert.match(js, /if\(!sameThemeAppearance\(activeTheme,selectedTheme\)\)\{\s*clearThemeContrastMarkers\(\);\s*themeContrastOriginals=new WeakMap\(\);/);
 });
+
+test("switching Custom Themes freezes CSS transitions and performs one immediate contrast scan", () => {
+    const apply = extractFunction("applyTheme");
+    const freeze = apply.indexOf('root.setAttribute("data-wt-theme-contrast-refreshing","")');
+    const clear = apply.indexOf("clearThemeContrastMarkers()");
+    const themeUpdate = apply.indexOf('root.dataset.theme=themeMode');
+    const scan = apply.indexOf("enableThemeContrastGuard(themeAppearanceChanged||initialThemeHydrationPending)");
+    const release = apply.indexOf('root.removeAttribute("data-wt-theme-contrast-refreshing")');
+
+    assert.ok(freeze >= 0 && clear > freeze, "freeze transitions before removing old corrections");
+    assert.ok(themeUpdate > clear, "apply the new theme after the old correction markers are cleared");
+    assert.ok(scan > themeUpdate, "measure and correct the final new theme synchronously");
+    assert.ok(release > scan, "restore normal transitions only after contrast correction");
+
+    assert.match(systemCss, /html\[data-wt-theme-contrast-refreshing\] body\s*,[\s\S]*?html\[data-wt-theme-contrast-refreshing\] body \*::after\s*\{\s*transition:\s*none !important;/);
+});
