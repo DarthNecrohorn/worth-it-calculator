@@ -1114,7 +1114,9 @@ async function activateThemeLibraryItem(id){
  if(!themeEntitlementResolved||!themeEntitled){setThemeLibraryStatus("This theme is locked. Renew Premium before applying saved designs.",true);return false;}
  const item=themeLibraryItems.find(entry=>String(entry.id)===String(id));if(!item)return false;
  const theme=getLibraryTheme(item);
- setThemeFormValues(theme);applyTheme(theme);themePreviewActive=true;switchThemeStudioTab("presets");
+ setThemeFormValues(theme);applyTheme(theme);themePreviewActive=true;
+ // Applying a saved theme must not change the user's current Studio category.
+ // Keep My Themes open so users can apply another saved/imported design immediately.
  await saveCustomTheme();return !themePreviewActive;
 }
 async function duplicateThemeLibraryItem(id){
