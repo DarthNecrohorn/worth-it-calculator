@@ -126,3 +126,21 @@ test("Owner access is permanent while subscriptions are required for other plans
     assert.ok(js.includes("expiry>Date.now()"));
     assert.ok(migration.includes("private.worth_it_can_save_custom_theme()"));
 });
+
+test("switching accounts clears the previous user's theme library before wallet verification", () => {
+    const start = js.indexOf("async function loadThemeForSession(){");
+    const end = js.indexOf("\n}\nfunction releaseInitialThemeCover", start);
+    assert.ok(start >= 0 && end > start, "theme session hydration function exists");
+    const session = js.slice(start, end);
+    const switchAt = session.indexOf("if(previousThemeUserId&&previousThemeUserId!==userId){");
+    const walletAt = session.indexOf("wallet=await window.refreshWorthItCalcWallet");
+    assert.ok(switchAt >= 0 && walletAt > switchAt, "account change is handled before the new wallet request");
+    const transition = session.slice(switchAt, walletAt);
+    assert.ok(transition.includes("++themeLibraryRequest"));
+    assert.ok(transition.includes("themeLibraryItems=[]"));
+    assert.ok(transition.includes("themeEntitled=false"));
+    assert.ok(transition.includes("themeEntitlementResolved=false"));
+    assert.ok(transition.includes("themeBootAccess=null"));
+    assert.ok(transition.includes("updateThemeAccessUI()"));
+    assert.ok(transition.includes("renderThemeLibrary()"));
+});
