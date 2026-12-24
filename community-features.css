@@ -339,7 +339,6 @@ html[data-worth-it-custom-theme][data-worth-it-button-style="gradient"] .feedbac
 
 /* Loaded after section theme presets so the saved custom palette remains the active appearance. */
 html[data-worth-it-custom-theme]{
-    
     --bg:color-mix(in srgb,var(--primary) 7%,#070b14);
     --bg2:color-mix(in srgb,var(--primary2) 9%,#0b1120);
     --card:color-mix(in srgb,var(--primary) 5%,rgba(17,25,42,.96));
