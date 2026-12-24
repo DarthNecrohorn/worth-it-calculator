@@ -456,6 +456,7 @@ function enableThemeContrastGuard(scanImmediately=false){
     }else if(record.type==="characterData"){
      scheduleThemeContrastScan(record.target?.parentElement);
     }else if(record.target?.nodeType===1){
+     if(record.attributeName==="style"||record.attributeName==="class")themeContrastOriginals.delete(record.target);
      if(record.attributeName==="style"){
       const styleText=String(record.oldValue||"")+" "+String(record.target.getAttribute("style")||"");
       if(!/(?:^|[;\s])(?:color|background(?:-color|-image)?|border(?:-color)?|opacity|fill|stroke)\s*:/i.test(styleText))continue;
