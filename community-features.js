@@ -1045,7 +1045,7 @@ async function loadThemeForSession(){
   // remains temporary and is allowed only while Settings stays open.
   const freePreview=livePreview&&!livePreviewMatchesSavedTheme?livePreview:null;
   applyTheme(freePreview||DEFAULT_THEME);
-  setThemeStatus("Your subscription could not be verified. Saved themes are temporarily unavailable until account access is confirmed; an unsaved preview remains temporary while Settings is open.",true);
+  setThemeStatus("Your subscription could not be verified; no saved theme has been changed, but saved themes are temporarily unavailable until account access is confirmed. An unsaved preview remains temporary while Settings is open.",true);
   return;
  }
  themeBootAccess={owner:wallet.is_owner===true,plan:String(wallet.premium_plan||""),expiresAt:String(wallet.premium_expires_at||"")};
