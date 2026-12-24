@@ -202,5 +202,14 @@ test("the mobile Home rail toggle remembers its own state independently of the h
     const menuEnd = app.indexOf("window.toggleMenu = toggleMenu;", menuStart);
     assert.ok(menuStart >= 0 && menuEnd > menuStart);
     assert.doesNotMatch(app.slice(menuStart, menuEnd), /homeRailCollapsed/, "opening or closing hamburger does not overwrite Home preference");
-    assert.match(rules, /width:\s*34px !important[\s\S]*?height:\s*40px !important/);
+    assert.match(rules, /width:\s*28px !important[\s\S]*?height:\s*50px !important/);
+    assert.match(rules, /left:\s*calc\(var\(--worth-it-home-rail-compact\) \+ 3px\) !important/);
+    assert.match(rules, /html:not\(\[data-home-rail-transition="true"\]\) #navHomeButton\s*\{[^}]*transition:\s*none !important/);
+    assert.match(rules, /html\[data-home-rail-transition="true"\] #navHomeButton\s*\{[^}]*transition:\s*transform \.22s ease !important/);
+    assert.match(rules, /html\[data-home-rail-transition="true"\] #navHomeRailToggle\s*\{[^}]*transition:\s*left \.22s ease/);
+    assert.match(app.slice(menuStart, menuEnd), /setHomeRailTransition\(false\)/);
+    const dismissStart = app.indexOf("function dismissNavMenuFromOutside(navLinks)");
+    const dismissEnd = app.indexOf("function handleNavMenuOutsidePointerDown", dismissStart);
+    assert.ok(dismissStart >= 0 && dismissEnd > dismissStart);
+    assert.match(app.slice(dismissStart, dismissEnd), /setHomeRailTransition\(false\)/);
 });
