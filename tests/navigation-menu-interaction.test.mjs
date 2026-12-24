@@ -212,7 +212,7 @@ test("the mobile Home rail toggle remembers its own state independently of the h
     assert.doesNotMatch(app.slice(menuStart, menuEnd), /homeRailCollapsed/, "opening or closing hamburger does not overwrite Home preference");
     assert.match(rules, /width:\s*56px !important[\s\S]*?height:\s*38px !important/);
     assert.match(rules, /top:\s*calc\(var\(--worth-it-home-rail-top\) \+ var\(--worth-it-home-row-height\) \+ 4px\) !important/);
-    assert.match(rules, /left:\s*calc\(\(var\(--worth-it-home-rail-compact\) - 56px\) \/ 2\) !important/);
+    assert.match(rules, /left:\s*8px !important/);
     assert.match(rules, /html:not\(\[data-home-rail-transition="true"\]\) #navHomeButton\s*\{[^}]*transition:\s*none !important/);
     assert.match(rules, /html\[data-home-rail-transition="true"\] #navHomeButton\s*\{[^}]*transition:\s*transform \.22s ease !important/);
     assert.match(rules, /#navHomeRailToggle\s*\{[\s\S]*?width:\s*56px !important[\s\S]*?height:\s*38px !important/);
