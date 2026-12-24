@@ -93,6 +93,11 @@ declare
     v_existing boolean := false;
     v_count integer;
 begin
+    -- Allow the database migration role to re-run the legacy backfill safely.
+    if current_user = 'postgres' and v_user_id is null then
+        return new;
+    end if;
+
     if v_user_id is null or new.user_id is distinct from v_user_id then
         raise exception 'A saved theme must belong to the signed-in user'
             using errcode = '42501';
