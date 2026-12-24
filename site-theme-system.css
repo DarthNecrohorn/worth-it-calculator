@@ -2366,8 +2366,8 @@ html[data-worth-it-custom-theme] body .worth-it-chat-sidebar-search>span{
 }
 
 
-/* Mobile Home rail toggle. The tall, narrow control sits directly beside
-   Home; transitions run only for direct toggle taps, never on hamburger close. */
+/* Mobile Home rail toggle. The control is a horizontal button directly
+   below Home; its arrow points toward the action available in the current state. */
 .nav-home-rail-toggle {
     display: none !important;
 }
@@ -2384,25 +2384,25 @@ html[data-worth-it-custom-theme] body .worth-it-chat-sidebar-search>span{
     #navHomeRailToggle {
         position: fixed !important;
         z-index: 50002 !important;
-        top: calc(var(--worth-it-home-rail-top) + 13px) !important;
-        left: calc(var(--worth-it-home-rail-compact) + 3px) !important;
+        top: calc(var(--worth-it-home-rail-top) + var(--worth-it-home-row-height) + 4px) !important;
+        left: calc((var(--worth-it-home-rail-compact) - 56px) / 2) !important;
         display: flex !important;
         align-items: center !important;
         justify-content: center !important;
-        width: 28px !important;
-        min-width: 28px !important;
-        height: 50px !important;
-        min-height: 50px !important;
+        width: 56px !important;
+        min-width: 56px !important;
+        height: 38px !important;
+        min-height: 38px !important;
         margin: 0 !important;
         padding: 0 !important;
         box-sizing: border-box !important;
         border: 1px solid var(--border) !important;
-        border-radius: 8px !important;
+        border-radius: 9px !important;
         background: var(--card-solid, var(--bg)) !important;
         color: var(--text) !important;
         box-shadow: 0 2px 9px rgba(0, 0, 0, .16) !important;
         font: inherit !important;
-        font-size: 21px !important;
+        font-size: 22px !important;
         font-weight: 800 !important;
         line-height: 1 !important;
         cursor: pointer !important;
@@ -2413,8 +2413,8 @@ html[data-worth-it-custom-theme] body .worth-it-chat-sidebar-search>span{
         -webkit-tap-highlight-color: transparent;
     }
 
-    html[data-home-rail-transition="true"] #navHomeRailToggle {
-        transition: left .22s ease, background-color .18s ease, border-color .18s ease !important;
+    html[data-home-rail-transition="true"] #navHomeButton {
+        transition: transform .22s ease !important;
     }
 
     #navHomeRailToggle > span {
@@ -2439,12 +2439,9 @@ html[data-worth-it-custom-theme] body .worth-it-chat-sidebar-search>span{
         transform: translate3d(-100%, 0, 0) !important;
     }
 
-    html[data-home-rail-collapsed="true"]:not(:has(#navLinks.open)) #navHomeRailToggle {
-        left: 3px !important;
-    }
-
-    /* The existing menu-open Home row remains visible. Closing the drawer
-       restores the chosen state instantly, without a second slide animation. */
+    /* The menu-open Home row remains visible exactly as before. The horizontal
+       toggle is hidden while the drawer is open and reappears below Home after
+       close; hamburger changes never animate the Home rail itself. */
     body:has(#navLinks.open) #navHomeButton {
         transform: translate3d(0, 0, 0) !important;
     }
