@@ -313,7 +313,12 @@ function themeCssColourTokens(value){
 function themeResolveCssColour(value,context,cache){
  const token=String(value||"").trim();
  if(!token)return null;
- const colourCache=cache?(cache.cssColours||(cache.cssColours=new Map())):null;
+ const colourCaches=cache?(cache.cssColours||(cache.cssColours=new Map())):null;
+ let colourCache=colourCaches;
+ if(colourCaches&&context&&typeof context==="object"){
+  colourCache=colourCaches.get(context);
+  if(!colourCache){colourCache=new Map();colourCaches.set(context,colourCache);}
+ }
  if(colourCache?.has(token))return colourCache.get(token);
  let colour=parseThemeCssColor(token);
  if(!colour&&token.toLowerCase()==="transparent")colour={r:0,g:0,b:0,a:0};
