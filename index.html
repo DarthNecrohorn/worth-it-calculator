@@ -3927,7 +3927,48 @@ html.worth-it-initial-paint::before {
           <button type="button" class="settings-option" onclick="openWorthItThemeUpgrade()">Unlock theme saving →</button>
         </div>
         <div class="worth-it-theme-editor" id="worthItThemeEditor">
-          <div class="worth-it-theme-editor-head"><strong>Build your theme</strong><span class="settings-note" id="worthItThemePreviewLabel">Free live preview · Save with Premium</span></div>
+          <div class="worth-it-theme-editor-head worth-it-theme-studio-heading">
+            <div><span class="worth-it-theme-studio-eyebrow">WORTH IT APPEARANCE LAB</span><strong>Custom Theme Studio</strong><p>Shape the colours, typography and details of your Worth It experience.</p></div>
+            <span class="settings-note" id="worthItThemePreviewLabel">Free live preview · Save with Premium</span>
+          </div>
+          <div class="worth-it-theme-active-status" id="worthItThemeActiveStatus" role="status">Temporary preview only · Saved themes require active Premium</div>
+          <label class="worth-it-theme-field" for="worthItThemeName">Theme name<input id="worthItThemeName" class="worth-it-theme-name" type="text" maxlength="24" value="Worth It" autocomplete="off"></label>
+          <section class="worth-it-theme-studio-preview" aria-label="Live theme preview">
+          <div class="worth-it-theme-preview-switcher" id="worthItThemePreviewSwitcher" role="group" aria-label="Preview different website areas">
+            <button type="button" data-theme-preview-view="website" aria-pressed="true">Website</button>
+            <button type="button" data-theme-preview-view="calculator" aria-pressed="false">Calculator</button>
+            <button type="button" data-theme-preview-view="shop" aria-pressed="false">Web Shop</button>
+            <button type="button" data-theme-preview-view="chat" aria-pressed="false">Community Chat</button>
+            <button type="button" data-theme-preview-view="cards" aria-pressed="false">Cards</button>
+            <button type="button" data-theme-preview-view="forms" aria-pressed="false">Forms</button>
+          </div>
+          <div id="worthItThemePreview" class="worth-it-theme-preview" role="group" aria-label="Live sample of your custom Worth It theme">
+            <div class="worth-it-theme-preview-nav">
+              <span class="worth-it-theme-preview-brand"><span class="worth-it-theme-preview-mark">✓</span> Worth It</span>
+              <span class="worth-it-theme-preview-chip">YOUR THEME</span>
+            </div>
+            <div class="worth-it-theme-preview-card">
+              <span class="worth-it-theme-preview-eyebrow">PERSONAL WORKSPACE</span>
+              <h4>Make Worth It yours</h4>
+              <p>This sample shows how headings, normal text, secondary text and links will look together. <a href="#" tabindex="-1" aria-disabled="true">Example link</a></p>
+              <div class="worth-it-theme-preview-controls">
+                <span class="worth-it-theme-preview-input">Example input field</span>
+                <button type="button" class="worth-it-theme-preview-primary" disabled>Primary button</button>
+                <button type="button" class="worth-it-theme-preview-secondary" disabled>Secondary</button>
+              </div>
+              <div class="worth-it-theme-preview-footer"><span>Card surface</span><span>Border · Accent · Text</span></div>
+            </div>
+          </div>
+          </section>
+          <nav class="worth-it-theme-studio-nav" id="worthItThemeStudioNav" role="tablist" aria-label="Custom Theme Studio sections">
+            <button type="button" role="tab" class="is-active" data-theme-studio-tab="presets" aria-selected="true">Presets</button>
+            <button type="button" role="tab" data-theme-studio-tab="colors" aria-selected="false">Colours</button>
+            <button type="button" role="tab" data-theme-studio-tab="typography" aria-selected="false">Typography &amp; shape</button>
+            <button type="button" role="tab" data-theme-studio-tab="effects" aria-selected="false">Effects</button>
+            <button type="button" role="tab" data-theme-studio-tab="accessibility" aria-selected="false">Accessibility</button>
+            <button type="button" role="tab" data-theme-studio-tab="library" aria-selected="false">My Themes</button>
+          </nav>
+          <section class="worth-it-theme-studio-panel is-active" data-theme-studio-panel="presets">
           <div class="worth-it-theme-preset-section">
             <div class="worth-it-theme-subhead"><span><h4>Theme presets</h4><p>Choose one of six featured looks or explore 24 more palettes. Customize every detail afterwards.</p></span><button type="button" class="worth-it-theme-small-action" id="worthItThemeRandomPalette">Random palette</button></div>
             <div class="worth-it-theme-preset-grid" id="worthItThemePresetGrid">
@@ -3968,32 +4009,8 @@ html.worth-it-initial-paint::before {
               </div>
             </div>
           </div>
-          <div class="worth-it-theme-preview-switcher" id="worthItThemePreviewSwitcher" role="group" aria-label="Preview different website areas">
-            <button type="button" data-theme-preview-view="website" aria-pressed="true">Website</button>
-            <button type="button" data-theme-preview-view="calculator" aria-pressed="false">Calculator</button>
-            <button type="button" data-theme-preview-view="shop" aria-pressed="false">Web Shop</button>
-            <button type="button" data-theme-preview-view="chat" aria-pressed="false">Community Chat</button>
-            <button type="button" data-theme-preview-view="cards" aria-pressed="false">Cards</button>
-            <button type="button" data-theme-preview-view="forms" aria-pressed="false">Forms</button>
-          </div>
-          <div id="worthItThemePreview" class="worth-it-theme-preview" role="group" aria-label="Live sample of your custom Worth It theme">
-            <div class="worth-it-theme-preview-nav">
-              <span class="worth-it-theme-preview-brand"><span class="worth-it-theme-preview-mark">✓</span> Worth It</span>
-              <span class="worth-it-theme-preview-chip">YOUR THEME</span>
-            </div>
-            <div class="worth-it-theme-preview-card">
-              <span class="worth-it-theme-preview-eyebrow">PERSONAL WORKSPACE</span>
-              <h4>Make Worth It yours</h4>
-              <p>This sample shows how headings, normal text, secondary text and links will look together. <a href="#" tabindex="-1" aria-disabled="true">Example link</a></p>
-              <div class="worth-it-theme-preview-controls">
-                <span class="worth-it-theme-preview-input">Example input field</span>
-                <button type="button" class="worth-it-theme-preview-primary" disabled>Primary button</button>
-                <button type="button" class="worth-it-theme-preview-secondary" disabled>Secondary</button>
-              </div>
-              <div class="worth-it-theme-preview-footer"><span>Card surface</span><span>Border · Accent · Text</span></div>
-            </div>
-          </div>
-          <label class="worth-it-theme-field" for="worthItThemeName">Theme name<input id="worthItThemeName" class="worth-it-theme-name" type="text" maxlength="24" value="Worth It" autocomplete="off"></label>
+          </section>
+          <section class="worth-it-theme-studio-panel" data-theme-studio-panel="colors" hidden>
           <div class="worth-it-theme-design-section">
             <h4>Website colours</h4>
             <p>Choose the main colours that shape the whole website. Text colours automatically receive a contrast-safe fallback when needed.</p>
@@ -4012,8 +4029,11 @@ html.worth-it-initial-paint::before {
               <label class="worth-it-theme-field" for="worthItThemeMuted">Secondary / muted text<input id="worthItThemeMuted" type="color" value="#94a3b8"></label>
               <label class="worth-it-theme-field" for="worthItThemeLink">Links &amp; link accents<input id="worthItThemeLink" type="color" value="#a99bff"></label>
             </div>
+            <div class="worth-it-theme-generator"><div><strong>Matching palette generator</strong><small>Build coordinated accents and readable surfaces from your primary colour.</small></div><button type="button" class="worth-it-theme-small-action" id="worthItThemeGeneratePalette">Generate palette</button></div>
             <div class="worth-it-theme-recent"><div class="worth-it-theme-subhead"><span><strong>Recent colours</strong><small>Reuse the last colours you selected.</small></span></div><div id="worthItThemeRecentColours" class="worth-it-theme-recent-swatches"></div></div>
           </div>
+          </section>
+          <section class="worth-it-theme-studio-panel" data-theme-studio-panel="typography" hidden>
           <div class="worth-it-theme-design-section">
             <h4>Typography &amp; shape</h4>
             <p>Change the personality of headings and body text, and choose how cards and controls are shaped.</p>
@@ -4081,6 +4101,8 @@ html.worth-it-initial-paint::before {
               </label>
             </div>
           </div>
+          </section>
+          <section class="worth-it-theme-studio-panel" data-theme-studio-panel="effects" hidden>
           <div class="worth-it-theme-design-section">
             <div class="worth-it-theme-subhead"><span><h4>Interaction &amp; depth</h4><p>Fine-tune hover motion, shadows, borders and keyboard focus.</p></span><button type="button" class="worth-it-theme-small-action" data-theme-reset-group="effects">Reset effects</button></div>
             <div class="worth-it-theme-fields worth-it-theme-style-fields">
@@ -4091,10 +4113,20 @@ html.worth-it-initial-paint::before {
               <label class="worth-it-theme-field" for="worthItThemeFocusAppearance">Keyboard focus<select id="worthItThemeFocusAppearance"><option value="subtle">Subtle</option><option value="standard" selected>Standard</option><option value="prominent">Prominent</option></select></label>
             </div>
           </div>
+          </section>
+          <section class="worth-it-theme-studio-panel" data-theme-studio-panel="accessibility" hidden>
           <div class="worth-it-theme-design-section">
             <div class="worth-it-theme-subhead"><span><h4>Accessibility &amp; contrast</h4><p>WCAG AA uses a 4.5:1 contrast target for normal text. Low-contrast text receives a readable fallback on the website.</p></span></div>
+            <div id="worthItThemeQualityCheck" class="worth-it-theme-quality-check" aria-live="polite"></div>
             <div id="worthItThemeContrastAudit" class="worth-it-theme-contrast-audit" aria-live="polite"></div>
           </div>
+          </section>
+          <section class="worth-it-theme-studio-panel worth-it-theme-library-panel" data-theme-studio-panel="library" hidden>
+            <div class="worth-it-theme-library-heading"><div><h4>My Themes</h4><p>Keep multiple designs in your personal library. Saved designs stay locked when Premium expires and become available after renewal.</p></div><span class="worth-it-theme-library-limit">Up to 24 themes</span></div>
+            <div class="worth-it-theme-library-toolbar"><button type="button" class="settings-option" id="worthItThemeLibrarySaveButton">Unlock to save to My Themes</button><span>Save the current editor design as a separate library item.</span></div>
+            <p class="worth-it-theme-library-status" id="worthItThemeLibraryStatus" role="status" aria-live="polite">Sign in to see themes saved to your account.</p>
+            <div class="worth-it-theme-library-list" id="worthItThemeLibraryList"></div>
+          </section>
           <div class="worth-it-theme-actions"><button type="button" class="settings-option" id="worthItThemeUndoButton">Undo unsaved changes</button><button type="button" class="settings-option" id="worthItThemeSaveButton">Unlock to save →</button><button type="button" class="settings-option" id="worthItThemeResetButton">Reset preview theme</button></div>
           <p id="worthItThemeStatus" class="worth-it-theme-status" role="status" aria-live="polite">Change the colours above to preview your own Worth It look. Free previews are temporary; Premium Lite and Premium members can save them.</p>
         </div>
@@ -6720,7 +6752,7 @@ if($("carResults")){
     </section>
     
 <script src="/chat-enhancements.js?v=chat-wallpaper-collision-packed-20261030a&amp;theme-wallpaper=20261105a&auth-poll-cooldown=20261210a"></script>
-<script src="/community-features.js?v=fourth-header-theme-colour-20261104b&amp;rev=header-colour-contrast-premium-gate-20261104a&amp;profile-isolation=20261104a&amp;design-system=20261105b&amp;theme-designer=20261105a&amp;button-contrast=20261105b&amp;profile-theme-global=20261105b&amp;button-contrast-aa=20261105c&amp;ugc-detail-favorite=20261106a&amp;theme-first-paint-contrast=20261116a&amp;more-palettes-mobile-creator=20261116a&amp;theme-hydration-stability=20261116a&amp;theme-dialog-coverage=20261116a&amp;typography-mixer=20261116a&amp;persist-theme-reset=20261116a&amp;theme-boot-snapshot=20261123a&amp;theme-save-race=20261123a&amp;theme-committed-snapshot=20261123d&amp;theme-committed-snapshot=20261123d&amp;theme-remote-refresh=20261207a&amp;chat-report-entry=20261212b&amp;profile-favourites-social-toggle=20261219a"></script>
+<script src="/community-features.js?v=fourth-header-theme-colour-20261104b&amp;rev=header-colour-contrast-premium-gate-20261104a&amp;profile-isolation=20261104a&amp;design-system=20261105b&amp;theme-designer=20261105a&amp;button-contrast=20261105b&amp;profile-theme-global=20261105b&amp;button-contrast-aa=20261105c&amp;ugc-detail-favorite=20261106a&amp;theme-first-paint-contrast=20261116a&amp;more-palettes-mobile-creator=20261116a&amp;theme-hydration-stability=20261116a&amp;theme-dialog-coverage=20261116a&amp;typography-mixer=20261116a&amp;persist-theme-reset=20261116a&amp;theme-boot-snapshot=20261123a&amp;theme-save-race=20261123a&amp;theme-committed-snapshot=20261123d&amp;theme-committed-snapshot=20261123d&amp;theme-remote-refresh=20261207a&amp;chat-report-entry=20261212b&amp;profile-favourites-social-toggle=20261219a&amp;custom-theme-studio=20261224a"></script>
 <script type="module" src="/seo-meta.js?v=seo-route-content-web-shop-isolation-20261214a"></script>
 </body>
 </html>
