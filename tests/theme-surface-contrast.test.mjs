@@ -37,6 +37,15 @@ test("per-surface fallback preserves readable Kyoto Moss text and corrects dark 
     assert.equal(helpers.themeContrastModeForCssColour("#232B21", [palette.surfaceAlt]), "");
     assert.equal(helpers.themeContrastModeForCssColour("rgba(35,43,33,0.9)", [palette.header]), "light");
     assert.equal(helpers.themeContrastModeForCssColour("#FFFFFF", [helpers.parseThemeCssColor("#FFFFFF")]), "dark");
+    const modern = helpers.parseThemeCssColor("color(srgb 0.1 0.2 0.3 / 0.25)");
+    assert.equal(Math.round(modern.r), 26);
+    assert.equal(Math.round(modern.g), 51);
+    assert.equal(Math.round(modern.b), 77);
+    assert.equal(modern.a, 0.25);
+    const linear = helpers.parseThemeCssColor("color(srgb-linear 0.0031308 0.21404114 1)");
+    assert.ok(Math.abs(linear.r - 10) < 0.1);
+    assert.ok(Math.abs(linear.g - 127.5) < 0.1);
+    assert.equal(linear.b, 255);
 });
 
 test("the live guard checks rendered text, pseudo-elements, native controls and SVG icons only in Custom Themes", () => {
