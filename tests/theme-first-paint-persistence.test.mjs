@@ -14,8 +14,8 @@ test("a returning Premium member's saved theme is applied synchronously before f
     assert.ok(start >= 0 && end > start, "the synchronous first-paint snapshot reader exists");
     assert.match(boot, /snapshot\.version !== 1/);
     assert.match(boot, /snapshot\.userId !== expectedUserId/);
-    assert.match(boot, /const cachedTheme = JSON\.parse\(localStorage\.getItem\("worthItCustomTheme:v1:" \+ expectedUserId\)/);
-    assert.match(boot, /snapshot\.theme\[key\] !== cachedTheme\[key\]/);
+    assert.match(boot, /cachedTheme = JSON\.parse\(localStorage\.getItem\("worthItCustomTheme:v1:" \+ expectedUserId\)/);
+    assert.match(boot, /snapshot\.theme\[key\] !== referenceTheme\[key\]/);
     assert.match(boot, /\["premium", "premium_lite"\]\.includes\(plan\)/);
     assert.match(boot, /expiresAt > Date\.now\(\)/);
     assert.match(boot, /root\.style\.setProperty\(name, value\)/);
