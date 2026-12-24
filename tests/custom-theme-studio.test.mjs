@@ -104,6 +104,10 @@ test("expired subscriptions cannot read, load or apply the saved theme library",
     assert.ok(expiry.includes("removeLocal(scopedKey(THEME_BOOT_KEY,userId))"));
     assert.ok(!expiry.includes('.from("worth_it_user_themes").delete()'));
     assert.ok(js.includes("livePreviewMatchesSavedTheme"));
+    assert.ok(js.includes('rpc("delete_worth_it_custom_theme")'));
+    assert.ok(migration.includes("create or replace function public.delete_worth_it_custom_theme()"));
+    assert.ok(migration.includes("revoke all on function public.delete_worth_it_custom_theme() from public, anon"));
+    assert.ok(migration.includes("grant execute on function public.delete_worth_it_custom_theme() to authenticated"));
     assert.ok(js.includes("applyTheme(freePreview||DEFAULT_THEME)"));
 });
 
