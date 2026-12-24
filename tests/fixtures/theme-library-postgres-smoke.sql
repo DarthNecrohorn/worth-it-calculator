@@ -231,6 +231,12 @@ begin
         raise exception 'An expired account can still read its saved theme library.';
     end if;
 
+    delete from public.worth_it_user_theme_library where user_id = auth.uid();
+    get diagnostics v_count = row_count;
+    if v_count <> 0 then
+        raise exception 'An expired account removed saved themes while its library should be locked.';
+    end if;
+
     begin
         insert into public.worth_it_user_theme_library(user_id,theme_name,theme_data)
         values (
