@@ -785,18 +785,34 @@ async function loadThemeLibrary(userId=themeUserId){
 }
 async function saveThemeToLibrary(value=readThemeFromForm()){
  if(!themeEntitlementResolved||!themeEntitled){setThemeLibraryStatus("Saving themes requires active Premium Lite or Premium. Free previews remain temporary.",true);window.openWorthItThemeUpgrade?.();return false;}
- if(!themeUserId){setThemeLibraryStatus("Sign in with your Premium account before saving a theme.",true);return false;}
+ const saveUserId=String(themeUserId||"");
+ if(!saveUserId){setThemeLibraryStatus("Sign in with your Premium account before saving a theme.",true);return false;}
  const theme=cleanTheme(value);
  if(!isCustomTheme(theme)){setThemeLibraryStatus("Change at least one setting before saving a theme.",true);return false;}
  const button=$("worthItThemeLibrarySaveButton");if(button)button.disabled=true;
  try{
   const response=await sb().rpc("save_worth_it_theme_library",{p_theme:theme});
   if(response.error)throw response.error;
+  if(themeUserId!==saveUserId||!themeEntitlementResolved||!themeEntitled)throw new Error("Your Premium account changed or could not be verified. Please refresh My Themes before continuing.");
   const verified=await sb().from("worth_it_user_theme_library")
-   .select("id,theme_name,theme_data").eq("user_id",themeUserId).eq("theme_name",theme.name).single();
+   .select("id,theme_name,theme_data,created_at,updated_at").eq("user_id",saveUserId).eq("theme_name",theme.name).single();
   if(verified.error)throw verified.error;
   if(!verified.data?.id||!sameThemeSnapshot(verified.data.theme_data,theme))throw new Error("The saved theme could not be independently verified.");
-  await loadThemeLibrary(themeUserId);
+  if(themeUserId===saveUserId&&themeEntitlementResolved&&themeEntitled){
+   let rows=null;
+   try{rows=await fetchThemeLibraryRows(saveUserId);}
+   catch(refreshError){
+    console.warn("Theme was verified, but the library list refresh failed:",refreshError);
+    const verifiedAt=verified.data.updated_at||verified.data.created_at||new Date().toISOString();
+    rows=[{...verified.data,updated_at:verifiedAt},...themeLibraryItems.filter(item=>String(item.id)!==String(verified.data.id))]
+     .sort((a,b)=>Date.parse(String(b.updated_at||b.created_at||0))-Date.parse(String(a.updated_at||a.created_at||0)))
+     .slice(0,24);
+   }
+   // Invalidate any older list read so it cannot paint a stale library over
+   // this confirmed save. A later read will naturally fetch the new DB state.
+   ++themeLibraryRequest;
+   themeLibraryItems=rows;renderThemeLibrary();
+  }
   setThemeLibraryStatus("“"+theme.name+"” was saved and verified in My Themes.",false);toast("Theme saved to My Themes.");return true;
  }catch(error){
   setThemeLibraryStatus(isMissingCommunitySchema(error)?"The Theme Library database migration has not been installed yet. Your preview is unchanged.":String(error?.message||"Theme could not be saved."),true);return false;
