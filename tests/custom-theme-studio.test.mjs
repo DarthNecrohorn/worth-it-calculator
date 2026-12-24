@@ -84,7 +84,7 @@ test("theme library actions require verified active Premium and keep ownership s
     assert.ok(migration.includes("v_count >= 24"));
     assert.ok(migration.includes("auth.uid()) = user_id"));
     assert.ok(migration.includes("private.worth_it_guard_theme_library_write()"));
-    assert.ok(migration.includes("current_user ="));
+    assert.ok(migration.indexOf("drop trigger if exists worth_it_user_theme_library_guard_write") < migration.indexOf("insert into public.worth_it_user_theme_library"));
     assert.ok(migration.includes("drop policy if exists"));
     assert.ok(migration.includes("before insert or update on public.worth_it_user_theme_library"));
     assert.ok(migration.includes("pg_advisory_xact_lock"));
