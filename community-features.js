@@ -883,11 +883,14 @@ function clearThemeResetPending(userId){
  try{sessionStorage.removeItem(key);}catch(_){}
 }
 async function deleteAndVerifySavedTheme(userId){
- const deleted=await sb().from("worth_it_user_themes").delete().eq("user_id",userId).select("user_id");
- if(deleted.error)throw deleted.error;
- const remaining=await sb().from("worth_it_user_themes").select("user_id").eq("user_id",userId).maybeSingle();
- if(remaining.error)throw remaining.error;
- if(remaining.data?.user_id===userId)throw new Error("The saved Custom Theme is still present on the account after the reset request.");
+ const current=String((await sb().auth.getUser())?.data?.user?.id||"");
+ if(!userId||current!==userId)throw new Error("The signed-in account changed before the theme reset could be confirmed.");
+ const result=await sb().rpc("delete_worth_it_custom_theme");
+ if(result.error)throw result.error;
+ const payload=result.data&&typeof result.data==="object"?result.data:{};
+ const deleted=Number(payload.deleted);
+ if(payload.success!==true||!Number.isInteger(deleted)||deleted<0||deleted>1)
+  throw new Error("The account did not confirm removal of its previous Custom Theme.");
  return true;
 }
 function applyStandardDarkTheme(){
