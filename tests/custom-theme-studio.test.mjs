@@ -94,13 +94,17 @@ test("theme library actions require verified active Premium and keep ownership s
     assert.ok(migration.includes("revoke all on function private.worth_it_guard_theme_library_write() from public, anon, authenticated"));
 });
 
-test("expired subscriptions cannot read, load or apply the saved theme library", () => {
+test("expired subscriptions remain locked while a valid confirmed appearance can survive a temporary verification failure", () => {
     assert.ok(migration.includes("Active Premium users can view their own saved custom themes"));
     assert.ok(migration.includes("private.worth_it_can_save_custom_theme()"));
     assert.ok(migration.includes("Active Premium users can view their own custom theme"));
     assert.ok(js.includes("My Themes is locked. Saved designs are kept securely"));
-    assert.ok(js.includes("saved themes are temporarily unavailable until account access is confirmed"));
-    assert.ok(js.includes("themeLibraryItems=[];renderThemeLibrary()"));
+    assert.ok(js.includes("My Themes and saved-theme actions stay locked until account access is confirmed"));
+    const walletFailure = js.match(/if\(!walletResolved\)\s*\{([\s\S]*?)\n  \}/)?.[1] || "";
+    assert.ok(walletFailure.includes("readValidThemeBootSnapshot(userId)"));
+    assert.ok(walletFailure.includes("themeEntitled=false"));
+    assert.ok(walletFailure.includes("themeEntitlementResolved=false"));
+    assert.ok(walletFailure.includes("themeLibraryItems=[];renderThemeLibrary()"));
     const expiry = js.match(/async function clearThemeAfterExpiry\(userId,request\)\s*\{([\s\S]*?)\n\}/)?.[1] || "";
     assert.ok(expiry.includes("removeLocal(scopedKey(THEME_KEY,userId))"));
     assert.ok(expiry.includes("removeLocal(scopedKey(THEME_BOOT_KEY,userId))"));
