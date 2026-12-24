@@ -426,12 +426,18 @@ function enableThemeContrastGuard(scanImmediately=false){
    for(const record of records){
     if(record.type==="childList"){
      record.addedNodes.forEach(node=>{if(node.nodeType===1)scheduleThemeContrastScan(node);});
+    }else if(record.type==="characterData"){
+     scheduleThemeContrastScan(record.target?.parentElement);
     }else if(record.target?.nodeType===1){
+     if(record.attributeName==="style"){
+      const styleText=String(record.oldValue||"")+" "+String(record.target.getAttribute("style")||"");
+      if(!/(?:^|[;\\s])(?:color|background(?:-color|-image)?|border(?:-color)?|opacity|fill|stroke)\\s*:/i.test(styleText))continue;
+     }
      scheduleThemeContrastScan(record.target);
     }
    }
   });
-  themeContrastObserver.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["class","style","hidden","aria-hidden","aria-pressed","aria-selected","aria-expanded","disabled","open","data-state","data-active"]});
+  themeContrastObserver.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeOldValue:true,attributeFilter:["class","style","hidden","aria-hidden","aria-pressed","aria-selected","aria-expanded","disabled","open","data-state","data-active"]});
  }
  if(!themeContrastInteractionHandler){
   themeContrastInteractionHandler=event=>{
