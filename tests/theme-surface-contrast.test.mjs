@@ -55,7 +55,7 @@ test("the live guard checks rendered text, pseudo-elements, native controls and 
     assert.ok(js.includes("}else if(!initialThemeHydrationPending){"));
     assert.ok(js.includes('enableThemeContrastGuard(true);'));
     assert.match(js, /new MutationObserver\(/);
-    assert.match(js, /attributeFilter:\["class","style","hidden","aria-hidden","aria-pressed","aria-selected","aria-expanded","disabled","open","data-state","data-active"\]/);
+    assert.match(js, /attributeFilter:\["class","style","hidden","aria-hidden","aria-pressed","aria-selected","aria-expanded","disabled","open","placeholder","data-state","data-active"\]/);
     assert.ok(js.includes('pseudoCandidates.push("::before","::after")'));
     assert.ok(js.includes('pseudoCandidates.push("::placeholder")'));
     assert.ok(js.includes("svg path,svg circle,svg rect,svg line,svg polyline,svg polygon,svg ellipse"));
