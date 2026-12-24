@@ -55,7 +55,10 @@ test("network and timeout fallbacks never reveal an expired or unverified custom
     assert.ok(walletFailure, "wallet verification failure branch exists");
     assert.match(walletFailure, /savedTheme=DEFAULT_THEME/);
     assert.match(walletFailure, /themeLibraryItems=\[\]/);
-    assert.match(walletFailure, /applyTheme\(freePreview\|\|DEFAULT_THEME\)/);
+    assert.match(walletFailure, /readValidThemeBootSnapshot\(userId\)/);
+    assert.match(walletFailure, /readCachedCustomTheme\(userId\)/);
+    assert.match(walletFailure, /applyTheme\(freePreview\|\|bootstrapTheme\|\|DEFAULT_THEME\)/);
+    assert.match(walletFailure, /themeEntitlementResolved=false/);
     assert.doesNotMatch(walletFailure, /readValidThemeBootSnapshot\(userId\)/);
 });
 
@@ -298,4 +301,27 @@ test("My Themes exposes an external-AI prompt builder and a copy action", () => 
     assert.match(community, /Return exactly one complete JSON object and nothing else/);
     assert.match(community, /Return a flat top-level JSON object/);
     assert.match(community, /At least one theme value must differ from the default Worth It theme/);
+});
+
+
+test("a temporary Premium wallet lookup failure keeps the unexpired confirmed theme visible without unlocking saved-theme actions", () => {
+    const walletFailure = community.match(/if\(!walletResolved\)\s*\{([\s\S]*?)\n  \}/)?.[1] || "";
+    assert.ok(walletFailure, "the wallet verification fallback exists");
+    assert.match(walletFailure, /readValidThemeBootSnapshot\(userId\)/);
+    assert.match(walletFailure, /readCachedCustomTheme\(userId\)/);
+    assert.match(walletFailure, /applyTheme\(freePreview\|\|bootstrapTheme\|\|DEFAULT_THEME\)/);
+    assert.match(walletFailure, /themeEntitled=false/);
+    assert.match(walletFailure, /themeEntitlementResolved=false/);
+    assert.match(walletFailure, /saved-theme actions stay locked/);
+});
+
+test("JSON theme import is not cancelled by a superseded library render and waits for the verified save", () => {
+    assert.match(community, /async function fetchThemeLibraryRows\(userId\)/);
+    const start = community.indexOf("function importThemeLibraryFile(file)");
+    const end = community.indexOf("async function deleteThemeLibraryItem", start);
+    const importer = community.slice(start, end);
+    assert.match(importer, /await fetchThemeLibraryRows\(importUserId\)/);
+    assert.match(importer, /await saveThemeToLibrary\(\{\.\.\.imported,name\}\)/);
+    assert.doesNotMatch(importer, /!await loadThemeLibrary\(/);
+    assert.doesNotMatch(importer, /void saveThemeToLibrary\(/);
 });
