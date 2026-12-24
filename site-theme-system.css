@@ -2635,4 +2635,32 @@ html[data-worth-it-custom-theme] body .worth-it-chat-sidebar-search>span{
     color:var(--muted) !important;
 }
 
+/* Animate the complete mobile/tablet hamburger drawer as one surface.
+   The panel moves in from the left on open and retreats toward the hamburger
+   on close; its contents remain in normal flow and move with the panel. */
+@media (max-width: 1000px) {
+    html body #navLinks.nav-links {
+        transition:
+            transform 280ms cubic-bezier(.22, .78, .24, 1) !important,
+            opacity 220ms ease !important,
+            visibility 0s linear 280ms !important;
+        will-change: transform, opacity;
+    }
 
+    html body #navLinks.nav-links.open {
+        transition:
+            transform 280ms cubic-bezier(.22, .78, .24, 1) !important,
+            opacity 220ms ease !important,
+            visibility 0s linear 0s !important;
+        will-change: transform, opacity;
+    }
+}
+
+/* Never animate the drawer for visitors who request reduced motion. */
+@media (max-width: 1000px) and (prefers-reduced-motion: reduce) {
+    html body #navLinks.nav-links,
+    html body #navLinks.nav-links.open {
+        transition: none !important;
+        will-change: auto !important;
+    }
+}
