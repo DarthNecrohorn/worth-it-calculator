@@ -840,6 +840,7 @@ function buildThemeAiPrompt(description){
   "You are an expert visual designer creating an import-ready Custom Theme for the Worth It website.",
   designBrief,
   "Return exactly one complete JSON object and nothing else. Do not use Markdown fences, comments, explanations, or trailing commas.",
+  "Return a flat top-level JSON object. Do not wrap the theme inside a nested \`theme\` property or any other container.",
   "Use exactly these 28 keys, with every key present and no extra keys:",
   "name, primary, secondary, hover, header, background, surface, surfaceAlt, text, heading, muted, link, border, fontFamily, headingStyle, bodyTextStyle, bodyStyle, fontSize, headingScale, lineHeight, corners, buttonStyle, cardStyle, buttonAnimation, hoverEffect, shadowIntensity, borderThickness, focusAppearance.",
   "The name must be 24 characters or fewer. All 12 colour values must be uppercase six-digit HEX strings in the form #RRGGBB.",
@@ -870,14 +871,17 @@ async function copyThemeAiPrompt(){
  const button=$("worthItThemeCopyAiPromptButton");
  if(button)button.disabled=true;
  try{
+  let copied=false;
   if(window.navigator?.clipboard?.writeText){
-   await window.navigator.clipboard.writeText(prompt);
-  }else{
+   try{await window.navigator.clipboard.writeText(prompt);copied=true;}
+   catch(error){console.warn("The Clipboard API was unavailable; trying the legacy copy fallback:",error);}
+  }
+  if(!copied){
    const field=document.createElement("textarea");
    field.value=prompt;field.setAttribute("readonly","");
    field.style.position="fixed";field.style.opacity="0";field.style.pointerEvents="none";
    document.body.appendChild(field);field.select();
-   const copied=Boolean(document.execCommand&&document.execCommand("copy"));
+   copied=Boolean(document.execCommand&&document.execCommand("copy"));
    field.remove();
    if(!copied)throw new Error("Clipboard access is unavailable.");
   }
