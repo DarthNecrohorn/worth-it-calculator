@@ -783,7 +783,10 @@ function undoThemeChanges(){if(!themeUndoStack.length)return false;themeRedoStac
  function fixThemeContrast(){const theme=readThemeFromForm();theme.text=accessibleThemeText(theme.text,[theme.background]);theme.heading=accessibleThemeText(theme.heading,[theme.surface]);theme.muted=accessibleThemeText(theme.muted,[theme.surface]);theme.link=accessibleThemeText(theme.link,[theme.surface]);const fixed=cleanTheme(theme);if(sameThemeSnapshot(theme,fixed)){setThemeStatus("The four audited text pairs already meet WCAG AA. No colours needed to change.",false);return false;}recordThemeHistory(activeTheme);setThemeFormValues(fixed);applyTheme(fixed);themePreviewActive=true;setThemeStatus("Contrast suggestions applied to text and accent colours. All four audited text pairs now meet WCAG AA. Review the result before saving.",false);return true;}
 function applyTheme(value){
  const selectedTheme=cleanTheme(value);
- if(!sameThemeAppearance(activeTheme,selectedTheme))themeContrastOriginals=new WeakMap();
+ if(!sameThemeAppearance(activeTheme,selectedTheme)){
+  clearThemeContrastMarkers();
+  themeContrastOriginals=new WeakMap();
+ }
  activeTheme=selectedTheme;renderThemeDirtyState(selectedTheme);
  const root=document.documentElement;
  // Keep Custom Themes active on every section, including public member profiles.
