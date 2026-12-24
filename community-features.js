@@ -48,6 +48,8 @@ let activeThemePreviewView="website";
 let lastActiveThemeColorId="worthItThemePrimary";
 let lastAppliedThemePresetId="";
 let themeExtraPresetsExpanded=false;
+let themeLibraryItems=[];
+let themeLibraryRequest=0;
 
 const currentHost = String(window.location.hostname || "").toLowerCase();
 const COMMUNITY_PREVIEW_MODE = currentHost.endsWith(".worth-it-calculator.pages.dev") && currentHost !== "worth-it-calculator.pages.dev";
@@ -362,6 +364,18 @@ function renderThemeContrastAudit(theme){
  const checks=[["Main text","text","background"],["Headings","heading","surface"],["Secondary text","muted","surface"],["Links","link","surface"]];
  host.innerHTML=checks.map(([label,fg,bg])=>{const ratio=contrastRatio(theme[fg],theme[bg]);const pass=ratio>=4.5;return '<div class="worth-it-theme-contrast-row"><span><strong>'+label+'</strong><small>'+ratio.toFixed(2)+':1 · WCAG AA 4.5:1</small></span><span class="worth-it-theme-contrast-status '+(pass?"is-pass":"is-fallback")+'">'+(pass?"AA pass":"Auto fallback")+'</span></div>';}).join("");
 }
+function renderThemeQualityCheck(theme){
+ const host=$("worthItThemeQualityCheck");if(!host)return;
+ const checks=[["Main text","text","background"],["Headings","heading","surface"],["Secondary text","muted","surface"],["Links","link","surface"]];
+ const passed=checks.filter(([,fg,bg])=>contrastRatio(theme[fg],theme[bg])>=4.5).length;
+ const summary=document.createElement("div");summary.className="worth-it-theme-quality-summary";
+ const title=document.createElement("strong");title.textContent=passed===4?"Excellent text contrast":passed>=2?"Some contrast improvements recommended":"Review text contrast";
+ const count=document.createElement("span");count.textContent=passed+" / 4 AA checks passed";summary.append(title,count);
+ const meter=document.createElement("div");meter.className="worth-it-theme-quality-meter";meter.setAttribute("role","progressbar");meter.setAttribute("aria-valuemin","0");meter.setAttribute("aria-valuemax","4");meter.setAttribute("aria-valuenow",String(passed));meter.setAttribute("aria-label","WCAG AA contrast checks");
+ const fill=document.createElement("span");fill.style.width=(passed/4*100)+"%";meter.appendChild(fill);
+ const note=document.createElement("p");note.textContent="Checks four key text/background pairs against WCAG AA 4.5:1. Readable fallbacks are applied where needed; this is not a full accessibility audit.";
+ host.replaceChildren(summary,meter,note);
+}
 function recentThemeColours(){try{const values=JSON.parse(readLocal(THEME_RECENT_KEY)||"[]");return Array.isArray(values)?values.filter(validHex).slice(0,10):[];}catch(_){return [];}}
 function rememberRecentThemeColour(value){if(!validHex(value))return;const colour=String(value).toUpperCase();writeLocal(THEME_RECENT_KEY,JSON.stringify([colour,...recentThemeColours().filter(item=>item!==colour)].slice(0,10)));renderRecentThemeColours();}
 function renderRecentThemeColours(){
@@ -409,7 +423,7 @@ function setupMobileThemeAccordions(){
 function updateThemeDesigner(theme){
  const clean=cleanTheme(theme);
  THEME_COLOR_FIELDS.forEach(([id,key])=>{const input=$(id),hex=$(id+"Hex"),rgb=$(id+"Rgb");if(input&&hex&&document.activeElement!==hex)hex.value=clean[key];if(rgb)rgb.textContent="RGB "+hexRgb(clean[key]).join(", ");});
- renderRecentThemeColours();renderThemeContrastAudit(clean);renderThemePreview();
+ renderRecentThemeColours();renderThemeContrastAudit(clean);renderThemeQualityCheck(clean);renderThemePreview();
  document.querySelectorAll("[data-theme-preset]").forEach(button=>{const preset=THEME_PRESETS.find(item=>item.id===button.dataset.themePreset);const active=Boolean(preset)&&Object.entries({...preset.theme,...(PRESET_TYPOGRAPHY[preset.id]||{})}).every(([key,value])=>clean[key]===value);button.classList.toggle("is-active",active);button.setAttribute("aria-pressed",String(active));});
  if(THEME_PRESETS.some(preset=>preset.group==="more"&&Object.entries(preset.theme).every(([key,value])=>clean[key]===value)))setMoreThemePresetsExpanded(true);
 }
@@ -427,6 +441,34 @@ function decorateThemeColourFields(preview){
   hex.addEventListener("input",()=>{const valid=validHex(hex.value);hex.setAttribute("aria-invalid",String(!valid));if(!valid)return;input.value=hex.value.toUpperCase();rememberRecentThemeColour(input.value);preview();});
   hex.addEventListener("blur",()=>{if(!validHex(hex.value))hex.value=input.value.toUpperCase();});
  });renderRecentThemeColours();
+}
+function hexToHsl(hex){
+ const rgb=hexRgb(hex).map(value=>value/255),max=Math.max(...rgb),min=Math.min(...rgb),delta=max-min;
+ let hue=0,light=(max+min)/2,saturation=0;
+ if(delta){saturation=delta/(1-Math.abs(2*light-1));if(max===rgb[0])hue=((rgb[1]-rgb[2])/delta)%6;else if(max===rgb[1])hue=(rgb[2]-rgb[0])/delta+2;else hue=(rgb[0]-rgb[1])/delta+4;hue=((hue*60)%360+360)%360;}
+ return [hue,saturation*100,light*100];
+}
+function hslToHex(h,s,l){
+ h=((h%360)+360)%360;s=Math.max(0,Math.min(100,s))/100;l=Math.max(0,Math.min(100,l))/100;
+ const c=(1-Math.abs(2*l-1))*s,x=c*(1-Math.abs((h/60)%2-1)),m=l-c/2;
+ const rgb=h<60?[c,x,0]:h<120?[x,c,0]:h<180?[0,c,x]:h<240?[0,x,c]:h<300?[x,0,c]:[c,0,x];
+ return "#"+rgb.map(v=>Math.round((v+m)*255).toString(16).padStart(2,"0")).join("").toUpperCase();
+}
+function generateMatchingThemePalette(){
+ const theme=readThemeFromForm(),parts=hexToHsl(theme.primary),hue=parts[0],saturation=parts[1];
+ const dark=contrastRatio("#FFFFFF",theme.background)>=contrastRatio("#000000",theme.background);
+ const background=dark?"#080D1A":"#F6F8FC",surface=dark?"#141D30":"#FFFFFF";
+ const next=cleanTheme({...theme,
+  primary:hslToHex(hue,Math.max(48,Math.min(82,saturation)),dark?64:46),
+  secondary:hslToHex(hue+156,Math.max(52,Math.min(78,saturation+4)),dark?62:43),
+  hover:hslToHex(hue,Math.max(48,Math.min(82,saturation)),dark?73:38),
+  header:dark?hslToHex(hue,42,13):"#FFFFFF",background,surface,
+  surfaceAlt:dark?"#1B2940":"#EDF1F7",border:dark?"#35445D":"#D5DDE8",
+  text:dark?"#F4F7FC":"#263246",heading:dark?"#FFFFFF":"#121B2B",
+  muted:dark?"#B6C1D5":"#596579",link:dark?"#C1B1FF":"#3157D5"
+ });
+ setThemeFormValues(next);applyTheme(next);themePreviewActive=true;
+ setThemeStatus("A coordinated palette was generated from your primary accent. Review the contrast checks and customize any detail before saving.",false);
 }
 function applyThemePreset(id){const preset=THEME_PRESETS.find(item=>item.id===id);if(!preset)return;lastAppliedThemePresetId=id;if(preset.group==="more")setMoreThemePresetsExpanded(true);const theme=cleanTheme({...DEFAULT_THEME,...preset.theme,...(PRESET_TYPOGRAPHY[id]||{}),name:preset.name});setThemeFormValues(theme);applyTheme(theme);themePreviewActive=true;setThemeStatus(preset.name+" preset applied with its own typography. You can still customize every setting before saving.",false);}
 function resetThemeGroup(group){
@@ -627,6 +669,122 @@ window.setWorthItProfileThemeIsolation=function(){
  root.classList.remove("worth-it-profile-theme-isolated");
  applyTheme(activeTheme);
 };
+function setThemeLibraryStatus(message,isError){
+ const node=$("worthItThemeLibraryStatus");if(!node)return;
+ node.textContent=String(message||"");node.classList.toggle("is-error",Boolean(isError));
+}
+function switchThemeStudioTab(name){
+ const allowed=["presets","colors","typography","effects","accessibility","library"];
+ const selected=allowed.includes(name)?name:"presets";
+ document.querySelectorAll("[data-theme-studio-tab]").forEach(button=>{
+  const active=button.dataset.themeStudioTab===selected;
+  button.classList.toggle("is-active",active);button.setAttribute("aria-selected",String(active));
+ });
+ document.querySelectorAll("[data-theme-studio-panel]").forEach(panel=>{panel.hidden=panel.dataset.themeStudioPanel!==selected;});
+}
+function setupThemeStudioTabs(){
+ const nav=$("worthItThemeStudioNav");if(!nav||nav.dataset.ready==="true")return;
+ nav.dataset.ready="true";
+ nav.addEventListener("click",event=>{
+  const button=event.target.closest("[data-theme-studio-tab]");
+  if(button)switchThemeStudioTab(button.dataset.themeStudioTab);
+ });
+ switchThemeStudioTab("presets");
+}
+function renderThemeLibrary(){
+ const host=$("worthItThemeLibraryList");if(!host)return;
+ host.replaceChildren();
+ if(!themeUserId){setThemeLibraryStatus("Sign in to see themes saved to your account. Guests can preview the Studio and all presets.",false);return;}
+ if(!themeEntitlementResolved||!themeEntitled){
+  setThemeLibraryStatus("My Themes is locked. Saved designs are kept securely and cannot be loaded, previewed, duplicated or applied until Premium Lite or Premium is active again.",false);
+  const locked=document.createElement("p");locked.className="worth-it-theme-library-empty";locked.textContent="Your saved theme library is locked until your subscription is active again.";host.appendChild(locked);return;
+ }
+ if(!themeLibraryItems.length){
+  const empty=document.createElement("p");empty.className="worth-it-theme-library-empty";empty.textContent="No saved themes yet. Build a look and choose Save to My Themes.";host.appendChild(empty);
+  setThemeLibraryStatus("Your personal theme library is ready · Up to 24 saved designs.",false);return;
+ }
+ setThemeLibraryStatus(themeLibraryItems.length+" saved theme"+(themeLibraryItems.length===1?"":"s")+" · Apply, duplicate or remove a design.",false);
+ themeLibraryItems.forEach(item=>{
+  const card=document.createElement("article");card.className="worth-it-theme-library-card";
+  const top=document.createElement("div");top.className="worth-it-theme-library-card-top";
+  const info=document.createElement("div");info.className="worth-it-theme-library-card-info";
+  const title=document.createElement("strong");title.textContent=String(item.theme_name||"Untitled theme");
+  const date=document.createElement("small"),stamp=Date.parse(String(item.updated_at||item.created_at||""));
+  date.textContent=Number.isFinite(stamp)?"Updated "+new Date(stamp).toLocaleDateString():"Saved theme";
+  info.append(title,date);top.append(info);
+  const status=document.createElement("span");status.className="worth-it-theme-library-state";status.textContent="Saved";top.append(status);
+  const actions=document.createElement("div");actions.className="worth-it-theme-library-actions";
+  const add=(label,handler)=>{const button=document.createElement("button");button.type="button";button.className="settings-option";button.textContent=label;button.addEventListener("click",handler);actions.append(button);};
+  add("Apply",()=>{void activateThemeLibraryItem(item.id);});
+  add("Duplicate",()=>{void duplicateThemeLibraryItem(item.id);});
+  add("Remove",()=>{void deleteThemeLibraryItem(item.id);});
+  card.append(top,actions);host.append(card);
+ });
+}
+async function loadThemeLibrary(userId=themeUserId){
+ const request=++themeLibraryRequest;
+ if(!userId||!themeEntitlementResolved||!themeEntitled){themeLibraryItems=[];renderThemeLibrary();return;}
+ try{
+  const result=await sb().from("worth_it_user_theme_library")
+   .select("id,theme_name,theme_data,created_at,updated_at")
+   .eq("user_id",userId).order("updated_at",{ascending:false}).limit(24);
+  if(request!==themeLibraryRequest||themeUserId!==userId)return;
+  if(result.error)throw result.error;
+  themeLibraryItems=Array.isArray(result.data)?result.data:[];renderThemeLibrary();
+ }catch(error){
+  if(request!==themeLibraryRequest||themeUserId!==userId)return;
+  themeLibraryItems=[];
+  setThemeLibraryStatus(isMissingCommunitySchema(error)?"My Themes will become available when the Theme Library migration is installed.":"Saved themes could not be loaded. Your active theme has not been changed.",!isMissingCommunitySchema(error));
+ }
+}
+async function saveThemeToLibrary(value=readThemeFromForm()){
+ if(!themeEntitlementResolved||!themeEntitled){setThemeLibraryStatus("Saving themes requires active Premium Lite or Premium. Free previews remain temporary.",true);window.openWorthItThemeUpgrade?.();return false;}
+ if(!themeUserId){setThemeLibraryStatus("Sign in with your Premium account before saving a theme.",true);return false;}
+ const theme=cleanTheme(value);
+ if(!isCustomTheme(theme)){setThemeLibraryStatus("Change at least one setting before saving a theme.",true);return false;}
+ const button=$("worthItThemeLibrarySaveButton");if(button)button.disabled=true;
+ try{
+  const response=await sb().rpc("save_worth_it_theme_library",{p_theme:theme});
+  if(response.error)throw response.error;
+  const verified=await sb().from("worth_it_user_theme_library")
+   .select("id,theme_name,theme_data").eq("user_id",themeUserId).eq("theme_name",theme.name).single();
+  if(verified.error)throw verified.error;
+  if(!verified.data?.id||!sameThemeSnapshot(verified.data.theme_data,theme))throw new Error("The saved theme could not be independently verified.");
+  await loadThemeLibrary(themeUserId);
+  setThemeLibraryStatus("“"+theme.name+"” was saved and verified in My Themes.",false);toast("Theme saved to My Themes.");return true;
+ }catch(error){
+  setThemeLibraryStatus(isMissingCommunitySchema(error)?"The Theme Library database migration has not been installed yet. Your preview is unchanged.":String(error?.message||"Theme could not be saved."),true);return false;
+ }finally{if(button)button.disabled=false;}
+}
+function getLibraryTheme(item){
+ const data=item?.theme_data&&typeof item.theme_data==="object"?item.theme_data:{};
+ return cleanTheme({...data,name:item?.theme_name||data.name});
+}
+async function activateThemeLibraryItem(id){
+ if(!themeEntitlementResolved||!themeEntitled){setThemeLibraryStatus("This theme is locked. Renew Premium before applying saved designs.",true);return false;}
+ const item=themeLibraryItems.find(entry=>String(entry.id)===String(id));if(!item)return false;
+ const theme=getLibraryTheme(item);
+ setThemeFormValues(theme);applyTheme(theme);themePreviewActive=true;switchThemeStudioTab("presets");
+ await saveCustomTheme();return !themePreviewActive;
+}
+async function duplicateThemeLibraryItem(id){
+ if(!themeEntitlementResolved||!themeEntitled){setThemeLibraryStatus("Duplicating themes requires active Premium access.",true);return false;}
+ const item=themeLibraryItems.find(entry=>String(entry.id)===String(id));if(!item)return false;
+ const theme=getLibraryTheme(item),names=new Set(themeLibraryItems.map(row=>String(row.theme_name||"").toLowerCase()));
+ let suffix=2,name=(theme.name+" Copy").slice(0,24);
+ while(names.has(name.toLowerCase())){const tail=" "+suffix++;name=(theme.name.slice(0,24-tail.length)+tail).slice(0,24);}
+ return saveThemeToLibrary({...theme,name});
+}
+async function deleteThemeLibraryItem(id){
+ if(!themeUserId)return false;
+ if(typeof window.confirm==="function"&&!window.confirm("Remove this saved theme from My Themes? This cannot be undone."))return false;
+ try{
+  const result=await sb().from("worth_it_user_theme_library").delete().eq("user_id",themeUserId).eq("id",id).select("id");
+  if(result.error)throw result.error;
+  if(!Array.isArray(result.data)||!result.data.length)throw new Error("The theme was not removed.");
+  await loadThemeLibrary(themeUserId);setThemeLibraryStatus("Saved theme removed from My Themes.",false);return true;
+ }catch(error){setThemeLibraryStatus(String(error?.message||"The theme could not be removed."),true);return false;}
+}
 function setThemeStatus(message,isError){
  const node=$("worthItThemeStatus");if(!node)return;
  node.textContent=String(message||"");
