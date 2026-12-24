@@ -2385,7 +2385,7 @@ html[data-worth-it-custom-theme] body .worth-it-chat-sidebar-search>span{
         position: fixed !important;
         z-index: 50002 !important;
         top: calc(var(--worth-it-home-rail-top) + var(--worth-it-home-row-height) + 4px) !important;
-        left: calc((var(--worth-it-home-rail-compact) - 56px) / 2) !important;
+        left: 8px !important;
         display: flex !important;
         align-items: center !important;
         justify-content: center !important;
