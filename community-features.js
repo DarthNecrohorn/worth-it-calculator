@@ -753,16 +753,16 @@ function renderThemeLibrary(){
 }
 async function loadThemeLibrary(userId=themeUserId){
  const request=++themeLibraryRequest;
- if(!userId||!themeEntitlementResolved||!themeEntitled){themeLibraryItems=[];renderThemeLibrary();return;}
+ if(!userId||!themeEntitlementResolved||!themeEntitled){themeLibraryItems=[];renderThemeLibrary();return false;}
  try{
   const result=await sb().from("worth_it_user_theme_library")
    .select("id,theme_name,theme_data,created_at,updated_at")
    .eq("user_id",userId).order("updated_at",{ascending:false}).limit(24);
   if(request!==themeLibraryRequest||themeUserId!==userId)return;
   if(result.error)throw result.error;
-  themeLibraryItems=Array.isArray(result.data)?result.data:[];renderThemeLibrary();
+  themeLibraryItems=Array.isArray(result.data)?result.data:[];renderThemeLibrary();return true;
  }catch(error){
-  if(request!==themeLibraryRequest||themeUserId!==userId)return;
+  if(request!==themeLibraryRequest||themeUserId!==userId)return false;
   themeLibraryItems=[];
   setThemeLibraryStatus(isMissingCommunitySchema(error)?"My Themes will become available when the Theme Library migration is installed.":"Saved themes could not be loaded. Your active theme has not been changed.",!isMissingCommunitySchema(error));
  }
@@ -826,12 +826,13 @@ function importThemeLibraryFile(file){
  if(file.size>65536){setThemeLibraryStatus("Theme files must be 64 KB or smaller.",true);return;}
  const reader=new FileReader();
  reader.onerror=()=>setThemeLibraryStatus("The selected theme file could not be read.",true);
- reader.onload=()=>{
+ reader.onload=async()=>{
   try{
    const parsed=JSON.parse(String(reader.result||""));
    if(!parsed||typeof parsed!=="object"||Array.isArray(parsed))throw new Error("Choose a valid Worth It theme JSON file.");
    const imported=cleanTheme(parsed);
    if(!isCustomTheme(imported))throw new Error("This file does not contain a custom Worth It theme.");
+    if(!await loadThemeLibrary(themeUserId))throw new Error("Your existing theme library could not be checked. Nothing was imported; please try again.");
    const names=new Set(themeLibraryItems.map(row=>String(row.theme_name||"").toLowerCase()));
    const base=imported.name||"Imported theme";let name=base,suffix=2;
    while(names.has(name.toLowerCase())){const tail=" "+suffix++;name=(base.slice(0,24-tail.length)+tail).slice(0,24);}
