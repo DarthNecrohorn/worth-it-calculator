@@ -2364,3 +2364,101 @@ html[data-worth-it-custom-theme] body .worth-it-chat-sidebar-search input::place
 html[data-worth-it-custom-theme] body .worth-it-chat-sidebar-search>span{
     color:var(--muted) !important;
 }
+
+
+/* Mobile Home rail toggle. Keep it separate from hamburger state:
+   the Home tile slides left, and the small control follows its right edge. */
+.nav-home-rail-toggle {
+    display: none !important;
+}
+
+@media (max-width: 700px) {
+    #navHomeButton {
+        transition:
+            transform .22s ease,
+            width .22s ease,
+            background-color .18s ease,
+            color .18s ease !important;
+    }
+
+    #navHomeRailToggle {
+        position: fixed !important;
+        z-index: 50002 !important;
+        top: calc(var(--worth-it-home-rail-top) + 21px) !important;
+        left: var(--worth-it-home-rail-compact) !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        width: 28px !important;
+        min-width: 28px !important;
+        height: 34px !important;
+        min-height: 34px !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        box-sizing: border-box !important;
+        border: 1px solid var(--border) !important;
+        border-radius: 9px !important;
+        background: var(--card-solid, var(--bg)) !important;
+        color: var(--text) !important;
+        box-shadow: 0 2px 9px rgba(0, 0, 0, .16) !important;
+        font: inherit !important;
+        font-size: 20px !important;
+        font-weight: 800 !important;
+        line-height: 1 !important;
+        cursor: pointer !important;
+        opacity: 1 !important;
+        visibility: visible !important;
+        transform: none !important;
+        transition:
+            left .22s ease,
+            background-color .18s ease,
+            border-color .18s ease,
+            color .18s ease !important;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    #navHomeRailToggle > span {
+        display: block !important;
+        margin: -2px 0 0 !important;
+        pointer-events: none !important;
+    }
+
+    #navHomeRailToggle:hover,
+    #navHomeRailToggle:focus-visible {
+        background: var(--surface-soft, var(--card-solid, var(--bg))) !important;
+        border-color: var(--primary) !important;
+        color: var(--text) !important;
+        outline: none !important;
+    }
+
+    #navHomeRailToggle:focus-visible {
+        box-shadow: inset 0 0 0 2px var(--primary), 0 2px 9px rgba(0, 0, 0, .16) !important;
+    }
+
+    html[data-home-rail-collapsed="true"]:not(:has(#navLinks.open)) #navHomeButton {
+        transform: translate3d(-100%, 0, 0) !important;
+    }
+
+    html[data-home-rail-collapsed="true"]:not(:has(#navLinks.open)) #navHomeRailToggle {
+        left: 0 !important;
+    }
+
+    /* The existing menu-open Home row remains visible exactly as before.
+       The toggle is hidden until the drawer closes, without changing the
+       user's stored collapsed/expanded preference. */
+    body:has(#navLinks.open) #navHomeButton {
+        transform: translate3d(0, 0, 0) !important;
+    }
+
+    body:has(#navLinks.open) #navHomeRailToggle,
+    body.worth-it-chat-open #navHomeRailToggle {
+        display: none !important;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #navHomeButton,
+    #navHomeRailToggle {
+        transition: none !important;
+    }
+}
