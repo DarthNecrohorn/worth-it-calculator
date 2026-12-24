@@ -191,6 +191,13 @@ select
 from public.worth_it_user_themes as current_theme
 on conflict (user_id, theme_name) do nothing;
 
+-- Install the API-write guard only after the migration-owned legacy backfill.
+drop trigger if exists worth_it_user_theme_library_guard_write
+    on public.worth_it_user_theme_library;
+create trigger worth_it_user_theme_library_guard_write
+    before insert or update on public.worth_it_user_theme_library
+    for each row execute function private.worth_it_guard_theme_library_write();
+
 create or replace function public.save_worth_it_theme_library(p_theme jsonb)
 returns jsonb
 language plpgsql
