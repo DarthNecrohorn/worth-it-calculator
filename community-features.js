@@ -883,8 +883,7 @@ function clearThemeResetPending(userId){
  try{sessionStorage.removeItem(key);}catch(_){}
 }
 async function deleteAndVerifySavedTheme(userId){
- const current=String((await sb().auth.getUser())?.data?.user?.id||"");
- if(!userId||current!==userId)throw new Error("The signed-in account changed before the theme reset could be confirmed.");
+ if(!userId)throw new Error("A signed-in account is required to reset a saved Custom Theme.");
  const result=await sb().rpc("delete_worth_it_custom_theme");
  if(result.error)throw result.error;
  const payload=result.data&&typeof result.data==="object"?result.data:{};
