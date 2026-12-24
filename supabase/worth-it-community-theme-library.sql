@@ -64,8 +64,8 @@ create policy "Premium users can update their own saved custom themes"
         and (select private.worth_it_can_save_custom_theme())
     );
 
--- A user can clean up their own library even when the subscription is inactive.
--- Reading, loading, duplicating and applying remain blocked until entitlement returns.
+-- Deletion is scoped to the caller's own visible rows. The Premium-only SELECT
+-- policy also hides those rows after expiry, so saved designs remain locked and retained.
 drop policy if exists "Users can remove their own saved custom themes"
     on public.worth_it_user_theme_library;
 create policy "Users can remove their own saved custom themes"
