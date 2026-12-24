@@ -5,6 +5,7 @@ html[data-worth-it-custom-theme] {
     color-scheme: var(--worth-it-theme-color-scheme, dark) !important;
 }
 html[data-worth-it-custom-theme] body {
+    color-scheme: var(--worth-it-theme-color-scheme, dark) !important;
     color: var(--text) !important;
     font-family: var(--worth-it-theme-body-font-family, var(--worth-it-theme-font-family, inherit)) !important;
     font-weight: var(--worth-it-theme-body-font-weight, 400);
@@ -2635,4 +2636,40 @@ html[data-worth-it-custom-theme] body .worth-it-chat-sidebar-search>span{
     color:var(--muted) !important;
 }
 
+/* Per-element contrast guard. JavaScript flags only foregrounds that fail
+   against their rendered surface; existing accessible theme colours remain untouched. */
+html[data-worth-it-custom-theme] body [data-wt-auto-contrast="light"] {
+    color: #ffffff !important;
+}
+html[data-worth-it-custom-theme] body [data-wt-auto-contrast="dark"] {
+    color: #000000 !important;
+}
+html[data-worth-it-custom-theme] body [data-wt-auto-contrast-before="light"]::before,
+html[data-worth-it-custom-theme] body [data-wt-auto-contrast-after="light"]::after {
+    color: #ffffff !important;
+}
+html[data-worth-it-custom-theme] body [data-wt-auto-contrast-before="dark"]::before,
+html[data-worth-it-custom-theme] body [data-wt-auto-contrast-after="dark"]::after {
+    color: #000000 !important;
+}
+html[data-worth-it-custom-theme] body [data-wt-auto-contrast="light"]::placeholder {
+    color: #ffffff !important;
+    opacity: 1 !important;
+}
+html[data-worth-it-custom-theme] body [data-wt-auto-contrast="dark"]::placeholder {
+    color: #000000 !important;
+    opacity: 1 !important;
+}
+html[data-worth-it-custom-theme] body svg [data-wt-auto-contrast-fill="light"] {
+    fill: #ffffff !important;
+}
+html[data-worth-it-custom-theme] body svg [data-wt-auto-contrast-fill="dark"] {
+    fill: #000000 !important;
+}
+html[data-worth-it-custom-theme] body svg [data-wt-auto-contrast-stroke="light"] {
+    stroke: #ffffff !important;
+}
+html[data-worth-it-custom-theme] body svg [data-wt-auto-contrast-stroke="dark"] {
+    stroke: #000000 !important;
+}
 
