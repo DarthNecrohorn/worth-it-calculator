@@ -52,7 +52,10 @@ test("the palette generator and contrast quality check use the current editor se
     assert.ok(js.includes("function hexToHsl"));
     assert.ok(js.includes("function hslToHex"));
     assert.ok(js.includes("function renderThemeQualityCheck"));
-    assert.ok(js.includes("contrastRatio(theme[fg],theme[bg])>=4.5"));
+    assert.ok(js.includes("function themeContrastAuditPairs(theme)"));
+    assert.ok(js.includes("contrastRatio(fg,bg)>=4.5"));
+    assert.ok(js.includes('["Navigation",contrastForeground(theme.header),theme.header]'));
+    assert.ok(js.includes('["Primary button",contrastForeground(theme.primary),theme.primary]'));
     assert.ok(html.includes('id="worthItThemeFixContrast"'));
     assert.ok(js.includes("function fixThemeContrast"));
     assert.ok(js.includes("function redoThemeChanges"));
