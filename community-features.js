@@ -258,9 +258,6 @@ function updateThemeAccessUI(){
  const librarySave=$("worthItThemeLibrarySaveButton"),activeStatus=$("worthItThemeActiveStatus");
  if(librarySave)librarySave.textContent=themeEntitled?"Save to My Themes":"Unlock to save to My Themes";
  if(activeStatus)activeStatus.textContent=themeEntitled?"Premium access active · Saved themes available":"Temporary preview only · Saved themes require active Premium";
- const librarySave=$("worthItThemeLibrarySaveButton"),activeStatus=$("worthItThemeActiveStatus");
- if(librarySave)librarySave.textContent=themeEntitled?"Save to My Themes":"Unlock to save to My Themes";
- if(activeStatus)activeStatus.textContent=themeEntitled?"Premium access active · Saved themes available":"Temporary preview only · Saved themes require active Premium";
  if(save)save.textContent=themeEntitled?"Save my theme":"Unlock to save →";
  if(previewLabel)previewLabel.textContent=themeEntitled?"Live preview · Save to keep it active":"Free live preview · Save with Premium";
  if(reset)reset.textContent=themeEntitled?"Restore default theme":"Reset preview theme";
