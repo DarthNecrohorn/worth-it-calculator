@@ -44,7 +44,7 @@ test("lost Premium access and explicit resets remove the cached theme snapshot",
 });
 
 
-test("network and timeout fallbacks never reveal an expired or unverified custom theme", () => {
+test("network and timeout fallbacks reuse only a valid, unexpired theme while saved-theme actions remain locked", () => {
     const valid = community.match(/function readValidThemeBootSnapshot\(userId\)\s*\{([\s\S]*?)\n\}/)?.[1] || "";
     assert.ok(valid, "a validated Premium snapshot reader exists");
     assert.match(valid, /snapshot\.userId!==userId/);
@@ -58,8 +58,8 @@ test("network and timeout fallbacks never reveal an expired or unverified custom
     assert.match(walletFailure, /readValidThemeBootSnapshot\(userId\)/);
     assert.match(walletFailure, /readCachedCustomTheme\(userId\)/);
     assert.match(walletFailure, /applyTheme\(freePreview\|\|bootstrapTheme\|\|DEFAULT_THEME\)/);
+    assert.match(walletFailure, /const bootstrapTheme=validBootSnapshot\?readCachedCustomTheme\(userId\):null/);
     assert.match(walletFailure, /themeEntitlementResolved=false/);
-    assert.doesNotMatch(walletFailure, /readValidThemeBootSnapshot\(userId\)/);
 });
 
 test("the Custom Theme script cache key changes with the first-paint bootstrap", () => {
