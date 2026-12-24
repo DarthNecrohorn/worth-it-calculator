@@ -3,6 +3,7 @@
 begin;
 
 -- Preserve the old single saved theme, but stop expired plans from reading it.
+drop policy if exists "Active Premium users can view their own custom theme" on public.worth_it_user_themes;
 drop policy if exists "Users can view their own custom theme" on public.worth_it_user_themes;
 create policy "Active Premium users can view their own custom theme"
     on public.worth_it_user_themes
