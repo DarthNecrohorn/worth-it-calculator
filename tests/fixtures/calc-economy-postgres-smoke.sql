@@ -183,10 +183,10 @@ begin
         raise exception 'The hidden legacy theme was deleted directly through the Data API.';
     end if;
 
-    perform public.delete_worth_it_custom_theme();
-    v_rows := (select count(*)::integer from public.worth_it_user_themes where user_id=auth.uid());
-    if v_rows <> 0 then
-        raise exception 'The secure reset RPC did not remove the caller legacy custom theme.';
+    v_result := public.delete_worth_it_custom_theme();
+    if v_result ->> 'success' <> 'true' or (v_result ->> 'deleted')::integer <> 1 then
+        raise exception 'The secure reset RPC did not confirm removal of the caller legacy custom theme: %',v_result;
+    end if;
     end if;
 end
 $$;
