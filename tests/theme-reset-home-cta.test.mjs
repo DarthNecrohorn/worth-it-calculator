@@ -114,11 +114,18 @@ test("pending reset is retried before any saved account theme can be hydrated", 
     assert.match(html, /resetPending \? null : JSON\.parse/);
 });
 
-test("reset deletion is read-after-write verified instead of trusting an RLS-filtered empty delete", () => {
+test("legacy theme reset uses a narrowly scoped RPC while the expired row stays unreadable", () => {
     const helper = community.match(/async function deleteAndVerifySavedTheme\(userId\)\s*\{([\s\S]*?)\n\}/)?.[1] || "";
-    assert.match(helper, /\.delete\(\)\.eq\("user_id",userId\)\.select\("user_id"\)/);
-    assert.match(helper, /\.select\("user_id"\)\.eq\("user_id",userId\)\.maybeSingle\(\)/);
-    assert.match(helper, /remaining\.data\?\.user_id===userId/);
+    const migration = readFileSync(new URL("../supabase/worth-it-community-theme-library.sql", import.meta.url), "utf8");
+    assert.match(helper, /rpc\("delete_worth_it_custom_theme"\)/);
+    assert.match(helper, /payload\.success!==true/);
+    assert.match(helper, /payload\.deleted/);
+    assert.doesNotMatch(helper, /\.from\("worth_it_user_themes"\)/);
+    assert.match(migration, /create or replace function public\.delete_worth_it_custom_theme\(\)/);
+    assert.match(migration, /security definer/);
+    assert.match(migration, /where user_id = v_user_id/);
+    assert.match(migration, /revoke all on function public\.delete_worth_it_custom_theme\(\) from public, anon/);
+    assert.match(migration, /grant execute on function public\.delete_worth_it_custom_theme\(\) to authenticated/);
 });
 
 test("a pending account reset blocks a new save until the reset is resolved", () => {

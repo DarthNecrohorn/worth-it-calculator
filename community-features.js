@@ -48,6 +48,11 @@ let activeThemePreviewView="website";
 let lastActiveThemeColorId="worthItThemePrimary";
 let lastAppliedThemePresetId="";
 let themeExtraPresetsExpanded=false;
+let themeLibraryItems=[];
+let themeLibraryRequest=0;
+let themeUndoStack=[];
+let themeRedoStack=[];
+const THEME_HISTORY_LIMIT=40;
 
 const currentHost = String(window.location.hostname || "").toLowerCase();
 const COMMUNITY_PREVIEW_MODE = currentHost.endsWith(".worth-it-calculator.pages.dev") && currentHost !== "worth-it-calculator.pages.dev";
@@ -115,6 +120,11 @@ function writeThemeCommit(userId,updatedAt,theme){
 }
 function sameThemeSnapshot(left,right){
  return Boolean(left&&right&&JSON.stringify(cleanTheme(left))===JSON.stringify(cleanTheme(right)));
+}
+function sameThemeAppearance(left,right){
+ if(!left||!right)return false;
+ const first=cleanTheme(left),second=cleanTheme(right);
+ return Object.keys(DEFAULT_THEME).filter(key=>key!=="name").every(key=>first[key]===second[key]);
 }
 function isRemoteThemeRowNewerThanCommit(commit,remoteUpdatedAt){
  const committedAt=Number(commit?.updatedAt);
@@ -248,6 +258,9 @@ function updateThemeAccessUI(){
  if(locked)locked.hidden=themeEntitled;
  if(miniPromo)miniPromo.hidden=themeEntitled;
  const save=$("worthItThemeSaveButton"),reset=$("worthItThemeResetButton"),previewLabel=$("worthItThemePreviewLabel");
+ const librarySave=$("worthItThemeLibrarySaveButton"),activeStatus=$("worthItThemeActiveStatus");
+ if(librarySave)librarySave.textContent=themeEntitled?"Save to My Themes":"Unlock to save to My Themes";
+ if(activeStatus)activeStatus.textContent=themeEntitled?"Premium access active · Saved themes available":"Temporary preview only · Saved themes require active Premium";
  if(save)save.textContent=themeEntitled?"Save my theme":"Unlock to save →";
  if(previewLabel)previewLabel.textContent=themeEntitled?"Live preview · Save to keep it active":"Free live preview · Save with Premium";
  if(reset)reset.textContent=themeEntitled?"Restore default theme":"Reset preview theme";
@@ -349,17 +362,35 @@ function renderThemePreview(){
  node.innerHTML='<div class="worth-it-theme-preview-nav"><span class="worth-it-theme-preview-brand"><span class="worth-it-theme-preview-mark">✓</span> Worth It</span><span class="worth-it-theme-preview-chip">LIVE '+view.toUpperCase()+' PREVIEW</span></div><div class="worth-it-theme-preview-card">'+views[view]+'</div>';
  document.querySelectorAll("[data-theme-preview-view]").forEach(button=>{const active=button.dataset.themePreviewView===view;button.setAttribute("aria-pressed",String(active));button.classList.toggle("is-active",active);});
 }
+function themeHistorySnapshot(value){return JSON.stringify(cleanTheme(value));}
+function updateThemeHistoryButtons(){const undo=$("worthItThemeUndoButton"),redo=$("worthItThemeRedoButton");if(undo)undo.disabled=themeUndoStack.length===0;if(redo)redo.disabled=themeRedoStack.length===0;}
+function clearThemeHistory(){themeUndoStack=[];themeRedoStack=[];updateThemeHistoryButtons();}
+function recordThemeHistory(value=activeTheme){const snapshot=cleanTheme(value),last=themeUndoStack[themeUndoStack.length-1];if(last&&themeHistorySnapshot(last)===themeHistorySnapshot(snapshot))return;themeUndoStack.push(snapshot);if(themeUndoStack.length>THEME_HISTORY_LIMIT)themeUndoStack.shift();themeRedoStack=[];updateThemeHistoryButtons();}
+function renderThemeDirtyState(theme){const node=$("worthItThemeUnsavedStatus");if(!node)return;const baseline=themeEntitled?savedTheme:DEFAULT_THEME;node.hidden=themeHistorySnapshot(theme)===themeHistorySnapshot(baseline);}
 function renderThemeContrastAudit(theme){
  const host=$("worthItThemeContrastAudit");if(!host)return;
  const checks=[["Main text","text","background"],["Headings","heading","surface"],["Secondary text","muted","surface"],["Links","link","surface"]];
  host.innerHTML=checks.map(([label,fg,bg])=>{const ratio=contrastRatio(theme[fg],theme[bg]);const pass=ratio>=4.5;return '<div class="worth-it-theme-contrast-row"><span><strong>'+label+'</strong><small>'+ratio.toFixed(2)+':1 · WCAG AA 4.5:1</small></span><span class="worth-it-theme-contrast-status '+(pass?"is-pass":"is-fallback")+'">'+(pass?"AA pass":"Auto fallback")+'</span></div>';}).join("");
 }
-function recentThemeColours(){try{const values=JSON.parse(readLocal(THEME_RECENT_KEY)||"[]");return Array.isArray(values)?values.filter(validHex).slice(0,10):[];}catch(_){return [];}}
+function renderThemeQualityCheck(theme){
+ const host=$("worthItThemeQualityCheck");if(!host)return;
+ const checks=[["Main text","text","background"],["Headings","heading","surface"],["Secondary text","muted","surface"],["Links","link","surface"]];
+ const passed=checks.filter(([,fg,bg])=>contrastRatio(theme[fg],theme[bg])>=4.5).length;
+ const fixButton=$("worthItThemeFixContrast");if(fixButton)fixButton.disabled=passed===4;
+ const summary=document.createElement("div");summary.className="worth-it-theme-quality-summary";
+ const title=document.createElement("strong");title.textContent=passed===4?"Excellent text contrast":passed>=2?"Some contrast improvements recommended":"Review text contrast";
+ const count=document.createElement("span");count.textContent=passed+" / 4 AA checks passed";summary.append(title,count);
+ const meter=document.createElement("div");meter.className="worth-it-theme-quality-meter";meter.setAttribute("role","progressbar");meter.setAttribute("aria-valuemin","0");meter.setAttribute("aria-valuemax","4");meter.setAttribute("aria-valuenow",String(passed));meter.setAttribute("aria-label","WCAG AA contrast checks");
+ const fill=document.createElement("span");fill.style.width=(passed/4*100)+"%";meter.appendChild(fill);
+ const note=document.createElement("p");note.textContent="Checks four key text/background pairs against WCAG AA 4.5:1. Readable fallbacks are applied where needed; this is not a full accessibility audit.";
+ host.replaceChildren(summary,meter,note);
+}
+function recentThemeColours(){try{const values=JSON.parse(readLocal(THEME_RECENT_KEY)||"[]");if(!Array.isArray(values))return [];const seen=new Set();return values.filter(validHex).map(value=>String(value).toUpperCase()).filter(value=>{if(seen.has(value))return false;seen.add(value);return true;}).slice(0,10);}catch(_){return [];}}
 function rememberRecentThemeColour(value){if(!validHex(value))return;const colour=String(value).toUpperCase();writeLocal(THEME_RECENT_KEY,JSON.stringify([colour,...recentThemeColours().filter(item=>item!==colour)].slice(0,10)));renderRecentThemeColours();}
 function renderRecentThemeColours(){
  const host=$("worthItThemeRecentColours");if(!host)return;host.replaceChildren();const values=recentThemeColours();
  if(!values.length){const empty=document.createElement("span");empty.className="worth-it-theme-recent-empty";empty.textContent="Your recently used colours will appear here.";host.appendChild(empty);return;}
- values.forEach(value=>{const button=document.createElement("button");button.type="button";button.className="worth-it-theme-recent-swatch";button.style.backgroundColor=value;button.title=value;button.setAttribute("aria-label","Use recent colour "+value);button.addEventListener("click",()=>{const input=$(lastActiveThemeColorId)||$("worthItThemePrimary");if(!input)return;input.value=value;const hex=$(input.id+"Hex");if(hex)hex.value=value;applyTheme(readThemeFromForm());themePreviewActive=true;});host.appendChild(button);});
+ values.forEach(value=>{const button=document.createElement("button");button.type="button";button.className="worth-it-theme-recent-swatch";button.style.setProperty("--worth-it-recent-swatch-color",value);button.style.setProperty("background-color",value,"important");button.style.setProperty("background-image","none","important");button.title=value;button.dataset.recentColour=value;button.setAttribute("aria-label","Use recent colour "+value);button.addEventListener("click",()=>{const input=$(lastActiveThemeColorId)||$("worthItThemePrimary");if(!input)return;recordThemeHistory(activeTheme);input.value=button.dataset.recentColour;const hex=$(input.id+"Hex");if(hex)hex.value=button.dataset.recentColour;applyTheme(readThemeFromForm());themePreviewActive=true;});host.appendChild(button);});
 }
 function setMoreThemePresetsExpanded(expanded){
  themeExtraPresetsExpanded=Boolean(expanded);
@@ -401,7 +432,7 @@ function setupMobileThemeAccordions(){
 function updateThemeDesigner(theme){
  const clean=cleanTheme(theme);
  THEME_COLOR_FIELDS.forEach(([id,key])=>{const input=$(id),hex=$(id+"Hex"),rgb=$(id+"Rgb");if(input&&hex&&document.activeElement!==hex)hex.value=clean[key];if(rgb)rgb.textContent="RGB "+hexRgb(clean[key]).join(", ");});
- renderRecentThemeColours();renderThemeContrastAudit(clean);renderThemePreview();
+ renderRecentThemeColours();renderThemeContrastAudit(clean);renderThemeQualityCheck(clean);renderThemePreview();renderThemeDirtyState(clean);
  document.querySelectorAll("[data-theme-preset]").forEach(button=>{const preset=THEME_PRESETS.find(item=>item.id===button.dataset.themePreset);const active=Boolean(preset)&&Object.entries({...preset.theme,...(PRESET_TYPOGRAPHY[preset.id]||{})}).every(([key,value])=>clean[key]===value);button.classList.toggle("is-active",active);button.setAttribute("aria-pressed",String(active));});
  if(THEME_PRESETS.some(preset=>preset.group==="more"&&Object.entries(preset.theme).every(([key,value])=>clean[key]===value)))setMoreThemePresetsExpanded(true);
 }
@@ -412,7 +443,7 @@ function decorateThemeColourFields(preview){
   const hex=document.createElement("input");hex.type="text";hex.id=id+"Hex";hex.className="worth-it-theme-hex-input";hex.value=input.value.toUpperCase();hex.maxLength=7;hex.autocomplete="off";hex.spellcheck=false;hex.placeholder="#RRGGBB";hex.setAttribute("aria-label",(label?.textContent?.trim().split("\n")[0]||key)+" HEX colour");
   const copy=document.createElement("button");copy.type="button";copy.className="worth-it-theme-small-action";copy.textContent="Copy";
   copy.addEventListener("click",async event=>{event.preventDefault();event.stopPropagation();try{if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(input.value.toUpperCase());else{hex.focus();hex.select();if(!document.execCommand("copy"))throw new Error("Clipboard unavailable");}toast("Copied "+input.value.toUpperCase());}catch(_){hex.focus();hex.select();toast("Select and copy the HEX value manually.");}});
-  const reset=document.createElement("button");reset.type="button";reset.className="worth-it-theme-small-action";reset.textContent="Reset";reset.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();input.value=DEFAULT_THEME[key];hex.value=input.value;applyTheme(readThemeFromForm());themePreviewActive=true;});
+  const reset=document.createElement("button");reset.type="button";reset.className="worth-it-theme-small-action";reset.textContent="Reset";reset.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();recordThemeHistory(activeTheme);input.value=DEFAULT_THEME[key];hex.value=input.value;applyTheme(readThemeFromForm());themePreviewActive=true;});
   row.append(hex,copy,reset);input.insertAdjacentElement("afterend",row);
   const rgb=document.createElement("small");rgb.id=id+"Rgb";rgb.className="worth-it-theme-rgb";row.insertAdjacentElement("afterend",rgb);
   const activate=()=>{lastActiveThemeColorId=id;};input.addEventListener("focus",activate);hex.addEventListener("focus",activate);
@@ -420,18 +451,51 @@ function decorateThemeColourFields(preview){
   hex.addEventListener("blur",()=>{if(!validHex(hex.value))hex.value=input.value.toUpperCase();});
  });renderRecentThemeColours();
 }
-function applyThemePreset(id){const preset=THEME_PRESETS.find(item=>item.id===id);if(!preset)return;lastAppliedThemePresetId=id;if(preset.group==="more")setMoreThemePresetsExpanded(true);const theme=cleanTheme({...DEFAULT_THEME,...preset.theme,...(PRESET_TYPOGRAPHY[id]||{}),name:preset.name});setThemeFormValues(theme);applyTheme(theme);themePreviewActive=true;setThemeStatus(preset.name+" preset applied with its own typography. You can still customize every setting before saving.",false);}
+function hexToHsl(hex){
+ const rgb=hexRgb(hex).map(value=>value/255),max=Math.max(...rgb),min=Math.min(...rgb),delta=max-min;
+ let hue=0,light=(max+min)/2,saturation=0;
+ if(delta){saturation=delta/(1-Math.abs(2*light-1));if(max===rgb[0])hue=((rgb[1]-rgb[2])/delta)%6;else if(max===rgb[1])hue=(rgb[2]-rgb[0])/delta+2;else hue=(rgb[0]-rgb[1])/delta+4;hue=((hue*60)%360+360)%360;}
+ return [hue,saturation*100,light*100];
+}
+function hslToHex(h,s,l){
+ h=((h%360)+360)%360;s=Math.max(0,Math.min(100,s))/100;l=Math.max(0,Math.min(100,l))/100;
+ const c=(1-Math.abs(2*l-1))*s,x=c*(1-Math.abs((h/60)%2-1)),m=l-c/2;
+ const rgb=h<60?[c,x,0]:h<120?[x,c,0]:h<180?[0,c,x]:h<240?[0,x,c]:h<300?[x,0,c]:[c,0,x];
+ return "#"+rgb.map(v=>Math.round((v+m)*255).toString(16).padStart(2,"0")).join("").toUpperCase();
+}
+function generateMatchingThemePalette(){
+  recordThemeHistory(activeTheme);
+ const theme=readThemeFromForm(),parts=hexToHsl(theme.primary),hue=parts[0],saturation=parts[1];
+ const dark=contrastRatio("#FFFFFF",theme.background)>=contrastRatio("#000000",theme.background);
+ const background=dark?"#080D1A":"#F6F8FC",surface=dark?"#141D30":"#FFFFFF";
+ const next=cleanTheme({...theme,
+  // Keep the user-selected Primary accent exactly; derive the supporting colours from its hue.
+  primary:theme.primary,
+  secondary:hslToHex(hue+156,Math.max(52,Math.min(78,saturation+4)),dark?62:43),
+  hover:hslToHex(hue,Math.max(48,Math.min(82,saturation)),dark?73:38),
+  header:dark?hslToHex(hue,42,13):"#FFFFFF",background,surface,
+  surfaceAlt:dark?"#1B2940":"#EDF1F7",border:dark?"#35445D":"#D5DDE8",
+  text:dark?"#F4F7FC":"#263246",heading:dark?"#FFFFFF":"#121B2B",
+  muted:dark?"#B6C1D5":"#596579",link:dark?"#C1B1FF":"#3157D5"
+ });
+ setThemeFormValues(next);applyTheme(next);themePreviewActive=true;
+ setThemeStatus("A coordinated palette was generated from your primary accent. Review the contrast checks and customize any detail before saving.",false);
+}
+function applyThemePreset(id){const preset=THEME_PRESETS.find(item=>item.id===id);if(!preset)return;recordThemeHistory(activeTheme);lastAppliedThemePresetId=id;if(preset.group==="more")setMoreThemePresetsExpanded(true);const theme=cleanTheme({...DEFAULT_THEME,...preset.theme,...(PRESET_TYPOGRAPHY[id]||{}),name:preset.name});setThemeFormValues(theme);applyTheme(theme);themePreviewActive=true;setThemeStatus(preset.name+" preset applied with its own typography. You can still customize every setting before saving.",false);}
 function resetThemeGroup(group){
+  recordThemeHistory(activeTheme);
  const current=readThemeFromForm();
  const groups={colours:THEME_COLOR_FIELDS.map(([,key])=>key),typography:["fontFamily","headingStyle","bodyTextStyle","bodyStyle","fontSize","headingScale","lineHeight"],effects:["corners","buttonStyle","cardStyle","buttonAnimation","hoverEffect","shadowIntensity","borderThickness","focusAppearance"]};
  (groups[group]||[]).forEach(key=>{current[key]=DEFAULT_THEME[key];});
  const next=cleanTheme(current);setThemeFormValues(next);applyTheme(next);themePreviewActive=true;
  setThemeStatus(group==="colours"?"Website colours restored to their Worth It defaults.":group==="typography"?"Typography settings restored to their defaults.":"Interaction and shape settings restored to their defaults.",false);
 }
-function undoThemeChanges(){const theme=themeEntitled?cleanTheme(savedTheme):DEFAULT_THEME;setThemeFormValues(theme);applyTheme(theme);themePreviewActive=false;setThemeStatus("Unsaved theme changes were discarded. "+(themeEntitled?"Your saved theme is active again.":"The default Worth It preview has been restored."),false);}
+function undoThemeChanges(){if(!themeUndoStack.length)return false;themeRedoStack.push(cleanTheme(activeTheme));const theme=themeUndoStack.pop();setThemeFormValues(theme);applyTheme(theme);themePreviewActive=true;updateThemeHistoryButtons();setThemeStatus("Undid the last theme change. Use Redo to restore it if needed.",false);return true;}
+ function redoThemeChanges(){if(!themeRedoStack.length)return false;themeUndoStack.push(cleanTheme(activeTheme));const theme=themeRedoStack.pop();setThemeFormValues(theme);applyTheme(theme);themePreviewActive=true;updateThemeHistoryButtons();setThemeStatus("Restored the change. You can still undo it.",false);return true;}
+ function fixThemeContrast(){const theme=readThemeFromForm();theme.text=accessibleThemeText(theme.text,[theme.background]);theme.heading=accessibleThemeText(theme.heading,[theme.surface]);theme.muted=accessibleThemeText(theme.muted,[theme.surface]);theme.link=accessibleThemeText(theme.link,[theme.surface]);const fixed=cleanTheme(theme);if(sameThemeSnapshot(theme,fixed)){setThemeStatus("The four audited text pairs already meet WCAG AA. No colours needed to change.",false);return false;}recordThemeHistory(activeTheme);setThemeFormValues(fixed);applyTheme(fixed);themePreviewActive=true;setThemeStatus("Contrast suggestions applied to text and accent colours. All four audited text pairs now meet WCAG AA. Review the result before saving.",false);return true;}
 function applyTheme(value){
  const selectedTheme=cleanTheme(value);
- activeTheme=selectedTheme;
+ activeTheme=selectedTheme;renderThemeDirtyState(selectedTheme);
  const root=document.documentElement;
  // Keep Custom Themes active on every section, including public member profiles.
  // The profile banner is layered independently and styled by the final theme stylesheet.
@@ -619,6 +683,189 @@ window.setWorthItProfileThemeIsolation=function(){
  root.classList.remove("worth-it-profile-theme-isolated");
  applyTheme(activeTheme);
 };
+function setThemeLibraryStatus(message,isError){
+ const node=$("worthItThemeLibraryStatus");if(!node)return;
+ node.textContent=String(message||"");node.classList.toggle("is-error",Boolean(isError));
+}
+function switchThemeStudioTab(name){
+ const allowed=["presets","colors","typography","effects","accessibility","library"];
+ const selected=allowed.includes(name)?name:"presets";
+ document.querySelectorAll("[data-theme-studio-tab]").forEach(button=>{
+  const active=button.dataset.themeStudioTab===selected;
+  button.classList.toggle("is-active",active);button.setAttribute("aria-selected",String(active));button.tabIndex=active?0:-1;
+ });
+ document.querySelectorAll("[data-theme-studio-panel]").forEach(panel=>{panel.hidden=panel.dataset.themeStudioPanel!==selected;});
+}
+function setupThemeStudioTabs(){
+ const nav=$("worthItThemeStudioNav");if(!nav||nav.dataset.ready==="true")return;
+ nav.dataset.ready="true";
+ nav.addEventListener("click",event=>{
+  const button=event.target.closest("[data-theme-studio-tab]");
+  if(button)switchThemeStudioTab(button.dataset.themeStudioTab);
+ });
+ nav.addEventListener("keydown",event=>{
+  const tabs=Array.from(nav.querySelectorAll("[data-theme-studio-tab]"));
+  const current=tabs.indexOf(document.activeElement);
+  if(current<0)return;
+  let next=current;
+  if(event.key==="ArrowRight")next=(current+1)%tabs.length;
+  else if(event.key==="ArrowLeft")next=(current-1+tabs.length)%tabs.length;
+  else if(event.key==="Home")next=0;
+  else if(event.key==="End")next=tabs.length-1;
+  else return;
+  event.preventDefault();
+  tabs[next].focus();
+  switchThemeStudioTab(tabs[next].dataset.themeStudioTab);
+ });
+ switchThemeStudioTab("presets");
+}
+function resetThemeLibraryAccessForAccountSwitch(nextUserId){
+ themeUserId=String(nextUserId||"");
+ ++themeLibraryRequest;
+ themeLibraryItems=[];
+ themeEntitled=false;
+ themeEntitlementResolved=false;
+ themeBootAccess=null;
+ updateThemeAccessUI();
+ renderThemeLibrary();
+}
+function renderThemeLibrary(){
+ const host=$("worthItThemeLibraryList");if(!host)return;
+ host.replaceChildren();
+ if(!themeUserId){setThemeLibraryStatus("Sign in to see themes saved to your account. Guests can preview the Studio and all presets.",false);return;}
+ if(!themeEntitlementResolved||!themeEntitled){
+  setThemeLibraryStatus("My Themes is locked. Saved designs are kept securely and cannot be loaded, previewed, duplicated or applied until Premium Lite or Premium is active again.",false);
+  const locked=document.createElement("p");locked.className="worth-it-theme-library-empty";locked.textContent="Your saved theme library is locked until your subscription is active again.";host.appendChild(locked);return;
+ }
+ if(!themeLibraryItems.length){
+  const empty=document.createElement("p");empty.className="worth-it-theme-library-empty";empty.textContent="No saved themes yet. Build a look and choose Save to My Themes.";host.appendChild(empty);
+  setThemeLibraryStatus("Your personal theme library is ready · Up to 24 saved designs.",false);return;
+ }
+ setThemeLibraryStatus(themeLibraryItems.length+" saved theme"+(themeLibraryItems.length===1?"":"s")+" · Apply, duplicate or remove a design.",false);
+ themeLibraryItems.forEach(item=>{
+  const card=document.createElement("article");card.className="worth-it-theme-library-card";
+  const palette=cleanTheme(item.theme_data&&typeof item.theme_data==="object"?item.theme_data:{});const swatches=document.createElement("div");swatches.className="worth-it-theme-library-swatches";[["Primary",palette.primary],["Secondary",palette.secondary],["Background",palette.background],["Surface",palette.surface]].forEach(([label,colour])=>{const swatch=document.createElement("span");swatch.className="worth-it-theme-library-swatch";swatch.style.backgroundColor=validHex(colour)?colour:"#64748B";swatch.title=label+" "+(validHex(colour)?colour:"");swatch.setAttribute("aria-label",label+" colour "+(validHex(colour)?colour:""));swatches.appendChild(swatch);});
+   const top=document.createElement("div");top.className="worth-it-theme-library-card-top";
+  const info=document.createElement("div");info.className="worth-it-theme-library-card-info";
+  const title=document.createElement("strong");title.textContent=String(item.theme_name||"Untitled theme");
+  const date=document.createElement("small"),stamp=Date.parse(String(item.updated_at||item.created_at||""));
+  date.textContent=Number.isFinite(stamp)?"Updated "+new Date(stamp).toLocaleDateString():"Saved theme";
+  info.append(title,date);top.append(info);
+  const status=document.createElement("span");status.className="worth-it-theme-library-state";status.textContent="Saved";top.append(status);
+  const actions=document.createElement("div");actions.className="worth-it-theme-library-actions";
+  const add=(label,handler)=>{const button=document.createElement("button");button.type="button";button.className="settings-option";button.textContent=label;button.addEventListener("click",handler);actions.append(button);};
+  add("Apply",()=>{void activateThemeLibraryItem(item.id);});
+  add("Duplicate",()=>{void duplicateThemeLibraryItem(item.id);});
+  add("Export",()=>{exportThemeLibraryItem(item.id);});
+  add("Remove",()=>{void deleteThemeLibraryItem(item.id);});
+  card.append(swatches,top,actions);host.append(card);
+ });
+}
+async function loadThemeLibrary(userId=themeUserId){
+ const request=++themeLibraryRequest;
+ if(!userId||!themeEntitlementResolved||!themeEntitled){themeLibraryItems=[];renderThemeLibrary();return false;}
+ try{
+  const result=await sb().from("worth_it_user_theme_library")
+   .select("id,theme_name,theme_data,created_at,updated_at")
+   .eq("user_id",userId).order("updated_at",{ascending:false}).limit(24);
+  if(request!==themeLibraryRequest||themeUserId!==userId)return false;
+  if(result.error)throw result.error;
+  themeLibraryItems=Array.isArray(result.data)?result.data:[];renderThemeLibrary();return true;
+ }catch(error){
+  if(request!==themeLibraryRequest||themeUserId!==userId)return false;
+  themeLibraryItems=[];
+  setThemeLibraryStatus(isMissingCommunitySchema(error)?"My Themes will become available when the Theme Library migration is installed.":"Saved themes could not be loaded. Your active theme has not been changed.",!isMissingCommunitySchema(error));
+  return false;
+ }
+}
+async function saveThemeToLibrary(value=readThemeFromForm()){
+ if(!themeEntitlementResolved||!themeEntitled){setThemeLibraryStatus("Saving themes requires active Premium Lite or Premium. Free previews remain temporary.",true);window.openWorthItThemeUpgrade?.();return false;}
+ if(!themeUserId){setThemeLibraryStatus("Sign in with your Premium account before saving a theme.",true);return false;}
+ const theme=cleanTheme(value);
+ if(!isCustomTheme(theme)){setThemeLibraryStatus("Change at least one setting before saving a theme.",true);return false;}
+ const button=$("worthItThemeLibrarySaveButton");if(button)button.disabled=true;
+ try{
+  const response=await sb().rpc("save_worth_it_theme_library",{p_theme:theme});
+  if(response.error)throw response.error;
+  const verified=await sb().from("worth_it_user_theme_library")
+   .select("id,theme_name,theme_data").eq("user_id",themeUserId).eq("theme_name",theme.name).single();
+  if(verified.error)throw verified.error;
+  if(!verified.data?.id||!sameThemeSnapshot(verified.data.theme_data,theme))throw new Error("The saved theme could not be independently verified.");
+  await loadThemeLibrary(themeUserId);
+  setThemeLibraryStatus("“"+theme.name+"” was saved and verified in My Themes.",false);toast("Theme saved to My Themes.");return true;
+ }catch(error){
+  setThemeLibraryStatus(isMissingCommunitySchema(error)?"The Theme Library database migration has not been installed yet. Your preview is unchanged.":String(error?.message||"Theme could not be saved."),true);return false;
+ }finally{if(button)button.disabled=false;}
+}
+function getLibraryTheme(item){
+ const data=item?.theme_data&&typeof item.theme_data==="object"?item.theme_data:{};
+ return cleanTheme({...data,name:item?.theme_name||data.name});
+}
+async function activateThemeLibraryItem(id){
+ if(!themeEntitlementResolved||!themeEntitled){setThemeLibraryStatus("This theme is locked. Renew Premium before applying saved designs.",true);return false;}
+ const item=themeLibraryItems.find(entry=>String(entry.id)===String(id));if(!item)return false;
+ const theme=getLibraryTheme(item);
+ setThemeFormValues(theme);applyTheme(theme);themePreviewActive=true;switchThemeStudioTab("presets");
+ await saveCustomTheme();return !themePreviewActive;
+}
+async function duplicateThemeLibraryItem(id){
+ if(!themeEntitlementResolved||!themeEntitled){setThemeLibraryStatus("Duplicating themes requires active Premium access.",true);return false;}
+ const item=themeLibraryItems.find(entry=>String(entry.id)===String(id));if(!item)return false;
+ const theme=getLibraryTheme(item),names=new Set(themeLibraryItems.map(row=>String(row.theme_name||"").toLowerCase()));
+ let suffix=2,name=(theme.name+" Copy").slice(0,24);
+ while(names.has(name.toLowerCase())){const tail=" "+suffix++;name=(theme.name.slice(0,24-tail.length)+tail).slice(0,24);}
+ return saveThemeToLibrary({...theme,name});
+}
+function themeFileName(name){
+ return (String(name||"worth-it-theme").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,40)||"worth-it-theme")+".json";
+}
+function exportThemeLibraryItem(id){
+ if(!themeEntitlementResolved||!themeEntitled){setThemeLibraryStatus("Exporting saved themes requires active Premium Lite or Premium access.",true);return false;}
+ const item=themeLibraryItems.find(entry=>String(entry.id)===String(id));if(!item)return false;
+ const theme=getLibraryTheme(item);
+ try{
+  const blob=new Blob([JSON.stringify(theme,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob),link=document.createElement("a");
+  link.href=url;link.download=themeFileName(theme.name);link.hidden=true;
+  document.body.appendChild(link);link.click();link.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+  setThemeLibraryStatus("Exported “"+theme.name+"” as a JSON theme file.",false);return true;
+ }catch(error){setThemeLibraryStatus("The theme could not be exported in this browser.",true);return false;}
+}
+function importThemeLibraryFile(file){
+ if(!file)return;
+ if(!themeEntitlementResolved||!themeEntitled){setThemeLibraryStatus("Importing saved themes requires active Premium Lite or Premium access.",true);window.openWorthItThemeUpgrade?.();return;}
+ if(file.size>65536){setThemeLibraryStatus("Theme files must be 64 KB or smaller.",true);return;}
+ const reader=new FileReader();
+ reader.onerror=()=>setThemeLibraryStatus("The selected theme file could not be read.",true);
+ reader.onload=async()=>{
+  try{
+   const parsed=JSON.parse(String(reader.result||""));
+   if(!parsed||typeof parsed!=="object"||Array.isArray(parsed))throw new Error("Choose a valid Worth It theme JSON file.");
+   const imported=cleanTheme(parsed);
+   if(!isCustomTheme(imported))throw new Error("This file does not contain a custom Worth It theme.");
+   if(!await loadThemeLibrary(themeUserId))throw new Error("Your existing theme library could not be checked. Nothing was imported; please try again.");
+   const names=new Set(themeLibraryItems.map(row=>String(row.theme_name||"").toLowerCase()));
+   const base=imported.name||"Imported theme";let name=base,suffix=2;
+   while(names.has(name.toLowerCase())){const tail=" "+suffix++;name=(base.slice(0,24-tail.length)+tail).slice(0,24);}
+   void saveThemeToLibrary({...imported,name});
+  }catch(error){setThemeLibraryStatus(String(error?.message||"The selected theme file is not valid."),true);}
+ };
+ reader.readAsText(file);
+}
+async function deleteThemeLibraryItem(id){
+ if(!themeEntitlementResolved||!themeEntitled){
+  setThemeLibraryStatus("Removing saved themes requires active Premium Lite or Premium access.",true);
+  return false;
+ }
+ if(!themeUserId)return false;
+ if(typeof window.confirm==="function"&&!window.confirm("Remove this saved theme from My Themes? This cannot be undone."))return false;
+ try{
+  const result=await sb().from("worth_it_user_theme_library").delete().eq("user_id",themeUserId).eq("id",id).select("id");
+  if(result.error)throw result.error;
+  if(!Array.isArray(result.data)||!result.data.length)throw new Error("The theme was not removed.");
+  await loadThemeLibrary(themeUserId);setThemeLibraryStatus("Saved theme removed from My Themes.",false);return true;
+ }catch(error){setThemeLibraryStatus(String(error?.message||"The theme could not be removed."),true);return false;}
+}
 function setThemeStatus(message,isError){
  const node=$("worthItThemeStatus");if(!node)return;
  node.textContent=String(message||"");
@@ -652,11 +899,13 @@ function clearThemeResetPending(userId){
  try{sessionStorage.removeItem(key);}catch(_){}
 }
 async function deleteAndVerifySavedTheme(userId){
- const deleted=await sb().from("worth_it_user_themes").delete().eq("user_id",userId).select("user_id");
- if(deleted.error)throw deleted.error;
- const remaining=await sb().from("worth_it_user_themes").select("user_id").eq("user_id",userId).maybeSingle();
- if(remaining.error)throw remaining.error;
- if(remaining.data?.user_id===userId)throw new Error("The saved Custom Theme is still present on the account after the reset request.");
+ if(!userId)throw new Error("A signed-in account is required to reset a saved Custom Theme.");
+ const result=await sb().rpc("delete_worth_it_custom_theme");
+ if(result.error)throw result.error;
+ const payload=result.data&&typeof result.data==="object"?result.data:{};
+ const deleted=Number(payload.deleted);
+ if(payload.success!==true||!Number.isInteger(deleted)||deleted<0||deleted>1)
+  throw new Error("The account did not confirm removal of its previous Custom Theme.");
  return true;
 }
 function applyStandardDarkTheme(){
@@ -674,22 +923,15 @@ function applyStandardDarkTheme(){
  }catch(_){}
 }
 async function clearThemeAfterExpiry(userId,request){
+ // Remove every local copy, but retain the account's saved design for the locked
+ // Theme Library. The entitlement-gated RLS policy prevents an expired account
+ // from reading or applying that row until Premium is active again.
  savedTheme=DEFAULT_THEME;
  themeBootAccess=null;
  removeLocal(scopedKey(THEME_KEY,userId));
  removeLocal(scopedKey(THEME_BOOT_KEY,userId));
  removeLocal(scopedKey(THEME_COMMIT_KEY,userId));
  themeRemoteAvailable=userId?null:false;
- if(userId&&themeRemoteAvailable!==false){
-  try{
-   const result=await sb().from("worth_it_user_themes").delete().eq("user_id",userId);
-   if(result.error)throw result.error;
-   themeRemoteAvailable=true;
-  }catch(error){
-   if(isMissingCommunitySchema(error))themeRemoteAvailable=false;
-   else console.warn("Expired Custom Theme could not be removed from the account:",error);
-  }
- }
  if(request!==themeRequest||themeUserId!==userId)return false;
  return true;
 }
@@ -776,6 +1018,7 @@ async function loadThemeForSession(){
  if(themeMutationInProgress){themeReloadAfterMutation=true;return;}
  const request=++themeRequest;let session=null,wallet=null,sessionResolved=false,walletResolved=false;
  const livePreview=themePreviewActive&&themeSettingsOpen?activeTheme:null;
+ const livePreviewMatchesSavedTheme=Boolean(livePreview&&sameThemeAppearance(livePreview,savedTheme));
  try{
   const result=await sb()?.auth?.getSession?.();
   if(result?.error)throw result.error;
@@ -786,6 +1029,11 @@ async function loadThemeForSession(){
  const previousThemeUserId=themeUserId;
  const previouslyAppliedTheme=previousThemeUserId===userId?activeTheme:null;
  themeUserId=userId;
+ if(previousThemeUserId&&previousThemeUserId!==userId){
+  // Never leave one account's saved designs or entitlement active while the
+  // next account's wallet is still being verified.
+  resetThemeLibraryAccessForAccountSwitch(userId);
+ }
  if(themeExpiryTimer){window.clearTimeout(themeExpiryTimer);themeExpiryTimer=null;}
  if(!sessionResolved){
   const bootstrapUserId=String(document.documentElement?.dataset?.worthItBootUserId||previousThemeUserId||"");
@@ -795,7 +1043,11 @@ async function loadThemeForSession(){
   const retainedTheme=resetPending?DEFAULT_THEME:(validBootSnapshot&&previousThemeUserId===bootstrapUserId&&isCustomTheme(activeTheme)
    ?activeTheme:cachedTheme||DEFAULT_THEME);
   if(bootstrapUserId)themeUserId=bootstrapUserId;
-  themeEntitled=false;themeEntitlementResolved=false;updateThemeAccessUI();
+  // A failed session check must also hide and invalidate any previously loaded
+  // private library rows; no destructive action is allowed while access is unknown.
+  ++themeLibraryRequest;
+  themeLibraryItems=[];
+  themeEntitled=false;themeEntitlementResolved=false;updateThemeAccessUI();renderThemeLibrary();
   // Reuse only the theme cached for the browser's bootstrap session account.
   // Session failure never grants permission to save or sync a Custom Theme.
   applyTheme(livePreview||retainedTheme);
@@ -803,7 +1055,7 @@ async function loadThemeForSession(){
   return;
  }
  if(!userId){
-  themeRemoteAvailable=false;themeEntitled=false;themeEntitlementResolved=true;themeBootAccess=null;savedTheme=DEFAULT_THEME;
+  themeRemoteAvailable=false;themeEntitled=false;themeEntitlementResolved=true;themeBootAccess=null;savedTheme=DEFAULT_THEME;themeLibraryItems=[];renderThemeLibrary();
   updateThemeAccessUI();applyTheme(livePreview||DEFAULT_THEME);
   setThemeStatus("You can preview all Custom Theme options here. Sign in with Premium Lite or Premium to save a theme.",false);
   return;
@@ -840,29 +1092,30 @@ async function loadThemeForSession(){
  }catch(error){console.warn("Could not verify Premium access for Custom Themes:",error);}
  if(request!==themeRequest||themeUserId!==userId)return;
  if(!walletResolved){
-  themeEntitled=false;themeEntitlementResolved=false;updateThemeAccessUI();
-  const validBootSnapshot=readValidThemeBootSnapshot(userId);
-  const cachedTheme=validBootSnapshot?readCachedCustomTheme(userId):null;
-  const retainedTheme=validBootSnapshot&&previouslyAppliedTheme&&isCustomTheme(previouslyAppliedTheme)
-   ?previouslyAppliedTheme
-   :cachedTheme||DEFAULT_THEME;
-  // A transient wallet/network failure is not proof that the user lost their
-  // entitlement. Keep this account-scoped theme while verification retries.
-  applyTheme(livePreview||retainedTheme);
-  setThemeStatus("Your subscription could not be verified; no saved theme has been changed, and your current account theme is being kept. Please retry when the account service is available.",true);
+  themeEntitled=false;themeEntitlementResolved=false;savedTheme=DEFAULT_THEME;themeLibraryItems=[];updateThemeAccessUI();renderThemeLibrary();
+  // Fail closed while subscription status cannot be confirmed: a cached saved
+  // theme must never remain usable after expiry. A distinct, unsaved preview
+  // remains temporary and is allowed only while Settings stays open.
+  const freePreview=livePreview&&!livePreviewMatchesSavedTheme?livePreview:null;
+  applyTheme(freePreview||DEFAULT_THEME);
+  setThemeStatus("Your subscription could not be verified; no saved theme has been changed, but saved themes are temporarily unavailable until account access is confirmed. An unsaved preview remains temporary while Settings is open.",true);
   return;
  }
  themeBootAccess={owner:wallet.is_owner===true,plan:String(wallet.premium_plan||""),expiresAt:String(wallet.premium_expires_at||"")};
  themeEntitled=hasPremiumThemeAccess(wallet);
  themeEntitlementResolved=true;
  updateThemeAccessUI();
+ void loadThemeLibrary(userId);
  if(!themeEntitled){
   const hadSavedTheme=Boolean(readLocal(scopedKey(THEME_KEY,userId)));
+  const freePreview=livePreview&&!livePreviewMatchesSavedTheme?livePreview:null;
+  if(livePreviewMatchesSavedTheme)themePreviewActive=false;
   await clearThemeAfterExpiry(userId,request);
   if(request!==themeRequest||themeUserId!==userId)return;
-  applyTheme(livePreview||DEFAULT_THEME);
+  themeLibraryItems=[];renderThemeLibrary();
+  applyTheme(freePreview||DEFAULT_THEME);
   setThemeStatus(hadSavedTheme
-   ?"Your Premium subscription is no longer active. Your saved Custom Theme was reset to the default. You can continue trying colours for free."
+   ?"Your Premium subscription has expired. Your saved designs are locked and cannot be applied. You can still try new changes temporarily while Settings is open."
    :"Try every colour below. Your preview lasts while Settings is open; saving and keeping it active across Worth It is a Premium Lite and Premium benefit.",false);
   return;
  }
@@ -1030,6 +1283,7 @@ async function saveCustomTheme(){
   writeLocal(scopedKey(THEME_KEY,themeUserId),JSON.stringify(theme));
   themePreviewActive=false;
   applyTheme(theme);
+  clearThemeHistory();
   setThemeStatus("Your latest Custom Theme was saved and independently verified on your account. It will stay active across Worth It.",false);
   toast("Latest Custom Theme saved to your account.");
  }catch(error){
@@ -1055,6 +1309,7 @@ async function resetCustomTheme(){
   toast("A theme update is still in progress. Try Reset again in a moment.");
   return false;
  }
+ clearThemeHistory();
  ++themeRequest;
  themeMutationInProgress=true;
  const knownUserId=String(themeUserId||document.documentElement?.dataset?.worthItBootUserId||"");
@@ -1524,6 +1779,7 @@ async function submitProfileReport(event){
 window.setWorthItCustomThemeSettingsOpen=function(isOpen){
  themeSettingsOpen=Boolean(isOpen);
  if(themeSettingsOpen)return true;
+ clearThemeHistory();
  if(themePreviewActive){
   themePreviewActive=false;
   applyTheme(savedTheme);
@@ -1535,21 +1791,30 @@ window.setWorthItCustomThemeSettingsOpen=function(isOpen){
 function init(){
  installFavouriteFilter();
  $("worthItThemeSaveButton")?.addEventListener("click",saveCustomTheme);
+ $("worthItThemeLibrarySaveButton")?.addEventListener("click",()=>{void saveThemeToLibrary();});
+ $("worthItThemeImportButton")?.addEventListener("click",()=>{if(!themeEntitlementResolved||!themeEntitled){window.openWorthItThemeUpgrade?.();return;} $("worthItThemeImportFile")?.click();});
+ $("worthItThemeImportFile")?.addEventListener("change",event=>{const file=event.target.files?.[0];if(file)importThemeLibraryFile(file);event.target.value="";});
+ $("worthItThemeGeneratePalette")?.addEventListener("click",generateMatchingThemePalette);
+ setupThemeStudioTabs();
  $("worthItThemeResetButton")?.addEventListener("click",resetCustomTheme);
  $("worthItThemeUndoButton")?.addEventListener("click",undoThemeChanges);
+  $("worthItThemeRedoButton")?.addEventListener("click",redoThemeChanges);
+  $("worthItThemeFixContrast")?.addEventListener("click",fixThemeContrast);
+  updateThemeHistoryButtons();
  $("worthItThemeRandomPalette")?.addEventListener("click",()=>{
   const activeId=document.querySelector("[data-theme-preset].is-active")?.dataset.themePreset||lastAppliedThemePresetId;
   const choices=THEME_PRESETS.filter(item=>item.id!==activeId),next=choices[Math.floor(Math.random()*choices.length)];
   if(next)applyThemePreset(next.id);
  });
  $("worthItThemePresetMoreToggle")?.addEventListener("click",()=>setMoreThemePresetsExpanded(!themeExtraPresetsExpanded));
- setupMobileThemeAccordions();
+ // Studio tabs replace the former long accordion stack on mobile.
  $("worthItThemePresetGrid")?.addEventListener("click",event=>{const button=event.target.closest("[data-theme-preset]");if(button)applyThemePreset(button.dataset.themePreset);});
  $("worthItThemePreviewSwitcher")?.addEventListener("click",event=>{const button=event.target.closest("[data-theme-preview-view]");if(!button)return;activeThemePreviewView=button.dataset.themePreviewView||"website";renderThemePreview();});
  document.querySelectorAll("[data-theme-reset-group]").forEach(button=>button.addEventListener("click",()=>resetThemeGroup(button.dataset.themeResetGroup)));
  const previewThemeFromForm=()=>{
   if(!isThemeEditorVisible()){setThemeStatus("Open Settings → Appearance & Accessibility to preview Custom Themes.",false);return;}
   themeSettingsOpen=true;
+  recordThemeHistory(activeTheme);
   const theme=readThemeFromForm();
   applyTheme(theme);themePreviewActive=true;
   setThemeStatus(themeEntitled
@@ -1601,8 +1866,14 @@ function init(){
  window.addEventListener("focus",refreshThemeOnReturn);
  window.addEventListener("pageshow",refreshThemeOnReturn);
  document.addEventListener("visibilitychange",refreshThemeOnReturn);
- if(sb()?.auth?.onAuthStateChange)sb().auth.onAuthStateChange(()=>{
+ if(sb()?.auth?.onAuthStateChange)sb().auth.onAuthStateChange((_event,session)=>{
   if(initialThemeHydrationPending)return;
+  const nextUserId=String(session?.user?.id||"");
+  if(themeUserId&&themeUserId!==nextUserId){
+   // Clear private rows synchronously with the auth event, before any async
+   // session or wallet refresh can leave the previous account's UI visible.
+   resetThemeLibraryAccessForAccountSwitch(nextUserId);
+  }
   setTimeout(()=>{void loadFavouritesForSession();void loadThemeForSession();scheduleReportButtonUpdate();},0);
  });
 }

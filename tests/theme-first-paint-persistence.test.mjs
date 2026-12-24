@@ -45,9 +45,14 @@ test("network and timeout fallbacks never reveal an expired or unverified custom
     assert.ok(valid, "a validated Premium snapshot reader exists");
     assert.match(valid, /snapshot\.userId!==userId/);
     assert.match(valid, /expiry>Date\.now\(\)/);
-    assert.match(community, /const validBootSnapshot=readValidThemeBootSnapshot\(userId\)/);
     assert.match(community, /const validBootSnapshot=resetPending\?null:readValidThemeBootSnapshot\(bootstrapUserId\)/);
     assert.match(community, /validBootSnapshot\?readCachedCustomTheme\(/);
+    const walletFailure = community.match(/if\(!walletResolved\)\s*\{([\s\S]*?)\n  \}/)?.[1] || "";
+    assert.ok(walletFailure, "wallet verification failure branch exists");
+    assert.match(walletFailure, /savedTheme=DEFAULT_THEME/);
+    assert.match(walletFailure, /themeLibraryItems=\[\]/);
+    assert.match(walletFailure, /applyTheme\(freePreview\|\|DEFAULT_THEME\)/);
+    assert.doesNotMatch(walletFailure, /readValidThemeBootSnapshot\(userId\)/);
 });
 
 test("the Custom Theme script cache key changes with the first-paint bootstrap", () => {

@@ -180,20 +180,21 @@ test("Custom Theme calculates separate heading contrast for modal surfaces", () 
     assert.match(siteThemeCss, /var\(--worth-it-theme-surface-heading,var\(--worth-it-theme-surface-text/);
 });
 
-test("Custom Theme hydration preserves the bootstrap account appearance during temporary session or wallet failures", () => {
+test("Custom Theme hydration fails closed when subscription status cannot be confirmed", () => {
     assert.match(html, /root\.dataset\.worthItBootUserId = sessionUserId/);
     assert.match(community, /function readCachedCustomTheme\(userId\)/);
-    assert.match(community, /const bootstrapUserId=String\(document\.documentElement\?\.dataset\?\.worthItBootUserId\|\|previousThemeUserId\|\|""\)/);
-    assert.match(community, /Your current account theme is being kept locally/);
-    assert.match(community, /const previousThemeUserId=themeUserId/);
-    assert.match(community, /previouslyAppliedTheme=previousThemeUserId===userId\?activeTheme:null/);
     assert.match(community, /function readValidThemeBootSnapshot\(userId\)/);
-    assert.match(community, /const validBootSnapshot=readValidThemeBootSnapshot\(userId\)/);
-    assert.match(community, /const cachedTheme=validBootSnapshot\?readCachedCustomTheme\(userId\):null/);
-    assert.match(community, /validBootSnapshot&&previouslyAppliedTheme&&isCustomTheme\(previouslyAppliedTheme\)/);
-    assert.match(community, /applyTheme\(livePreview\|\|retainedTheme\)/);
-    assert.match(community, /your current account theme is being kept/);
-    assert.match(community, /bootstrapTheme\|\|DEFAULT_THEME/);
+    assert.match(community, /expiresAt<=Date\.now\(\)/);
+    assert.match(community, /const livePreviewMatchesSavedTheme=Boolean\(livePreview&&sameThemeAppearance\(livePreview,savedTheme\)\)/);
+    const walletFailure = community.match(/if\(!walletResolved\)\s*\{([\s\S]*?)\n  \}/)?.[1] || "";
+    assert.ok(walletFailure, "wallet verification failure branch exists");
+    assert.match(walletFailure, /savedTheme=DEFAULT_THEME/);
+    assert.match(walletFailure, /themeLibraryItems=\[\]/);
+    assert.match(walletFailure, /livePreview&&!livePreviewMatchesSavedTheme\?livePreview:null/);
+    assert.match(walletFailure, /applyTheme\(freePreview\|\|DEFAULT_THEME\)/);
+    assert.doesNotMatch(walletFailure, /readValidThemeBootSnapshot\(userId\)/);
+    assert.match(walletFailure, /no saved theme has been changed/);
+    assert.match(community, /const previousThemeUserId=themeUserId/);
     assert.match(community, /if\(initialThemeHydrationPending\|\|document\.hidden\)return;/);
 });
 

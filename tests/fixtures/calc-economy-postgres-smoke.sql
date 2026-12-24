@@ -156,6 +156,7 @@ do $$
 declare
     v_denied boolean := false;
     v_rows integer := 0;
+    v_result jsonb;
 begin
     begin
         insert into public.worth_it_user_themes(user_id,theme_name,primary_color)
@@ -175,10 +176,17 @@ begin
         raise exception 'Free accounts must not update an existing custom theme through the Data API.';
     end if;
 
+    -- The entitlement-gated SELECT policy hides the row, so the Data API DELETE
+    -- must not claim to remove it. A dedicated RPC below handles account reset.
     delete from public.worth_it_user_themes where user_id=auth.uid();
     get diagnostics v_rows = row_count;
-    if v_rows <> 1 then
-        raise exception 'An expired or Free account must still be able to remove its old custom theme.';
+    if v_rows <> 0 then
+        raise exception 'The hidden legacy theme was deleted directly through the Data API.';
+    end if;
+
+    v_result := public.delete_worth_it_custom_theme();
+    if v_result ->> 'success' <> 'true' or (v_result ->> 'deleted')::integer <> 1 then
+        raise exception 'The secure reset RPC did not confirm removal of the caller legacy custom theme: %',v_result;
     end if;
 end
 $$;
@@ -310,7 +318,10 @@ set role authenticated;
 do $$
 begin
     insert into public.worth_it_user_themes(user_id,theme_name,primary_color)
-    values (auth.uid(),'Owner theme','#999999');
+    values (auth.uid(),'Owner theme','#999999')
+    on conflict (user_id) do update set
+        theme_name = excluded.theme_name,
+        primary_color = excluded.primary_color;
 end
 $$;
 reset role;
