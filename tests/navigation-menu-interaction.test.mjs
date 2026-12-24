@@ -36,6 +36,7 @@ function createNavigationHarness() {
     };
     let listener = null;
     let scrollLock = null;
+    let homeTransitionCancelCount = 0;
     const document = {
         getElementById(id) { return id === "navLinks" ? navLinks : null; },
         querySelector(selector) { return selector === ".menu-btn" ? menuButton : null; },
@@ -53,6 +54,9 @@ function createNavigationHarness() {
     const context = vm.createContext({
         document,
         window: {},
+        setHomeRailTransition(active) {
+            if (active === false) homeTransitionCancelCount += 1;
+        },
         closeMoreMenu() {}
     });
 
@@ -66,7 +70,8 @@ function createNavigationHarness() {
         navLinks,
         menuButton,
         get listener() { return listener; },
-        get scrollLock() { return scrollLock; }
+        get scrollLock() { return scrollLock; },
+        get homeTransitionCancelCount() { return homeTransitionCancelCount; }
     };
 }
 
@@ -78,6 +83,7 @@ test("the navigation drawer closes on outside pointer input but ignores clicks i
     assert.equal(harness.listener?.capture, true, "outside dismissal runs before underlying click handlers");
 
     context.toggleMenu();
+    assert.equal(harness.homeTransitionCancelCount, 1, "opening the hamburger cancels any pending Home slide");
     assert.equal(navLinks.classList.contains("open"), true);
     assert.equal(navLinks.attributes["aria-hidden"], "false");
     assert.equal(menuButton.attributes["aria-expanded"], "true");
@@ -91,6 +97,7 @@ test("the navigation drawer closes on outside pointer input but ignores clicks i
     assert.equal(navLinks.classList.contains("open"), true, "the toggle click is left for toggleMenu");
 
     harness.listener.callback({ target: { outside: true } });
+    assert.equal(harness.homeTransitionCancelCount, 2, "outside dismissal also cancels Home animation");
     assert.equal(navLinks.classList.contains("open"), false);
     assert.equal(navLinks.attributes["aria-hidden"], "true");
     assert.equal(menuButton.attributes["aria-expanded"], "false");
@@ -106,6 +113,7 @@ test("clicking the hamburger a second time closes the drawer even while preserve
     assert.equal(harness.navLinks.dataset.preserveOpen, "true");
 
     harness.context.toggleMenu();
+    assert.equal(harness.homeTransitionCancelCount, 2, "closing the hamburger cancels Home animation");
 
     assert.equal(harness.navLinks.classList.contains("open"), false);
     assert.equal(harness.navLinks.attributes["aria-hidden"], "true");
