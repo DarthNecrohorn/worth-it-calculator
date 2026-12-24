@@ -6,6 +6,8 @@ import { readFileSync } from "node:fs";
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const community = readFileSync(new URL("../community-features.js", import.meta.url), "utf8");
 const settings = readFileSync(new URL("../settings.js", import.meta.url), "utf8");
+const themePremiumGate = readFileSync(new URL("../supabase/worth-it-community-theme-premium-gate.sql", import.meta.url), "utf8");
+const themeLibraryMigration = readFileSync(new URL("../supabase/worth-it-community-theme-library.sql", import.meta.url), "utf8");
 
 test("a returning Premium member's saved theme is applied synchronously before first paint", () => {
     const start = html.indexOf("function applyCachedThemeBootSnapshot");
@@ -534,4 +536,51 @@ test("the Custom Theme base-mode helper distinguishes palette lightness from the
     assert.equal(resolve(true, "#1A1614", "light"), "dark");
     assert.equal(resolve(false, "#FBF7F2", "light"), "light");
     assert.equal(resolve(false, "#070B14", "dark"), "dark");
+});
+
+
+test("theme access permits Owner and only unexpired Premium or Premium Lite subscriptions", () => {
+    const helper = community.match(/function hasPremiumThemeAccess\\(wallet\\)\\s*\\{([\\s\\S]*?)\\n\\}/)?.[0] || "";
+    assert.ok(helper, "the single Premium entitlement helper exists");
+    const hasAccess = vm.runInNewContext(helper + "\\nhasPremiumThemeAccess", { Date });
+    const future = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+    const expired = new Date(Date.now() - 1000).toISOString();
+
+    assert.equal(hasAccess({ is_owner: true, premium_plan: "free", premium_expires_at: expired }), true);
+    assert.equal(hasAccess({ is_owner: false, premium_plan: "premium", premium_expires_at: future }), true);
+    assert.equal(hasAccess({ is_owner: false, premium_plan: "premium_lite", premium_expires_at: future }), true);
+    assert.equal(hasAccess({ is_owner: false, premium_plan: "premium", premium_expires_at: expired }), false);
+    assert.equal(hasAccess({ is_owner: false, premium_plan: "premium_lite", premium_expires_at: expired }), false);
+    assert.equal(hasAccess({ is_owner: false, premium_plan: "free", premium_expires_at: future }), false);
+    assert.equal(hasAccess({ is_owner: false, premium_plan: "premium", premium_expires_at: null }), false);
+});
+
+test("file and pasted JSON imports share the same active-entitlement gate before any library read or save", () => {
+    const sharedStart = community.indexOf("async function importThemeLibraryObject(parsed)");
+    const textStart = community.indexOf("async function importThemeLibraryText()", sharedStart);
+    const fileStart = community.indexOf("function importThemeLibraryFile(file)", textStart);
+    const deleteStart = community.indexOf("async function deleteThemeLibraryItem", fileStart);
+    assert.ok(sharedStart >= 0 && textStart > sharedStart && fileStart > textStart && deleteStart > fileStart);
+
+    const shared = community.slice(sharedStart, textStart);
+    const textImport = community.slice(textStart, fileStart);
+    const fileImport = community.slice(fileStart, deleteStart);
+    const gate = shared.indexOf("if(!themeEntitlementResolved||!themeEntitled)");
+    const read = shared.indexOf("await fetchThemeLibraryRows(importUserId)");
+    const save = shared.indexOf("await saveThemeToLibrary({...imported,name})");
+    assert.ok(gate >= 0 && read > gate && save > gate, "Premium entitlement must be confirmed before reading or saving");
+    assert.ok(textImport.includes("await importThemeLibraryObject(parsed)"));
+    assert.ok(fileImport.includes("await importThemeLibraryObject(parsed)"));
+    assert.ok(community.includes("if(wallet.is_owner===true)return true"));
+    assert.ok(community.includes("expiry>Date.now()"));
+});
+
+test("database RLS, trigger and save RPC enforce active Premium plans while exempting the owner", () => {
+    assert.match(themePremiumGate, /wallet\\.premium_plan in \\('premium_lite', 'premium'\\)/);
+    assert.match(themePremiumGate, /wallet\\.premium_expires_at > pg_catalog\\.now\\(\\)/);
+    assert.match(themePremiumGate, /auth\\.jwt\\(\\) ->> 'email'.*pedjasebez3545@gmail\\.com/s);
+    assert.match(themeLibraryMigration, /private\\.worth_it_can_save_custom_theme\\(\\)/);
+    assert.match(themeLibraryMigration, /create policy "Active Premium users can view their own saved custom themes"/);
+    assert.match(themeLibraryMigration, /create trigger worth_it_user_theme_library_guard_write/);
+    assert.match(themeLibraryMigration, /create or replace function public\\.save_worth_it_theme_library\\(p_theme jsonb\\)/);
 });
