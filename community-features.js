@@ -692,7 +692,7 @@ function switchThemeStudioTab(name){
  const selected=allowed.includes(name)?name:"presets";
  document.querySelectorAll("[data-theme-studio-tab]").forEach(button=>{
   const active=button.dataset.themeStudioTab===selected;
-  button.classList.toggle("is-active",active);button.setAttribute("aria-selected",String(active));
+  button.classList.toggle("is-active",active);button.setAttribute("aria-selected",String(active));button.tabIndex=active?0:-1;
  });
  document.querySelectorAll("[data-theme-studio-panel]").forEach(panel=>{panel.hidden=panel.dataset.themeStudioPanel!==selected;});
 }
@@ -702,6 +702,20 @@ function setupThemeStudioTabs(){
  nav.addEventListener("click",event=>{
   const button=event.target.closest("[data-theme-studio-tab]");
   if(button)switchThemeStudioTab(button.dataset.themeStudioTab);
+ });
+ nav.addEventListener("keydown",event=>{
+  const tabs=Array.from(nav.querySelectorAll("[data-theme-studio-tab]"));
+  const current=tabs.indexOf(document.activeElement);
+  if(current<0)return;
+  let next=current;
+  if(event.key==="ArrowRight")next=(current+1)%tabs.length;
+  else if(event.key==="ArrowLeft")next=(current-1+tabs.length)%tabs.length;
+  else if(event.key==="Home")next=0;
+  else if(event.key==="End")next=tabs.length-1;
+  else return;
+  event.preventDefault();
+  tabs[next].focus();
+  switchThemeStudioTab(tabs[next].dataset.themeStudioTab);
  });
  switchThemeStudioTab("presets");
 }
