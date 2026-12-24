@@ -2384,15 +2384,15 @@ html[data-worth-it-custom-theme] body .worth-it-chat-sidebar-search>span{
     #navHomeRailToggle {
         position: fixed !important;
         z-index: 50002 !important;
-        top: calc(var(--worth-it-home-rail-top) + 21px) !important;
+        top: calc(var(--worth-it-home-rail-top) + 18px) !important;
         left: var(--worth-it-home-rail-compact) !important;
         display: flex !important;
         align-items: center !important;
         justify-content: center !important;
-        width: 28px !important;
-        min-width: 28px !important;
-        height: 34px !important;
-        min-height: 34px !important;
+        width: 34px !important;
+        min-width: 34px !important;
+        height: 40px !important;
+        min-height: 40px !important;
         margin: 0 !important;
         padding: 0 !important;
         box-sizing: border-box !important;
@@ -2402,7 +2402,7 @@ html[data-worth-it-custom-theme] body .worth-it-chat-sidebar-search>span{
         color: var(--text) !important;
         box-shadow: 0 2px 9px rgba(0, 0, 0, .16) !important;
         font: inherit !important;
-        font-size: 20px !important;
+        font-size: 22px !important;
         font-weight: 800 !important;
         line-height: 1 !important;
         cursor: pointer !important;
