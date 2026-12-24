@@ -2584,3 +2584,35 @@ html[data-worth-it-custom-theme][data-worth-it-button-animation="smooth"] #navHo
         animation: none !important;
     }
 }
+
+
+/* Final high-specificity guard against the shared button glow system. The
+   generic site-wide glow selector deliberately carries :not(#navHomeButton)
+   for weight, so these nav overrides match that specificity on touch devices. */
+@media (max-width: 700px) {
+    html:not([data-worth-it-custom-theme]) body .nav .nav-inner > .menu-btn:is(:active, :focus-visible):not(#navHomeButton),
+    html:not([data-worth-it-custom-theme]) #navHomeRailToggle:is(:active, :focus-visible):not(#navHomeButton),
+    html[data-worth-it-custom-theme] body .nav .nav-inner > .menu-btn:is(:active, :focus-visible):not(#navHomeButton),
+    html[data-worth-it-custom-theme] #navHomeRailToggle:is(:active, :focus-visible):not(#navHomeButton) {
+        box-shadow: none !important;
+        animation: none !important;
+    }
+
+    html:not([data-worth-it-custom-theme]) body .nav .nav-inner > .menu-btn:focus-visible:not(#navHomeButton),
+    html:not([data-worth-it-custom-theme]) #navHomeRailToggle:focus-visible:not(#navHomeButton),
+    html[data-worth-it-custom-theme] body .nav .nav-inner > .menu-btn:focus-visible:not(#navHomeButton),
+    html[data-worth-it-custom-theme] #navHomeRailToggle:focus-visible:not(#navHomeButton) {
+        outline: 2px solid var(--worth-it-hover-glow, var(--primary)) !important;
+        outline-offset: 2px !important;
+        box-shadow: none !important;
+    }
+
+    @media (hover: none), (pointer: coarse) {
+        html:not([data-worth-it-custom-theme]) body .nav .nav-inner > .menu-btn:hover:not(#navHomeButton),
+        html:not([data-worth-it-custom-theme]) #navHomeRailToggle:hover:not(#navHomeButton),
+        html[data-worth-it-custom-theme] body .nav .nav-inner > .menu-btn:hover:not(#navHomeButton),
+        html[data-worth-it-custom-theme] #navHomeRailToggle:hover:not(#navHomeButton) {
+            box-shadow: none !important;
+        }
+    }
+}
