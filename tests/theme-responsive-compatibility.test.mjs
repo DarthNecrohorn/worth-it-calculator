@@ -5,17 +5,37 @@ import { readFileSync } from "node:fs";
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const css = readFileSync(new URL("../style.css", import.meta.url), "utf8");
 const communityCss = readFileSync(new URL("../community-features.css", import.meta.url), "utf8");
+const customThemeSystemCss = readFileSync(new URL("../site-theme-system.css", import.meta.url), "utf8");
 const settings = readFileSync(new URL("../settings.js", import.meta.url), "utf8");
+const communityFeatures = readFileSync(new URL("../community-features.js", import.meta.url), "utf8");
+
+test("applying a saved Custom Theme preserves the currently selected Studio category", () => {
+    const activation = communityFeatures.match(/async function activateThemeLibraryItem\(id\)\s*\{[\s\S]*?\n\}/)?.[0] || "";
+    assert.ok(activation, "saved theme activation handler exists");
+    assert.match(activation, /setThemeFormValues\(theme\);\s*applyTheme\(theme\);/);
+    assert.doesNotMatch(activation, /switchThemeStudioTab\(/);
+    assert.match(communityFeatures, /function switchThemeStudioTab\(name\)[\s\S]*?function setupThemeStudioTabs\(\)/);
+});
 
 test("dark/light theme and the standard UI scale initialize before content is painted", () => {
     assert.match(html, /bootThemeMode = localStorage\.getItem\("worthItTheme"\) === "light" \? "light" : "dark"/);
     assert.match(html, /const snapshotMode = themeModeForBackground\(snapshotBackground\)/);
     assert.match(html, /root\.dataset\.theme = bootThemeMode/);
+    assert.match(html, /root\.style\.setProperty\("--worth-it-theme-color-scheme", bootThemeMode\)/);
     assert.doesNotMatch(html, /root\.dataset\.theme = localStorage\.getItem\("worthItTheme"\)/);
     assert.match(html, /document\.documentElement\.dataset\.uiScale = "normal"/);
     assert.match(settings, /function setUIScale\(\)\s*\{[\s\S]*?setProperty\("--ui-scale", "1"\)[\s\S]*?dataset\.uiScale = "normal"/);
     assert.match(settings, /document\.documentElement\.dataset\.theme = value/);
     assert.match(settings, /document\.documentElement\.dataset\.uiScale = "normal"/);
+});
+
+test("Custom Theme native controls inherit the resolved palette scheme instead of forcing Dark", () => {
+    assert.doesNotMatch(css, /html\[data-worth-it-custom-theme\]\s*\{[^}]*color-scheme\s*:\s*dark/i);
+    assert.doesNotMatch(css, /html\[data-worth-it-custom-theme\]\s+body\s*\{[^}]*color-scheme\s*:\s*dark/i);
+    assert.doesNotMatch(communityCss, /color-scheme\s*:\s*dark\s*!important/i);
+    assert.match(customThemeSystemCss, /html\[data-worth-it-custom-theme\]\s*\{[^}]*color-scheme:\s*var\(--worth-it-theme-color-scheme, dark\)\s*!important/);
+    assert.match(customThemeSystemCss, /html\[data-worth-it-custom-theme\]\s+body\s*\{[^}]*color-scheme:\s*var\(--worth-it-theme-color-scheme, dark\)\s*!important/);
+    assert.match(html, /per-element-contrast=20261224a/);
 });
 
 test("both themes receive native control palettes and readable semantic status colors", () => {

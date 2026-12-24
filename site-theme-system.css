@@ -5,6 +5,7 @@ html[data-worth-it-custom-theme] {
     color-scheme: var(--worth-it-theme-color-scheme, dark) !important;
 }
 html[data-worth-it-custom-theme] body {
+    color-scheme: var(--worth-it-theme-color-scheme, dark) !important;
     color: var(--text) !important;
     font-family: var(--worth-it-theme-body-font-family, var(--worth-it-theme-font-family, inherit)) !important;
     font-weight: var(--worth-it-theme-body-font-weight, 400);
@@ -2635,4 +2636,40 @@ html[data-worth-it-custom-theme] body .worth-it-chat-sidebar-search>span{
     color:var(--muted) !important;
 }
 
+/* Per-element contrast guard. JavaScript flags only foregrounds that fail
+   against their rendered surface; existing accessible theme colours remain untouched. */
+html[data-worth-it-custom-theme] body [data-wt-auto-contrast="light"]:not(#worth-it-contrast-priority) {
+    color: #ffffff !important;
+}
+html[data-worth-it-custom-theme] body [data-wt-auto-contrast="dark"]:not(#worth-it-contrast-priority) {
+    color: #000000 !important;
+}
+html[data-worth-it-custom-theme] body [data-wt-auto-contrast-before="light"]:not(#worth-it-contrast-priority)::before,
+html[data-worth-it-custom-theme] body [data-wt-auto-contrast-after="light"]:not(#worth-it-contrast-priority)::after {
+    color: #ffffff !important;
+}
+html[data-worth-it-custom-theme] body [data-wt-auto-contrast-before="dark"]:not(#worth-it-contrast-priority)::before,
+html[data-worth-it-custom-theme] body [data-wt-auto-contrast-after="dark"]:not(#worth-it-contrast-priority)::after {
+    color: #000000 !important;
+}
+html[data-worth-it-custom-theme] body [data-wt-auto-contrast-placeholder="light"]:not(#worth-it-contrast-priority)::placeholder {
+    color: #ffffff !important;
+    opacity: 1 !important;
+}
+html[data-worth-it-custom-theme] body [data-wt-auto-contrast-placeholder="dark"]:not(#worth-it-contrast-priority)::placeholder {
+    color: #000000 !important;
+    opacity: 1 !important;
+}
+html[data-worth-it-custom-theme] body svg [data-wt-auto-contrast-fill="light"]:not(#worth-it-contrast-priority) {
+    fill: #ffffff !important;
+}
+html[data-worth-it-custom-theme] body svg [data-wt-auto-contrast-fill="dark"]:not(#worth-it-contrast-priority) {
+    fill: #000000 !important;
+}
+html[data-worth-it-custom-theme] body svg [data-wt-auto-contrast-stroke="light"]:not(#worth-it-contrast-priority) {
+    stroke: #ffffff !important;
+}
+html[data-worth-it-custom-theme] body svg [data-wt-auto-contrast-stroke="dark"]:not(#worth-it-contrast-priority) {
+    stroke: #000000 !important;
+}
 

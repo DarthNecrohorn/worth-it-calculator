@@ -24009,7 +24009,6 @@ html[data-worth-it-custom-theme] body.worth-it-chat-open{
 
 /* A saved Worth It palette is a separate appearance mode, not an accent layered over Dark or Light. */
 html[data-worth-it-custom-theme]{
-    color-scheme:dark!important;
     --bg:color-mix(in srgb,var(--primary) 7%,#070b14);
     --bg2:color-mix(in srgb,var(--primary2) 9%,#0b1120);
     --card:color-mix(in srgb,var(--primary) 5%,rgba(17,25,42,.96));
@@ -24023,7 +24022,6 @@ html[data-worth-it-custom-theme]{
     --focus-ring:0 0 0 3px color-mix(in srgb,var(--worth-it-hover-glow) 27%,transparent);
 }
 html[data-worth-it-custom-theme] body{
-    color-scheme:dark;
     color:var(--text);
     background:
       radial-gradient(ellipse at 8% 0%,color-mix(in srgb,var(--primary) 23%,transparent),transparent 36%),

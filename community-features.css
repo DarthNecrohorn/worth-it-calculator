@@ -339,7 +339,6 @@ html[data-worth-it-custom-theme][data-worth-it-button-style="gradient"] .feedbac
 
 /* Loaded after section theme presets so the saved custom palette remains the active appearance. */
 html[data-worth-it-custom-theme]{
-    color-scheme:dark!important;
     --bg:color-mix(in srgb,var(--primary) 7%,#070b14);
     --bg2:color-mix(in srgb,var(--primary2) 9%,#0b1120);
     --card:color-mix(in srgb,var(--primary) 5%,rgba(17,25,42,.96));
@@ -350,7 +349,7 @@ html[data-worth-it-custom-theme]{
     --surface-soft:color-mix(in srgb,var(--primary) 9%,rgba(255,255,255,.045));
 }
 html[data-worth-it-custom-theme] body{
-    color-scheme:dark!important;color:var(--text)!important;
+    color:var(--text)!important;
     background:
       radial-gradient(ellipse at 8% 0%,color-mix(in srgb,var(--primary) 23%,transparent),transparent 36%),
       radial-gradient(ellipse at 94% 8%,color-mix(in srgb,var(--primary2) 20%,transparent),transparent 34%),

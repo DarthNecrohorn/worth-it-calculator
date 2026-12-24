@@ -1,0 +1,117 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import vm from "node:vm";
+import { readFileSync } from "node:fs";
+
+const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8").replace(/\r\n/g, "\n");
+const js = read("community-features.js");
+const systemCss = read("site-theme-system.css");
+
+function extractFunction(name) {
+    const match = js.match(new RegExp("^function " + name + "\\([^\\n]*\\)\\s*\\{[\\s\\S]*?^\\}", "m"));
+    assert.ok(match, "the real " + name + " helper exists");
+    return match[0];
+}
+
+test("per-surface fallback preserves readable Kyoto Moss text and corrects dark navigation text", () => {
+    const source = [
+        extractFunction("hexRgb"),
+        extractFunction("relativeLuminance"),
+        extractFunction("contrastRatio"),
+        extractFunction("parseThemeCssColor"),
+        extractFunction("themeColourToHex"),
+        extractFunction("compositeThemeColour"),
+        extractFunction("themeContrastModeForCssColour"),
+        "({ parseThemeCssColor, themeContrastModeForCssColour })"
+    ].join("\n");
+    const helpers = vm.runInNewContext(source, { Math, Number, String, parseInt });
+    const palette = {
+        background: helpers.parseThemeCssColor("#F4F6F1"),
+        header: helpers.parseThemeCssColor("#1B241A"),
+        surfaceAlt: helpers.parseThemeCssColor("#E8ECE2")
+    };
+
+    assert.equal(helpers.themeContrastModeForCssColour("#232B21", [palette.background]), "");
+    assert.equal(helpers.themeContrastModeForCssColour("#232B21", [palette.header]), "light");
+    assert.equal(helpers.themeContrastModeForCssColour("#5C6858", [palette.surfaceAlt]), "");
+    assert.equal(helpers.themeContrastModeForCssColour("#232B21", [palette.surfaceAlt]), "");
+    assert.equal(helpers.themeContrastModeForCssColour("rgba(35,43,33,0.9)", [palette.header]), "light");
+    assert.equal(helpers.themeContrastModeForCssColour("#FFFFFF", [helpers.parseThemeCssColor("#FFFFFF")]), "dark");
+    const modern = helpers.parseThemeCssColor("color(srgb 0.1 0.2 0.3 / 0.25)");
+    assert.equal(Math.round(modern.r), 26);
+    assert.equal(Math.round(modern.g), 51);
+    assert.equal(Math.round(modern.b), 77);
+    assert.equal(modern.a, 0.25);
+    const linear = helpers.parseThemeCssColor("color(srgb-linear 0.0031308 0.21404114 1)");
+    assert.ok(Math.abs(linear.r - (12.92 * 0.0031308 * 255)) < 0.01);
+    assert.ok(Math.abs(linear.g - 127.5) < 0.1);
+    assert.equal(Math.round(linear.b), 255);
+});
+
+test("visible input action buttons are included in the real per-element contrast scan", () => {
+    const source = extractFunction("themeElementHasReadableText") +
+        "\n({ themeElementHasReadableText })";
+    const { themeElementHasReadableText } = vm.runInNewContext(source, { String, Array });
+
+    const input = type => ({
+        tagName: "INPUT",
+        type,
+        childNodes: [],
+        isContentEditable: false,
+        matches: () => false,
+        getAttribute: () => null
+    });
+
+    for (const type of ["button", "submit", "reset"]) {
+        assert.equal(
+            themeElementHasReadableText(input(type)),
+            true,
+            "input[type=" + type + "] renders a visible value and must be contrast-checked"
+        );
+    }
+
+    for (const type of ["hidden", "checkbox", "radio", "range", "color", "file", "image"]) {
+        assert.equal(
+            themeElementHasReadableText(input(type)),
+            false,
+            "input[type=" + type + "] is not a text-label control"
+        );
+    }
+
+    assert.equal(themeElementHasReadableText(input("text")), true);
+    assert.equal(themeElementHasReadableText(input("search")), true);
+});
+
+test("the live guard checks rendered text, pseudo-elements, native controls and SVG icons only in Custom Themes", () => {
+    assert.match(js, /function scanThemeContrastSubtree\(root\)/);
+    assert.match(js, /function themeBackgroundSamplesForElement\(element,cache\)/);
+    assert.match(js, /function enableThemeContrastGuard\(scanImmediately=false\)/);
+    assert.ok(js.includes("}else if(!initialThemeHydrationPending){"));
+    assert.ok(js.includes('enableThemeContrastGuard(true);'));
+    assert.match(js, /new MutationObserver\(/);
+    assert.match(js, /attributeFilter:\["class","style","hidden","aria-hidden","aria-pressed","aria-selected","aria-expanded","disabled","open","placeholder","data-state","data-active"\]/);
+    assert.ok(js.includes('pseudoCandidates.push("::before","::after")'));
+    assert.ok(js.includes('pseudoCandidates.push("::placeholder")'));
+    assert.ok(js.includes("svg path,svg circle,svg rect,svg line,svg polyline,svg polygon,svg ellipse"));
+    assert.match(js, /if\(customThemeActive\)enableThemeContrastGuard\(initialThemeHydrationPending\)/);
+    assert.match(js, /else disableThemeContrastGuard\(\)/);
+    assert.match(systemCss, /data-wt-auto-contrast="light"/);
+    assert.match(systemCss, /data-wt-auto-contrast-placeholder="light"/);
+    assert.match(systemCss, /data-wt-auto-contrast-fill="light"/);
+    assert.match(systemCss, /data-wt-auto-contrast-stroke="dark"/);
+});
+
+test("first-paint contrast is recalculated after the hidden hydration cover is removed", () => {
+    const release = extractFunction("releaseInitialThemeCover");
+    const reveal = release.indexOf('classList.remove("worth-it-initial-paint")');
+    const scan = release.indexOf("enableThemeContrastGuard(true)");
+    assert.ok(reveal >= 0 && scan > reveal, "the visible DOM is scanned immediately after the cover is removed");
+});
+
+test("the guard avoids guessing over image-backed surfaces and is removed when Custom Theme is disabled", () => {
+    assert.ok(js.includes("if(/\\burl\\s*\\(/i.test(image)){cache.set(element,null);return null;}"));
+    assert.match(js, /function disableThemeContrastGuard\(\)/);
+    assert.match(js, /clearThemeContrastMarkers\(\)/);
+    assert.match(js, /themeContrastObserver\.disconnect\(\)/);
+    assert.match(js, /if\(customThemeActive\)enableThemeContrastGuard/);
+});
