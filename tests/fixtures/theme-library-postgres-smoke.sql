@@ -12,6 +12,18 @@ on conflict (user_id) do update set
     premium_plan = excluded.premium_plan,
     premium_expires_at = excluded.premium_expires_at;
 
+-- A separate Premium Lite member exercises the actual save RPC independently
+-- from the direct-table security tests below.
+insert into auth.users(id,email)
+values ('66666666-6666-4666-8666-666666666666','library-rpc@example.test')
+on conflict (id) do update set email = excluded.email;
+
+insert into private.worth_it_calc_wallets(user_id,premium_plan,premium_expires_at)
+values ('66666666-6666-4666-8666-666666666666','premium_lite',now()+interval '30 days')
+on conflict (user_id) do update set
+    premium_plan = excluded.premium_plan,
+    premium_expires_at = excluded.premium_expires_at;
+
 set local role authenticated;
 
 -- The previously saved active theme is copied into My Themes exactly once.
@@ -63,8 +75,106 @@ begin
 end;
 $table_acl$;
 
--- Fill the library through direct table INSERTs, not the RPC. The database trigger
--- must enforce the same cap for every exposed write path.
+-- Exercise the production RPC as an authenticated Premium Lite account.
+-- This covers its own insert/update/cap/validation path, not only the table trigger.
+select set_config('request.jwt.claim.sub','66666666-6666-4666-8666-666666666666',true);
+select set_config('request.jwt.claims','{"email":"library-rpc@example.test"}',true);
+
+do $rpc_library_path$
+declare
+    v_theme jsonb;
+    v_result jsonb;
+    v_first_id uuid;
+    v_count integer;
+    v_blocked boolean := false;
+    v_i integer;
+begin
+    if not has_function_privilege('authenticated','public.save_worth_it_theme_library(jsonb)','EXECUTE')
+       or has_function_privilege('anon','public.save_worth_it_theme_library(jsonb)','EXECUTE') then
+        raise exception 'The Theme Library save RPC grants execution to the wrong roles.';
+    end if;
+
+    for v_i in 1..24 loop
+        v_theme := pg_catalog.jsonb_build_object(
+            'name','RPC Theme ' || pg_catalog.lpad(v_i::text,2,'0'),
+            'primary','#112233',
+            'secondary','#223344',
+            'hover','#334455',
+            'header','#445566',
+            'background','#080D1A'
+        );
+        v_result := public.save_worth_it_theme_library(v_theme);
+        if v_result ->> 'theme_name' <> ('RPC Theme ' || pg_catalog.lpad(v_i::text,2,'0'))
+           or nullif(v_result ->> 'id','') is null then
+            raise exception 'The save RPC did not return the saved theme identity: %',v_result;
+        end if;
+        if v_i = 1 then
+            v_first_id := (v_result ->> 'id')::uuid;
+        end if;
+    end loop;
+
+    select count(*)::integer into v_count
+      from public.worth_it_user_theme_library
+     where user_id = auth.uid();
+    if v_count <> 24 then
+        raise exception 'The save RPC did not create exactly 24 theme records; found %.',v_count;
+    end if;
+
+    -- Updating a same-name theme must preserve its row identity at capacity.
+    v_result := public.save_worth_it_theme_library(
+        pg_catalog.jsonb_build_object(
+            'name','RPC Theme 01',
+            'primary','#AABBCC',
+            'secondary','#223344',
+            'hover','#334455',
+            'header','#445566',
+            'background','#080D1A'
+        )
+    );
+    if (v_result ->> 'id')::uuid <> v_first_id
+       or v_result -> 'theme_data' ->> 'primary' <> '#AABBCC' then
+        raise exception 'The save RPC failed to update the existing theme at capacity: %',v_result;
+    end if;
+
+    begin
+        perform public.save_worth_it_theme_library(
+            pg_catalog.jsonb_build_object(
+                'name','RPC Theme 25',
+                'primary','#112233',
+                'secondary','#223344',
+                'hover','#334455',
+                'header','#445566'
+            )
+        );
+    exception when sqlstate '54000' then
+        v_blocked := true;
+    end;
+    if not v_blocked then
+        raise exception 'The save RPC accepted a 25th unique theme.';
+    end if;
+
+    v_blocked := false;
+    begin
+        perform public.save_worth_it_theme_library(
+            pg_catalog.jsonb_build_object(
+                'name','RPC Invalid',
+                'primary','#GGGGGG',
+                'secondary','#223344',
+                'hover','#334455',
+                'header','#445566'
+            )
+        );
+    exception when sqlstate '22023' then
+        v_blocked := true;
+    end;
+    if not v_blocked then
+        raise exception 'The save RPC accepted an invalid required colour.';
+    end if;
+end;
+$rpc_library_path$;
+
+-- Fill a second Premium account through direct table INSERTs, not the RPC.
+-- The trigger must enforce the same cap for every exposed write path.
 select set_config('request.jwt.claim.sub','33333333-3333-4333-8333-333333333333',true);
 select set_config('request.jwt.claims','{"email":"premium@example.test"}',true);
 
@@ -207,6 +317,24 @@ begin
     if not v_blocked then
         raise exception 'A free account wrote to the saved theme library.';
     end if;
+
+    v_blocked := false;
+    begin
+        perform public.save_worth_it_theme_library(
+            pg_catalog.jsonb_build_object(
+                'name','Free RPC theme',
+                'primary','#112233',
+                'secondary','#223344',
+                'hover','#334455',
+                'header','#445566'
+            )
+        );
+    exception when sqlstate '42501' then
+        v_blocked := true;
+    end;
+    if not v_blocked then
+        raise exception 'A Free account called the save RPC successfully.';
+    end if;
 end;
 $free_access$;
 
@@ -253,6 +381,24 @@ begin
     if not v_blocked then
         raise exception 'An expired account wrote to its saved theme library.';
     end if;
+
+    v_blocked := false;
+    begin
+        perform public.save_worth_it_theme_library(
+            pg_catalog.jsonb_build_object(
+                'name','Expired RPC theme',
+                'primary','#112233',
+                'secondary','#223344',
+                'hover','#334455',
+                'header','#445566'
+            )
+        );
+    exception when sqlstate '42501' then
+        v_blocked := true;
+    end;
+    if not v_blocked then
+        raise exception 'An expired account called the save RPC successfully.';
+    end if;
 end;
 $expired_lock$;
 
@@ -270,6 +416,21 @@ begin
     if v_count < 1 then
         raise exception 'The owner lost access to the migrated saved theme library.';
     end if;
+
+    if not has_function_privilege('authenticated','public.save_worth_it_theme_library(jsonb)','EXECUTE') then
+        raise exception 'The owner cannot execute the Theme Library save RPC.';
+    end if;
+
+    perform public.save_worth_it_theme_library(
+        pg_catalog.jsonb_build_object(
+            'name','Owner RPC Theme',
+            'primary','#112233',
+            'secondary','#223344',
+            'hover','#334455',
+            'header','#445566',
+            'background','#080D1A'
+        )
+    );
 end;
 $owner_access$;
 
