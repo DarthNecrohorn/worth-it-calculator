@@ -208,6 +208,11 @@ function contrastRatio(a,b){
 function contrastForeground(hex){
  return contrastRatio(hex,"#FFFFFF")>=contrastRatio(hex,"#000000")?"#FFFFFF":"#000000";
 }
+function resolveThemeBaseMode(customThemeActive,background,standardPreference){
+ return customThemeActive
+  ?(relativeLuminance(background)>=0.42?"light":"dark")
+  :(String(standardPreference||"")==="light"?"light":"dark");
+}
 function mixHex(first,second,amount){
  const a=hexRgb(first),b=hexRgb(second);
  const rgb=a.map((value,index)=>Math.round(value+(b[index]-value)*amount));
@@ -502,9 +507,7 @@ function applyTheme(value){
  root.classList.remove("worth-it-profile-theme-isolated");
  const theme=selectedTheme;
  const customThemeActive=isCustomTheme(theme);
- const themeMode=customThemeActive
-  ?(relativeLuminance(theme.background)>=0.42?"light":"dark")
-  :(readLocal("worthItTheme")==="light"?"light":"dark");
+ const themeMode=resolveThemeBaseMode(customThemeActive,theme.background,readLocal("worthItTheme"));
  root.dataset.theme=themeMode;
  if(isCustomTheme(theme)){
   const surfaces=[theme.background,theme.surface,theme.surfaceAlt,theme.header];
@@ -913,8 +916,8 @@ async function copyThemeAiPrompt(){
   }
   const hasBrief=Boolean(String($("worthItThemeAiDescription")?.value||"").trim());
   setThemeAiPromptStatus(hasBrief
-   ?"AI prompt copied. Paste it into your AI assistant, paste the JSON into the field below and choose Import pasted JSON."
-   :"Random-theme prompt copied. Paste it into your AI assistant, paste the JSON into the field below and choose Import pasted JSON.",false);
+   ?"AI prompt copied. Paste it into your AI assistant, then paste the returned JSON into the field below and choose Import pasted JSON."
+   :"Random-theme prompt copied. Paste it into your AI assistant, then paste the returned JSON into the field below and choose Import pasted JSON.",false);
   toast("AI Theme prompt copied.");
   return true;
  }catch(error){
