@@ -431,7 +431,7 @@ function enableThemeContrastGuard(scanImmediately=false){
     }else if(record.target?.nodeType===1){
      if(record.attributeName==="style"){
       const styleText=String(record.oldValue||"")+" "+String(record.target.getAttribute("style")||"");
-      if(!/(?:^|[;\\s])(?:color|background(?:-color|-image)?|border(?:-color)?|opacity|fill|stroke)\\s*:/i.test(styleText))continue;
+      if(!/(?:^|[;\s])(?:color|background(?:-color|-image)?|border(?:-color)?|opacity|fill|stroke)\s*:/i.test(styleText))continue;
      }
      scheduleThemeContrastScan(record.target);
     }
