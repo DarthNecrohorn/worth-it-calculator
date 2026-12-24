@@ -394,8 +394,50 @@ function themeContrastOriginalValue(element,key,currentValue){
  if(!Object.prototype.hasOwnProperty.call(values,key))values[key]=currentValue;
  return values[key];
 }
+function themeContrastPreserveVariable(attribute){
+ return ({
+  "data-wt-auto-contrast":"--wt-auto-contrast-original-text",
+  "data-wt-auto-contrast-before":"--wt-auto-contrast-original-before",
+  "data-wt-auto-contrast-after":"--wt-auto-contrast-original-after",
+  "data-wt-auto-contrast-placeholder":"--wt-auto-contrast-original-placeholder",
+  "data-wt-auto-contrast-fill":"--wt-auto-contrast-original-fill",
+  "data-wt-auto-contrast-stroke":"--wt-auto-contrast-original-stroke"
+ })[attribute]||"";
+}
+function clearThemeContrastMarker(element,attribute){
+ if(!element)return;
+ element.removeAttribute(attribute);
+ const variable=themeContrastPreserveVariable(attribute);
+ if(variable)element.style?.removeProperty(variable);
+}
+function preserveThemeContrastMarker(element,attribute,foreground){
+ const variable=themeContrastPreserveVariable(attribute);
+ if(!element?.style?.setProperty||!variable||!parseThemeCssColor(foreground)){
+  clearThemeContrastMarker(element,attribute);
+  return false;
+ }
+ element.style.setProperty(variable,String(foreground));
+ element.setAttribute(attribute,"preserve");
+ return true;
+}
+function themeContrastColoursMatch(first,second){
+ const a=parseThemeCssColor(first),b=parseThemeCssColor(second);
+ if(a&&b)return ["r","g","b","a"].every(key=>Math.abs(a[key]-b[key])<1);
+ return String(first||"").trim().toLowerCase()===String(second||"").trim().toLowerCase();
+}
+function themeContrastInheritedCorrection(element,foreground,corrections,includeSelf=false){
+ let ancestor=includeSelf?element:element?.parentElement;
+ while(ancestor){
+  const correction=corrections.get(ancestor);
+  if(correction&&correction.mode&&themeContrastColoursMatch(foreground,correction.foreground))return correction;
+  ancestor=ancestor.parentElement;
+ }
+ return null;
+}
 function updateThemeContrastMarker(element,attribute,foreground,backgrounds,opacity=1){
  if(!element)return;
+ const variable=themeContrastPreserveVariable(attribute);
+ if(variable)element.style?.removeProperty(variable);
  const mode=themeContrastModeForCssColour(foreground,backgrounds,opacity);
  if(mode){
   if(element.getAttribute(attribute)!==mode)element.setAttribute(attribute,mode);
@@ -444,7 +486,9 @@ function scanThemeContrastSubtree(root){
   if(themeElementHasReadableText(element)){
    const foreground=themeContrastOriginalValue(element,"text",visibilityStyle.color);
    const backgrounds=themeBackgroundSamplesForElement(element,cache);
-   pendingCorrections.push({element,attribute:"data-wt-auto-contrast",foreground,backgrounds,opacity:visibilityStyle.opacity});
+   const opacity=visibilityStyle.opacity;
+   const mode=themeContrastModeForCssColour(foreground,backgrounds,opacity);
+   pendingCorrections.push({element,attribute:"data-wt-auto-contrast",foreground,backgrounds,opacity,mode});
   }else if(element.hasAttribute("data-wt-auto-contrast")){
    pendingRemovals.push({element,attributes:["data-wt-auto-contrast"]});
   }
@@ -468,7 +512,9 @@ function scanThemeContrastSubtree(root){
     const key=pseudo.slice(2);
     const foreground=themeContrastOriginalValue(element,key,initialPseudoStyle.color);
     const backgrounds=themePseudoBackgroundSamples(element,pseudo,cache);
-    pendingCorrections.push({element,attribute,foreground,backgrounds,opacity:initialPseudoStyle.opacity});
+    const opacity=initialPseudoStyle.opacity;
+    const mode=themeContrastModeForCssColour(foreground,backgrounds,opacity);
+    pendingCorrections.push({element,attribute,foreground,backgrounds,opacity,mode});
    }catch(_){pendingRemovals.push({element,attributes:[attribute]});}
   }
  }
@@ -485,29 +531,55 @@ function scanThemeContrastSubtree(root){
   const backgrounds=themeBackgroundSamplesForElement(shape,cache);
   if(style.fill&&style.fill!=="none"&&!/url\s*\(/i.test(style.fill)){
    const foreground=themeContrastOriginalValue(shape,"fill",style.fill);
-   pendingCorrections.push({element:shape,attribute:"data-wt-auto-contrast-fill",foreground,backgrounds,opacity:style.fillOpacity});
+   const opacity=style.fillOpacity;
+   const mode=themeContrastModeForCssColour(foreground,backgrounds,opacity);
+   pendingCorrections.push({element:shape,attribute:"data-wt-auto-contrast-fill",foreground,backgrounds,opacity,mode});
   }else{
    pendingRemovals.push({element:shape,attributes:["data-wt-auto-contrast-fill"]});
   }
   if(style.stroke&&style.stroke!=="none"&&!/url\s*\(/i.test(style.stroke)){
    const foreground=themeContrastOriginalValue(shape,"stroke",style.stroke);
-   pendingCorrections.push({element:shape,attribute:"data-wt-auto-contrast-stroke",foreground,backgrounds,opacity:style.strokeOpacity});
+   const opacity=style.strokeOpacity;
+   const mode=themeContrastModeForCssColour(foreground,backgrounds,opacity);
+   pendingCorrections.push({element:shape,attribute:"data-wt-auto-contrast-stroke",foreground,backgrounds,opacity,mode});
   }else{
    pendingRemovals.push({element:shape,attributes:["data-wt-auto-contrast-stroke"]});
   }
  }
+ // Protect readable inherited foregrounds when a parent text marker would cascade
+ // into a nested label, pseudo-icon or SVG currentColor shape.
+ const correctedTextElements=new Map();
+ for(const correction of pendingCorrections){
+  if(correction.attribute==="data-wt-auto-contrast"&&correction.mode){
+   correctedTextElements.set(correction.element,correction);
+  }
+ }
+ for(const correction of pendingCorrections){
+  if(correction.mode)continue;
+  const inherited=themeContrastInheritedCorrection(
+   correction.element,
+   correction.foreground,
+   correctedTextElements,
+   correction.attribute!=="data-wt-auto-contrast"
+  );
+  if(inherited)correction.preserve=true;
+ }
  // Only mutate the DOM after text, pseudo-elements and all SVG shapes have
  // been measured from the same uncorrected computed-style snapshot.
  for(const removal of pendingRemovals){
-  removal.attributes.forEach(attribute=>removal.element.removeAttribute(attribute));
+  removal.attributes.forEach(attribute=>clearThemeContrastMarker(removal.element,attribute));
  }
  for(const correction of pendingCorrections){
-  updateThemeContrastMarker(correction.element,correction.attribute,correction.foreground,correction.backgrounds,correction.opacity);
+  if(correction.preserve){
+   preserveThemeContrastMarker(correction.element,correction.attribute,correction.foreground);
+  }else{
+   updateThemeContrastMarker(correction.element,correction.attribute,correction.foreground,correction.backgrounds,correction.opacity);
+  }
  }
 }
 function clearThemeContrastMarkers(){
  document.querySelectorAll("[data-wt-auto-contrast],[data-wt-auto-contrast-before],[data-wt-auto-contrast-after],[data-wt-auto-contrast-placeholder],[data-wt-auto-contrast-fill],[data-wt-auto-contrast-stroke]").forEach(element=>{
-  ["data-wt-auto-contrast","data-wt-auto-contrast-before","data-wt-auto-contrast-after","data-wt-auto-contrast-placeholder","data-wt-auto-contrast-fill","data-wt-auto-contrast-stroke"].forEach(attribute=>element.removeAttribute(attribute));
+  ["data-wt-auto-contrast","data-wt-auto-contrast-before","data-wt-auto-contrast-after","data-wt-auto-contrast-placeholder","data-wt-auto-contrast-fill","data-wt-auto-contrast-stroke"].forEach(attribute=>clearThemeContrastMarker(element,attribute));
  });
 }
 function disableThemeContrastGuard(){
