@@ -229,6 +229,18 @@ function parseThemeCssColor(value){
   if(raw.length!==6&&raw.length!==8)return null;
   return {r:parseInt(raw.slice(0,2),16),g:parseInt(raw.slice(2,4),16),b:parseInt(raw.slice(4,6),16),a:raw.length===8?parseInt(raw.slice(6,8),16)/255:1};
  }
+ const modern=input.match(/^color\(\s*srgb(?:-linear)?\s+([^)]*)\)$/i);
+ if(modern){
+  const linear=input.toLowerCase().startsWith("color(srgb-linear");
+  const parts=modern[1].replace(/\s*\/\s*/g," ").trim().split(/[\s,]+/).filter(Boolean);
+  if(parts.length<3)return null;
+  const parseUnit=value=>Math.max(0,Math.min(1,parseFloat(value)*(value.endsWith("%")?0.01:1)));
+  const channels=parts.slice(0,3).map(parseUnit);
+  const alpha=parts[3]===undefined?1:parseUnit(parts[3]);
+  if(channels.some(value=>!Number.isFinite(value))||!Number.isFinite(alpha))return null;
+  const toSrgb=value=>linear?(value<=0.0031308?12.92*value:1.055*Math.pow(value,1/2.4)-0.055):value;
+  return {r:toSrgb(channels[0])*255,g:toSrgb(channels[1])*255,b:toSrgb(channels[2])*255,a:alpha};
+ }
  const match=input.match(/^rgba?\((.*)\)$/i);
  if(!match)return null;
  const parts=match[1].replace(/\s*\/\s*/g," ").trim().split(/[\s,]+/).filter(Boolean);
