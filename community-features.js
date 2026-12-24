@@ -1624,6 +1624,11 @@ function releaseInitialThemeCover(){
  initialThemeHydrationPending=false;
  if(initialThemeHydrationFailsafe){window.clearTimeout(initialThemeHydrationFailsafe);initialThemeHydrationFailsafe=null;}
  document.documentElement?.classList.remove("worth-it-initial-paint");
+ // Re-run after removing the cover: the initial scan cannot measure visibility
+ // while the body is intentionally hidden for first-paint theme hydration.
+ if(document.documentElement?.hasAttribute("data-worth-it-custom-theme")){
+  enableThemeContrastGuard(true);
+ }
 }
 async function hydrateInitialThemeBeforePaint(){
  if(!initialThemeHydrationPending)return;
