@@ -271,7 +271,7 @@ test("the first-paint boot snapshot accepts normalized themes against the last v
     const end = html.indexOf("\n    try {", start);
     const boot = html.slice(start, end);
     assert.match(boot, /worthItCustomThemeCommit:v1:/);
-    assert.match(boot, /const referenceTheme = committedTheme \|\| cachedTheme/);
+    assert.match(boot, /const referenceTheme = committedTheme \|\| cachedTheme \|\| snapshot\.theme/);
     assert.match(boot, /Object\.keys\(referenceTheme\)\.some\(key => snapshot\.theme\[key\] !== referenceTheme\[key\]\)/);
     assert.doesNotMatch(boot, /Object\.keys\(snapshot\.theme\)\.length !== Object\.keys\(cachedTheme\)\.length/);
 });
@@ -337,4 +337,16 @@ test("a verified theme save refreshes My Themes directly and invalidates stale l
     assert.match(save, /\+\+themeLibraryRequest/);
     assert.match(save, /themeLibraryItems=rows;renderThemeLibrary\(\)/);
     assert.doesNotMatch(save, /await loadThemeLibrary\(themeUserId\)/);
+});
+
+
+test("the refresh fallback prefers the last verified theme commit, then local cache, then the valid boot snapshot", () => {
+    const reader = community.match(/function readCachedCustomTheme\(userId\)\s*\{([\s\S]*?)\n\}/)?.[1] || "";
+    assert.ok(reader, "the cache fallback reader exists");
+    assert.match(reader, /readThemeCommit\(userId\)\?\.theme/);
+    assert.match(reader, /if\(isCustomTheme\(committed\)\)return cleanTheme\(committed\)/);
+    assert.match(reader, /readLocal\(scopedKey\(THEME_KEY,userId\)\)/);
+    assert.match(reader, /readValidThemeBootSnapshot\(userId\)/);
+    assert.match(reader, /isCustomTheme\(snapshotTheme\)\?snapshotTheme:null/);
+    assert.match(html, /const referenceTheme = committedTheme \|\| cachedTheme \|\| snapshot\.theme/);
 });
