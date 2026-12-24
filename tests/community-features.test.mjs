@@ -245,7 +245,7 @@ test("everyone can preview Custom Themes in Settings, but only Premium can save 
  assert.ok(js.includes("await clearThemeAfterExpiry(userId,request)"));
  assert.ok(js.includes("scheduleThemeExpiry(wallet,userId)"));
  assert.ok(js.includes("premium_expires_at"));
- assert.ok(js.includes("Your Premium subscription is no longer active. Your saved Custom Theme was reset to the default."));
+ assert.ok(js.includes("Your Premium subscription has expired. Your saved designs are locked and cannot be applied."));
  assert.ok(js.includes("if(!walletResolved)"));
  assert.ok(js.includes("no saved theme has been changed"));
  assert.ok(js.includes("window.addEventListener(\"focus\",refreshThemeOnReturn)"));
