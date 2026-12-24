@@ -364,6 +364,7 @@ function renderThemePreview(){
 }
 function themeHistorySnapshot(value){return JSON.stringify(cleanTheme(value));}
 function updateThemeHistoryButtons(){const undo=$("worthItThemeUndoButton"),redo=$("worthItThemeRedoButton");if(undo)undo.disabled=themeUndoStack.length===0;if(redo)redo.disabled=themeRedoStack.length===0;}
+function clearThemeHistory(){themeUndoStack=[];themeRedoStack=[];updateThemeHistoryButtons();}
 function recordThemeHistory(value=activeTheme){const snapshot=cleanTheme(value),last=themeUndoStack[themeUndoStack.length-1];if(last&&themeHistorySnapshot(last)===themeHistorySnapshot(snapshot))return;themeUndoStack.push(snapshot);if(themeUndoStack.length>THEME_HISTORY_LIMIT)themeUndoStack.shift();themeRedoStack=[];updateThemeHistoryButtons();}
 function renderThemeDirtyState(theme){const node=$("worthItThemeUnsavedStatus");if(!node)return;const baseline=themeEntitled?savedTheme:DEFAULT_THEME;node.hidden=themeHistorySnapshot(theme)===themeHistorySnapshot(baseline);}
 function renderThemeContrastAudit(theme){
@@ -1239,6 +1240,7 @@ async function saveCustomTheme(){
   writeLocal(scopedKey(THEME_KEY,themeUserId),JSON.stringify(theme));
   themePreviewActive=false;
   applyTheme(theme);
+  clearThemeHistory();
   setThemeStatus("Your latest Custom Theme was saved and independently verified on your account. It will stay active across Worth It.",false);
   toast("Latest Custom Theme saved to your account.");
  }catch(error){
@@ -1733,6 +1735,7 @@ async function submitProfileReport(event){
 window.setWorthItCustomThemeSettingsOpen=function(isOpen){
  themeSettingsOpen=Boolean(isOpen);
  if(themeSettingsOpen)return true;
+ clearThemeHistory();
  if(themePreviewActive){
   themePreviewActive=false;
   applyTheme(savedTheme);
