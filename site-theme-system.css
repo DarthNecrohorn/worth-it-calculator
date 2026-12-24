@@ -2616,3 +2616,21 @@ html[data-worth-it-custom-theme][data-worth-it-button-animation="smooth"] #navHo
         }
     }
 }
+
+
+/* Preserve the user's selected Custom Theme Focus Appearance after the
+   high-specificity shared-glow guard above. */
+@media (max-width: 700px) {
+    html[data-worth-it-custom-theme][data-worth-it-focus-appearance="subtle"] body .nav .nav-inner > .menu-btn:focus-visible:not(#navHomeButton),
+    html[data-worth-it-custom-theme][data-worth-it-focus-appearance="subtle"] #navHomeRailToggle:focus-visible:not(#navHomeButton) {
+        outline-width: 1px !important;
+    }
+    html[data-worth-it-custom-theme][data-worth-it-focus-appearance="standard"] body .nav .nav-inner > .menu-btn:focus-visible:not(#navHomeButton),
+    html[data-worth-it-custom-theme][data-worth-it-focus-appearance="standard"] #navHomeRailToggle:focus-visible:not(#navHomeButton) {
+        outline-width: 2px !important;
+    }
+    html[data-worth-it-custom-theme][data-worth-it-focus-appearance="prominent"] body .nav .nav-inner > .menu-btn:focus-visible:not(#navHomeButton),
+    html[data-worth-it-custom-theme][data-worth-it-focus-appearance="prominent"] #navHomeRailToggle:focus-visible:not(#navHomeButton) {
+        outline-width: 3px !important;
+    }
+}
