@@ -336,7 +336,10 @@ function themeElementHasReadableText(element){
  if(["SCRIPT","STYLE","NOSCRIPT","TEMPLATE","SVG","PATH","CIRCLE","RECT","LINE","POLYLINE","POLYGON","ELLIPSE"].includes(tag))return false;
  if(tag==="INPUT"){
   const type=String(element.type||"text").toLowerCase();
-  if(["hidden","checkbox","radio","range","color","file","image","submit","reset","button"].includes(type))return false;
+  // These input types render a visible text label from their value attribute,
+  // not from a text node. They must receive the same contrast correction as buttons.
+  if(["submit","reset","button"].includes(type))return true;
+  if(["hidden","checkbox","radio","range","color","file","image"].includes(type))return false;
   return true;
  }
  if(["SELECT","TEXTAREA","OPTION"].includes(tag)||element.isContentEditable)return true;
