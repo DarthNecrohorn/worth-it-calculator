@@ -53,6 +53,13 @@ test("the palette generator and contrast quality check use the current editor se
     assert.ok(html.includes('id="worthItThemeRedoButton"'));
     assert.ok(html.includes('id="worthItThemeUnsavedStatus"'));
     assert.ok(js.includes("worth-it-theme-library-swatches"));
+    assert.ok(js.includes('setProperty("background-color",value,"important")'));
+    assert.ok(js.includes("const seen=new Set()"));
+    assert.ok(css.includes(".worth-it-theme-recent-swatches .worth-it-theme-recent-swatch"));
+    assert.ok(css.includes("background:var(--worth-it-recent-swatch-color)!important"));
+    assert.ok(html.includes("Available to Guests too; generation only changes the temporary live preview"));
+    assert.ok(html.includes("Each swatch keeps its own colour."));
+    assert.match(js,/primary:theme\.primary/);
 });
 
 test("theme library actions require verified active Premium and keep ownership scoped", () => {
