@@ -130,3 +130,54 @@ test("the navigation toggle exposes its controlled panel to assistive technology
     assert.match(html, /nav-menu-outside-dismiss-20261207a/);
     assert.match(html, /nav-menu-stable-trigger=20261207b/);
 });
+
+
+test("the mobile Home rail toggle remembers its own state independently of the hamburger", () => {
+    const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+    const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+    const css = readFileSync(new URL("../site-theme-system.css", import.meta.url), "utf8");
+
+    const attributes = {};
+    const icon = { textContent: "‹" };
+    const toggle = {
+        setAttribute(name, value) { attributes[name] = value; },
+        querySelector(selector) { return selector === "[data-home-rail-toggle-icon]" ? icon : null; }
+    };
+    const root = { dataset: { homeRailCollapsed: "false" } };
+    const context = vm.createContext({
+        document: {
+            documentElement: root,
+            getElementById(id) { return id === "navHomeRailToggle" ? toggle : null; }
+        },
+        window: {}
+    });
+    const start = app.indexOf("function setHomeRailCollapsed(collapsed)");
+    const end = app.indexOf("window.toggleHomeRail = toggleHomeRail;", start);
+    assert.ok(start >= 0 && end > start, "Home rail toggle controller exists");
+    vm.runInContext(app.slice(start, end + "window.toggleHomeRail = toggleHomeRail;".length), context);
+
+    context.toggleHomeRail();
+    assert.equal(root.dataset.homeRailCollapsed, "true");
+    assert.equal(attributes["aria-expanded"], "false");
+    assert.equal(attributes["aria-label"], "Show Home button");
+    assert.equal(icon.textContent, "›");
+
+    context.toggleHomeRail();
+    assert.equal(root.dataset.homeRailCollapsed, "false");
+    assert.equal(attributes["aria-expanded"], "true");
+    assert.equal(attributes["aria-label"], "Hide Home button");
+    assert.equal(icon.textContent, "‹");
+
+    const homeIndex = html.indexOf('id="navHomeButton"');
+    const toggleIndex = html.indexOf('id="navHomeRailToggle"');
+    assert.ok(homeIndex >= 0 && toggleIndex > homeIndex, "the control is placed immediately after Home");
+    assert.match(html, /id="navHomeRailToggle"[\s\S]*?aria-controls="navHomeButton"/);
+
+    const rules = css.slice(css.lastIndexOf("/* Mobile Home rail toggle."));
+    assert.match(rules, /@media\s*\(max-width:\s*700px\)/);
+    assert.match(rules, /html\[data-home-rail-collapsed="true"\]:not\(:has\(#navLinks\.open\)\) #navHomeButton\s*\{[^}]*translate3d\(-100%,\s*0,\s*0\)/);
+    assert.match(rules, /html\[data-home-rail-collapsed="true"\]:not\(:has\(#navLinks\.open\)\) #navHomeRailToggle\s*\{[^}]*left:\s*0 !important/);
+    assert.match(rules, /body:has\(#navLinks\.open\) #navHomeButton\s*\{[^}]*translate3d\(0,\s*0,\s*0\)/);
+    assert.match(rules, /body:has\(#navLinks\.open\) #navHomeRailToggle,[\s\S]*?display:\s*none !important/);
+    assert.match(rules, /body\.worth-it-chat-open #navHomeRailToggle/);
+});
