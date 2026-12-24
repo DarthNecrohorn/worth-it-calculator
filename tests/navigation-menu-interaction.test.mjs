@@ -223,3 +223,46 @@ test("the mobile Home rail toggle remembers its own state independently of the h
     assert.ok(dismissStart >= 0 && dismissEnd > dismissStart);
     assert.match(app.slice(dismissStart, dismissEnd), /setHomeRailTransition\(false\)/);
 });
+
+
+test("mobile Home toggle is narrow, close to Home, translucent and theme-aware", () => {
+    const css = readFileSync(new URL("../site-theme-system.css", import.meta.url), "utf8");
+    const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+    const block = css.slice(css.lastIndexOf("/* Mobile Home rail toggle."));
+
+    assert.match(block, /width:\\s*44px !important[\\s\\S]*?height:\\s*34px !important/);
+    assert.match(block, /top:\\s*calc\\(var\\(--worth-it-home-rail-top\\) \\+ var\\(--worth-it-home-row-height\\) \\+ 2px\\) !important/);
+    assert.match(block, /left:\\s*14px !important/);
+    assert.match(block, /background(?:-color)?:\\s*color-mix\\(in srgb, var\\(--surface-soft[\\s\\S]*?22%, transparent\\) !important/);
+    assert.match(block, /backdrop-filter:\\s*blur\\(3px\\)/);
+    assert.match(html, /site-theme-system\\.css\\?v=[^"]*home-rail-toggle=20261224b/);
+
+    assert.match(block, /html\\[data-worth-it-custom-theme\\] #navHomeRailToggle/);
+    for (const style of ["solid", "outline", "gradient"]) {
+        assert.match(block, new RegExp('data-worth-it-button-style="' + style + '"'));
+    }
+    for (const mode of ["none", "glow", "lift"]) {
+        assert.match(block, new RegExp('data-worth-it-hover-effect="' + mode + '"'));
+    }
+    for (const focus of ["subtle", "standard", "prominent"]) {
+        assert.match(block, new RegExp('data-worth-it-focus-appearance="' + focus + '"'));
+    }
+    for (const animation of ["none", "subtle", "smooth"]) {
+        assert.match(block, new RegExp('data-worth-it-button-animation="' + animation + '"'));
+    }
+    assert.match(block, /data-worth-it-border-thickness="thick"/);
+    assert.match(block, /var\\(--worth-it-theme-control-radius/);
+    assert.match(block, /var\\(--worth-it-hover-glow/);
+    assert.match(block, /var\\(--primary/);
+});
+
+test("mobile hamburger and Home toggle do not animate the glow frame during touch press", () => {
+    const css = readFileSync(new URL("../site-theme-system.css", import.meta.url), "utf8");
+    const block = css.slice(css.lastIndexOf("/* Mobile Home rail toggle."));
+
+    assert.match(block, /body \\.nav \\.nav-inner > \\.menu-btn:active,[\\s\\S]*?#navHomeRailToggle:active[\\s\\S]*?box-shadow:\\s*none !important/);
+    assert.match(block, /body \\.nav \\.nav-inner > \\.menu-btn:focus-visible,[\\s\\S]*?#navHomeRailToggle:focus-visible[\\s\\S]*?outline:\\s*2px solid var\\(--worth-it-hover-glow/);
+    assert.match(block, /transition-property: background-color, border-color, color, transform !important/);
+    assert.match(block, /animation: none !important/);
+    assert.doesNotMatch(block, /transition:[^;]*box-shadow/);
+});
