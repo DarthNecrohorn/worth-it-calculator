@@ -180,4 +180,9 @@ test("the mobile Home rail toggle remembers its own state independently of the h
     assert.match(rules, /body:has\(#navLinks\.open\) #navHomeButton\s*\{[^}]*translate3d\(0,\s*0,\s*0\)/);
     assert.match(rules, /body:has\(#navLinks\.open\) #navHomeRailToggle,[\s\S]*?display:\s*none !important/);
     assert.match(rules, /body\.worth-it-chat-open #navHomeRailToggle/);
+    const menuStart = app.indexOf("function toggleMenu()");
+    const menuEnd = app.indexOf("window.toggleMenu = toggleMenu;", menuStart);
+    assert.ok(menuStart >= 0 && menuEnd > menuStart);
+    assert.doesNotMatch(app.slice(menuStart, menuEnd), /homeRailCollapsed/, "opening or closing hamburger does not overwrite Home preference");
+    assert.match(rules, /width:\s*34px !important[\s\S]*?height:\s*40px !important/);
 });
