@@ -14,6 +14,12 @@ test("Custom Theme Studio gives each design area its own accessible panel", () =
         assert.ok(html.includes('data-theme-studio-panel="' + tab + '"'), "missing Studio panel " + tab);
     }
     assert.ok(html.includes('id="worthItThemeStudioNav"'));
+    assert.ok(html.includes('role="tabpanel" aria-labelledby="worthItThemeTabPresets"'));
+    assert.ok(html.includes('aria-controls="worthItThemePanelLibrary"'));
+    assert.ok(js.includes('event.key==="ArrowRight"'));
+    assert.ok(js.includes('event.key==="ArrowLeft"'));
+    assert.ok(js.includes('event.key==="Home"'));
+    assert.ok(js.includes('event.key==="End"'));
     assert.ok(html.includes('id="worthItThemePreview"'));
     assert.ok(html.includes('id="worthItThemeActiveStatus"'));
     assert.ok(css.includes(".worth-it-theme-studio-nav"));
