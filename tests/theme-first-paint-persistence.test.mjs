@@ -509,7 +509,7 @@ test("the head bootstrap uses the Custom Theme's palette mode instead of the sav
     };
     vm.runInNewContext(bootstrap, {
         document: { documentElement: resetRoot, head: { appendChild() {} }, createElement() { return {}; } },
-        window: { location: { pathname: "/" } }, localStorage: resetLocal, sessionStorage: session,
+        window: { location: { pathname: "/" } }, localStorage: resetLocal, sessionStorage: storage({ "sb-test-auth-token": JSON.stringify({ currentSession: { user: { id: userId } } }) }),
         Date, JSON, Math, String, Number, parseInt
     });
     assert.equal(resetRoot.dataset.theme, "light", "a pending reset must ignore the saved Custom Theme");
