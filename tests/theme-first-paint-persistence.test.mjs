@@ -296,5 +296,6 @@ test("My Themes exposes an external-AI prompt builder and a copy action", () => 
     assert.match(community, /worthItThemeCopyAiPromptButton.*addEventListener/);
     assert.match(community, /Copying AI theme prompts and importing designs requires active Premium Lite or Premium access/);
     assert.match(community, /Return exactly one complete JSON object and nothing else/);
+    assert.match(community, /Return a flat top-level JSON object/);
     assert.match(community, /At least one theme value must differ from the default Worth It theme/);
 });
