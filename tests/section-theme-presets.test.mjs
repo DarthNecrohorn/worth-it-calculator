@@ -180,7 +180,7 @@ test("Custom Theme calculates separate heading contrast for modal surfaces", () 
     assert.match(siteThemeCss, /var\(--worth-it-theme-surface-heading,var\(--worth-it-theme-surface-text/);
 });
 
-test("Custom Theme hydration fails closed when subscription status cannot be confirmed", () => {
+test("Custom Theme hydration preserves only a valid visual cache while subscription status and saved-theme actions remain locked", () => {
     assert.match(html, /root\.dataset\.worthItBootUserId = sessionUserId/);
     assert.match(community, /function readCachedCustomTheme\(userId\)/);
     assert.match(community, /function readValidThemeBootSnapshot\(userId\)/);
@@ -191,8 +191,11 @@ test("Custom Theme hydration fails closed when subscription status cannot be con
     assert.match(walletFailure, /savedTheme=DEFAULT_THEME/);
     assert.match(walletFailure, /themeLibraryItems=\[\]/);
     assert.match(walletFailure, /livePreview&&!livePreviewMatchesSavedTheme\?livePreview:null/);
-    assert.match(walletFailure, /applyTheme\(freePreview\|\|DEFAULT_THEME\)/);
-    assert.doesNotMatch(walletFailure, /readValidThemeBootSnapshot\(userId\)/);
+    assert.match(walletFailure, /readValidThemeBootSnapshot\(userId\)/);
+    assert.match(walletFailure, /const bootstrapTheme=validBootSnapshot\?readCachedCustomTheme\(userId\):null/);
+    assert.match(walletFailure, /applyTheme\(freePreview\|\|bootstrapTheme\|\|DEFAULT_THEME\)/);
+    assert.match(walletFailure, /themeEntitlementResolved=false/);
+    assert.match(walletFailure, /saved-theme actions stay locked/);
     assert.match(walletFailure, /no saved theme has been changed/);
     assert.match(community, /const previousThemeUserId=themeUserId/);
     assert.match(community, /if\(initialThemeHydrationPending\|\|document\.hidden\)return;/);

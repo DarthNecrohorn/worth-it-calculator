@@ -44,7 +44,7 @@ test("lost Premium access and explicit resets remove the cached theme snapshot",
 });
 
 
-test("network and timeout fallbacks never reveal an expired or unverified custom theme", () => {
+test("network and timeout fallbacks reuse only a valid, unexpired theme while saved-theme actions remain locked", () => {
     const valid = community.match(/function readValidThemeBootSnapshot\(userId\)\s*\{([\s\S]*?)\n\}/)?.[1] || "";
     assert.ok(valid, "a validated Premium snapshot reader exists");
     assert.match(valid, /snapshot\.userId!==userId/);
@@ -55,8 +55,11 @@ test("network and timeout fallbacks never reveal an expired or unverified custom
     assert.ok(walletFailure, "wallet verification failure branch exists");
     assert.match(walletFailure, /savedTheme=DEFAULT_THEME/);
     assert.match(walletFailure, /themeLibraryItems=\[\]/);
-    assert.match(walletFailure, /applyTheme\(freePreview\|\|DEFAULT_THEME\)/);
-    assert.doesNotMatch(walletFailure, /readValidThemeBootSnapshot\(userId\)/);
+    assert.match(walletFailure, /readValidThemeBootSnapshot\(userId\)/);
+    assert.match(walletFailure, /readCachedCustomTheme\(userId\)/);
+    assert.match(walletFailure, /applyTheme\(freePreview\|\|bootstrapTheme\|\|DEFAULT_THEME\)/);
+    assert.match(walletFailure, /const bootstrapTheme=validBootSnapshot\?readCachedCustomTheme\(userId\):null/);
+    assert.match(walletFailure, /themeEntitlementResolved=false/);
 });
 
 test("the Custom Theme script cache key changes with the first-paint bootstrap", () => {
@@ -268,7 +271,7 @@ test("the first-paint boot snapshot accepts normalized themes against the last v
     const end = html.indexOf("\n    try {", start);
     const boot = html.slice(start, end);
     assert.match(boot, /worthItCustomThemeCommit:v1:/);
-    assert.match(boot, /const referenceTheme = committedTheme \|\| cachedTheme/);
+    assert.match(boot, /const referenceTheme = committedTheme \|\| cachedTheme \|\| snapshot\.theme/);
     assert.match(boot, /Object\.keys\(referenceTheme\)\.some\(key => snapshot\.theme\[key\] !== referenceTheme\[key\]\)/);
     assert.doesNotMatch(boot, /Object\.keys\(snapshot\.theme\)\.length !== Object\.keys\(cachedTheme\)\.length/);
 });
@@ -298,4 +301,52 @@ test("My Themes exposes an external-AI prompt builder and a copy action", () => 
     assert.match(community, /Return exactly one complete JSON object and nothing else/);
     assert.match(community, /Return a flat top-level JSON object/);
     assert.match(community, /At least one theme value must differ from the default Worth It theme/);
+});
+
+
+test("a temporary Premium wallet lookup failure keeps the unexpired confirmed theme visible without unlocking saved-theme actions", () => {
+    const walletFailure = community.match(/if\(!walletResolved\)\s*\{([\s\S]*?)\n  \}/)?.[1] || "";
+    assert.ok(walletFailure, "the wallet verification fallback exists");
+    assert.match(walletFailure, /readValidThemeBootSnapshot\(userId\)/);
+    assert.match(walletFailure, /readCachedCustomTheme\(userId\)/);
+    assert.match(walletFailure, /applyTheme\(freePreview\|\|bootstrapTheme\|\|DEFAULT_THEME\)/);
+    assert.match(walletFailure, /themeEntitled=false/);
+    assert.match(walletFailure, /themeEntitlementResolved=false/);
+    assert.match(walletFailure, /saved-theme actions stay locked/);
+});
+
+test("JSON theme import is not cancelled by a superseded library render and waits for the verified save", () => {
+    assert.match(community, /async function fetchThemeLibraryRows\(userId\)/);
+    const start = community.indexOf("function importThemeLibraryFile(file)");
+    const end = community.indexOf("async function deleteThemeLibraryItem", start);
+    const importer = community.slice(start, end);
+    assert.match(importer, /await fetchThemeLibraryRows\(importUserId\)/);
+    assert.match(importer, /await saveThemeToLibrary\(\{\.\.\.imported,name\}\)/);
+    assert.doesNotMatch(importer, /!await loadThemeLibrary\(/);
+    assert.doesNotMatch(importer, /void saveThemeToLibrary\(/);
+});
+
+
+test("a verified theme save refreshes My Themes directly and invalidates stale list reads", () => {
+    const start = community.indexOf("async function saveThemeToLibrary(");
+    const end = community.indexOf("function getLibraryTheme", start);
+    const save = community.slice(start, end);
+    assert.match(save, /const saveUserId=String\(themeUserId\|\|""\)/);
+    assert.match(save, /\.select\("id,theme_name,theme_data,created_at,updated_at"\)\.eq\("user_id",saveUserId\)/);
+    assert.match(save, /await fetchThemeLibraryRows\(saveUserId\)/);
+    assert.match(save, /\+\+themeLibraryRequest/);
+    assert.match(save, /themeLibraryItems=rows;renderThemeLibrary\(\)/);
+    assert.doesNotMatch(save, /await loadThemeLibrary\(themeUserId\)/);
+});
+
+
+test("the refresh fallback prefers the last verified theme commit, then local cache, then the valid boot snapshot", () => {
+    const reader = community.match(/function readCachedCustomTheme\(userId\)\s*\{([\s\S]*?)\n\}/)?.[1] || "";
+    assert.ok(reader, "the cache fallback reader exists");
+    assert.match(reader, /readThemeCommit\(userId\)\?\.theme/);
+    assert.match(reader, /if\(isCustomTheme\(committed\)\)return cleanTheme\(committed\)/);
+    assert.match(reader, /readLocal\(scopedKey\(THEME_KEY,userId\)\)/);
+    assert.match(reader, /readValidThemeBootSnapshot\(userId\)/);
+    assert.match(reader, /isCustomTheme\(snapshotTheme\)\?snapshotTheme:null/);
+    assert.match(html, /const referenceTheme = committedTheme \|\| cachedTheme \|\| snapshot\.theme/);
 });

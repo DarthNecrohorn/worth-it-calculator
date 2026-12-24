@@ -761,16 +761,21 @@ function renderThemeLibrary(){
   card.append(swatches,top,actions);host.append(card);
  });
 }
+async function fetchThemeLibraryRows(userId){
+ if(!userId)return [];
+ const result=await sb().from("worth_it_user_theme_library")
+  .select("id,theme_name,theme_data,created_at,updated_at")
+  .eq("user_id",userId).order("updated_at",{ascending:false}).limit(24);
+ if(result.error)throw result.error;
+ return Array.isArray(result.data)?result.data:[];
+}
 async function loadThemeLibrary(userId=themeUserId){
  const request=++themeLibraryRequest;
  if(!userId||!themeEntitlementResolved||!themeEntitled){themeLibraryItems=[];renderThemeLibrary();return false;}
  try{
-  const result=await sb().from("worth_it_user_theme_library")
-   .select("id,theme_name,theme_data,created_at,updated_at")
-   .eq("user_id",userId).order("updated_at",{ascending:false}).limit(24);
+  const rows=await fetchThemeLibraryRows(userId);
   if(request!==themeLibraryRequest||themeUserId!==userId)return false;
-  if(result.error)throw result.error;
-  themeLibraryItems=Array.isArray(result.data)?result.data:[];renderThemeLibrary();return true;
+  themeLibraryItems=rows;renderThemeLibrary();return true;
  }catch(error){
   if(request!==themeLibraryRequest||themeUserId!==userId)return false;
   themeLibraryItems=[];
@@ -780,18 +785,34 @@ async function loadThemeLibrary(userId=themeUserId){
 }
 async function saveThemeToLibrary(value=readThemeFromForm()){
  if(!themeEntitlementResolved||!themeEntitled){setThemeLibraryStatus("Saving themes requires active Premium Lite or Premium. Free previews remain temporary.",true);window.openWorthItThemeUpgrade?.();return false;}
- if(!themeUserId){setThemeLibraryStatus("Sign in with your Premium account before saving a theme.",true);return false;}
+ const saveUserId=String(themeUserId||"");
+ if(!saveUserId){setThemeLibraryStatus("Sign in with your Premium account before saving a theme.",true);return false;}
  const theme=cleanTheme(value);
  if(!isCustomTheme(theme)){setThemeLibraryStatus("Change at least one setting before saving a theme.",true);return false;}
  const button=$("worthItThemeLibrarySaveButton");if(button)button.disabled=true;
  try{
   const response=await sb().rpc("save_worth_it_theme_library",{p_theme:theme});
   if(response.error)throw response.error;
+  if(themeUserId!==saveUserId||!themeEntitlementResolved||!themeEntitled)throw new Error("Your Premium account changed or could not be verified. Please refresh My Themes before continuing.");
   const verified=await sb().from("worth_it_user_theme_library")
-   .select("id,theme_name,theme_data").eq("user_id",themeUserId).eq("theme_name",theme.name).single();
+   .select("id,theme_name,theme_data,created_at,updated_at").eq("user_id",saveUserId).eq("theme_name",theme.name).single();
   if(verified.error)throw verified.error;
   if(!verified.data?.id||!sameThemeSnapshot(verified.data.theme_data,theme))throw new Error("The saved theme could not be independently verified.");
-  await loadThemeLibrary(themeUserId);
+  if(themeUserId===saveUserId&&themeEntitlementResolved&&themeEntitled){
+   let rows=null;
+   try{rows=await fetchThemeLibraryRows(saveUserId);}
+   catch(refreshError){
+    console.warn("Theme was verified, but the library list refresh failed:",refreshError);
+    const verifiedAt=verified.data.updated_at||verified.data.created_at||new Date().toISOString();
+    rows=[{...verified.data,updated_at:verifiedAt},...themeLibraryItems.filter(item=>String(item.id)!==String(verified.data.id))]
+     .sort((a,b)=>Date.parse(String(b.updated_at||b.created_at||0))-Date.parse(String(a.updated_at||a.created_at||0)))
+     .slice(0,24);
+   }
+   // Invalidate any older list read so it cannot paint a stale library over
+   // this confirmed save. A later read will naturally fetch the new DB state.
+   ++themeLibraryRequest;
+   themeLibraryItems=rows;renderThemeLibrary();
+  }
   setThemeLibraryStatus("“"+theme.name+"” was saved and verified in My Themes.",false);toast("Theme saved to My Themes.");return true;
  }catch(error){
   setThemeLibraryStatus(isMissingCommunitySchema(error)?"The Theme Library database migration has not been installed yet. Your preview is unchanged.":String(error?.message||"Theme could not be saved."),true);return false;
@@ -903,21 +924,28 @@ async function copyThemeAiPrompt(){
 function importThemeLibraryFile(file){
  if(!file)return;
  if(!themeEntitlementResolved||!themeEntitled){setThemeLibraryStatus("Importing saved themes requires active Premium Lite or Premium access.",true);window.openWorthItThemeUpgrade?.();return;}
+ const importUserId=String(themeUserId||"");
+ if(!importUserId){setThemeLibraryStatus("Sign in with your Premium account before importing a theme.",true);return;}
  if(file.size>65536){setThemeLibraryStatus("Theme files must be 64 KB or smaller.",true);return;}
  const reader=new FileReader();
  reader.onerror=()=>setThemeLibraryStatus("The selected theme file could not be read.",true);
  reader.onload=async()=>{
   try{
+   if(themeUserId!==importUserId||!themeEntitlementResolved||!themeEntitled)throw new Error("Your Premium account changed or could not be verified. Please select the JSON file again.");
    const parsed=JSON.parse(String(reader.result||""));
    if(!parsed||typeof parsed!=="object"||Array.isArray(parsed))throw new Error("Choose a valid Worth It theme JSON file.");
    const imported=cleanTheme(parsed);
    if(!isCustomTheme(imported))throw new Error("This file does not contain a custom Worth It theme.");
-   if(!await loadThemeLibrary(themeUserId))throw new Error("Your existing theme library could not be checked. Nothing was imported; please try again.");
-   const names=new Set(themeLibraryItems.map(row=>String(row.theme_name||"").toLowerCase()));
+   // Read independently from the UI render request counter. A newer background
+   // refresh must not make an otherwise successful import look like a failure.
+   const rows=await fetchThemeLibraryRows(importUserId);
+   if(themeUserId!==importUserId||!themeEntitlementResolved||!themeEntitled)throw new Error("Your Premium account changed or could not be verified. Nothing was imported.");
+   themeLibraryItems=rows;renderThemeLibrary();
+   const names=new Set(rows.map(row=>String(row.theme_name||"").toLowerCase()));
    const base=imported.name||"Imported theme";let name=base,suffix=2;
    while(names.has(name.toLowerCase())){const tail=" "+suffix++;name=(base.slice(0,24-tail.length)+tail).slice(0,24);}
-   void saveThemeToLibrary({...imported,name});
-  }catch(error){setThemeLibraryStatus(String(error?.message||"The selected theme file is not valid."),true);}
+   await saveThemeToLibrary({...imported,name});
+  }catch(error){setThemeLibraryStatus(String(error?.message||"The selected theme is not valid or could not be imported."),true);}
  };
  reader.readAsText(file);
 }
@@ -1019,12 +1047,20 @@ function scheduleThemeExpiry(wallet,userId){
 }
 function readCachedCustomTheme(userId){
  if(!userId)return null;
+ const committed=readThemeCommit(userId)?.theme;
+ if(isCustomTheme(committed))return cleanTheme(committed);
  try{
   const raw=readLocal(scopedKey(THEME_KEY,userId));
-  if(!raw)return null;
-  const cached=cleanTheme(JSON.parse(raw));
-  return isCustomTheme(cached)?cached:null;
- }catch(_){return null;}
+  if(raw){
+   const cached=cleanTheme(JSON.parse(raw));
+   if(isCustomTheme(cached))return cached;
+  }
+ }catch(_){}
+ // The verified boot snapshot also contains the normalized design. It is a
+ // safe visual fallback when one of the separate local cache entries is missing.
+ const snapshot=readValidThemeBootSnapshot(userId);
+ const snapshotTheme=snapshot?.theme&&typeof snapshot.theme==="object"?cleanTheme(snapshot.theme):null;
+ return isCustomTheme(snapshotTheme)?snapshotTheme:null;
 }
 function readValidThemeBootSnapshot(userId){
  if(!userId)return null;
@@ -1164,12 +1200,15 @@ async function loadThemeForSession(){
  if(request!==themeRequest||themeUserId!==userId)return;
  if(!walletResolved){
   themeEntitled=false;themeEntitlementResolved=false;savedTheme=DEFAULT_THEME;themeLibraryItems=[];updateThemeAccessUI();renderThemeLibrary();
-  // Fail closed while subscription status cannot be confirmed: a cached saved
-  // theme must never remain usable after expiry. A distinct, unsaved preview
-  // remains temporary and is allowed only while Settings stays open.
+  // Keep a still-valid, previously confirmed theme visible while entitlement
+  // verification is temporarily unavailable. This visual fallback does not
+  // unlock My Themes or permit any saved-theme action.
+  const validBootSnapshot=isThemeResetPending(userId)?null:readValidThemeBootSnapshot(userId);
+  const bootstrapTheme=validBootSnapshot?readCachedCustomTheme(userId):null;
+  if(bootstrapTheme)savedTheme=bootstrapTheme;
   const freePreview=livePreview&&!livePreviewMatchesSavedTheme?livePreview:null;
-  applyTheme(freePreview||DEFAULT_THEME);
-  setThemeStatus("Your subscription could not be verified; no saved theme has been changed, but saved themes are temporarily unavailable until account access is confirmed. An unsaved preview remains temporary while Settings is open.",true);
+  applyTheme(freePreview||bootstrapTheme||DEFAULT_THEME);
+  setThemeStatus("Your subscription could not be verified; no saved theme has been changed. Your last confirmed theme remains visible on this device, but My Themes and saved-theme actions stay locked until account access is confirmed.",true);
   return;
  }
  themeBootAccess={owner:wallet.is_owner===true,plan:String(wallet.premium_plan||""),expiresAt:String(wallet.premium_expires_at||"")};
