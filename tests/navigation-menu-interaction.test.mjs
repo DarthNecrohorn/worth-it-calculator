@@ -202,7 +202,7 @@ test("the mobile Home rail toggle remembers its own state independently of the h
     const rules = css.slice(css.lastIndexOf("/* Mobile Home rail toggle."));
     assert.match(rules, /@media\s*\(max-width:\s*700px\)/);
     assert.match(rules, /html\[data-home-rail-collapsed="true"\]:not\(:has\(#navLinks\.open\)\) #navHomeButton\s*\{[^}]*translate3d\(-100%,\s*0,\s*0\)/);
-    assert.match(rules, /html\[data-home-rail-collapsed="true"\]:not\(:has\(#navLinks\.open\)\) #navHomeRailToggle\s*\{[^}]*left:\s*0 !important/);
+    assert.match(rules, /html\[data-home-rail-collapsed="true"\]:not\(:has\(#navLinks\.open\)\) #navHomeRailToggle\s*\{[^}]*left:\s*3px !important/);
     assert.match(rules, /body:has\(#navLinks\.open\) #navHomeButton\s*\{[^}]*translate3d\(0,\s*0,\s*0\)/);
     assert.match(rules, /body:has\(#navLinks\.open\) #navHomeRailToggle,[\s\S]*?display:\s*none !important/);
     assert.match(rules, /body\.worth-it-chat-open #navHomeRailToggle/);
