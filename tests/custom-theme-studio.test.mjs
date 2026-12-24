@@ -47,6 +47,12 @@ test("the palette generator and contrast quality check use the current editor se
     assert.ok(js.includes("function hslToHex"));
     assert.ok(js.includes("function renderThemeQualityCheck"));
     assert.ok(js.includes("contrastRatio(theme[fg],theme[bg])>=4.5"));
+    assert.ok(html.includes('id="worthItThemeFixContrast"'));
+    assert.ok(js.includes("function fixThemeContrast"));
+    assert.ok(js.includes("function redoThemeChanges"));
+    assert.ok(html.includes('id="worthItThemeRedoButton"'));
+    assert.ok(html.includes('id="worthItThemeUnsavedStatus"'));
+    assert.ok(js.includes("worth-it-theme-library-swatches"));
 });
 
 test("theme library actions require verified active Premium and keep ownership scoped", () => {
