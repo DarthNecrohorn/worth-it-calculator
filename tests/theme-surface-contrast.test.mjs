@@ -1,0 +1,63 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import vm from "node:vm";
+import { readFileSync } from "node:fs";
+
+const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8").replace(/\r\n/g, "\n");
+const js = read("community-features.js");
+const systemCss = read("site-theme-system.css");
+
+function extractFunction(name) {
+    const match = js.match(new RegExp("^function " + name + "\\([^\\n]*\\)\\s*\\{[\\s\\S]*?^\\}", "m"));
+    assert.ok(match, "the real " + name + " helper exists");
+    return match[0];
+}
+
+test("per-surface fallback preserves readable Kyoto Moss text and corrects dark navigation text", () => {
+    const source = [
+        extractFunction("hexRgb"),
+        extractFunction("relativeLuminance"),
+        extractFunction("contrastRatio"),
+        extractFunction("parseThemeCssColor"),
+        extractFunction("themeColourToHex"),
+        extractFunction("compositeThemeColour"),
+        extractFunction("themeContrastModeForCssColour"),
+        "({ parseThemeCssColor, themeContrastModeForCssColour })"
+    ].join("\n");
+    const helpers = vm.runInNewContext(source, { Math, Number, String, parseInt });
+    const palette = {
+        background: helpers.parseThemeCssColor("#F4F6F1"),
+        header: helpers.parseThemeCssColor("#1B241A"),
+        surfaceAlt: helpers.parseThemeCssColor("#E8ECE2")
+    };
+
+    assert.equal(helpers.themeContrastModeForCssColour("#232B21", [palette.background]), "");
+    assert.equal(helpers.themeContrastModeForCssColour("#232B21", [palette.header]), "light");
+    assert.equal(helpers.themeContrastModeForCssColour("#5C6858", [palette.surfaceAlt]), "");
+    assert.equal(helpers.themeContrastModeForCssColour("#232B21", [palette.surfaceAlt]), "");
+    assert.equal(helpers.themeContrastModeForCssColour("rgba(35,43,33,0.9)", [palette.header]), "light");
+    assert.equal(helpers.themeContrastModeForCssColour("#FFFFFF", [helpers.parseThemeCssColor("#FFFFFF")]), "dark");
+});
+
+test("the live guard checks rendered text, pseudo-elements, native controls and SVG icons only in Custom Themes", () => {
+    assert.match(js, /function scanThemeContrastSubtree\(root\)/);
+    assert.match(js, /function themeBackgroundSamplesForElement\(element,cache\)/);
+    assert.match(js, /function enableThemeContrastGuard\(scanImmediately=false\)/);
+    assert.match(js, /new MutationObserver\(/);
+    assert.match(js, /attributeFilter:\["class","style","hidden","aria-hidden","aria-pressed","aria-selected","aria-expanded","disabled","open","data-state","data-active"\]/);
+    assert.ok(js.includes('["::before","::after"]'));
+    assert.ok(js.includes("svg path,svg circle,svg rect,svg line,svg polyline,svg polygon,svg ellipse"));
+    assert.match(js, /if\(customThemeActive\)enableThemeContrastGuard\(initialThemeHydrationPending\)/);
+    assert.match(js, /else disableThemeContrastGuard\(\)/);
+    assert.match(systemCss, /data-wt-auto-contrast="light"/);
+    assert.match(systemCss, /data-wt-auto-contrast-fill="light"/);
+    assert.match(systemCss, /data-wt-auto-contrast-stroke="dark"/);
+});
+
+test("the guard avoids guessing over image-backed surfaces and is removed when Custom Theme is disabled", () => {
+    assert.ok(js.includes("if(/\\burl\\s*\\(/i.test(image)){cache.set(element,null);return null;}"));
+    assert.match(js, /function disableThemeContrastGuard\(\)/);
+    assert.match(js, /clearThemeContrastMarkers\(\)/);
+    assert.match(js, /themeContrastObserver\.disconnect\(\)/);
+    assert.match(js, /if\(customThemeActive\)enableThemeContrastGuard/);
+});
