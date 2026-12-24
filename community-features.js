@@ -362,25 +362,29 @@ function scanThemeContrastSubtree(root){
    continue;
   }
   if(themeElementHasReadableText(element)){
-   element.removeAttribute("data-wt-auto-contrast");
-   const textStyle=window.getComputedStyle(element);
+   const hadMarker=element.hasAttribute("data-wt-auto-contrast");
+   if(hadMarker)element.removeAttribute("data-wt-auto-contrast");
+   const textStyle=hadMarker?window.getComputedStyle(element):visibilityStyle;
    const backgrounds=themeBackgroundSamplesForElement(element,cache);
    updateThemeContrastMarker(element,"data-wt-auto-contrast",textStyle.color,backgrounds,textStyle.opacity);
   }else if(element.hasAttribute("data-wt-auto-contrast")){
    element.removeAttribute("data-wt-auto-contrast");
   }
-  for(const pseudo of ["::before","::after","::placeholder"]){
+  const pseudoCandidates=[];
+  if(element.classList?.length||element.hasAttribute("role"))pseudoCandidates.push("::before","::after");
+  if((tag==="INPUT"||tag==="TEXTAREA")&&element.hasAttribute("placeholder"))pseudoCandidates.push("::placeholder");
+  for(const pseudo of pseudoCandidates){
    const attribute=pseudo==="::before"?"data-wt-auto-contrast-before":pseudo==="::after"?"data-wt-auto-contrast-after":"data-wt-auto-contrast-placeholder";
    try{
     const initialPseudoStyle=window.getComputedStyle(element,pseudo);
     const content=String(initialPseudoStyle.content||"");
-    const hasPlaceholder=pseudo==="::placeholder"&&Boolean(element.getAttribute("placeholder"));
-    if(pseudo==="::placeholder"&&!hasPlaceholder){element.removeAttribute(attribute);continue;}
+    if(pseudo==="::placeholder"&&!element.hasAttribute("placeholder")){element.removeAttribute(attribute);continue;}
     if(pseudo!=="::placeholder"&&(!content||content==="none"||content==="normal"||content==='""'||content==="''")){
      element.removeAttribute(attribute);continue;
     }
-    element.removeAttribute(attribute);
-    const basePseudoStyle=window.getComputedStyle(element,pseudo);
+    const hadMarker=element.hasAttribute(attribute);
+    if(hadMarker)element.removeAttribute(attribute);
+    const basePseudoStyle=hadMarker?window.getComputedStyle(element,pseudo):initialPseudoStyle;
     updateThemeContrastMarker(element,attribute,basePseudoStyle.color,themePseudoBackgroundSamples(element,pseudo,cache),basePseudoStyle.opacity);
    }catch(_){element.removeAttribute(attribute);}
   }
