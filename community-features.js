@@ -452,7 +452,7 @@ function enableThemeContrastGuard(scanImmediately=false){
   themeContrastPendingRoots.clear();
   scanThemeContrastSubtree(document.body);
   themeContrastLastScanAt=Date.now();
- }else{
+ }else if(!initialThemeHydrationPending){
   scheduleThemeContrastScan(document.body);
  }
 }
