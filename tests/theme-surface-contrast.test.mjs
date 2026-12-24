@@ -43,6 +43,8 @@ test("the live guard checks rendered text, pseudo-elements, native controls and 
     assert.match(js, /function scanThemeContrastSubtree\(root\)/);
     assert.match(js, /function themeBackgroundSamplesForElement\(element,cache\)/);
     assert.match(js, /function enableThemeContrastGuard\(scanImmediately=false\)/);
+    assert.ok(js.includes("}else if(!initialThemeHydrationPending){"));
+    assert.ok(js.includes('enableThemeContrastGuard(true);'));
     assert.match(js, /new MutationObserver\(/);
     assert.match(js, /attributeFilter:\["class","style","hidden","aria-hidden","aria-pressed","aria-selected","aria-expanded","disabled","open","data-state","data-active"\]/);
     assert.ok(js.includes('["::before","::after","::placeholder"]'));
