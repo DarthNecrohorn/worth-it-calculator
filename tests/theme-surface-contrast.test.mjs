@@ -206,6 +206,7 @@ test("the stylesheet can preserve inherited text, pseudo-element and SVG foregro
     assert.match(systemCss, /data-wt-auto-contrast="preserve"[^}]*color:\s*var\(--wt-auto-contrast-original-text\)/);
     assert.match(systemCss, /data-wt-auto-contrast-before="preserve"[^}]*color:\s*var\(--wt-auto-contrast-original-before\)/);
     assert.match(systemCss, /data-wt-auto-contrast-after="preserve"[^}]*color:\s*var\(--wt-auto-contrast-original-after\)/);
+    assert.match(systemCss, /data-wt-auto-contrast-placeholder="preserve"[^}]*color:\s*var\(--wt-auto-contrast-original-placeholder\)/);
     assert.match(systemCss, /data-wt-auto-contrast-fill="preserve"[^}]*fill:\s*var\(--wt-auto-contrast-original-fill\)/);
     assert.match(systemCss, /data-wt-auto-contrast-stroke="preserve"[^}]*stroke:\s*var\(--wt-auto-contrast-original-stroke\)/);
     assert.match(js, /function clearThemeContrastMarker\(element,attribute\)/);
