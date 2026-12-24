@@ -204,6 +204,37 @@ create trigger worth_it_user_theme_library_guard_write
     before insert or update on public.worth_it_user_theme_library
     for each row execute function private.worth_it_guard_theme_library_write();
 
+-- Securely remove the caller's legacy single-theme row.
+-- The Premium-only SELECT policy intentionally hides this row after expiry,
+-- so a narrowly scoped SECURITY DEFINER RPC is required for account reset.
+create or replace function public.delete_worth_it_custom_theme()
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $theme_delete$
+declare
+    v_user_id uuid := auth.uid();
+    v_deleted integer := 0;
+begin
+    if v_user_id is null then
+        raise exception 'Authentication required' using errcode = '28000';
+    end if;
+
+    delete from public.worth_it_user_themes
+     where user_id = v_user_id;
+    get diagnostics v_deleted = row_count;
+
+    return pg_catalog.jsonb_build_object(
+        'success', true,
+        'deleted', v_deleted
+    );
+end;
+$theme_delete$;
+
+revoke all on function public.delete_worth_it_custom_theme() from public, anon;
+grant execute on function public.delete_worth_it_custom_theme() to authenticated;
+
 create or replace function public.save_worth_it_theme_library(p_theme jsonb)
 returns jsonb
 language plpgsql
