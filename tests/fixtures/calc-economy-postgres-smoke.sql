@@ -156,6 +156,7 @@ do $$
 declare
     v_denied boolean := false;
     v_rows integer := 0;
+    v_result jsonb;
 begin
     begin
         insert into public.worth_it_user_themes(user_id,theme_name,primary_color)
@@ -186,7 +187,6 @@ begin
     v_result := public.delete_worth_it_custom_theme();
     if v_result ->> 'success' <> 'true' or (v_result ->> 'deleted')::integer <> 1 then
         raise exception 'The secure reset RPC did not confirm removal of the caller legacy custom theme: %',v_result;
-    end if;
     end if;
 end
 $$;
