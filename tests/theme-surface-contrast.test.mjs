@@ -45,11 +45,12 @@ test("the live guard checks rendered text, pseudo-elements, native controls and 
     assert.match(js, /function enableThemeContrastGuard\(scanImmediately=false\)/);
     assert.match(js, /new MutationObserver\(/);
     assert.match(js, /attributeFilter:\["class","style","hidden","aria-hidden","aria-pressed","aria-selected","aria-expanded","disabled","open","data-state","data-active"\]/);
-    assert.ok(js.includes('["::before","::after"]'));
+    assert.ok(js.includes('["::before","::after","::placeholder"]'));
     assert.ok(js.includes("svg path,svg circle,svg rect,svg line,svg polyline,svg polygon,svg ellipse"));
     assert.match(js, /if\(customThemeActive\)enableThemeContrastGuard\(initialThemeHydrationPending\)/);
     assert.match(js, /else disableThemeContrastGuard\(\)/);
     assert.match(systemCss, /data-wt-auto-contrast="light"/);
+    assert.match(systemCss, /data-wt-auto-contrast-placeholder="light"/);
     assert.match(systemCss, /data-wt-auto-contrast-fill="light"/);
     assert.match(systemCss, /data-wt-auto-contrast-stroke="dark"/);
 });
