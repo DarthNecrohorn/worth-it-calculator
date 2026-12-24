@@ -155,3 +155,16 @@ test("switching accounts clears the previous user's theme library before wallet 
     assert.ok(authListener.indexOf("resetThemeLibraryAccessForAccountSwitch(nextUserId)") < authListener.indexOf("setTimeout("),
         "private rows are cleared synchronously before asynchronous session refresh");
 });
+
+test("unverified sessions hide cached library rows and block deletion", () => {
+    const session = js.match(/if\(!sessionResolved\)\s*\{([\s\S]*?)\n  \}/)?.[1] || "";
+    assert.ok(session, "session-verification failure branch exists");
+    assert.ok(session.indexOf("++themeLibraryRequest") < session.indexOf("themeLibraryItems=[]"));
+    assert.ok(session.includes("themeEntitlementResolved=false"));
+    assert.ok(session.includes("renderThemeLibrary()"));
+
+    const remove = js.match(/async function deleteThemeLibraryItem\(id\)\s*\{([\s\S]*?)\n\}/)?.[1] || "";
+    const gate = remove.indexOf("if(!themeEntitlementResolved||!themeEntitled)");
+    const deletion = remove.indexOf('.from("worth_it_user_theme_library").delete()');
+    assert.ok(gate >= 0 && deletion > gate, "deletion must fail closed before reaching the database");
+});
