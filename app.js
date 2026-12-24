@@ -3641,6 +3641,60 @@ function showHomeKeepNavigationOpen() {
 }
 window.showHomeKeepNavigationOpen = showHomeKeepNavigationOpen;
 
+/* A short-lived flag enables animation only for a direct Home-rail tap.
+   Opening/closing the hamburger cancels it, so the Home row never visibly
+   slides away after the drawer closes. */
+function setHomeRailTransition(active) {
+    const root = document.documentElement;
+    const timerKey = "__worthItHomeRailTransitionTimer";
+
+    if (window[timerKey]) {
+        window.clearTimeout(window[timerKey]);
+        window[timerKey] = 0;
+    }
+
+    if (!active) {
+        delete root.dataset.homeRailTransition;
+        return;
+    }
+
+    root.dataset.homeRailTransition = "true";
+    window[timerKey] = window.setTimeout(() => {
+        delete root.dataset.homeRailTransition;
+        window[timerKey] = 0;
+    }, 260);
+}
+
+/* The mobile Home rail can be collapsed without changing the hamburger's
+   independent open/close state. The drawer temporarily reveals Home, while
+   this preference remains untouched so closing the drawer restores it. */
+function setHomeRailCollapsed(collapsed) {
+    const root = document.documentElement;
+    const isCollapsed = Boolean(collapsed);
+    root.dataset.homeRailCollapsed = String(isCollapsed);
+
+    const toggle = document.getElementById("navHomeRailToggle");
+    if (!toggle) return;
+
+    const label = isCollapsed ? "Show Home button" : "Hide Home button";
+    toggle.setAttribute("aria-expanded", String(!isCollapsed));
+    toggle.setAttribute("aria-label", label);
+    toggle.setAttribute("title", label);
+
+    const icon = toggle.querySelector("[data-home-rail-toggle-icon]");
+    if (icon) icon.textContent = isCollapsed ? "›" : "‹";
+}
+
+function toggleHomeRail() {
+    const root = document.documentElement;
+    const isCollapsed = root.dataset.homeRailCollapsed === "true";
+    setHomeRailTransition(true);
+    setHomeRailCollapsed(!isCollapsed);
+    return false;
+}
+window.toggleHomeRail = toggleHomeRail;
+
+
 
 function showCategory(category) {
     showHome();
@@ -3772,6 +3826,7 @@ function closeNavMenuUnlessPreserved(navLinks) {
      * explicitly opened it. The hamburger button remains the close control.
      */
     if (navLinks.classList.contains("open") && navLinks.dataset.preserveOpen === "true") return;
+    setHomeRailTransition(false);
     navLinks.classList.remove("open");
     delete navLinks.dataset.preserveOpen;
     navLinks.setAttribute("aria-hidden", "true");
@@ -3785,6 +3840,7 @@ function closeNavMenuUnlessPreserved(navLinks) {
 function toggleMenu() {
     const navLinks = document.getElementById("navLinks");
     if (!navLinks) return;
+    setHomeRailTransition(false);
     const isOpen = navLinks.classList.toggle("open");
     if (isOpen) navLinks.dataset.preserveOpen = "true";
     else delete navLinks.dataset.preserveOpen;
@@ -3801,6 +3857,7 @@ window.toggleMenu = toggleMenu;
 
 function dismissNavMenuFromOutside(navLinks) {
     if (!navLinks) return;
+    setHomeRailTransition(false);
     navLinks.classList.remove("open");
     delete navLinks.dataset.preserveOpen;
     navLinks.setAttribute("aria-hidden", "true");

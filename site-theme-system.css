@@ -2302,6 +2302,276 @@ html[data-worth-it-custom-theme][data-worth-it-focus-appearance="prominent"] bod
 }
 
 
+/* Mobile Home rail toggle. Keep the small control transparent and palette-aware,
+   and avoid animated focus/active halos on touch interactions. */
+.nav-home-rail-toggle {
+    display: none !important;
+}
+
+@media (max-width: 700px) {
+    html:not([data-home-rail-transition="true"]) #navHomeButton {
+        transition: none !important;
+    }
+
+    html[data-home-rail-transition="true"] #navHomeButton {
+        transition: transform .22s ease !important;
+    }
+
+    #navHomeRailToggle {
+        position: fixed !important;
+        z-index: 50002 !important;
+        top: calc(var(--worth-it-home-rail-top) + var(--worth-it-home-row-height) + 2px) !important;
+        left: 14px !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        width: 44px !important;
+        min-width: 44px !important;
+        height: 34px !important;
+        min-height: 34px !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        box-sizing: border-box !important;
+        border: 1px solid color-mix(in srgb, var(--border) 72%, transparent) !important;
+        border-radius: var(--worth-it-theme-control-radius, 8px) !important;
+        background: color-mix(in srgb, var(--surface-soft, var(--card-solid, var(--bg))) 22%, transparent) !important;
+        background-color: color-mix(in srgb, var(--surface-soft, var(--card-solid, var(--bg))) 22%, transparent) !important;
+        color: var(--text) !important;
+        box-shadow: none !important;
+        -webkit-backdrop-filter: blur(3px) saturate(1.08);
+        backdrop-filter: blur(3px) saturate(1.08);
+        font: inherit !important;
+        font-size: 20px !important;
+        font-weight: 800 !important;
+        line-height: 1 !important;
+        cursor: pointer !important;
+        opacity: 1 !important;
+        visibility: visible !important;
+        transform: none !important;
+        transition: background-color .16s ease, border-color .16s ease, color .16s ease, transform .16s ease !important;
+        animation: none !important;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    #navHomeRailToggle > span {
+        display: block !important;
+        margin: -2px 0 0 !important;
+        pointer-events: none !important;
+    }
+
+    /* Keep the header buttons visually stable on touch: active/focus rings
+       are not animated through multiple browser interaction states. */
+    body .nav .nav-inner > .menu-btn,
+    body .nav .nav-inner > .menu-btn:hover,
+    body .nav .nav-inner > .menu-btn:focus,
+    body .nav .nav-inner > .menu-btn:focus-visible,
+    body .nav .nav-inner > .menu-btn:active,
+    #navHomeRailToggle,
+    #navHomeRailToggle:hover,
+    #navHomeRailToggle:focus,
+    #navHomeRailToggle:focus-visible,
+    #navHomeRailToggle:active {
+        animation: none !important;
+        transition-property: background-color, border-color, color, transform !important;
+    }
+
+    body .nav .nav-inner > .menu-btn:active,
+    #navHomeRailToggle:active,
+    body .nav .nav-inner > .menu-btn:focus:not(:focus-visible),
+    #navHomeRailToggle:focus:not(:focus-visible) {
+        box-shadow: none !important;
+        outline: none !important;
+    }
+
+    body .nav .nav-inner > .menu-btn:focus-visible,
+    #navHomeRailToggle:focus-visible {
+        outline: 2px solid var(--worth-it-hover-glow, var(--primary)) !important;
+        outline-offset: 2px !important;
+        box-shadow: none !important;
+    }
+
+    /* On pointer devices, hover is a single steady state; no box-shadow
+       interpolation is used, which prevents the repeated glow/pulse. */
+    @media (hover: hover) and (pointer: fine) {
+        body .nav .nav-inner > .menu-btn:hover:not(:active):not(:focus-visible),
+        #navHomeRailToggle:hover:not(:active):not(:focus-visible) {
+            border-color: var(--worth-it-hover-glow, var(--primary)) !important;
+            box-shadow: 0 0 0 1px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary)) 26%, transparent) !important;
+        }
+    }
+
+    @media (hover: none), (pointer: coarse) {
+        body .nav .nav-inner > .menu-btn:hover,
+        #navHomeRailToggle:hover {
+            box-shadow: none !important;
+        }
+    }
+
+    html[data-home-rail-collapsed="true"]:not(:has(#navLinks.open)) #navHomeButton {
+        transform: translate3d(-100%, 0, 0) !important;
+    }
+
+    /* The menu-open Home row remains visible exactly as before. The horizontal
+       toggle is hidden while the drawer is open and reappears below Home after
+       close; hamburger changes never animate the Home rail itself. */
+    body:has(#navLinks.open) #navHomeButton {
+        transform: translate3d(0, 0, 0) !important;
+    }
+
+    body:has(#navLinks.open) #navHomeRailToggle,
+    body.worth-it-chat-open #navHomeRailToggle {
+        display: none !important;
+    }
+}
+
+/* Custom Themes: follow the live palette, selected button style, radius,
+   border thickness, hover mode, focus appearance and animation preset. */
+html[data-worth-it-custom-theme] #navHomeRailToggle {
+    font-family: var(--worth-it-theme-body-font-family, var(--worth-it-theme-font-family, inherit)) !important;
+    color: var(--worth-it-theme-card-text, var(--text)) !important;
+    border-radius: var(--worth-it-theme-control-radius, 8px) !important;
+    border-color: color-mix(in srgb, var(--border) 72%, transparent) !important;
+    background: color-mix(in srgb, var(--surface-soft, var(--card-solid, var(--bg))) 22%, transparent) !important;
+    background-color: color-mix(in srgb, var(--surface-soft, var(--card-solid, var(--bg))) 22%, transparent) !important;
+}
+html[data-worth-it-custom-theme][data-worth-it-button-style="solid"] #navHomeRailToggle {
+    color: var(--worth-it-primary-foreground, var(--text)) !important;
+    border-color: color-mix(in srgb, var(--worth-it-button-primary-background, var(--primary)) 58%, transparent) !important;
+    background: color-mix(in srgb, var(--worth-it-button-primary-background, var(--primary)) 17%, transparent) !important;
+    background-color: color-mix(in srgb, var(--worth-it-button-primary-background, var(--primary)) 17%, transparent) !important;
+}
+html[data-worth-it-custom-theme][data-worth-it-button-style="outline"] #navHomeRailToggle {
+    color: var(--worth-it-primary-readable, var(--text)) !important;
+    border-color: var(--primary) !important;
+    background: transparent !important;
+    background-color: transparent !important;
+}
+html[data-worth-it-custom-theme][data-worth-it-button-style="gradient"] #navHomeRailToggle {
+    color: var(--worth-it-gradient-foreground, var(--text)) !important;
+    border-color: color-mix(in srgb, var(--primary) 62%, transparent) !important;
+    background: color-mix(in srgb, var(--primary) 16%, transparent) !important;
+    background-color: color-mix(in srgb, var(--primary) 16%, transparent) !important;
+}
+html[data-worth-it-custom-theme][data-worth-it-border-thickness="thin"] #navHomeRailToggle,
+html[data-worth-it-custom-theme][data-worth-it-border-thickness="normal"] #navHomeRailToggle {
+    border-width: 1px !important;
+}
+html[data-worth-it-custom-theme][data-worth-it-border-thickness="thick"] #navHomeRailToggle {
+    border-width: 2px !important;
+}
+
+/* Hover modes only apply to a real pointer hover; keyboard focus uses its
+   separate Focus Appearance setting and touch presses do not pulse. */
+@media (hover: hover) and (pointer: fine) {
+    html[data-worth-it-custom-theme][data-worth-it-hover-effect="glow"] #navHomeRailToggle:hover:not(:active):not(:focus-visible) {
+        border-color: var(--worth-it-hover-glow, var(--primary)) !important;
+        box-shadow:
+            0 0 0 1px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary)) 52%, transparent),
+            0 0 14px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary)) 30%, transparent) !important;
+    }
+    html[data-worth-it-custom-theme][data-worth-it-hover-effect="lift"] #navHomeRailToggle:hover:not(:active):not(:focus-visible) {
+        transform: translateY(-1px) !important;
+    }
+    html[data-worth-it-custom-theme][data-worth-it-hover-effect="none"] #navHomeRailToggle:hover:not(:active):not(:focus-visible) {
+        transform: none !important;
+        box-shadow: none !important;
+    }
+}
+
+html[data-worth-it-custom-theme][data-worth-it-focus-appearance="subtle"] body .nav .nav-inner > .menu-btn:focus-visible,
+html[data-worth-it-custom-theme][data-worth-it-focus-appearance="subtle"] #navHomeRailToggle:focus-visible {
+    outline-width: 1px !important;
+    outline-offset: 2px !important;
+    box-shadow: none !important;
+}
+html[data-worth-it-custom-theme][data-worth-it-focus-appearance="standard"] body .nav .nav-inner > .menu-btn:focus-visible,
+html[data-worth-it-custom-theme][data-worth-it-focus-appearance="standard"] #navHomeRailToggle:focus-visible {
+    outline-width: 2px !important;
+    outline-offset: 2px !important;
+    box-shadow: none !important;
+}
+html[data-worth-it-custom-theme][data-worth-it-focus-appearance="prominent"] body .nav .nav-inner > .menu-btn:focus-visible,
+html[data-worth-it-custom-theme][data-worth-it-focus-appearance="prominent"] #navHomeRailToggle:focus-visible {
+    outline-width: 3px !important;
+    outline-offset: 2px !important;
+    box-shadow: none !important;
+}
+
+/* Custom Theme button animation presets affect colour/position only, never the
+   focus/hover halo; this keeps the frame stable while still respecting timing. */
+html[data-worth-it-custom-theme][data-worth-it-button-animation="none"] body .nav .nav-inner > .menu-btn,
+html[data-worth-it-custom-theme][data-worth-it-button-animation="none"] #navHomeRailToggle {
+    transition: none !important;
+}
+html[data-worth-it-custom-theme][data-worth-it-button-animation="subtle"] body .nav .nav-inner > .menu-btn,
+html[data-worth-it-custom-theme][data-worth-it-button-animation="subtle"] #navHomeRailToggle {
+    transition: background-color .18s ease, border-color .18s ease, color .18s ease, transform .18s ease !important;
+}
+html[data-worth-it-custom-theme][data-worth-it-button-animation="smooth"] body .nav .nav-inner > .menu-btn,
+html[data-worth-it-custom-theme][data-worth-it-button-animation="smooth"] #navHomeRailToggle {
+    transition: background-color .32s ease, border-color .32s ease, color .32s ease, transform .32s ease !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #navHomeButton,
+    #navHomeRailToggle,
+    body .nav .nav-inner > .menu-btn {
+        transition: none !important;
+        animation: none !important;
+    }
+}
+
+
+/* Final high-specificity guard against the shared button glow system. The
+   generic site-wide glow selector deliberately carries :not(#navHomeButton)
+   for weight, so these nav overrides match that specificity on touch devices. */
+@media (max-width: 700px) {
+    html:not([data-worth-it-custom-theme]) body .nav .nav-inner > .menu-btn:is(:active, :focus-visible):not(#navHomeButton),
+    html:not([data-worth-it-custom-theme]) #navHomeRailToggle:is(:active, :focus-visible):not(#navHomeButton),
+    html[data-worth-it-custom-theme] body .nav .nav-inner > .menu-btn:is(:active, :focus-visible):not(#navHomeButton),
+    html[data-worth-it-custom-theme] #navHomeRailToggle:is(:active, :focus-visible):not(#navHomeButton) {
+        box-shadow: none !important;
+        animation: none !important;
+    }
+
+    html:not([data-worth-it-custom-theme]) body .nav .nav-inner > .menu-btn:focus-visible:not(#navHomeButton),
+    html:not([data-worth-it-custom-theme]) #navHomeRailToggle:focus-visible:not(#navHomeButton),
+    html[data-worth-it-custom-theme] body .nav .nav-inner > .menu-btn:focus-visible:not(#navHomeButton),
+    html[data-worth-it-custom-theme] #navHomeRailToggle:focus-visible:not(#navHomeButton) {
+        outline: 2px solid var(--worth-it-hover-glow, var(--primary)) !important;
+        outline-offset: 2px !important;
+        box-shadow: none !important;
+    }
+
+    @media (hover: none), (pointer: coarse) {
+        html:not([data-worth-it-custom-theme]) body .nav .nav-inner > .menu-btn:hover:not(#navHomeButton),
+        html:not([data-worth-it-custom-theme]) #navHomeRailToggle:hover:not(#navHomeButton),
+        html[data-worth-it-custom-theme] body .nav .nav-inner > .menu-btn:hover:not(#navHomeButton),
+        html[data-worth-it-custom-theme] #navHomeRailToggle:hover:not(#navHomeButton) {
+            box-shadow: none !important;
+        }
+    }
+}
+
+
+/* Preserve the user's selected Custom Theme Focus Appearance after the
+   high-specificity shared-glow guard above. */
+@media (max-width: 700px) {
+    html[data-worth-it-custom-theme][data-worth-it-focus-appearance="subtle"] body .nav .nav-inner > .menu-btn:focus-visible:not(#navHomeButton),
+    html[data-worth-it-custom-theme][data-worth-it-focus-appearance="subtle"] #navHomeRailToggle:focus-visible:not(#navHomeButton) {
+        outline-width: 1px !important;
+    }
+    html[data-worth-it-custom-theme][data-worth-it-focus-appearance="standard"] body .nav .nav-inner > .menu-btn:focus-visible:not(#navHomeButton),
+    html[data-worth-it-custom-theme][data-worth-it-focus-appearance="standard"] #navHomeRailToggle:focus-visible:not(#navHomeButton) {
+        outline-width: 2px !important;
+    }
+    html[data-worth-it-custom-theme][data-worth-it-focus-appearance="prominent"] body .nav .nav-inner > .menu-btn:focus-visible:not(#navHomeButton),
+    html[data-worth-it-custom-theme][data-worth-it-focus-appearance="prominent"] #navHomeRailToggle:focus-visible:not(#navHomeButton) {
+        outline-width: 3px !important;
+    }
+}
+
+
 /* Final ID-specific anchor guard: the shared glow rules above must never
    displace the centred Chat "Travel back to present" shortcut. */
 #worthItChatTravelPresentBtn:not([disabled]):hover,
@@ -2364,3 +2634,5 @@ html[data-worth-it-custom-theme] body .worth-it-chat-sidebar-search input::place
 html[data-worth-it-custom-theme] body .worth-it-chat-sidebar-search>span{
     color:var(--muted) !important;
 }
+
+
