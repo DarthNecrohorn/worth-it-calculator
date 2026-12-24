@@ -57,6 +57,7 @@
     }
 
     function applyCachedThemeBootSnapshot(snapshot, expectedUserId) {
+        if (!snapshot || snapshot.version !== 1 || snapshot.userId !== expectedUserId) return false;
         // The paint snapshot and saved theme are written separately. Never flash
         // an older palette if a refresh catches an interrupted or stale cache write.
         let cachedTheme = null;
@@ -67,7 +68,6 @@
             !cachedTheme || typeof cachedTheme !== "object" ||
             Object.keys(snapshot.theme).length !== Object.keys(cachedTheme).length ||
             Object.keys(snapshot.theme).some(key => snapshot.theme[key] !== cachedTheme[key])) return false;
-        if (!snapshot || snapshot.version !== 1 || snapshot.userId !== expectedUserId) return false;
         const plan = String(snapshot.plan || "");
         const expiresAt = Date.parse(String(snapshot.expiresAt || ""));
         const hasAccess = snapshot.owner === true ||
