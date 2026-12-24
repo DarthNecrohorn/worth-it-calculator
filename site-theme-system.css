@@ -2636,6 +2636,18 @@ html[data-worth-it-custom-theme] body .worth-it-chat-sidebar-search>span{
     color:var(--muted) !important;
 }
 
+
+/* A Custom Theme switch must not interpolate foreground or surface colours:
+   the contrast guard needs one stable frame to measure, then applies corrections
+   before the browser paints the updated theme. */
+html[data-wt-theme-contrast-refreshing],
+html[data-wt-theme-contrast-refreshing] body,
+html[data-wt-theme-contrast-refreshing] body *,
+html[data-wt-theme-contrast-refreshing] body *::before,
+html[data-wt-theme-contrast-refreshing] body *::after {
+    transition: none !important;
+}
+
 /* Per-element contrast guard. JavaScript flags only foregrounds that fail
    against their rendered surface; existing accessible theme colours remain untouched. */
 html[data-worth-it-custom-theme] body [data-wt-auto-contrast="light"]:not(#worth-it-contrast-priority) {
