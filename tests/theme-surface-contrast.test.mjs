@@ -124,5 +124,5 @@ test("contrast scans preserve the original foreground and never toggle correctio
     assert.doesNotMatch(js, /if\(hadMarker\)element\.removeAttribute\("data-wt-auto-contrast"\)/);
     assert.doesNotMatch(js, /if\(hadMarker\)element\.removeAttribute\(attribute\)/);
     assert.match(js, /themeContrastOriginals=new WeakMap\(\)/);
-    assert.match(js, /if\(!sameThemeAppearance\(activeTheme,selectedTheme\)\)themeContrastOriginals=new WeakMap\(\)/);
+    assert.match(js, /if\(!sameThemeAppearance\(activeTheme,selectedTheme\)\)\{\s*clearThemeContrastMarkers\(\);\s*themeContrastOriginals=new WeakMap\(\);/);
 });
