@@ -831,6 +831,71 @@ function exportThemeLibraryItem(id){
   setThemeLibraryStatus("Exported “"+theme.name+"” as a JSON theme file.",false);return true;
  }catch(error){setThemeLibraryStatus("The theme could not be exported in this browser.",true);return false;}
 }
+function buildThemeAiPrompt(description){
+ const brief=String(description||"").trim().slice(0,500);
+ const designBrief=brief
+  ?"User's design brief: "+JSON.stringify(brief)+". Use it as the visual direction while following every technical requirement below."
+  :"No design brief was supplied. Invent a completely original, random, polished Worth It theme with a coherent visual identity. Choose the aesthetic, palette, typography and effects yourself. Do not ask follow-up questions.";
+ return [
+  "You are an expert visual designer creating an import-ready Custom Theme for the Worth It website.",
+  designBrief,
+  "Return exactly one complete JSON object and nothing else. Do not use Markdown fences, comments, explanations, or trailing commas.",
+  "Use exactly these 28 keys, with every key present and no extra keys:",
+  "name, primary, secondary, hover, header, background, surface, surfaceAlt, text, heading, muted, link, border, fontFamily, headingStyle, bodyTextStyle, bodyStyle, fontSize, headingScale, lineHeight, corners, buttonStyle, cardStyle, buttonAnimation, hoverEffect, shadowIntensity, borderThickness, focusAppearance.",
+  "The name must be 24 characters or fewer. All 12 colour values must be uppercase six-digit HEX strings in the form #RRGGBB.",
+  "fontFamily: inter, system, arial, georgia, mono, verdana, trebuchet, palatino, garamond, tahoma.",
+  "headingStyle: modern, bold, editorial, technical, minimal, geometric, bookish, cinematic, rounded, condensed, humanist, elegant.",
+  "bodyTextStyle: neutral, humanist, editorial, geometric, technical, soft, condensed, rounded.",
+  "bodyStyle: standard, comfortable, compact. fontSize: small, default, large. headingScale: compact, balanced, large. lineHeight: tight, normal, relaxed.",
+  "corners: soft, rounded, sharp. buttonStyle: gradient, solid, outline. cardStyle: glass, solid, flat.",
+  "buttonAnimation: none, subtle, smooth. hoverEffect: none, lift, glow. shadowIntensity: none, soft, strong.",
+  "borderThickness: thin, normal, thick. focusAppearance: subtle, standard, prominent.",
+  "Create a distinctive, cohesive design rather than copying the default Worth It theme. Make primary, secondary and hover accents readable against their surfaces. Keep text, heading, muted and link colours legible on background, surface, surfaceAlt and header. Prioritize accessible contrast without making the palette dull.",
+  "At least one theme value must differ from the default Worth It theme so the file is recognized as a Custom Theme.",
+  "The result must be valid JSON that the user can save directly as a .json file and import using Worth It → Settings → Appearance & Accessibility → Custom Theme Studio → My Themes → Import JSON."
+ ].join("\n");
+}
+function setThemeAiPromptStatus(message,isError){
+ const node=$("worthItThemeAiPromptStatus");if(!node)return;
+ node.textContent=String(message||"");
+ node.classList.toggle("is-error",Boolean(isError));
+}
+async function copyThemeAiPrompt(){
+ if(!themeEntitlementResolved||!themeEntitled){
+  setThemeAiPromptStatus("Copying AI theme prompts and importing designs requires active Premium Lite or Premium access.",true);
+  window.openWorthItThemeUpgrade?.();
+  return false;
+ }
+ const prompt=buildThemeAiPrompt($("worthItThemeAiDescription")?.value||"");
+ const button=$("worthItThemeCopyAiPromptButton");
+ if(button)button.disabled=true;
+ try{
+  if(window.navigator?.clipboard?.writeText){
+   await window.navigator.clipboard.writeText(prompt);
+  }else{
+   const field=document.createElement("textarea");
+   field.value=prompt;field.setAttribute("readonly","");
+   field.style.position="fixed";field.style.opacity="0";field.style.pointerEvents="none";
+   document.body.appendChild(field);field.select();
+   const copied=Boolean(document.execCommand&&document.execCommand("copy"));
+   field.remove();
+   if(!copied)throw new Error("Clipboard access is unavailable.");
+  }
+  const hasBrief=Boolean(String($("worthItThemeAiDescription")?.value||"").trim());
+  setThemeAiPromptStatus(hasBrief
+   ?"AI prompt copied. Paste it into your AI assistant, save the returned JSON file, then choose Import JSON."
+   :"Random-theme prompt copied. Paste it into your AI assistant, save the returned JSON file, then choose Import JSON.",false);
+  toast("AI Theme prompt copied.");
+  return true;
+ }catch(error){
+  setThemeAiPromptStatus("Could not copy automatically. Check your browser clipboard permissions and try again.",true);
+  console.warn("Could not copy the Worth It AI Theme prompt:",error);
+  return false;
+ }finally{
+  if(button)button.disabled=false;
+ }
+}
+
 function importThemeLibraryFile(file){
  if(!file)return;
  if(!themeEntitlementResolved||!themeEntitled){setThemeLibraryStatus("Importing saved themes requires active Premium Lite or Premium access.",true);window.openWorthItThemeUpgrade?.();return;}
@@ -1125,6 +1190,9 @@ async function loadThemeForSession(){
  try{
   const raw=readLocal(scopedKey(THEME_KEY,userId));
   savedTheme=raw?cleanTheme(JSON.parse(raw)):DEFAULT_THEME;
+  // Normalize legacy local records before writing the boot snapshot. This keeps
+  // the two snapshots comparable even when older themes lacked newer fields.
+  if(raw)writeLocal(scopedKey(THEME_KEY,userId),JSON.stringify(savedTheme));
   applyTheme(livePreview||savedTheme);
  }catch(_){savedTheme=DEFAULT_THEME;applyTheme(livePreview||DEFAULT_THEME);}
  try{
@@ -1796,6 +1864,7 @@ function init(){
  $("worthItThemeLibrarySaveButton")?.addEventListener("click",()=>{void saveThemeToLibrary();});
  $("worthItThemeImportButton")?.addEventListener("click",()=>{if(!themeEntitlementResolved||!themeEntitled){window.openWorthItThemeUpgrade?.();return;} $("worthItThemeImportFile")?.click();});
  $("worthItThemeImportFile")?.addEventListener("change",event=>{const file=event.target.files?.[0];if(file)importThemeLibraryFile(file);event.target.value="";});
+ $("worthItThemeCopyAiPromptButton")?.addEventListener("click",()=>{void copyThemeAiPrompt();});
  $("worthItThemeGeneratePalette")?.addEventListener("click",generateMatchingThemePalette);
  setupThemeStudioTabs();
  $("worthItThemeResetButton")?.addEventListener("click",resetCustomTheme);
