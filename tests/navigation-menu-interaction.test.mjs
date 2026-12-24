@@ -202,7 +202,7 @@ test("the mobile Home rail toggle remembers its own state independently of the h
     const rules = css.slice(css.lastIndexOf("/* Mobile Home rail toggle."));
     assert.match(rules, /@media\s*\(max-width:\s*700px\)/);
     assert.match(rules, /html\[data-home-rail-collapsed="true"\]:not\(:has\(#navLinks\.open\)\) #navHomeButton\s*\{[^}]*translate3d\(-100%,\s*0,\s*0\)/);
-    assert.match(rules, /html\[data-home-rail-collapsed="true"\]:not\(:has\(#navLinks\.open\)\) #navHomeRailToggle\s*\{[^}]*left:\s*3px !important/);
+
     assert.match(rules, /body:has\(#navLinks\.open\) #navHomeButton\s*\{[^}]*translate3d\(0,\s*0,\s*0\)/);
     assert.match(rules, /body:has\(#navLinks\.open\) #navHomeRailToggle,[\s\S]*?display:\s*none !important/);
     assert.match(rules, /body\.worth-it-chat-open #navHomeRailToggle/);
@@ -210,11 +210,13 @@ test("the mobile Home rail toggle remembers its own state independently of the h
     const menuEnd = app.indexOf("window.toggleMenu = toggleMenu;", menuStart);
     assert.ok(menuStart >= 0 && menuEnd > menuStart);
     assert.doesNotMatch(app.slice(menuStart, menuEnd), /homeRailCollapsed/, "opening or closing hamburger does not overwrite Home preference");
-    assert.match(rules, /width:\s*28px !important[\s\S]*?height:\s*50px !important/);
-    assert.match(rules, /left:\s*calc\(var\(--worth-it-home-rail-compact\) \+ 3px\) !important/);
+    assert.match(rules, /width:\s*56px !important[\s\S]*?height:\s*38px !important/);
+    assert.match(rules, /top:\s*calc\(var\(--worth-it-home-rail-top\) \+ var\(--worth-it-home-row-height\) \+ 4px\) !important/);
+    assert.match(rules, /left:\s*calc\(\(var\(--worth-it-home-rail-compact\) - 56px\) \/ 2\) !important/);
     assert.match(rules, /html:not\(\[data-home-rail-transition="true"\]\) #navHomeButton\s*\{[^}]*transition:\s*none !important/);
     assert.match(rules, /html\[data-home-rail-transition="true"\] #navHomeButton\s*\{[^}]*transition:\s*transform \.22s ease !important/);
-    assert.match(rules, /html\[data-home-rail-transition="true"\] #navHomeRailToggle\s*\{[^}]*transition:\s*left \.22s ease/);
+    assert.match(rules, /#navHomeRailToggle\s*\{[\s\S]*?width:\s*56px !important[\s\S]*?height:\s*38px !important/);
+    assert.doesNotMatch(rules, /data-home-rail-collapsed="true"\]\:not\(:has\(#navLinks\.open\)\) #navHomeRailToggle/);
     assert.match(app.slice(menuStart, menuEnd), /setHomeRailTransition\(false\)/);
     const dismissStart = app.indexOf("function dismissNavMenuFromOutside(navLinks)");
     const dismissEnd = app.indexOf("function handleNavMenuOutsidePointerDown", dismissStart);
