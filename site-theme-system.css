@@ -2652,14 +2652,6 @@ html[data-worth-it-custom-theme] body [data-wt-auto-contrast-before="dark"]::bef
 html[data-worth-it-custom-theme] body [data-wt-auto-contrast-after="dark"]::after {
     color: #000000 !important;
 }
-html[data-worth-it-custom-theme] body [data-wt-auto-contrast="light"]::placeholder {
-    color: #ffffff !important;
-    opacity: 1 !important;
-}
-html[data-worth-it-custom-theme] body [data-wt-auto-contrast="dark"]::placeholder {
-    color: #000000 !important;
-    opacity: 1 !important;
-}
 html[data-worth-it-custom-theme] body [data-wt-auto-contrast-placeholder="light"]::placeholder {
     color: #ffffff !important;
     opacity: 1 !important;
