@@ -50,6 +50,9 @@ let lastAppliedThemePresetId="";
 let themeExtraPresetsExpanded=false;
 let themeLibraryItems=[];
 let themeLibraryRequest=0;
+let themeUndoStack=[];
+let themeRedoStack=[];
+const THEME_HISTORY_LIMIT=40;
 
 const currentHost = String(window.location.hostname || "").toLowerCase();
 const COMMUNITY_PREVIEW_MODE = currentHost.endsWith(".worth-it-calculator.pages.dev") && currentHost !== "worth-it-calculator.pages.dev";
@@ -359,6 +362,10 @@ function renderThemePreview(){
  node.innerHTML='<div class="worth-it-theme-preview-nav"><span class="worth-it-theme-preview-brand"><span class="worth-it-theme-preview-mark">✓</span> Worth It</span><span class="worth-it-theme-preview-chip">LIVE '+view.toUpperCase()+' PREVIEW</span></div><div class="worth-it-theme-preview-card">'+views[view]+'</div>';
  document.querySelectorAll("[data-theme-preview-view]").forEach(button=>{const active=button.dataset.themePreviewView===view;button.setAttribute("aria-pressed",String(active));button.classList.toggle("is-active",active);});
 }
+function themeHistorySnapshot(value){return JSON.stringify(cleanTheme(value));}
+function updateThemeHistoryButtons(){const undo=$("worthItThemeUndoButton"),redo=$("worthItThemeRedoButton");if(undo)undo.disabled=themeUndoStack.length===0;if(redo)redo.disabled=themeRedoStack.length===0;}
+function recordThemeHistory(value=activeTheme){const snapshot=cleanTheme(value),last=themeUndoStack[themeUndoStack.length-1];if(last&&themeHistorySnapshot(last)===themeHistorySnapshot(snapshot))return;themeUndoStack.push(snapshot);if(themeUndoStack.length>THEME_HISTORY_LIMIT)themeUndoStack.shift();themeRedoStack=[];updateThemeHistoryButtons();}
+function renderThemeDirtyState(theme){const node=$("worthItThemeUnsavedStatus");if(!node)return;const baseline=themeEntitled?savedTheme:DEFAULT_THEME;node.hidden=themeHistorySnapshot(theme)===themeHistorySnapshot(baseline);}
 function renderThemeContrastAudit(theme){
  const host=$("worthItThemeContrastAudit");if(!host)return;
  const checks=[["Main text","text","background"],["Headings","heading","surface"],["Secondary text","muted","surface"],["Links","link","surface"]];
@@ -423,7 +430,7 @@ function setupMobileThemeAccordions(){
 function updateThemeDesigner(theme){
  const clean=cleanTheme(theme);
  THEME_COLOR_FIELDS.forEach(([id,key])=>{const input=$(id),hex=$(id+"Hex"),rgb=$(id+"Rgb");if(input&&hex&&document.activeElement!==hex)hex.value=clean[key];if(rgb)rgb.textContent="RGB "+hexRgb(clean[key]).join(", ");});
- renderRecentThemeColours();renderThemeContrastAudit(clean);renderThemeQualityCheck(clean);renderThemePreview();
+ renderRecentThemeColours();renderThemeContrastAudit(clean);renderThemeQualityCheck(clean);renderThemePreview();renderThemeDirtyState(clean);
  document.querySelectorAll("[data-theme-preset]").forEach(button=>{const preset=THEME_PRESETS.find(item=>item.id===button.dataset.themePreset);const active=Boolean(preset)&&Object.entries({...preset.theme,...(PRESET_TYPOGRAPHY[preset.id]||{})}).every(([key,value])=>clean[key]===value);button.classList.toggle("is-active",active);button.setAttribute("aria-pressed",String(active));});
  if(THEME_PRESETS.some(preset=>preset.group==="more"&&Object.entries(preset.theme).every(([key,value])=>clean[key]===value)))setMoreThemePresetsExpanded(true);
 }
@@ -455,6 +462,7 @@ function hslToHex(h,s,l){
  return "#"+rgb.map(v=>Math.round((v+m)*255).toString(16).padStart(2,"0")).join("").toUpperCase();
 }
 function generateMatchingThemePalette(){
+  recordThemeHistory(activeTheme);
  const theme=readThemeFromForm(),parts=hexToHsl(theme.primary),hue=parts[0],saturation=parts[1];
  const dark=contrastRatio("#FFFFFF",theme.background)>=contrastRatio("#000000",theme.background);
  const background=dark?"#080D1A":"#F6F8FC",surface=dark?"#141D30":"#FFFFFF";
@@ -470,15 +478,18 @@ function generateMatchingThemePalette(){
  setThemeFormValues(next);applyTheme(next);themePreviewActive=true;
  setThemeStatus("A coordinated palette was generated from your primary accent. Review the contrast checks and customize any detail before saving.",false);
 }
-function applyThemePreset(id){const preset=THEME_PRESETS.find(item=>item.id===id);if(!preset)return;lastAppliedThemePresetId=id;if(preset.group==="more")setMoreThemePresetsExpanded(true);const theme=cleanTheme({...DEFAULT_THEME,...preset.theme,...(PRESET_TYPOGRAPHY[id]||{}),name:preset.name});setThemeFormValues(theme);applyTheme(theme);themePreviewActive=true;setThemeStatus(preset.name+" preset applied with its own typography. You can still customize every setting before saving.",false);}
+function applyThemePreset(id){const preset=THEME_PRESETS.find(item=>item.id===id);if(!preset)return;recordThemeHistory(activeTheme);lastAppliedThemePresetId=id;if(preset.group==="more")setMoreThemePresetsExpanded(true);const theme=cleanTheme({...DEFAULT_THEME,...preset.theme,...(PRESET_TYPOGRAPHY[id]||{}),name:preset.name});setThemeFormValues(theme);applyTheme(theme);themePreviewActive=true;setThemeStatus(preset.name+" preset applied with its own typography. You can still customize every setting before saving.",false);}
 function resetThemeGroup(group){
+  recordThemeHistory(activeTheme);
  const current=readThemeFromForm();
  const groups={colours:THEME_COLOR_FIELDS.map(([,key])=>key),typography:["fontFamily","headingStyle","bodyTextStyle","bodyStyle","fontSize","headingScale","lineHeight"],effects:["corners","buttonStyle","cardStyle","buttonAnimation","hoverEffect","shadowIntensity","borderThickness","focusAppearance"]};
  (groups[group]||[]).forEach(key=>{current[key]=DEFAULT_THEME[key];});
  const next=cleanTheme(current);setThemeFormValues(next);applyTheme(next);themePreviewActive=true;
  setThemeStatus(group==="colours"?"Website colours restored to their Worth It defaults.":group==="typography"?"Typography settings restored to their defaults.":"Interaction and shape settings restored to their defaults.",false);
 }
-function undoThemeChanges(){const theme=themeEntitled?cleanTheme(savedTheme):DEFAULT_THEME;setThemeFormValues(theme);applyTheme(theme);themePreviewActive=false;setThemeStatus("Unsaved theme changes were discarded. "+(themeEntitled?"Your saved theme is active again.":"The default Worth It preview has been restored."),false);}
+function undoThemeChanges(){if(!themeUndoStack.length)return false;themeRedoStack.push(cleanTheme(activeTheme));const theme=themeUndoStack.pop();setThemeFormValues(theme);applyTheme(theme);themePreviewActive=true;updateThemeHistoryButtons();setThemeStatus("Undid the last theme change. Use Redo to restore it if needed.",false);return true;}
+ function redoThemeChanges(){if(!themeRedoStack.length)return false;themeUndoStack.push(cleanTheme(activeTheme));const theme=themeRedoStack.pop();setThemeFormValues(theme);applyTheme(theme);themePreviewActive=true;updateThemeHistoryButtons();setThemeStatus("Restored the change. You can still undo it.",false);return true;}
+ function fixThemeContrast(){const theme=readThemeFromForm();recordThemeHistory(activeTheme);theme.text=accessibleThemeText(theme.text,[theme.background]);theme.heading=accessibleThemeText(theme.heading,[theme.surface]);theme.muted=accessibleThemeText(theme.muted,[theme.surface,theme.surfaceAlt]);theme.link=accessibleThemeText(theme.link,[theme.surface,theme.surfaceAlt,theme.background]);theme.primary=accessibleButtonBackground(theme.primary,gradientForeground(theme.primary,theme.secondary));const fixed=cleanTheme(theme);setThemeFormValues(fixed);applyTheme(fixed);themePreviewActive=true;setThemeStatus("Contrast suggestions applied to text and accent colours. Review the four WCAG AA checks before saving.",false);}
 function applyTheme(value){
  const selectedTheme=cleanTheme(value);
  activeTheme=selectedTheme;
@@ -706,7 +717,8 @@ function renderThemeLibrary(){
  setThemeLibraryStatus(themeLibraryItems.length+" saved theme"+(themeLibraryItems.length===1?"":"s")+" · Apply, duplicate or remove a design.",false);
  themeLibraryItems.forEach(item=>{
   const card=document.createElement("article");card.className="worth-it-theme-library-card";
-  const top=document.createElement("div");top.className="worth-it-theme-library-card-top";
+  const palette=cleanTheme(item.theme_data&&typeof item.theme_data==="object"?item.theme_data:{});const swatches=document.createElement("div");swatches.className="worth-it-theme-library-swatches";[["Primary",palette.primary],["Secondary",palette.secondary],["Background",palette.background],["Surface",palette.surface]].forEach(([label,colour])=>{const swatch=document.createElement("span");swatch.className="worth-it-theme-library-swatch";swatch.style.backgroundColor=validHex(colour)?colour:"#64748B";swatch.title=label+" "+(validHex(colour)?colour:"");swatch.setAttribute("aria-label",label+" colour "+(validHex(colour)?colour:""));swatches.appendChild(swatch);});
+   const top=document.createElement("div");top.className="worth-it-theme-library-card-top";
   const info=document.createElement("div");info.className="worth-it-theme-library-card-info";
   const title=document.createElement("strong");title.textContent=String(item.theme_name||"Untitled theme");
   const date=document.createElement("small"),stamp=Date.parse(String(item.updated_at||item.created_at||""));
@@ -719,7 +731,7 @@ function renderThemeLibrary(){
   add("Duplicate",()=>{void duplicateThemeLibraryItem(item.id);});
   add("Export",()=>{exportThemeLibraryItem(item.id);});
   add("Remove",()=>{void deleteThemeLibraryItem(item.id);});
-  card.append(top,actions);host.append(card);
+  card.append(swatches,top,actions);host.append(card);
  });
 }
 async function loadThemeLibrary(userId=themeUserId){
@@ -1739,6 +1751,9 @@ function init(){
  setupThemeStudioTabs();
  $("worthItThemeResetButton")?.addEventListener("click",resetCustomTheme);
  $("worthItThemeUndoButton")?.addEventListener("click",undoThemeChanges);
+  $("worthItThemeRedoButton")?.addEventListener("click",redoThemeChanges);
+  $("worthItThemeFixContrast")?.addEventListener("click",fixThemeContrast);
+  updateThemeHistoryButtons();
  $("worthItThemeRandomPalette")?.addEventListener("click",()=>{
   const activeId=document.querySelector("[data-theme-preset].is-active")?.dataset.themePreset||lastAppliedThemePresetId;
   const choices=THEME_PRESETS.filter(item=>item.id!==activeId),next=choices[Math.floor(Math.random()*choices.length)];
