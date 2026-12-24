@@ -371,8 +371,11 @@ function scanThemeContrastSubtree(root){
    element.removeAttribute("data-wt-auto-contrast");
   }
   const pseudoCandidates=[];
-  if(element.classList?.length||element.hasAttribute("role"))pseudoCandidates.push("::before","::after");
+  if(element.classList?.length||element.hasAttribute("role")||tag==="BUTTON"||tag==="A")pseudoCandidates.push("::before","::after");
   if((tag==="INPUT"||tag==="TEXTAREA")&&element.hasAttribute("placeholder"))pseudoCandidates.push("::placeholder");
+  if(!pseudoCandidates.includes("::before"))element.removeAttribute("data-wt-auto-contrast-before");
+  if(!pseudoCandidates.includes("::after"))element.removeAttribute("data-wt-auto-contrast-after");
+  if(!pseudoCandidates.includes("::placeholder"))element.removeAttribute("data-wt-auto-contrast-placeholder");
   for(const pseudo of pseudoCandidates){
    const attribute=pseudo==="::before"?"data-wt-auto-contrast-before":pseudo==="::after"?"data-wt-auto-contrast-after":"data-wt-auto-contrast-placeholder";
    try{
@@ -453,7 +456,7 @@ function enableThemeContrastGuard(scanImmediately=false){
     }
    }
   });
-  themeContrastObserver.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeOldValue:true,attributeFilter:["class","style","hidden","aria-hidden","aria-pressed","aria-selected","aria-expanded","disabled","open","data-state","data-active"]});
+  themeContrastObserver.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeOldValue:true,attributeFilter:["class","style","hidden","aria-hidden","aria-pressed","aria-selected","aria-expanded","disabled","open","placeholder","data-state","data-active"]});
  }
  if(!themeContrastInteractionHandler){
   themeContrastInteractionHandler=event=>{
