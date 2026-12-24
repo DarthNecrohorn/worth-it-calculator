@@ -720,6 +720,7 @@ function renderThemeLibrary(){
   const add=(label,handler)=>{const button=document.createElement("button");button.type="button";button.className="settings-option";button.textContent=label;button.addEventListener("click",handler);actions.append(button);};
   add("Apply",()=>{void activateThemeLibraryItem(item.id);});
   add("Duplicate",()=>{void duplicateThemeLibraryItem(item.id);});
+  add("Export",()=>{exportThemeLibraryItem(item.id);});
   add("Remove",()=>{void deleteThemeLibraryItem(item.id);});
   card.append(top,actions);host.append(card);
  });
@@ -777,6 +778,41 @@ async function duplicateThemeLibraryItem(id){
  let suffix=2,name=(theme.name+" Copy").slice(0,24);
  while(names.has(name.toLowerCase())){const tail=" "+suffix++;name=(theme.name.slice(0,24-tail.length)+tail).slice(0,24);}
  return saveThemeToLibrary({...theme,name});
+}
+function themeFileName(name){
+ return (String(name||"worth-it-theme").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,40)||"worth-it-theme")+".json";
+}
+function exportThemeLibraryItem(id){
+ if(!themeEntitlementResolved||!themeEntitled){setThemeLibraryStatus("Exporting saved themes requires active Premium Lite or Premium access.",true);return false;}
+ const item=themeLibraryItems.find(entry=>String(entry.id)===String(id));if(!item)return false;
+ const theme=getLibraryTheme(item);
+ try{
+  const blob=new Blob([JSON.stringify(theme,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob),link=document.createElement("a");
+  link.href=url;link.download=themeFileName(theme.name);link.hidden=true;
+  document.body.appendChild(link);link.click();link.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+  setThemeLibraryStatus("Exported “"+theme.name+"” as a JSON theme file.",false);return true;
+ }catch(error){setThemeLibraryStatus("The theme could not be exported in this browser.",true);return false;}
+}
+function importThemeLibraryFile(file){
+ if(!file)return;
+ if(!themeEntitlementResolved||!themeEntitled){setThemeLibraryStatus("Importing saved themes requires active Premium Lite or Premium access.",true);window.openWorthItThemeUpgrade?.();return;}
+ if(file.size>65536){setThemeLibraryStatus("Theme files must be 64 KB or smaller.",true);return;}
+ const reader=new FileReader();
+ reader.onerror=()=>setThemeLibraryStatus("The selected theme file could not be read.",true);
+ reader.onload=()=>{
+  try{
+   const parsed=JSON.parse(String(reader.result||""));
+   if(!parsed||typeof parsed!=="object"||Array.isArray(parsed))throw new Error("Choose a valid Worth It theme JSON file.");
+   const imported=cleanTheme(parsed);
+   if(!isCustomTheme(imported))throw new Error("This file does not contain a custom Worth It theme.");
+   const names=new Set(themeLibraryItems.map(row=>String(row.theme_name||"").toLowerCase()));
+   const base=imported.name||"Imported theme";let name=base,suffix=2;
+   while(names.has(name.toLowerCase())){const tail=" "+suffix++;name=(base.slice(0,24-tail.length)+tail).slice(0,24);}
+   void saveThemeToLibrary({...imported,name});
+  }catch(error){setThemeLibraryStatus(String(error?.message||"The selected theme file is not valid."),true);}
+ };
+ reader.readAsText(file);
 }
 async function deleteThemeLibraryItem(id){
  if(!themeUserId)return false;
@@ -1003,7 +1039,7 @@ async function loadThemeForSession(){
  }catch(error){console.warn("Could not verify Premium access for Custom Themes:",error);}
  if(request!==themeRequest||themeUserId!==userId)return;
  if(!walletResolved){
-  themeEntitled=false;themeEntitlementResolved=false;updateThemeAccessUI();
+  themeEntitled=false;themeEntitlementResolved=false;savedTheme=DEFAULT_THEME;themeLibraryItems=[];updateThemeAccessUI();renderThemeLibrary();
   // Fail closed while subscription status cannot be confirmed: a cached saved
   // theme must never remain usable after expiry. A distinct, unsaved preview
   // remains temporary and is allowed only while Settings stays open.
@@ -1700,6 +1736,8 @@ function init(){
  installFavouriteFilter();
  $("worthItThemeSaveButton")?.addEventListener("click",saveCustomTheme);
  $("worthItThemeLibrarySaveButton")?.addEventListener("click",()=>{void saveThemeToLibrary();});
+ $("worthItThemeImportButton")?.addEventListener("click",()=>{if(!themeEntitlementResolved||!themeEntitled){window.openWorthItThemeUpgrade?.();return;} $("worthItThemeImportFile")?.click();});
+ $("worthItThemeImportFile")?.addEventListener("change",event=>{const file=event.target.files?.[0];if(file)importThemeLibraryFile(file);event.target.value="";});
  $("worthItThemeGeneratePalette")?.addEventListener("click",generateMatchingThemePalette);
  setupThemeStudioTabs();
  $("worthItThemeResetButton")?.addEventListener("click",resetCustomTheme);
