@@ -982,3 +982,14 @@ html[data-worth-it-custom-theme] .et-tool-page .et-diff-remove {
  .worth-it-theme-ai-prompt-footer{align-items:stretch;flex-direction:column}
  .worth-it-theme-ai-prompt-footer button{width:100%;min-height:42px}
 }
+
+.worth-it-theme-json-import{display:grid;gap:8px;padding-top:10px;border-top:1px solid var(--border);min-width:0}
+.worth-it-theme-json-import>label{color:var(--text);font-size:11px;font-weight:850}
+.worth-it-theme-json-import textarea{min-height:150px;max-height:320px;font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;font-size:11px;line-height:1.55;tab-size:2;white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto}
+.worth-it-theme-json-import .worth-it-theme-ai-prompt-footer{align-items:center}
+.worth-it-theme-json-import button{min-height:40px}
+@media(max-width:700px){
+ .worth-it-theme-json-import textarea{min-height:140px;max-height:280px;font-size:11px}
+ .worth-it-theme-json-import .worth-it-theme-ai-prompt-footer{align-items:stretch;flex-direction:column}
+ .worth-it-theme-json-import button{width:100%;min-height:44px}
+}

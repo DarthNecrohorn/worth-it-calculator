@@ -8,7 +8,10 @@ const communityCss = readFileSync(new URL("../community-features.css", import.me
 const settings = readFileSync(new URL("../settings.js", import.meta.url), "utf8");
 
 test("dark/light theme and the standard UI scale initialize before content is painted", () => {
-    assert.match(html, /root\.dataset\.theme = localStorage\.getItem\("worthItTheme"\) === "light" \? "light" : "dark"/);
+    assert.match(html, /bootThemeMode = localStorage\.getItem\("worthItTheme"\) === "light" \? "light" : "dark"/);
+    assert.match(html, /const snapshotMode = themeModeForBackground\(snapshotBackground\)/);
+    assert.match(html, /root\.dataset\.theme = bootThemeMode/);
+    assert.doesNotMatch(html, /root\.dataset\.theme = localStorage\.getItem\("worthItTheme"\)/);
     assert.match(html, /document\.documentElement\.dataset\.uiScale = "normal"/);
     assert.match(settings, /function setUIScale\(\)\s*\{[\s\S]*?setProperty\("--ui-scale", "1"\)[\s\S]*?dataset\.uiScale = "normal"/);
     assert.match(settings, /document\.documentElement\.dataset\.theme = value/);

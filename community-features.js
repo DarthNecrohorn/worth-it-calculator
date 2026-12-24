@@ -208,6 +208,11 @@ function contrastRatio(a,b){
 function contrastForeground(hex){
  return contrastRatio(hex,"#FFFFFF")>=contrastRatio(hex,"#000000")?"#FFFFFF":"#000000";
 }
+function resolveThemeBaseMode(customThemeActive,background,standardPreference){
+ return customThemeActive
+  ?(relativeLuminance(background)>=0.42?"light":"dark")
+  :(String(standardPreference||"")==="light"?"light":"dark");
+}
 function mixHex(first,second,amount){
  const a=hexRgb(first),b=hexRgb(second);
  const rgb=a.map((value,index)=>Math.round(value+(b[index]-value)*amount));
@@ -501,6 +506,9 @@ function applyTheme(value){
  // The profile banner is layered independently and styled by the final theme stylesheet.
  root.classList.remove("worth-it-profile-theme-isolated");
  const theme=selectedTheme;
+ const customThemeActive=isCustomTheme(theme);
+ const themeMode=resolveThemeBaseMode(customThemeActive,theme.background,readLocal("worthItTheme"));
+ root.dataset.theme=themeMode;
  if(isCustomTheme(theme)){
   const surfaces=[theme.background,theme.surface,theme.surfaceAlt,theme.header];
   const bodyFont={
@@ -570,7 +578,7 @@ function applyTheme(value){
   const surfaceMuted=accessibleThemeText(theme.muted,[theme.surface]);
   const softText=surfaceText;
   const softMuted=surfaceMuted;
-  root.style.setProperty("--worth-it-theme-color-scheme",relativeLuminance(theme.background)>=0.42?"light":"dark");
+  root.style.setProperty("--worth-it-theme-color-scheme",themeMode);
   root.style.setProperty("--bg",theme.background);
   root.style.setProperty("--bg2",theme.background);
   root.style.setProperty("--card-solid",theme.surface);
@@ -908,8 +916,8 @@ async function copyThemeAiPrompt(){
   }
   const hasBrief=Boolean(String($("worthItThemeAiDescription")?.value||"").trim());
   setThemeAiPromptStatus(hasBrief
-   ?"AI prompt copied. Paste it into your AI assistant, save the returned JSON file, then choose Import JSON."
-   :"Random-theme prompt copied. Paste it into your AI assistant, save the returned JSON file, then choose Import JSON.",false);
+   ?"AI prompt copied. Paste it into your AI assistant, then paste the returned JSON into the field below and choose Import pasted JSON."
+   :"Random-theme prompt copied. Paste it into your AI assistant, then paste the returned JSON into the field below and choose Import pasted JSON.",false);
   toast("AI Theme prompt copied.");
   return true;
  }catch(error){
@@ -921,30 +929,81 @@ async function copyThemeAiPrompt(){
  }
 }
 
+let themeImportInProgress=false;
+function parseThemeImportPayload(value){
+ const source=String(value||"").trim();
+ const fence=String.fromCharCode(96).repeat(3);
+ let json=source;
+ if(json.startsWith(fence)){
+  const firstLineEnd=json.indexOf("\n");
+  const lastFence=json.lastIndexOf(fence);
+  if(firstLineEnd>=0&&lastFence>firstLineEnd)json=json.slice(firstLineEnd+1,lastFence).trim();
+ }
+ return JSON.parse(json);
+}
+async function importThemeLibraryObject(parsed){
+ if(!themeEntitlementResolved||!themeEntitled){
+  setThemeLibraryStatus("Importing saved themes requires active Premium Lite or Premium access.",true);
+  window.openWorthItThemeUpgrade?.();
+  return false;
+ }
+ const importUserId=String(themeUserId||"");
+ if(!importUserId){setThemeLibraryStatus("Sign in with your Premium account before importing a theme.",true);return false;}
+ if(themeImportInProgress)throw new Error("A theme import is already in progress. Please wait for it to finish.");
+ themeImportInProgress=true;
+ try{
+  if(themeUserId!==importUserId||!themeEntitlementResolved||!themeEntitled)throw new Error("Your Premium account changed or could not be verified. Nothing was imported.");
+  if(!parsed||typeof parsed!=="object"||Array.isArray(parsed))throw new Error("Paste one complete Worth It theme JSON object.");
+  const imported=cleanTheme(parsed);
+  if(!isCustomTheme(imported))throw new Error("This JSON does not contain a custom Worth It theme.");
+  // Read independently from the UI render request counter. A newer background
+  // refresh must not make an otherwise successful import look like a failure.
+  const rows=await fetchThemeLibraryRows(importUserId);
+  if(themeUserId!==importUserId||!themeEntitlementResolved||!themeEntitled)throw new Error("Your Premium account changed or could not be verified. Nothing was imported.");
+  themeLibraryItems=rows;renderThemeLibrary();
+  const names=new Set(rows.map(row=>String(row.theme_name||"").toLowerCase()));
+  const base=imported.name||"Imported theme";let name=base,suffix=2;
+  while(names.has(name.toLowerCase())){const tail=" "+suffix++;name=(base.slice(0,24-tail.length)+tail).slice(0,24);}
+  const saved=await saveThemeToLibrary({...imported,name});
+  if(!saved)throw new Error("The theme was not imported because the account did not confirm the save. Check the My Themes status and try again.");
+  return true;
+ }finally{
+  themeImportInProgress=false;
+ }
+}
+async function importThemeLibraryText(){
+ const field=$("worthItThemeJsonText");
+ const button=$("worthItThemeImportTextButton");
+ const raw=String(field?.value||"").trim();
+ if(!raw){setThemeLibraryStatus("Paste the complete theme JSON into the field first.",true);field?.focus();return false;}
+ if(raw.length>65536){setThemeLibraryStatus("Pasted theme JSON must be 64 KB or smaller.",true);return false;}
+ let parsed;
+ try{parsed=parseThemeImportPayload(raw);}
+ catch(error){setThemeLibraryStatus("The pasted text is not valid JSON. Copy the complete JSON object and try again.",true);return false;}
+ if(button)button.disabled=true;
+ try{
+  const imported=await importThemeLibraryObject(parsed);
+  if(imported){
+   if(field)field.value="";
+   setThemeAiPromptStatus("Theme imported and verified in My Themes. Choose Apply on its card to activate it.",false);
+  }
+  return imported;
+ }catch(error){
+  setThemeLibraryStatus(String(error?.message||"The pasted theme could not be imported."),true);
+  return false;
+ }finally{
+  if(button)button.disabled=false;
+ }
+}
 function importThemeLibraryFile(file){
  if(!file)return;
- if(!themeEntitlementResolved||!themeEntitled){setThemeLibraryStatus("Importing saved themes requires active Premium Lite or Premium access.",true);window.openWorthItThemeUpgrade?.();return;}
- const importUserId=String(themeUserId||"");
- if(!importUserId){setThemeLibraryStatus("Sign in with your Premium account before importing a theme.",true);return;}
  if(file.size>65536){setThemeLibraryStatus("Theme files must be 64 KB or smaller.",true);return;}
  const reader=new FileReader();
  reader.onerror=()=>setThemeLibraryStatus("The selected theme file could not be read.",true);
  reader.onload=async()=>{
   try{
-   if(themeUserId!==importUserId||!themeEntitlementResolved||!themeEntitled)throw new Error("Your Premium account changed or could not be verified. Please select the JSON file again.");
-   const parsed=JSON.parse(String(reader.result||""));
-   if(!parsed||typeof parsed!=="object"||Array.isArray(parsed))throw new Error("Choose a valid Worth It theme JSON file.");
-   const imported=cleanTheme(parsed);
-   if(!isCustomTheme(imported))throw new Error("This file does not contain a custom Worth It theme.");
-   // Read independently from the UI render request counter. A newer background
-   // refresh must not make an otherwise successful import look like a failure.
-   const rows=await fetchThemeLibraryRows(importUserId);
-   if(themeUserId!==importUserId||!themeEntitlementResolved||!themeEntitled)throw new Error("Your Premium account changed or could not be verified. Nothing was imported.");
-   themeLibraryItems=rows;renderThemeLibrary();
-   const names=new Set(rows.map(row=>String(row.theme_name||"").toLowerCase()));
-   const base=imported.name||"Imported theme";let name=base,suffix=2;
-   while(names.has(name.toLowerCase())){const tail=" "+suffix++;name=(base.slice(0,24-tail.length)+tail).slice(0,24);}
-   await saveThemeToLibrary({...imported,name});
+   const parsed=parseThemeImportPayload(String(reader.result||""));
+   await importThemeLibraryObject(parsed);
   }catch(error){setThemeLibraryStatus(String(error?.message||"The selected theme is not valid or could not be imported."),true);}
  };
  reader.readAsText(file);
@@ -1908,6 +1967,7 @@ function init(){
  $("worthItThemeImportButton")?.addEventListener("click",()=>{if(!themeEntitlementResolved||!themeEntitled){window.openWorthItThemeUpgrade?.();return;} $("worthItThemeImportFile")?.click();});
  $("worthItThemeImportFile")?.addEventListener("change",event=>{const file=event.target.files?.[0];if(file)importThemeLibraryFile(file);event.target.value="";});
  $("worthItThemeCopyAiPromptButton")?.addEventListener("click",()=>{void copyThemeAiPrompt();});
+ $("worthItThemeImportTextButton")?.addEventListener("click",()=>{void importThemeLibraryText();});
  $("worthItThemeGeneratePalette")?.addEventListener("click",generateMatchingThemePalette);
  setupThemeStudioTabs();
  $("worthItThemeResetButton")?.addEventListener("click",resetCustomTheme);

@@ -13,7 +13,19 @@
 (function () {
     const root = document.documentElement;
     let bootBackground = "#10151f";
+    let bootThemeMode = "dark";
     let sessionUserId = "";
+
+    function themeModeForBackground(value) {
+        const hex = String(value || "").replace(/^#/, "");
+        if (!/^[0-9a-f]{6}$/i.test(hex)) return "";
+        const channels = [0, 2, 4].map(index => {
+            const channel = parseInt(hex.slice(index, index + 2), 16) / 255;
+            return channel <= 0.04045 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4);
+        });
+        const luminance = 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+        return luminance >= 0.42 ? "light" : "dark";
+    }
 
     function parseStoredSession(raw) {
         if (!raw) return null;
@@ -116,31 +128,61 @@
     }
 
     try {
-        root.dataset.theme = localStorage.getItem("worthItTheme") === "light" ? "light" : "dark";
+        bootThemeMode = localStorage.getItem("worthItTheme") === "light" ? "light" : "dark";
+        bootBackground = bootThemeMode === "light" ? "#FFFFFF" : "#070B14";
         const rememberUntil = Number(localStorage.getItem("worth_it_auth_remember_until_v1") || 0);
         const remembered = Number.isFinite(rememberUntil) && rememberUntil > Date.now();
         sessionUserId = remembered
             ? findSessionUserId(localStorage) || findSessionUserId(sessionStorage)
             : findSessionUserId(sessionStorage) || findSessionUserId(localStorage);
         if (!sessionUserId) {
-            bootBackground = root.dataset.theme === "light" ? "#FFFFFF" : "#070B14";
+            bootBackground = bootThemeMode === "light" ? "#FFFFFF" : "#070B14";
         } else {
             // Apply the last server-verified Premium theme snapshot synchronously so a
-            // returning member never sees the standard palette before the page is painted.
-            // The normal Supabase entitlement check still decides whether the page may reveal it.
+            // returning member never receives the standard Dark/Light mode as its
+            // first-paint palette. The normal Supabase entitlement check still controls
+            // whether the account can reveal or use saved-theme features.
             const resetPending = localStorage.getItem("worthItCustomThemeResetPending:v1:" + sessionUserId) === "1" || sessionStorage.getItem("worthItCustomThemeResetPending:v1:" + sessionUserId) === "1";
             const snapshot = resetPending ? null : JSON.parse(localStorage.getItem("worthItCustomThemeBoot:v1:" + sessionUserId) || "null");
-            if (!resetPending && !applyCachedThemeBootSnapshot(snapshot, sessionUserId)) {
-                const cachedTheme = JSON.parse(localStorage.getItem("worthItCustomTheme:v1:" + sessionUserId) || "null");
-                if (/^#[0-9a-f]{6}$/i.test(String(cachedTheme?.background || ""))) {
-                    bootBackground = cachedTheme.background;
+            const snapshotApplied = !resetPending && applyCachedThemeBootSnapshot(snapshot, sessionUserId);
+            if (snapshotApplied) {
+                const snapshotBackground = snapshot.theme?.background || snapshot.background;
+                const snapshotMode = themeModeForBackground(snapshotBackground);
+                if (snapshotMode) bootThemeMode = snapshotMode;
+                if (/^#[0-9a-f]{6}$/i.test(String(snapshot.background || ""))) {
+                    bootBackground = snapshot.background;
+                } else if (/^#[0-9a-f]{6}$/i.test(String(snapshotBackground || ""))) {
+                    bootBackground = snapshotBackground;
+                }
+            } else if (!resetPending) {
+                let cachedTheme = null;
+                let committedTheme = null;
+                try {
+                    cachedTheme = JSON.parse(localStorage.getItem("worthItCustomTheme:v1:" + sessionUserId) || "null");
+                } catch (_) {}
+                try {
+                    const committed = JSON.parse(localStorage.getItem("worthItCustomThemeCommit:v1:" + sessionUserId) || "null");
+                    if (committed?.theme && typeof committed.theme === "object") committedTheme = committed.theme;
+                } catch (_) {}
+                const themeForMode = committedTheme || cachedTheme || snapshot?.theme;
+                const cachedBackground = themeForMode?.background;
+                if (/^#[0-9a-f]{6}$/i.test(String(cachedBackground || ""))) {
+                    bootBackground = cachedBackground;
+                    const cachedMode = themeModeForBackground(cachedBackground);
+                    if (cachedMode) bootThemeMode = cachedMode;
                 }
             }
         }
     } catch (_) {
-        root.dataset.theme = "dark";
+        // Retain the safest standard fallback if browser storage is unavailable.
+        bootThemeMode = bootThemeMode === "light" ? "light" : "dark";
+        bootBackground = bootThemeMode === "light" ? "#FFFFFF" : "#070B14";
     }
 
+    // Assign the mode only after saved Custom Theme metadata has been inspected.
+    // For a Custom Theme this selects its matching CSS base, not the stored
+    // standard Dark/Light preference.
+    root.dataset.theme = bootThemeMode;
     root.dataset.worthItBootUserId = sessionUserId;
     root.style.setProperty("--worth-it-boot-background", bootBackground);
     root.classList.add("worth-it-initial-paint");
@@ -170,6 +212,13 @@ html.worth-it-initial-paint {
 }
 html.worth-it-initial-paint body {
     visibility: hidden !important;
+    transition: none !important;
+}
+html.worth-it-initial-paint body *,
+html.worth-it-initial-paint body *::before,
+html.worth-it-initial-paint body *::after {
+    transition: none !important;
+    animation: none !important;
 }
 html.worth-it-initial-paint::before {
     content: "";
@@ -206,7 +255,7 @@ html.worth-it-initial-paint::before {
 <link rel="stylesheet" href="everyday-tools.css?v=everyday-tools-thirty-20261214a&home-rail-mobile-toolbar-20261214a">
     <link rel="stylesheet" href="web-shop.css?v=web-shop-heading-back-20261105a&amp;mobile-wallet-grid-20261108a&amp;phone-header-position=20261108b&amp;mobile-header-grid-layout=20261109a&amp;mobile-header-offsets=20261110e&amp;mobile-heading-title-offset=20261214d">
 <link rel="stylesheet" href="feedback-admin-overlays.css?v=feedback-admin-overlays-20261030b">
-<link rel="stylesheet" href="community-features.css?v=hamburger-instant-20261105a&amp;ugc-detail-favorite=20261106a&amp;mobile-theme-density-20261116a&amp;ugc-star-center-20261116a&amp;mobile-random-palette-20261123a&amp;report-modal-layer=20261212a&amp;ai-theme-prompt=20261224a">
+<link rel="stylesheet" href="community-features.css?v=hamburger-instant-20261105a&amp;ugc-detail-favorite=20261106a&amp;mobile-theme-density-20261116a&amp;ugc-star-center-20261116a&amp;mobile-random-palette-20261123a&amp;report-modal-layer=20261212a&amp;ai-theme-prompt=20261224b&amp;theme-json-paste=20261224a">
 <link rel="stylesheet" href="ugc-calculators.css?v=opaque-community-pagination-20261104b&amp;owner-badge-emblem-20261116a&amp;rev=hide-basic-background-under-community-20261104a&amp;phone-creator-density-20261116a&amp;visibility-restore=20261105a&amp;maker-close-glyph=20261105b&amp;ugc-publish-notifications=20261105b&amp;ugc-square-cards-price=20261106b&amp;responsive-square-grid=20261106a&amp;card-stats-detail-meta=20261108a&amp;profile-ugc-card-design=20261108b&amp;catalogue-inline-tags=20261108a&amp;card-byline-lift=20261108b&amp;ugc-card-ellipsis-20261109a&amp;ugc-detail-layer-20261109a&amp;creator-discovery-header-actions=20261109a&amp;subscription-card-spacing=20261109b&amp;subscription-card-desktop=20261109a&amp;ugc-card-description-120=20261109b&amp;reaction-policy=20261110a&amp;mobile-mode-guide-drawer=20261116a&amp;ugc-description-layout-title-cooldown=20261116a&amp;profile-badge-vectors=20261116a&amp;badge-sizing=20261116a&amp;profile-favourites-square-scroll=20261213a&amp;profile-favourites-grid-v2=20261213b&amp;ugc-card-spacing-20261213a&amp;ugc-favourite-detail-layout-20261213b&amp;detail-toolbar-home-clearance=20261214a&amp;phone-card-spacing=20261214c&amp;phone-ugc-attribution-spacing=20261214d&amp;mobile-ugc-card-priority=20261218b&amp;ugc-content-fit=20261218b&amp;ugc-four-column-touch-scroll=20261219a&amp;ugc-touch-drag=20261219b&amp;profile-favourites-shared-cards=20261219a&amp;profile-favourites-phone-flow=20261219a&amp;profile-favourites-offset-reset=20261219a&amp;profile-favourites-match-catalogue-phone=20261220a">
 <link rel="stylesheet" href="weather-compact.css?v=weather-mobile-pages-theme-glow-20261214a&amp;phone-heading-home-rail-offset=20261214a">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -4150,7 +4199,15 @@ html.worth-it-initial-paint::before {
               <label for="worthItThemeAiDescription">Describe the theme you want</label>
               <textarea id="worthItThemeAiDescription" rows="3" maxlength="500" placeholder="For example: a deep-space theme with midnight navy, violet accents, subtle cyan highlights and elegant typography."></textarea>
               <div class="worth-it-theme-ai-prompt-footer"><span>Leave this blank and the AI will invent a random, original theme.</span><button type="button" class="settings-option" id="worthItThemeCopyAiPromptButton">Copy AI Prompt</button></div>
-              <p class="worth-it-theme-ai-prompt-status" id="worthItThemeAiPromptStatus" role="status" aria-live="polite">1. Describe your idea or leave it empty. 2. Copy the prompt. 3. Ask your AI assistant for the JSON file. 4. Import JSON above.</p>
+              <p class="worth-it-theme-ai-prompt-status" id="worthItThemeAiPromptStatus" role="status" aria-live="polite">1. Describe your idea or leave it empty. 2. Copy the prompt. 3. Ask your AI assistant for the JSON. 4. Paste it below and import.</p>
+              <div class="worth-it-theme-json-import">
+                <label for="worthItThemeJsonText">Paste your theme JSON</label>
+                <textarea id="worthItThemeJsonText" rows="8" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Paste the complete JSON object returned by your AI assistant here…"></textarea>
+                <div class="worth-it-theme-ai-prompt-footer">
+                  <span>You can paste plain JSON or a JSON code block. No separate file is needed.</span>
+                  <button type="button" class="settings-option" id="worthItThemeImportTextButton">Import pasted JSON</button>
+                </div>
+              </div>
             </section>
             <p class="worth-it-theme-library-status" id="worthItThemeLibraryStatus" role="status" aria-live="polite">Sign in to see themes saved to your account.</p>
             <div class="worth-it-theme-library-list" id="worthItThemeLibraryList"></div>
@@ -6780,7 +6837,7 @@ if($("carResults")){
     </section>
     
 <script src="/chat-enhancements.js?v=chat-wallpaper-collision-packed-20261030a&amp;theme-wallpaper=20261105a&auth-poll-cooldown=20261210a"></script>
-<script src="/community-features.js?v=fourth-header-theme-colour-20261104b&amp;rev=header-colour-contrast-premium-gate-20261104a&amp;profile-isolation=20261104a&amp;design-system=20261105b&amp;theme-designer=20261105a&amp;button-contrast=20261105b&amp;profile-theme-global=20261105b&amp;button-contrast-aa=20261105c&amp;ugc-detail-favorite=20261106a&amp;theme-first-paint-contrast=20261116a&amp;more-palettes-mobile-creator=20261116a&amp;theme-hydration-stability=20261116a&amp;theme-dialog-coverage=20261116a&amp;typography-mixer=20261116a&amp;persist-theme-reset=20261116a&amp;theme-boot-snapshot=20261123a&amp;theme-save-race=20261123a&amp;theme-committed-snapshot=20261123d&amp;theme-committed-snapshot=20261123d&amp;theme-remote-refresh=20261207a&amp;chat-report-entry=20261212b&amp;profile-favourites-social-toggle=20261219a&amp;ai-theme-prompt=20261224a&amp;theme-hydration-import=20261224b"></script>
+<script src="/community-features.js?v=fourth-header-theme-colour-20261104b&amp;rev=header-colour-contrast-premium-gate-20261104a&amp;profile-isolation=20261104a&amp;design-system=20261105b&amp;theme-designer=20261105a&amp;button-contrast=20261105b&amp;profile-theme-global=20261105b&amp;button-contrast-aa=20261105c&amp;ugc-detail-favorite=20261106a&amp;theme-first-paint-contrast=20261116a&amp;more-palettes-mobile-creator=20261116a&amp;theme-hydration-stability=20261116a&amp;theme-dialog-coverage=20261116a&amp;typography-mixer=20261116a&amp;persist-theme-reset=20261116a&amp;theme-boot-snapshot=20261123a&amp;theme-save-race=20261123a&amp;theme-committed-snapshot=20261123d&amp;theme-committed-snapshot=20261123d&amp;theme-remote-refresh=20261207a&amp;chat-report-entry=20261212b&amp;profile-favourites-social-toggle=20261219a&amp;ai-theme-prompt=20261224b&amp;theme-hydration-import=20261224c&amp;theme-json-paste=20261224a"></script>
 <script type="module" src="/seo-meta.js?v=seo-route-content-web-shop-isolation-20261214a"></script>
 </body>
 </html>

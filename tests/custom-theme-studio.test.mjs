@@ -72,6 +72,8 @@ test("theme library actions require verified active Premium and keep ownership s
     assert.ok(html.includes('id="worthItThemeLibrarySaveButton"'));
     assert.ok(html.includes('id="worthItThemeImportButton"'));
     assert.ok(html.includes('id="worthItThemeImportFile"'));
+    assert.ok(html.includes('id="worthItThemeJsonText"'));
+    assert.ok(html.includes('id="worthItThemeImportTextButton"'));
     for (const fn of [
         "function loadThemeLibrary", "function saveThemeToLibrary", "function activateThemeLibraryItem",
         "function duplicateThemeLibraryItem", "function exportThemeLibraryItem",
@@ -174,4 +176,14 @@ test("unverified sessions hide cached library rows and block deletion", () => {
     const gate = remove.indexOf("if(!themeEntitlementResolved||!themeEntitled)");
     const deletion = remove.indexOf('.from("worth_it_user_theme_library").delete()');
     assert.ok(gate >= 0 && deletion > gate, "deletion must fail closed before reaching the database");
+});
+
+test("the pasted JSON editor is compact, readable and responsive inside My Themes", () => {
+    assert.ok(html.includes("Paste your theme JSON"));
+    assert.ok(html.includes("No separate file is needed."));
+    assert.ok(js.includes("async function importThemeLibraryText()"));
+    assert.ok(js.includes("async function importThemeLibraryObject(parsed)"));
+    assert.ok(css.includes(".worth-it-theme-json-import"));
+    assert.ok(css.includes("font-family:ui-monospace"));
+    assert.ok(css.includes("@media(max-width:700px)"));
 });

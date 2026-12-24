@@ -24,6 +24,17 @@ on conflict (user_id) do update set
     premium_plan = excluded.premium_plan,
     premium_expires_at = excluded.premium_expires_at;
 
+-- A separate full Premium member verifies the same entitlement path for Premium.
+insert into auth.users(id,email)
+values ('77777777-7777-4777-8777-777777777777','full-premium@example.test')
+on conflict (id) do update set email = excluded.email;
+
+insert into private.worth_it_calc_wallets(user_id,premium_plan,premium_expires_at)
+values ('77777777-7777-4777-8777-777777777777','premium',now()+interval '30 days')
+on conflict (user_id) do update set
+    premium_plan = excluded.premium_plan,
+    premium_expires_at = excluded.premium_expires_at;
+
 set local role authenticated;
 
 -- The previously saved active theme is copied into My Themes exactly once.
@@ -173,7 +184,39 @@ begin
 end;
 $rpc_library_path$;
 
--- Fill a second Premium account through direct table INSERTs, not the RPC.
+-- Full Premium receives the same write access while its own subscription is active.
+select set_config('request.jwt.claim.sub','77777777-7777-4777-8777-777777777777',true);
+select set_config('request.jwt.claims','{"email":"full-premium@example.test"}',true);
+
+do $full_premium_access$
+declare
+    v_result jsonb;
+    v_count integer;
+begin
+    v_result := public.save_worth_it_theme_library(
+        pg_catalog.jsonb_build_object(
+            'name','Full Premium Theme',
+            'primary','#112233',
+            'secondary','#223344',
+            'hover','#334455',
+            'header','#445566',
+            'background','#080D1A'
+        )
+    );
+    if v_result ->> 'theme_name' <> 'Full Premium Theme'
+       or nullif(v_result ->> 'id','') is null then
+        raise exception 'An active Premium account could not save a theme: %',v_result;
+    end if;
+    select count(*)::integer into v_count
+      from public.worth_it_user_theme_library
+     where user_id = auth.uid() and theme_name = 'Full Premium Theme';
+    if v_count <> 1 then
+        raise exception 'The active Premium theme was not independently readable.';
+    end if;
+end;
+$full_premium_access$;
+
+-- Fill a second Premium Lite account through direct table INSERTs, not the RPC.
 -- The trigger must enforce the same cap for every exposed write path.
 select set_config('request.jwt.claim.sub','33333333-3333-4333-8333-333333333333',true);
 select set_config('request.jwt.claims','{"email":"premium@example.test"}',true);
@@ -402,6 +445,45 @@ begin
 end;
 $expired_lock$;
 
+-- Full Premium is also locked immediately after its recorded expiry.
+reset role;
+update private.worth_it_calc_wallets
+   set premium_expires_at = now() - interval '1 second'
+ where user_id = '77777777-7777-4777-8777-777777777777';
+set local role authenticated;
+select set_config('request.jwt.claim.sub','77777777-7777-4777-8777-777777777777',true);
+select set_config('request.jwt.claims','{"email":"full-premium@example.test"}',true);
+
+do $expired_full_premium_lock$
+declare
+    v_count integer;
+    v_blocked boolean := false;
+begin
+    select count(*)::integer into v_count
+      from public.worth_it_user_theme_library;
+    if v_count <> 0 then
+        raise exception 'An expired Premium account can still read its saved library.';
+    end if;
+
+    begin
+        perform public.save_worth_it_theme_library(
+            pg_catalog.jsonb_build_object(
+                'name','Expired Full Premium Theme',
+                'primary','#112233',
+                'secondary','#223344',
+                'hover','#334455',
+                'header','#445566'
+            )
+        );
+    exception when sqlstate '42501' then
+        v_blocked := true;
+    end;
+    if not v_blocked then
+        raise exception 'An expired Premium account called the save RPC successfully.';
+    end if;
+end;
+$expired_full_premium_lock$;
+
 -- The owner keeps permanent access without relying on a Premium wallet row.
 select set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',true);
 select set_config('request.jwt.claims','{"email":"pedjasebez3545@gmail.com"}',true);
@@ -448,5 +530,18 @@ begin
     end if;
 end;
 $retained_rows$;
+
+do $retained_full_premium_rows$
+declare
+    v_count integer;
+begin
+    select count(*)::integer into v_count
+      from public.worth_it_user_theme_library
+     where user_id = '77777777-7777-4777-8777-777777777777';
+    if v_count <> 1 then
+        raise exception 'Expired Premium theme was deleted instead of locked; rows=%',v_count;
+    end if;
+end;
+$retained_full_premium_rows$;
 
 rollback;

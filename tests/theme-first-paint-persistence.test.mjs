@@ -6,6 +6,8 @@ import { readFileSync } from "node:fs";
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const community = readFileSync(new URL("../community-features.js", import.meta.url), "utf8");
 const settings = readFileSync(new URL("../settings.js", import.meta.url), "utf8");
+const themePremiumGate = readFileSync(new URL("../supabase/worth-it-community-theme-premium-gate.sql", import.meta.url), "utf8");
+const themeLibraryMigration = readFileSync(new URL("../supabase/worth-it-community-theme-library.sql", import.meta.url), "utf8");
 
 test("a returning Premium member's saved theme is applied synchronously before first paint", () => {
     const start = html.indexOf("function applyCachedThemeBootSnapshot");
@@ -142,7 +144,9 @@ test("theme script cache key changes for the confirmed-save and unconditional-re
 test("first paint does not reveal a cached Custom Theme while its account reset is pending", () => {
     assert.match(html, /const resetPending = localStorage\.getItem\("worthItCustomThemeResetPending:v1:" \+ sessionUserId\) === "1"/);
     assert.match(html, /const snapshot = resetPending \? null/);
-    assert.match(html, /if \(!resetPending && !applyCachedThemeBootSnapshot/);
+    assert.match(html, /const snapshotApplied = !resetPending && applyCachedThemeBootSnapshot\(snapshot, sessionUserId\)/);
+    assert.match(html, /root\.dataset\.theme = bootThemeMode/);
+    assert.ok(html.indexOf("root.dataset.theme = bootThemeMode") > html.indexOf("applyCachedThemeBootSnapshot"));
 });
 
 
@@ -262,7 +266,7 @@ test("a newer remote Custom Theme timestamp syncs across browsers, while older o
 
 
 test("the paired first-paint snapshot change refreshes the cached Custom Theme script URL", () => {
-    assert.match(html, /community-features\.js\?[^"]*ai-theme-prompt=20261224a/);
+    assert.match(html, /community-features\.js\?[^"]*ai-theme-prompt=20261224b/);
 });
 
 
@@ -316,14 +320,28 @@ test("a temporary Premium wallet lookup failure keeps the unexpired confirmed th
 });
 
 test("JSON theme import is not cancelled by a superseded library render and waits for the verified save", () => {
-    assert.match(community, /async function fetchThemeLibraryRows\(userId\)/);
-    const start = community.indexOf("function importThemeLibraryFile(file)");
-    const end = community.indexOf("async function deleteThemeLibraryItem", start);
+    assert.ok(community.includes("async function fetchThemeLibraryRows(userId)"));
+    const start = community.indexOf("async function importThemeLibraryObject(parsed)");
+    const end = community.indexOf("async function importThemeLibraryText()", start);
     const importer = community.slice(start, end);
-    assert.match(importer, /await fetchThemeLibraryRows\(importUserId\)/);
-    assert.match(importer, /await saveThemeToLibrary\(\{\.\.\.imported,name\}\)/);
+    assert.ok(importer.includes("await fetchThemeLibraryRows(importUserId)"));
+    assert.ok(importer.includes("await saveThemeToLibrary({...imported,name})"));
+    assert.ok(importer.includes("themeEntitlementResolved"));
+    assert.ok(importer.includes("themeImportInProgress"));
     assert.doesNotMatch(importer, /!await loadThemeLibrary\(/);
     assert.doesNotMatch(importer, /void saveThemeToLibrary\(/);
+});
+
+test("My Themes accepts pasted JSON directly beneath the AI prompt without requiring a file", () => {
+    assert.ok(html.includes('id="worthItThemeJsonText"'));
+    assert.ok(html.includes('id="worthItThemeImportTextButton"'));
+    assert.ok(html.includes("Paste your theme JSON"));
+    assert.ok(community.includes("function parseThemeImportPayload(value)"));
+    assert.ok(community.includes("async function importThemeLibraryText()"));
+    assert.ok(community.includes("importThemeLibraryObject(parsed)"));
+    assert.ok(community.includes('worthItThemeImportTextButton")?.addEventListener'));
+    assert.ok(community.includes("Paste the complete theme JSON into the field first"));
+    assert.ok(community.includes("then paste the returned JSON into the field below and choose Import pasted JSON"));
 });
 
 
@@ -349,4 +367,223 @@ test("the refresh fallback prefers the last verified theme commit, then local ca
     assert.match(reader, /readValidThemeBootSnapshot\(userId\)/);
     assert.match(reader, /isCustomTheme\(snapshotTheme\)\?snapshotTheme:null/);
     assert.match(html, /const referenceTheme = committedTheme \|\| cachedTheme \|\| snapshot\.theme/);
+});
+
+test("the first paint chooses the saved Custom Theme color scheme before assigning data-theme", () => {
+    const start = html.indexOf("(function () {");
+    const end = html.indexOf("</script>", start);
+    const bootstrap = html.slice(start, end);
+    assert.ok(bootstrap.includes("function themeModeForBackground(value)"));
+    assert.ok(bootstrap.includes("const snapshotApplied = !resetPending && applyCachedThemeBootSnapshot(snapshot, sessionUserId)"));
+    assert.ok(bootstrap.includes("const themeForMode = committedTheme || cachedTheme || snapshot?.theme"));
+    assert.ok(bootstrap.includes("root.dataset.theme = bootThemeMode"));
+    assert.ok(!bootstrap.includes('root.dataset.theme = localStorage.getItem("worthItTheme")'));
+    assert.ok(bootstrap.indexOf("root.dataset.theme = bootThemeMode") > bootstrap.indexOf("applyCachedThemeBootSnapshot"));
+    assert.ok(html.includes("html.worth-it-initial-paint body *::before"));
+    assert.ok(html.includes("animation: none !important"));
+});
+
+test("live Custom Theme application sets the CSS base mode from its palette and restores the standard preference", () => {
+    const start = community.indexOf("function applyTheme(value){");
+    const end = community.indexOf("\nfunction setThemeLibraryStatus", start);
+    const apply = community.slice(start, end);
+    assert.ok(apply.includes("const customThemeActive=isCustomTheme(theme)"));
+    assert.ok(apply.includes("resolveThemeBaseMode(customThemeActive,theme.background,readLocal(\"worthItTheme\"))"));
+    assert.ok(community.includes('customThemeActive\n  ?(relativeLuminance(background)>=0.42?"light":"dark")'));
+    assert.ok(community.includes(':(String(standardPreference||"")==="light"?"light":"dark")'));
+    assert.ok(apply.includes("root.dataset.theme=themeMode"));
+});
+
+
+test("the head bootstrap uses the Custom Theme's palette mode instead of the saved standard preference", () => {
+    const scriptStart = html.indexOf("<script>");
+    const scriptBodyStart = html.indexOf(">", scriptStart) + 1;
+    const scriptEnd = html.indexOf("</script>", scriptBodyStart);
+    assert.ok(scriptStart >= 0 && scriptEnd > scriptBodyStart, "the first-paint bootstrap script exists");
+    const bootstrap = html.slice(scriptBodyStart, scriptEnd);
+    const userId = "11111111-2222-4333-8444-555555555555";
+    const customTheme = {
+        name: "Amber Observatory",
+        primary: "#D97706", secondary: "#0D9488", hover: "#B45309", header: "#1A1614",
+        background: "#FBF7F2", surface: "#FFFFFF", surfaceAlt: "#F2EAE1",
+        text: "#29221E", heading: "#14100E", muted: "#6B5E54", link: "#B45309",
+        border: "#DFD4C8", fontFamily: "palatino", headingStyle: "editorial",
+        bodyTextStyle: "humanist", bodyStyle: "comfortable", fontSize: "default",
+        headingScale: "balanced", lineHeight: "relaxed", corners: "soft",
+        buttonStyle: "solid", cardStyle: "solid", buttonAnimation: "subtle",
+        hoverEffect: "lift", shadowIntensity: "soft", borderThickness: "thin",
+        focusAppearance: "prominent"
+    };
+    const snapshot = {
+        version: 1, userId, owner: true, plan: "owner",
+        expiresAt: null, theme: customTheme, background: customTheme.background,
+        properties: { "--bg": customTheme.background, "--text": customTheme.text },
+        dataset: { worthItCustomTheme: customTheme.name }
+    };
+    const storage = initial => {
+        const values = new Map(Object.entries(initial || {}));
+        return {
+            get length() { return values.size; },
+            key(index) { return Array.from(values.keys())[index] ?? null; },
+            getItem(key) { return values.has(key) ? values.get(key) : null; },
+            setItem(key, value) { values.set(key, String(value)); },
+            removeItem(key) { values.delete(key); }
+        };
+    };
+    const run = (standardMode, options = {}) => {
+        const local = storage({
+            worthItTheme: standardMode,
+            worth_it_auth_remember_until_v1: "0",
+            ["worthItCustomThemeBoot:v1:" + userId]: JSON.stringify(snapshot),
+            ["worthItCustomTheme:v1:" + userId]: JSON.stringify(customTheme),
+            ...(options.resetPending ? { ["worthItCustomThemeResetPending:v1:" + userId]: "1" } : {})
+        });
+        const session = storage({
+            "sb-test-auth-token": JSON.stringify({ currentSession: { user: { id: userId } } })
+        });
+        const attributes = new Set();
+        const properties = {};
+        const dataset = {};
+        const root = {
+            dataset,
+            style: { setProperty(name, value) { properties[name] = value; } },
+            classList: {
+                add(name) { attributes.add(name); },
+                contains(name) { return attributes.has(name); },
+                remove(name) { attributes.delete(name); }
+            }
+        };
+        const document = {
+            documentElement: root,
+            head: { appendChild() {} },
+            createElement() { return {}; }
+        };
+        const window = { location: { pathname: "/" } };
+        vm.runInNewContext(bootstrap, {
+            document, window, localStorage: local, sessionStorage: session,
+            Date, JSON, Math, String, Number, parseInt
+        });
+        return { dataset, properties, classes: attributes, local, session };
+    };
+
+    const lightPalette = run("dark");
+    assert.equal(lightPalette.dataset.theme, "light");
+    assert.equal(lightPalette.dataset.worthItCustomTheme, "Amber Observatory");
+    assert.equal(lightPalette.properties["--worth-it-boot-background"], "#FBF7F2");
+    assert.ok(lightPalette.classes.has("worth-it-initial-paint"));
+
+    const darkPalette = {
+        ...customTheme, name: "Midnight Observatory", background: "#1A1614"
+    };
+    const darkSnapshot = {
+        ...snapshot, theme: darkPalette, background: darkPalette.background
+    };
+    const darkRunStorage = {
+        worthItTheme: "light",
+        worth_it_auth_remember_until_v1: "0",
+        ["worthItCustomThemeBoot:v1:" + userId]: JSON.stringify(darkSnapshot),
+        ["worthItCustomTheme:v1:" + userId]: JSON.stringify(darkPalette)
+    };
+    const darkLocal = storage(darkRunStorage);
+    const darkSession = storage({ "sb-test-auth-token": JSON.stringify({ currentSession: { user: { id: userId } } }) });
+    const darkRootAttrs = new Set();
+    const darkRoot = {
+        dataset: {},
+        style: { setProperty(name, value) { this[name] = value; } },
+        classList: { add(name) { darkRootAttrs.add(name); }, contains(name) { return darkRootAttrs.has(name); }, remove(name) { darkRootAttrs.delete(name); } }
+    };
+    vm.runInNewContext(bootstrap, {
+        document: { documentElement: darkRoot, head: { appendChild() {} }, createElement() { return {}; } },
+        window: { location: { pathname: "/" } }, localStorage: darkLocal, sessionStorage: darkSession,
+        Date, JSON, Math, String, Number, parseInt
+    });
+    assert.equal(darkRoot.dataset.theme, "dark");
+    assert.equal(darkRoot.style["--worth-it-boot-background"], "#1A1614");
+
+    const resetLocal = storage({
+        worthItTheme: "light",
+        worth_it_auth_remember_until_v1: "0",
+        ["worthItCustomThemeBoot:v1:" + userId]: JSON.stringify(snapshot),
+        ["worthItCustomTheme:v1:" + userId]: JSON.stringify(customTheme),
+        ["worthItCustomThemeResetPending:v1:" + userId]: "1"
+    });
+    const resetRoot = {
+        dataset: {},
+        style: { setProperty(name, value) { this[name] = value; } },
+        classList: { add() {}, contains() { return false; }, remove() {} }
+    };
+    vm.runInNewContext(bootstrap, {
+        document: { documentElement: resetRoot, head: { appendChild() {} }, createElement() { return {}; } },
+        window: { location: { pathname: "/" } }, localStorage: resetLocal, sessionStorage: storage({ "sb-test-auth-token": JSON.stringify({ currentSession: { user: { id: userId } } }) }),
+        Date, JSON, Math, String, Number, parseInt
+    });
+    assert.equal(resetRoot.dataset.theme, "light", "a pending reset must ignore the saved Custom Theme");
+    assert.equal(resetRoot.dataset.worthItCustomTheme, undefined);
+});
+
+test("the Custom Theme base-mode helper distinguishes palette lightness from the standard preference", () => {
+    const extract = name => {
+        const match = community.match(new RegExp("function " + name + "\\([^)]*\\)\\s*\\{[\\s\\S]*?\\n\\}"));
+        assert.ok(match, name + " exists");
+        return match[0];
+    };
+    const source = [
+        extract("hexRgb"), extract("relativeLuminance"), extract("resolveThemeBaseMode"),
+        "resolveThemeBaseMode"
+    ].join("\n");
+    const resolve = vm.runInNewContext(source, {});
+    assert.equal(resolve(true, "#FBF7F2", "dark"), "light");
+    assert.equal(resolve(true, "#1A1614", "light"), "dark");
+    assert.equal(resolve(false, "#FBF7F2", "light"), "light");
+    assert.equal(resolve(false, "#070B14", "dark"), "dark");
+});
+
+
+test("theme access permits Owner and only unexpired Premium or Premium Lite subscriptions", () => {
+    const start = community.indexOf("function hasPremiumThemeAccess(wallet){");
+    const end = community.indexOf("\n}", start);
+    assert.ok(start >= 0 && end > start, "the single Premium entitlement helper exists");
+    const helper = community.slice(start, end + 2);
+    const hasAccess = vm.runInNewContext(helper + "\nhasPremiumThemeAccess", { Date });
+    const future = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+    const expired = new Date(Date.now() - 1000).toISOString();
+
+    assert.equal(hasAccess({ is_owner: true, premium_plan: "free", premium_expires_at: expired }), true);
+    assert.equal(hasAccess({ is_owner: false, premium_plan: "premium", premium_expires_at: future }), true);
+    assert.equal(hasAccess({ is_owner: false, premium_plan: "premium_lite", premium_expires_at: future }), true);
+    assert.equal(hasAccess({ is_owner: false, premium_plan: "premium", premium_expires_at: expired }), false);
+    assert.equal(hasAccess({ is_owner: false, premium_plan: "premium_lite", premium_expires_at: expired }), false);
+    assert.equal(hasAccess({ is_owner: false, premium_plan: "free", premium_expires_at: future }), false);
+    assert.equal(hasAccess({ is_owner: false, premium_plan: "premium", premium_expires_at: null }), false);
+});
+
+test("file and pasted JSON imports share the same active-entitlement gate before any library read or save", () => {
+    const sharedStart = community.indexOf("async function importThemeLibraryObject(parsed)");
+    const textStart = community.indexOf("async function importThemeLibraryText()", sharedStart);
+    const fileStart = community.indexOf("function importThemeLibraryFile(file)", textStart);
+    const deleteStart = community.indexOf("async function deleteThemeLibraryItem", fileStart);
+    assert.ok(sharedStart >= 0 && textStart > sharedStart && fileStart > textStart && deleteStart > fileStart);
+
+    const shared = community.slice(sharedStart, textStart);
+    const textImport = community.slice(textStart, fileStart);
+    const fileImport = community.slice(fileStart, deleteStart);
+    const gate = shared.indexOf("if(!themeEntitlementResolved||!themeEntitled)");
+    const read = shared.indexOf("await fetchThemeLibraryRows(importUserId)");
+    const save = shared.indexOf("await saveThemeToLibrary({...imported,name})");
+    assert.ok(gate >= 0 && read > gate && save > gate, "Premium entitlement must be confirmed before reading or saving");
+    assert.ok(textImport.includes("await importThemeLibraryObject(parsed)"));
+    assert.ok(fileImport.includes("await importThemeLibraryObject(parsed)"));
+    assert.ok(community.includes("if(wallet.is_owner===true)return true"));
+    assert.ok(community.includes("expiry>Date.now()"));
+});
+
+test("database RLS, trigger and save RPC enforce active Premium plans while exempting the owner", () => {
+    assert.ok(themePremiumGate.includes("wallet.premium_plan in ('premium_lite', 'premium')"));
+    assert.ok(themePremiumGate.includes("wallet.premium_expires_at > pg_catalog.now()"));
+    assert.ok(themePremiumGate.includes("auth.jwt() ->> 'email'"));
+    assert.ok(themePremiumGate.includes("pedjasebez3545@gmail.com"));
+    assert.ok(themeLibraryMigration.includes("private.worth_it_can_save_custom_theme()"));
+    assert.ok(themeLibraryMigration.includes('create policy "Active Premium users can view their own saved custom themes"'));
+    assert.ok(themeLibraryMigration.includes("create trigger worth_it_user_theme_library_guard_write"));
+    assert.ok(themeLibraryMigration.includes("create or replace function public.save_worth_it_theme_library(p_theme jsonb)"));
 });
