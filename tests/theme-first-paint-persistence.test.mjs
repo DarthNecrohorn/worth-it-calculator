@@ -258,5 +258,5 @@ test("a newer remote Custom Theme timestamp syncs across browsers, while older o
 
 
 test("the paired first-paint snapshot change refreshes the cached Custom Theme script URL", () => {
-    assert.match(html, /community-features\\.js\\?[^"]*custom-theme-studio=20261224b/);
+    assert.match(html, /community-features\.js\?[^"]*custom-theme-studio=20261224b/);
 });
