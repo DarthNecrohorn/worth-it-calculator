@@ -93,7 +93,7 @@ test("the live guard checks rendered text, pseudo-elements, native controls and 
     assert.ok(js.includes('pseudoCandidates.push("::before","::after")'));
     assert.ok(js.includes('pseudoCandidates.push("::placeholder")'));
     assert.ok(js.includes("svg path,svg circle,svg rect,svg line,svg polyline,svg polygon,svg ellipse"));
-    assert.match(js, /if\(customThemeActive\)enableThemeContrastGuard\(initialThemeHydrationPending\)/);
+    assert.match(js, /enableThemeContrastGuard\(themeAppearanceChanged\|\|initialThemeHydrationPending\)/);
     assert.match(js, /else disableThemeContrastGuard\(\)/);
     assert.match(systemCss, /data-wt-auto-contrast="light"/);
     assert.match(systemCss, /data-wt-auto-contrast-placeholder="light"/);
@@ -124,5 +124,21 @@ test("contrast scans preserve the original foreground and never toggle correctio
     assert.doesNotMatch(js, /if\(hadMarker\)element\.removeAttribute\("data-wt-auto-contrast"\)/);
     assert.doesNotMatch(js, /if\(hadMarker\)element\.removeAttribute\(attribute\)/);
     assert.match(js, /themeContrastOriginals=new WeakMap\(\)/);
-    assert.match(js, /if\(!sameThemeAppearance\(activeTheme,selectedTheme\)\)\{\s*clearThemeContrastMarkers\(\);\s*themeContrastOriginals=new WeakMap\(\);/);
+    assert.match(js, /const themeAppearanceChanged=!sameThemeAppearance\(activeTheme,selectedTheme\);\s*if\(themeAppearanceChanged\)\{[\s\S]*?clearThemeContrastMarkers\(\);\s*themeContrastOriginals=new WeakMap\(\);/);
+});
+
+test("switching Custom Themes freezes CSS transitions and performs one immediate contrast scan", () => {
+    const apply = extractFunction("applyTheme");
+    const freeze = apply.indexOf('root.setAttribute("data-wt-theme-contrast-refreshing","")');
+    const clear = apply.indexOf("clearThemeContrastMarkers()");
+    const themeUpdate = apply.indexOf('root.dataset.theme=themeMode');
+    const scan = apply.indexOf("enableThemeContrastGuard(themeAppearanceChanged||initialThemeHydrationPending)");
+    const release = apply.indexOf('root.removeAttribute("data-wt-theme-contrast-refreshing")');
+
+    assert.ok(freeze >= 0 && clear > freeze, "freeze transitions before removing old corrections");
+    assert.ok(themeUpdate > clear, "apply the new theme after the old correction markers are cleared");
+    assert.ok(scan > themeUpdate, "measure and correct the final new theme synchronously");
+    assert.ok(release > scan, "restore normal transitions only after contrast correction");
+
+    assert.match(systemCss, /html\[data-wt-theme-contrast-refreshing\] body\s*,[\s\S]*?html\[data-wt-theme-contrast-refreshing\] body \*::after\s*\{\s*transition:\s*none !important;/);
 });
