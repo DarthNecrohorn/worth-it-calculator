@@ -1010,6 +1010,8 @@ function persistThemeBootSnapshot(value){
   version:1,userId:themeUserId,owner,plan,expiresAt:expiry,
   themeName:String(value?.name||"Custom").slice(0,60),
   background:String(value?.background||""),
+  // Pair CSS tokens with the exact normalized theme that produced them.
+  theme:cleanTheme(value),
   properties,dataset
  }));
 }
