@@ -175,10 +175,18 @@ begin
         raise exception 'Free accounts must not update an existing custom theme through the Data API.';
     end if;
 
+    -- The entitlement-gated SELECT policy hides the row, so the Data API DELETE
+    -- must not claim to remove it. A dedicated RPC below handles account reset.
     delete from public.worth_it_user_themes where user_id=auth.uid();
     get diagnostics v_rows = row_count;
-    if v_rows <> 1 then
-        raise exception 'An expired or Free account must still be able to remove its old custom theme.';
+    if v_rows <> 0 then
+        raise exception 'The hidden legacy theme was deleted directly through the Data API.';
+    end if;
+
+    perform public.delete_worth_it_custom_theme();
+    v_rows := (select count(*)::integer from public.worth_it_user_themes where user_id=auth.uid());
+    if v_rows <> 0 then
+        raise exception 'The secure reset RPC did not remove the caller legacy custom theme.';
     end if;
 end
 $$;
