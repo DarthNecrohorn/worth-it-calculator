@@ -158,7 +158,7 @@ test("the contrast scanner snapshots text, pseudo-elements and SVG colours befor
 });
 
 test("gradient background parsing recognises nested color-mix and CSS variable stops", () => {
-    const source = extractFunction("themeCssColourTokens") + "\\n({ themeCssColourTokens })";
+    const source = extractFunction("themeCssColourTokens") + "\n({ themeCssColourTokens })";
     const { themeCssColourTokens } = vm.runInNewContext(source, { String, Array, Set });
     const tokens = themeCssColourTokens(
         "radial-gradient(ellipse at 5% 0%,color-mix(in srgb,var(--primary) 18%,transparent),transparent 38%),linear-gradient(145deg,var(--bg),var(--bg2))"
