@@ -1015,6 +1015,17 @@ async function loadThemeForSession(){
  const previousThemeUserId=themeUserId;
  const previouslyAppliedTheme=previousThemeUserId===userId?activeTheme:null;
  themeUserId=userId;
+ if(previousThemeUserId&&previousThemeUserId!==userId){
+  // Never leave one account's saved designs or entitlement active while the
+  // next account's wallet is still being verified.
+  ++themeLibraryRequest;
+  themeLibraryItems=[];
+  themeEntitled=false;
+  themeEntitlementResolved=false;
+  themeBootAccess=null;
+  updateThemeAccessUI();
+  renderThemeLibrary();
+ }
  if(themeExpiryTimer){window.clearTimeout(themeExpiryTimer);themeExpiryTimer=null;}
  if(!sessionResolved){
   const bootstrapUserId=String(document.documentElement?.dataset?.worthItBootUserId||previousThemeUserId||"");
