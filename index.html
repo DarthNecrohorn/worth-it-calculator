@@ -3962,14 +3962,14 @@ html.worth-it-initial-paint::before {
           </div>
           </section>
           <nav class="worth-it-theme-studio-nav" id="worthItThemeStudioNav" role="tablist" aria-label="Custom Theme Studio sections">
-            <button type="button" role="tab" class="is-active" data-theme-studio-tab="presets" aria-selected="true">Presets</button>
-            <button type="button" role="tab" data-theme-studio-tab="colors" aria-selected="false">Colours</button>
-            <button type="button" role="tab" data-theme-studio-tab="typography" aria-selected="false">Typography &amp; shape</button>
-            <button type="button" role="tab" data-theme-studio-tab="effects" aria-selected="false">Effects</button>
-            <button type="button" role="tab" data-theme-studio-tab="accessibility" aria-selected="false">Accessibility</button>
-            <button type="button" role="tab" data-theme-studio-tab="library" aria-selected="false">My Themes</button>
+            <button type="button" role="tab" class="is-active" id="worthItThemeTabPresets" data-theme-studio-tab="presets" aria-controls="worthItThemePanelPresets" tabindex="0" aria-selected="true">Presets</button>
+            <button type="button" role="tab" id="worthItThemeTabColors" data-theme-studio-tab="colors" aria-controls="worthItThemePanelColors" tabindex="-1" aria-selected="false">Colours</button>
+            <button type="button" role="tab" id="worthItThemeTabTypography" data-theme-studio-tab="typography" aria-controls="worthItThemePanelTypography" tabindex="-1" aria-selected="false">Typography &amp; shape</button>
+            <button type="button" role="tab" id="worthItThemeTabEffects" data-theme-studio-tab="effects" aria-controls="worthItThemePanelEffects" tabindex="-1" aria-selected="false">Effects</button>
+            <button type="button" role="tab" id="worthItThemeTabAccessibility" data-theme-studio-tab="accessibility" aria-controls="worthItThemePanelAccessibility" tabindex="-1" aria-selected="false">Accessibility</button>
+            <button type="button" role="tab" id="worthItThemeTabLibrary" data-theme-studio-tab="library" aria-controls="worthItThemePanelLibrary" tabindex="-1" aria-selected="false">My Themes</button>
           </nav>
-          <section class="worth-it-theme-studio-panel is-active" data-theme-studio-panel="presets">
+          <section class="worth-it-theme-studio-panel is-active" id="worthItThemePanelPresets" data-theme-studio-panel="presets" role="tabpanel" aria-labelledby="worthItThemeTabPresets" tabindex="0">
           <div class="worth-it-theme-preset-section">
             <div class="worth-it-theme-subhead"><span><h4>Theme presets</h4><p>Choose one of six featured looks or explore 24 more palettes. Customize every detail afterwards.</p></span><button type="button" class="worth-it-theme-small-action" id="worthItThemeRandomPalette">Random palette</button></div>
             <div class="worth-it-theme-preset-grid" id="worthItThemePresetGrid">
@@ -4011,7 +4011,7 @@ html.worth-it-initial-paint::before {
             </div>
           </div>
           </section>
-          <section class="worth-it-theme-studio-panel" data-theme-studio-panel="colors" hidden>
+          <section class="worth-it-theme-studio-panel" id="worthItThemePanelColors" data-theme-studio-panel="colors" role="tabpanel" aria-labelledby="worthItThemeTabColors" tabindex="0" hidden>
           <div class="worth-it-theme-design-section">
             <h4>Website colours</h4>
             <p>Choose the main colours that shape the whole website. Text colours automatically receive a contrast-safe fallback when needed.</p>
@@ -4034,7 +4034,7 @@ html.worth-it-initial-paint::before {
             <div class="worth-it-theme-recent"><div class="worth-it-theme-subhead"><span><strong>Recent colours</strong><small>Each swatch keeps its own colour. Select one to apply it to the last colour field you focused; the live preview updates, but the swatch palette itself stays unchanged.</small></span></div><div id="worthItThemeRecentColours" class="worth-it-theme-recent-swatches"></div></div>
           </div>
           </section>
-          <section class="worth-it-theme-studio-panel" data-theme-studio-panel="typography" hidden>
+          <section class="worth-it-theme-studio-panel" id="worthItThemePanelTypography" data-theme-studio-panel="typography" role="tabpanel" aria-labelledby="worthItThemeTabTypography" tabindex="0" hidden>
           <div class="worth-it-theme-design-section">
             <h4>Typography &amp; shape</h4>
             <p>Change the personality of headings and body text, and choose how cards and controls are shaped.</p>
@@ -4103,7 +4103,7 @@ html.worth-it-initial-paint::before {
             </div>
           </div>
           </section>
-          <section class="worth-it-theme-studio-panel" data-theme-studio-panel="effects" hidden>
+          <section class="worth-it-theme-studio-panel" id="worthItThemePanelEffects" data-theme-studio-panel="effects" role="tabpanel" aria-labelledby="worthItThemeTabEffects" tabindex="0" hidden>
           <div class="worth-it-theme-design-section">
             <div class="worth-it-theme-subhead"><span><h4>Interaction &amp; depth</h4><p>Fine-tune hover motion, shadows, borders and keyboard focus.</p></span><button type="button" class="worth-it-theme-small-action" data-theme-reset-group="effects">Reset effects</button></div>
             <div class="worth-it-theme-fields worth-it-theme-style-fields">
@@ -4115,7 +4115,7 @@ html.worth-it-initial-paint::before {
             </div>
           </div>
           </section>
-          <section class="worth-it-theme-studio-panel" data-theme-studio-panel="accessibility" hidden>
+          <section class="worth-it-theme-studio-panel" id="worthItThemePanelAccessibility" data-theme-studio-panel="accessibility" role="tabpanel" aria-labelledby="worthItThemeTabAccessibility" tabindex="0" hidden>
           <div class="worth-it-theme-design-section">
             <div class="worth-it-theme-subhead"><span><h4>Accessibility &amp; contrast</h4><p>WCAG AA uses a 4.5:1 contrast target for normal text. Low-contrast text receives a readable fallback on the website.</p></span></div>
             <div id="worthItThemeQualityCheck" class="worth-it-theme-quality-check" aria-live="polite"></div>
@@ -4123,7 +4123,7 @@ html.worth-it-initial-paint::before {
             <div id="worthItThemeContrastAudit" class="worth-it-theme-contrast-audit" aria-live="polite"></div>
           </div>
           </section>
-          <section class="worth-it-theme-studio-panel worth-it-theme-library-panel" data-theme-studio-panel="library" hidden>
+          <section class="worth-it-theme-studio-panel worth-it-theme-library-panel" id="worthItThemePanelLibrary" data-theme-studio-panel="library" role="tabpanel" aria-labelledby="worthItThemeTabLibrary" tabindex="0" hidden>
             <div class="worth-it-theme-library-heading"><div><h4>My Themes</h4><p>Keep multiple designs in your personal library. Saved designs stay locked when Premium expires and become available after renewal.</p></div><span class="worth-it-theme-library-limit">Up to 24 themes</span></div>
             <div class="worth-it-theme-library-toolbar"><button type="button" class="settings-option" id="worthItThemeLibrarySaveButton">Unlock to save to My Themes</button><button type="button" class="settings-option" id="worthItThemeImportButton">Import JSON</button><input type="file" id="worthItThemeImportFile" accept=".json,application/json" hidden><span>Save, import, export or organize up to 24 designs.</span></div>
             <p class="worth-it-theme-library-status" id="worthItThemeLibraryStatus" role="status" aria-live="polite">Sign in to see themes saved to your account.</p>
