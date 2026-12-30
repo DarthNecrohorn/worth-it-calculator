@@ -31,7 +31,7 @@ test("the chat composer uploads directly and exposes GIF, sticker and emoji acti
     for (const tab of ["gif", "sticker", "emoji"]) assert.match(html, new RegExp('data-worth-it-chat-media-tab="' + tab + '"'));
     assert.match(html, /id="worthItChatEmojiGrid"/);
     assert.match(html, /id="worthItChatEmojiCategories"[^>]+role="tablist"/);
-    assert.match(html, /Original Worth It animations\. No external GIF provider or API key required\./);
+    assert.match(html, /Original CalcaInfo animations\. No external GIF provider or API key required\./);
     assert.match(client, /function insertWorthItChatEmoji\(/);
     assert.match(client, /function appendWorthItChatTextWithFlags\(/);
     assert.match(client, /worth-it-chat-message-flag/);
@@ -83,7 +83,7 @@ test("GIFs and stickers come only from the local Worth It catalogue", () => {
     assert.match(client, /library\.base64\.txt/);
     assert.match(client, /function isWorthItChatLocalGifItem\(/);
     assert.match(client, /worthItChatGifCategory/);
-    assert.match(html, /Original Worth It animations\. No external GIF provider or API key required\./);
+    assert.match(html, /Original CalcaInfo animations\. No external GIF provider or API key required\./);
     assert.doesNotMatch(html, /Powered by/i);
     assert.equal(encodedLibrary.length % 4, 0, "base64 media bundle length must be valid");
     assert.ok(encodedLibrary.length > 1024 * 1024,
