@@ -1,4 +1,4 @@
-/* Worth It Guest Lite: account choice and clear access limits. */
+/* CalcaInfo Guest Lite: account choice and clear access limits. */
 (function () {
     "use strict";
 
@@ -261,7 +261,7 @@
                 }
                 const result = await auth.getSession();
                 if (result?.error || !result?.data || !Object.prototype.hasOwnProperty.call(result.data, "session")) {
-                    throw (result?.error || new Error("The current Worth It session could not be confirmed."));
+                    throw (result?.error || new Error("The current CalcaInfo session could not be confirmed."));
                 }
                 setAuthState(result.data.session?.user || null, "INITIAL_SESSION");
             } catch (_) {
@@ -311,14 +311,14 @@
 
         if (isRestrictedPath(window.location.pathname)) {
             restoreHomeIfOnRestrictedPath();
-            showSignupForRestrictedFeature("This section requires a Worth It account.");
+            showSignupForRestrictedFeature("This section requires a CalcaInfo account.");
             return;
         }
 
     }
 
     function showAuthUnavailableNotice() {
-        const message = "Worth It account services are temporarily unavailable. Please try again shortly.";
+        const message = "CalcaInfo account services are temporarily unavailable. Please try again shortly.";
         if (typeof window.showToast === "function") {
             window.showToast(message);
         } else {
@@ -327,7 +327,7 @@
     }
 
     function denyGuestAction(reason) {
-        return showSignupForRestrictedFeature(reason || "This feature is available to Worth It account holders.");
+        return showSignupForRestrictedFeature(reason || "This feature is available to CalcaInfo account holders.");
     }
 
     function guardFunction(name, reason) {
@@ -384,7 +384,7 @@
                     activeCalculatorKey = key;
                     return original.apply(this, [type, ...args]);
                 }
-                return denyGuestAction("Only the first 50 built-in Worth It calculators are available to guests.");
+                return denyGuestAction("Only the first 50 built-in CalcaInfo calculators are available to guests.");
             };
             return authStateKnown ? run(isAuthenticated) : resolveAuthState().then(run);
         };
@@ -394,7 +394,7 @@
     }
 
     function guardUnknownCalculator(context, original, type, args) {
-        const reason = "User-created and community calculators require a Worth It account.";
+        const reason = "User-created and community calculators require a CalcaInfo account.";
         if (authStateKnown) {
             if (!isAuthenticated) return denyGuestAction(reason);
             activeCalculatorKey = String(type == null ? "" : type).toLowerCase();
@@ -444,38 +444,38 @@
         event.preventDefault();
         event.stopPropagation();
         if (typeof event.stopImmediatePropagation === "function") event.stopImmediatePropagation();
-        showSignupForRestrictedFeature("Creating and using user-created calculators requires a Worth It account.");
+        showSignupForRestrictedFeature("Creating and using user-created calculators requires a CalcaInfo account.");
     }
 
     const blockedFeatures = [
-        ["openWeather", "Weather is available after you create a Worth It account."],
-        ["openNews", "News is available after you create a Worth It account."],
-        ["openDiscounts", "Shop is available after you create a Worth It account."],
-        ["openWebShop", "The Web Shop and CALC wallet are available after you create a Worth It account."],
-        ["openCars", "Compare cars is available after you create a Worth It account."],
-        ["openMarkets", "Markets are available after you create a Worth It account."],
-        ["openMoney", "Currencies are available after you create a Worth It account."],
-        ["openCrypto", "Cryptocurrency data is available after you create a Worth It account."],
-        ["openWaterLevels", "Water levels are available after you create a Worth It account."],
-        ["openShipTracking", "Ship tracking is available after you create a Worth It account."],
-        ["openWorthItUserSearch", "Searching for people requires a Worth It account."],
-        ["openWorthItProfile", "User profiles and social features require a Worth It account."],
-        ["openWorthItUGCCalculator", "Community calculators require a Worth It account."],
-        ["openWorthItProfileConnections", "Friends, followers and following lists require a Worth It account."],
-        ["openWorthItProfileConnectionsForCurrent", "Friends, followers and following lists require a Worth It account."],
-        ["performWorthItSocialAction", "Friend requests and following require a Worth It account."],
-        ["performWorthItPendingRequestAction", "Friend requests require a Worth It account."],
-        ["toggleWorthItNotifications", "Notifications require a Worth It account."],
-        ["toggleWorthItChat", "Global, private and group chats require a Worth It account."],
-        ["openWorthItGlobalChat", "Global Chat requires a Worth It account."],
-        ["openWorthItFriendChat", "Private chats require a Worth It account."],
-        ["openWorthItGroupChatDialog", "Creating group chats requires a Worth It account."],
-        ["sendWorthItChatMessage", "Sending messages requires a Worth It account."],
-        ["shareWorthItGroupInvite", "Group invitations require a Worth It account."],
-        ["acceptWorthItGroupInvite", "Joining group chats requires a Worth It account."],
-        ["performWorthItGroupAction", "Managing group chats requires a Worth It account."],
-        ["openWorthItGroupManageDialog", "Managing group chats requires a Worth It account."],
-        ["openWorthItChatProfile", "Opening profiles from chat requires a Worth It account."]
+        ["openWeather", "Weather is available after you create a CalcaInfo account."],
+        ["openNews", "News is available after you create a CalcaInfo account."],
+        ["openDiscounts", "Shop is available after you create a CalcaInfo account."],
+        ["openWebShop", "The Web Shop and CALC wallet are available after you create a CalcaInfo account."],
+        ["openCars", "Compare cars is available after you create a CalcaInfo account."],
+        ["openMarkets", "Markets are available after you create a CalcaInfo account."],
+        ["openMoney", "Currencies are available after you create a CalcaInfo account."],
+        ["openCrypto", "Cryptocurrency data is available after you create a CalcaInfo account."],
+        ["openWaterLevels", "Water levels are available after you create a CalcaInfo account."],
+        ["openShipTracking", "Ship tracking is available after you create a CalcaInfo account."],
+        ["openWorthItUserSearch", "Searching for people requires a CalcaInfo account."],
+        ["openWorthItProfile", "User profiles and social features require a CalcaInfo account."],
+        ["openWorthItUGCCalculator", "Community calculators require a CalcaInfo account."],
+        ["openWorthItProfileConnections", "Friends, followers and following lists require a CalcaInfo account."],
+        ["openWorthItProfileConnectionsForCurrent", "Friends, followers and following lists require a CalcaInfo account."],
+        ["performWorthItSocialAction", "Friend requests and following require a CalcaInfo account."],
+        ["performWorthItPendingRequestAction", "Friend requests require a CalcaInfo account."],
+        ["toggleWorthItNotifications", "Notifications require a CalcaInfo account."],
+        ["toggleWorthItChat", "Global, private and group chats require a CalcaInfo account."],
+        ["openWorthItGlobalChat", "Global Chat requires a CalcaInfo account."],
+        ["openWorthItFriendChat", "Private chats require a CalcaInfo account."],
+        ["openWorthItGroupChatDialog", "Creating group chats requires a CalcaInfo account."],
+        ["sendWorthItChatMessage", "Sending messages requires a CalcaInfo account."],
+        ["shareWorthItGroupInvite", "Group invitations require a CalcaInfo account."],
+        ["acceptWorthItGroupInvite", "Joining group chats requires a CalcaInfo account."],
+        ["performWorthItGroupAction", "Managing group chats requires a CalcaInfo account."],
+        ["openWorthItGroupManageDialog", "Managing group chats requires a CalcaInfo account."],
+        ["openWorthItChatProfile", "Opening profiles from chat requires a CalcaInfo account."]
     ];
 
     function installGuards() {
@@ -492,7 +492,7 @@
             "openCustomCalculator", "openCalculatorMarketplace", "openUserCalculatorEditor"
         ].forEach(name => guardFunction(
             name,
-            "Creating and using user-created calculators requires a Worth It account."
+            "Creating and using user-created calculators requires a CalcaInfo account."
         ));
     }
 
@@ -566,7 +566,7 @@
             if (user === null || !authStateKnown) return;
             if (user === false && isRestrictedPath(window.location.pathname)) {
                 restoreHomeIfOnRestrictedPath();
-                showSignupForRestrictedFeature("This section requires a Worth It account.");
+                showSignupForRestrictedFeature("This section requires a CalcaInfo account.");
             }
         });
 
