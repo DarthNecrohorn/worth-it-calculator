@@ -61,8 +61,8 @@ function renderSeoRouteContent(route) {
     const eyebrow = route.pageType === "tool"
         ? "CALCAINFO · PRACTICAL TOOL"
         : route.pageType === "shop"
-            ? "WORTH IT · DIGITAL ECONOMY"
-            : "WORTH IT · CALCULATOR";
+            ? "CALCAINFO · DIGITAL ECONOMY"
+            : "CALCAINFO · CALCULATOR";
     const highlights = Array.isArray(route.highlights)
         ? route.highlights.filter((item) => typeof item === "string" && item.trim())
         : [];
