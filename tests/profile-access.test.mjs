@@ -19,7 +19,7 @@ test("Settings tries the scoped own-profile RPC first and only falls back for an
 
 test("profile IDs are displayed and copied profile links always use the active site origin", () => {
     assert.match(profileUi, /const BASE_URL=window\.location\.origin;/);
-    assert.match(profileUi, /setText\("worthItProfileId","ID # "\+id\)/);
+    assert.match(profileUi, /setText\("worthItProfileId","ID #"\+id\)/);
     assert.match(html, /id="worthItProfileId"/);
     assert.doesNotMatch(profileUi, /https:\/\/worth-it-calculator\.pages\.dev/);
     assert.doesNotMatch(html, /https:\/\/worth-it-calculator\.pages\.dev\/profile/);
