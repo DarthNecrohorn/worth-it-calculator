@@ -1,4 +1,4 @@
-/* Worth It Chat: global, friend and group conversations. */
+/* CalcaInfo Chat: global, friend and group conversations. */
 (function () {
 "use strict";
 const $ = (id) => document.getElementById(id);
@@ -433,7 +433,7 @@ function setHeader(title, subtitle, person) {
     } else avatar.textContent = activeConversationType === "global" ? "" : (activeConversationType === "group" ? "👥" : initials(person || {display_name:title}));
     if (hasDirectProfile) {
         avatar.setAttribute("role", "link"); avatar.setAttribute("tabindex", "0");
-        avatar.setAttribute("aria-label", "View " + (person.display_name || person.username || "Worth It member") + "'s profile");
+        avatar.setAttribute("aria-label", "View " + (person.display_name || person.username || "CalcaInfo member") + "'s profile");
         avatar.title = "View profile"; avatar.onclick = event => openWorthItChatProfile(directPersonId, event);
         avatar.onkeydown = event => { if (event.key === "Enter" || event.key === " ") openWorthItChatProfile(directPersonId, event); };
         avatar.classList.add("is-profile-link");
@@ -732,7 +732,7 @@ function renderFriends() {
         row.title = "Chat with " + (friend.display_name || friend.username || "friend");
         row.appendChild(makeAvatar(friend));
         const info = document.createElement("span"); info.className = "worth-it-chat-person-info";
-        const name = document.createElement("strong"); name.textContent = friend.display_name || friend.username || "Worth It member";
+        const name = document.createElement("strong"); name.textContent = friend.display_name || friend.username || "CalcaInfo member";
         if (pinnedFriendIds.has(String(friend.worth_it_id))) {
             const pin = document.createElement("span");
             pin.className = "worth-it-chat-pin-indicator";
@@ -895,7 +895,7 @@ function renderWorthItGroupMemberRows(conversation) {
         row.className = "worth-it-chat-group-member-row";
         const avatar = document.createElement("span");
         avatar.className = "worth-it-chat-group-member-avatar";
-        const name = member.display_name || member.username || ("Worth It member #" + member.worth_it_id);
+        const name = member.display_name || member.username || ("CalcaInfo member #" + member.worth_it_id);
         if (member.avatar_url) {
             const image = document.createElement("img");
             image.src = String(member.avatar_url); image.alt = ""; image.loading = "lazy"; image.referrerPolicy = "no-referrer";
@@ -1356,12 +1356,12 @@ function makeChatProfileLink(person, className, labelOrNode) {
     link.className = className || "";
     if (valid) {
         link.href = "/profile/" + id;
-        link.title = "View " + (person?.display_name || person?.username || "Worth It member") + "'s profile";
+        link.title = "View " + (person?.display_name || person?.username || "CalcaInfo member") + "'s profile";
         link.setAttribute("aria-label", link.title);
         link.addEventListener("click", event => openWorthItChatProfile(id, event));
     }
     if (labelOrNode instanceof Node) link.appendChild(labelOrNode);
-    else link.textContent = String(labelOrNode || person?.display_name || person?.username || "Worth It member");
+    else link.textContent = String(labelOrNode || person?.display_name || person?.username || "CalcaInfo member");
     return link;
 }
 function chatMessageRenderSignature(message) {
@@ -1471,7 +1471,7 @@ function clearWorthItChatReplyQuote() {
 function quoteWorthItChatMessage(message) {
     const input = $("worthItChatInput");
     if (!input) return;
-    const author = String(message.display_name || message.username || "Worth It member").replace(/[\r\n]/g, " ").slice(0, 80);
+    const author = String(message.display_name || message.username || "CalcaInfo member").replace(/[\r\n]/g, " ").slice(0, 80);
     const raw = String(message.body || (message.media_type === "audio" ? "🎙 Voice message" : message.media_type ? "[Shared " + message.media_type + "]" : ""));
     if (!raw.trim()) {
         setStatus("This message cannot be replied to.", true);
@@ -1618,7 +1618,7 @@ function confirmWorthItChatMessageDelete(userId) {
 
         const kicker = document.createElement("span");
         kicker.className = "worth-it-chat-delete-confirm-kicker";
-        kicker.textContent = "WORTH IT · MESSAGE ACTION";
+        kicker.textContent = "CalcaInfo · MESSAGE ACTION";
         const title = document.createElement("h2");
         title.id = "worthItChatDeleteConfirmTitle";
         title.textContent = "Delete message for everyone?";
@@ -1738,7 +1738,7 @@ async function runWorthItChatMessageAction(action, message) {
             if (action === "delete") {
                 latest.is_deleted = true;
                 latest.is_hidden_by_me = false;
-                latest.deleted_by_display_name = latest.display_name || latest.username || "Worth It member";
+                latest.deleted_by_display_name = latest.display_name || latest.username || "CalcaInfo member";
             } else {
                 latest.is_hidden_by_me = true;
                 latest.deleted_by_display_name = chatUser.display_name || chatUser.username || "You";
@@ -1846,7 +1846,7 @@ function createWorthItChatMessageActions(message, mine) {
                 setStatus("The user reporting form is unavailable. Please refresh the page and try again.", true);
                 return;
             }
-            return window.openWorthItUserReport(Number(message.worth_it_id), message.display_name || message.username || "Worth It member", message.username || "", moreButton);
+            return window.openWorthItUserReport(Number(message.worth_it_id), message.display_name || message.username || "CalcaInfo member", message.username || "", moreButton);
         }, false);
     }
     addMenuItem("Hide message for me", () => runWorthItChatMessageAction("hide", message), false);
@@ -1903,7 +1903,7 @@ function createWorthItChatMessageRow(message) {
     row.appendChild(makeWorthItChatMessageAvatar(message));
     const stack = document.createElement("div");
     stack.className = "worth-it-chat-message-stack";
-    const name = makeChatProfileLink(message, "worth-it-chat-message-name", message.display_name || message.username || "Worth It member");
+    const name = makeChatProfileLink(message, "worth-it-chat-message-name", message.display_name || message.username || "CalcaInfo member");
     if (!message.is_deleted && !message.is_hidden_by_me) {
         const authorLine = document.createElement("span");
         authorLine.className = "worth-it-chat-message-author-line";
@@ -2146,7 +2146,7 @@ function renderMessages(scrollToBottom) {
             const empty = document.createElement("div"); empty.className = "worth-it-chat-empty";
             const icon = document.createElement("span"); icon.textContent = "✦";
             const title = document.createElement("strong"); title.textContent = "Sign in to use chat";
-            const p = document.createElement("p"); p.textContent = "Messages, friend chats and Global Chat are available to Worth It members.";
+            const p = document.createElement("p"); p.textContent = "Messages, friend chats and Global Chat are available to CalcaInfo members.";
             const signIn = document.createElement("button");
             signIn.type = "button";
             signIn.className = "worth-it-chat-signin-btn";
@@ -2274,7 +2274,7 @@ async function activateConversation(id, type, title, person, inviteToken) {
     if (window.matchMedia("(max-width: 540px)").matches) setWorthItChatMobileSidebar(false);
     document.querySelectorAll(".worth-it-chat-side-item").forEach(node => node.classList.toggle("is-active", node.id === "worthItGlobalChatBtn" && activeConversationType === "global"));
     renderFriends(); renderConversations();
-    const subtitle = activeConversationType === "global" ? "A shared space for the Worth It community" : activeConversationType === "group" ? "Group conversation · " + (chatConversations.find(c => c.id === id)?.members?.length || 2) + " members" : (window.getWorthItPresenceInfo ? window.getWorthItPresenceInfo(activeConversationPerson).label : "Private conversation with your friend");
+    const subtitle = activeConversationType === "global" ? "A shared space for the CalcaInfo community" : activeConversationType === "group" ? "Group conversation · " + (chatConversations.find(c => c.id === id)?.members?.length || 2) + " members" : (window.getWorthItPresenceInfo ? window.getWorthItPresenceInfo(activeConversationPerson).label : "Private conversation with your friend");
     setHeader(activeConversationTitle, subtitle, activeConversationPerson);
     updateChatHeaderNotificationButton();
     updateChatHeaderShareButton();
@@ -2348,7 +2348,7 @@ async function getWorthItChatOwnProfile() {
 function worthItChatTypingIdentity(profile, user) {
     const metadata = user?.user_metadata || {};
     return {
-        display_name: String(profile?.display_name || metadata.display_name || metadata.full_name || metadata.username || "Worth It member").trim().slice(0, 80),
+        display_name: String(profile?.display_name || metadata.display_name || metadata.full_name || metadata.username || "CalcaInfo member").trim().slice(0, 80),
         username: String(profile?.username || metadata.username || "").trim().slice(0, 40)
     };
 }
@@ -2646,7 +2646,7 @@ async function syncWorthItChatRealtimeChannel() {
         if (channel && channel === chatRealtimeChannel) stopWorthItChatRealtimeChannel();
         chatRealtimeSubscribed = false;
         startWorthItChatPolling();
-        console.warn("Worth It chat live updates could not connect; fallback refresh remains enabled.", error);
+        console.warn("CalcaInfo chat live updates could not connect; fallback refresh remains enabled.", error);
     }
 }
 
@@ -3106,7 +3106,7 @@ function renderGroupFriendChoices() {
         const details = document.createElement("span");
         details.className = "worth-it-chat-group-friend-details";
         const name = document.createElement("strong");
-        name.textContent = friend.display_name || friend.username || "Worth It member";
+        name.textContent = friend.display_name || friend.username || "CalcaInfo member";
         details.appendChild(name);
         if (friend.username) {
             const username = document.createElement("small");
@@ -3193,11 +3193,11 @@ function showWorthItGroupInviteDialog(preview, token) {
     if (title) title.textContent = activeGroupInvitePreview.success ? "You have been invited" : "Invitation unavailable";
     if (copy) {
         if (!activeGroupInvitePreview.success) copy.textContent = "This group invitation link is invalid or no longer available.";
-        else if (!chatUser) copy.textContent = "You have been invited to join “" + (activeGroupInvitePreview.title || "this group") + "”. Sign in or create a Worth It account, then confirm that you'd like to join.";
+        else if (!chatUser) copy.textContent = "You have been invited to join “" + (activeGroupInvitePreview.title || "this group") + "”. Sign in or create a CalcaInfo account, then confirm that you'd like to join.";
         else if (activeGroupInvitePreview.is_full && !activeGroupInvitePreview.is_member) copy.textContent = "You have been invited to join “" + (activeGroupInvitePreview.title || "this group") + "”, but it has reached the 30-member limit.";
         else copy.textContent = "You have been invited to join “" + (activeGroupInvitePreview.title || "this group") + "”. Do you want to join?";
     }
-    if (kicker) kicker.textContent = activeGroupInvitePreview.success ? "✦ WORTH IT COMMUNITY" : "✦ GROUP INVITATION";
+    if (kicker) kicker.textContent = activeGroupInvitePreview.success ? "✦ CalcaInfo COMMUNITY" : "✦ GROUP INVITATION";
     if (status) status.textContent = "";
     if (accept) {
         accept.disabled = !activeGroupInvitePreview.success || (activeGroupInvitePreview.is_full && !activeGroupInvitePreview.is_member);
@@ -3260,7 +3260,7 @@ window.acceptWorthItGroupInvite = async function () {
     const status = $("worthItChatInviteStatus");
     if (!activeGroupInviteToken) return;
     if (!chatUser) {
-        if (status) status.textContent = "Sign in or create a Worth It account to accept this invitation.";
+        if (status) status.textContent = "Sign in or create a CalcaInfo account to accept this invitation.";
         if (typeof window.handleAuthButton === "function") window.handleAuthButton();
         return;
     }
@@ -3344,7 +3344,7 @@ async function routeWorthItChatFromLocation() {
             const person = chatFriends.find(item => Number(item.worth_it_id) === Number(previous.person?.worth_it_id))
                 || previous.person || null;
             if (previous.id) {
-                // The stored id is the database conversation id, not the friend's Worth It ID.
+                // The stored id is the database conversation id, not the friend's CalcaInfo ID.
                 // Keeping it prevents the header from appearing correct while the messages load
                 // for a null conversation.
                 await activateConversation(previous.id, "direct", person?.display_name || person?.username || previous.title, person, previous.inviteToken);
@@ -3377,7 +3377,7 @@ async function routeWorthItChatFromLocation() {
         activeConversationTitle = GLOBAL_TITLE;
         activeConversationPerson = null;
         activeConversationInviteToken = "";
-        setHeader(GLOBAL_TITLE, "A shared space for the Worth It community", null);
+        setHeader(GLOBAL_TITLE, "A shared space for the CalcaInfo community", null);
         updateChatHeaderNotificationButton();
         updateChatHeaderShareButton();
         chatMessages = [];
@@ -3392,7 +3392,7 @@ async function routeWorthItChatFromLocation() {
         activeConversationTitle = GLOBAL_TITLE;
         activeConversationPerson = null;
         activeConversationInviteToken = "";
-        setHeader(GLOBAL_TITLE, "A shared space for the Worth It community", null);
+        setHeader(GLOBAL_TITLE, "A shared space for the CalcaInfo community", null);
         updateChatHeaderNotificationButton();
         updateChatHeaderShareButton();
         chatMessages = [];
@@ -3456,7 +3456,7 @@ async function routeWorthItChatFromLocation() {
         setHeader("Private chat", "Private conversations are only available between friends", null);
         updateChatHeaderNotificationButton();
         updateChatHeaderShareButton();
-        setStatus("This private chat is only available to you and a Worth It friend.", true);
+        setStatus("This private chat is only available to you and a CalcaInfo friend.", true);
         chatMessages = [];
         renderMessages();
         return;
@@ -3717,7 +3717,7 @@ const WORTH_IT_CHAT_GIF_LIBRARY = [
     { id: "party-hat", title: "Party hat", keywords: "party hat birthday celebration", type: "sticker", offset: 323227, length: 4024 },
     { id: "little-ghost", title: "Little ghost", keywords: "ghost boo spooky cute halloween", type: "sticker", offset: 327251, length: 12742 },
     { id: "rainbow-heart", title: "Rainbow heart", keywords: "rainbow heart love colorful pride", type: "sticker", offset: 339993, length: 11632 },
-    { id: "worth-it-check-pulse", title: "Worth It check pulse", keywords: "worth it approved verified check success confirmed", type: "gif", offset: 351625, length: 20665 },
+    { id: "worth-it-check-pulse", title: "CalcaInfo check pulse", keywords: "CalcaInfo approved verified check success confirmed", type: "gif", offset: 351625, length: 20665 },
     { id: "deal-sealed", title: "Deal sealed", keywords: "deal agreement stamp approved locked in", type: "gif", offset: 372290, length: 19006 },
     { id: "budget-bounce", title: "Budget bounce", keywords: "budget money bounce savings planning", type: "gif", offset: 391296, length: 19183 },
     { id: "price-drop-signal", title: "Price drop signal", keywords: "price drop discount lower value tag", type: "gif", offset: 410479, length: 17938 },
@@ -3804,7 +3804,7 @@ const WORTH_IT_CHAT_GIF_LIBRARY = [
     { id: "pizza-slice-spin", title: "Pizza slice spin", keywords: "pizza slice cheese dinner food", type: "gif", offset: 1975494, length: 19747 },
     { id: "donut-loop", title: "Donut loop", keywords: "donut doughnut pastry sweet treat", type: "gif", offset: 1995241, length: 16604 },
     { id: "boba-bubble-pop", title: "Boba bubble pop", keywords: "boba bubble tea tapioca drink", type: "gif", offset: 2011845, length: 18928 },
-    { id: "smart-purchase-seal", title: "Smart purchase seal", keywords: "smart purchase verified seal worth it", type: "gif", offset: 2030773, length: 20840 },
+    { id: "smart-purchase-seal", title: "Smart purchase seal", keywords: "smart purchase verified seal CalcaInfo", type: "gif", offset: 2030773, length: 20840 },
     { id: "golden-ok", title: "Golden OK", keywords: "golden ok approved badge check seal", type: "sticker", offset: 2051613, length: 3453 },
     { id: "lucky-ticket", title: "Lucky ticket", keywords: "ticket lucky entry prize pass", type: "sticker", offset: 2055066, length: 2515 },
     { id: "blue-ribbon-buddy", title: "Blue ribbon buddy", keywords: "blue ribbon quality award badge", type: "sticker", offset: 2057581, length: 2770 },
@@ -3910,7 +3910,7 @@ function isWorthItChatLocalGifItem(item) {
 
 async function getWorthItChatGifAsset(item) {
     if (!isWorthItChatLocalGifItem(item)) {
-        throw new Error("Choose an animation from the Worth It library.");
+        throw new Error("Choose an animation from the CalcaInfo library.");
     }
     if (!worthItChatGifBundlePromise) {
         worthItChatGifBundlePromise = (async () => {
@@ -3923,11 +3923,11 @@ async function getWorthItChatGifAsset(item) {
             if (!response.ok) throw new Error("Animation library request failed (" + response.status + ").");
             const encoded = (await response.text()).replace(/\s+/g, "");
             if (!encoded || encoded.length > 32 * 1024 * 1024 || !/^[A-Za-z0-9+/=]+$/.test(encoded)) {
-                throw new Error("The Worth It animation library is invalid.");
+                throw new Error("The CalcaInfo animation library is invalid.");
             }
             let binary;
             try { binary = atob(encoded); }
-            catch (_) { throw new Error("The Worth It animation library could not be decoded."); }
+            catch (_) { throw new Error("The CalcaInfo animation library could not be decoded."); }
             const bytes = new Uint8Array(binary.length);
             for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
             return bytes;
@@ -3940,7 +3940,7 @@ async function getWorthItChatGifAsset(item) {
     const start = item.offset;
     const end = start + item.length;
     if (start < 0 || item.length < 7 || end > bytes.length) {
-        throw new Error("That animation is not available in the Worth It library.");
+        throw new Error("That animation is not available in the CalcaInfo library.");
     }
     const slice = bytes.slice(start, end);
     const signature = String.fromCharCode(...slice.slice(0, 6));
@@ -4001,7 +4001,7 @@ function renderWorthItChatGifResults(items) {
     grid.replaceChildren();
     const usable = (Array.isArray(items) ? items : []).filter(isWorthItChatLocalGifItem);
     if (!usable.length) {
-        setWorthItChatGifStatus("No matching Worth It animations yet. Try another search or category.", false);
+        setWorthItChatGifStatus("No matching CalcaInfo animations yet. Try another search or category.", false);
         return;
     }
     for (const item of usable) {
@@ -4025,7 +4025,7 @@ function renderWorthItChatGifResults(items) {
         getWorthItChatGifAsset(item).then(asset => {
             if (button.isConnected) image.src = asset.previewUrl;
         }).catch(error => {
-            console.error("Worth It animation preview failed:", item.id, error);
+            console.error("CalcaInfo animation preview failed:", item.id, error);
             if (button.isConnected) {
                 image.alt = item.title + " preview unavailable";
                 button.title = item.title + ": " + (error && error.message ? error.message : "Preview unavailable");
@@ -4033,7 +4033,7 @@ function renderWorthItChatGifResults(items) {
             }
         });
     }
-    setWorthItChatGifStatus(usable.length + (usable.length === 1 ? " original animation in the Worth It library." : " original animations in the Worth It library."), false);
+    setWorthItChatGifStatus(usable.length + (usable.length === 1 ? " original animation in the CalcaInfo library." : " original animations in the CalcaInfo library."), false);
 }
 
 function loadWorthItChatGifResults(query = "") {
