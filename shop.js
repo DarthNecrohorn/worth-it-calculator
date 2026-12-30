@@ -2153,7 +2153,7 @@ function renderShop(container){
                 </div>
                 <h2>🛍️ Today's Shop</h2>
                 <p>
-                    Smart deals selected by CalcaInfo —
+                    Smart deals selected by CalcaInfo,
                     only products with verified affiliate links are published.
                 </p>
                 <div class="shop-hero-meta">
