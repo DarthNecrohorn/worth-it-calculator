@@ -19,7 +19,7 @@ test("temporary Auth failures remain distinct from a confirmed guest sign-out", 
     assert.match(guest, /if \(user === null\) \{[\s\S]*?showAuthUnavailableNotice\(\)/);
     assert.match(guest, /if \(user === false\) return denyGuestAction\(reason\)/);
     assert.match(guest, /A temporary Auth\/SSL outage is not a guest sign-out/);
-    assert.match(guest, /Worth It account services are temporarily unavailable/);
+    assert.match(guest, /CalcaInfo account services are temporarily unavailable/);
 });
 
 test("the Auth guard is loaded after supabase-js but before app initialization", () => {
