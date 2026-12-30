@@ -160,10 +160,10 @@ test("server metadata includes canonical, Open Graph, Twitter and WebPage JSON-L
     const html = "<!doctype html><html><head><title>Old title</title><meta name=\"description\" content=\"Old description\"></head><body><main>Existing app</main></body></html>";
     const output = applySeoMetadata(html, route, request);
 
-    assert.match(output, /<title>Unit Converter \| Worth It<\/title>/);
+    assert.match(output, /<title>Unit Converter \| CalcaInfo<\/title>/);
     assert.match(output, /name="description" content="Convert length, weight, temperature/);
     assert.match(output, /rel="canonical" href="https:\/\/worth-it\.example\/tools\/unit-converter"/);
-    assert.match(output, /property="og:title" content="Unit Converter \| Worth It"/);
+    assert.match(output, /property="og:title" content="Unit Converter \| CalcaInfo"/);
     assert.match(output, /property="og:image" content="https:\/\/worth-it\.example\/og-worth-it\.svg"/);
     assert.match(output, /property="og:image:type" content="image\/svg\+xml"/);
     assert.match(output, /name="twitter:card" content="summary_large_image"/);
@@ -215,7 +215,7 @@ test("Web Shop is server-rendered with its own canonical SEO metadata and UGC ID
     assert.ok(shopOutput.includes("<title>CalcaInfo Web Shop: Premium &amp; Digital Economy</title>"));
     assert.ok(shopOutput.includes('rel="canonical" href="https://worth-it.example/web-shop"'));
     assert.ok(shopOutput.includes('id="webShopSection" style="display:block;"'));
-    assert.ok(shopOutput.includes("WORTH IT · DIGITAL ECONOMY"));
+    assert.ok(shopOutput.includes("CALCAINFO · DIGITAL ECONOMY"));
 
     const ugcPath = "/calculator/ugc/685bb587-aa8e-4a48-aba0-3e7d33c641c5";
     const ugcRoute = getSeoRoute(ugcPath);
