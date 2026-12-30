@@ -223,7 +223,7 @@ test("UGC Maker keeps English-only UI and fixed English number formatting while 
     assert.match(maker, /Free local test · No CALC is charged, no AI request is sent, and nothing is saved/);
     assert.doesNotMatch(html, /ugcMakerBillingNotice|Limited AI capacity|ugcMakerPrompt|ugcMakerGenerate/);
     assert.doesNotMatch(maker, /generateWithAI|refreshMakerGenerationQuota|refreshAiEditQuota/);
-    assert.match(html, /The UGC Calculator Builder uses no Worth It AI request and costs no CALC/);
+    assert.match(html, /The UGC Calculator Builder uses no CalcaInfo AI request and costs no CALC/);
     assert.match(maker, /24–500 characters/);
 });
 
