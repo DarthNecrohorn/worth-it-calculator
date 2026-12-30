@@ -1,6 +1,6 @@
 export const SITE_NAME = "CalcaInfo";
 
-export const HOME_ROUTE = Object.freeze({"path":"/","canonicalPath":"/","title":"Worth It — Smart Decision Calculators","description":"CalcaInfo brings together smart calculators, AI-powered insights, practical online tools and useful information for better everyday decisions."});
+export const HOME_ROUTE = Object.freeze({"path":"/","canonicalPath":"/","title":"CalcaInfo — Calculators, AI & Information","description":"CalcaInfo brings together smart calculators, AI-powered insights, practical online tools and useful information for better everyday decisions."});
 
 export const COMMUNITY_ROUTE = Object.freeze({"path":"/community","canonicalPath":"/community","title":"CalcaInfo Community — Make Smarter Decisions Together","description":"Explore practical calculators and join the CalcaInfo community to talk about cars, technology, money, home costs, and everyday purchases."});
 
@@ -1327,7 +1327,7 @@ export function getSeoRoute(pathname) {
    path: canonicalPath,
    canonicalPath,
    title: "Community Calculator | CalcaInfo",
-   description: "This community calculator is available to signed-in Worth It members.",
+   description: "This community calculator is available to signed-in CalcaInfo members.",
    indexable: false
   });
  }
