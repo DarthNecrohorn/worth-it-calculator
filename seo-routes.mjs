@@ -554,10 +554,10 @@ export const CALCULATOR_ROUTES = Object.freeze([
     "slug": "purchase-worth-it",
     "path": "/calculators/purchase-worth-it",
     "canonicalPath": "/calculators/purchase-worth-it",
-    "title": "Purchase Worth It Calculator | CalcaInfo",
+    "title": "Purchase Value Calculator | CalcaInfo",
     "description": "Compare the price of a purchase against how often you will use it.",
     "pageType": "calculator",
-    "heading": "Purchase Worth It Calculator",
+    "heading": "Purchase Value Calculator",
     "indexable": true,
     "intro": "Estimate the cost per use of a purchase by comparing its upfront price with how often and how long you expect to use it.",
     "highlights": [
