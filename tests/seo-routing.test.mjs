@@ -33,7 +33,7 @@ test("SEO route manifest contains all public tools and built-in calculators exac
 test("all tool routes have unique titles, descriptions and canonical paths", () => {
     assert.equal(new Set(TOOL_ROUTES.map((route) => route.path)).size, 30);
     for (const route of TOOL_ROUTES) {
-        assert.ok(route.title.endsWith("| Worth It"), route.path);
+        assert.ok(route.title.endsWith("| CalcaInfo"), route.path);
         assert.ok(route.description.length >= 50, route.path);
         assert.equal(getSeoRoute(route.path), route);
         assert.equal(route.canonicalPath || route.path, route.path);
@@ -54,7 +54,7 @@ test("the branded Open Graph artwork is a 1200 by 630 SVG asset", () => {
     const svg = readFileSync(new URL("../og-worth-it.svg", import.meta.url), "utf8");
     assert.ok(svg.startsWith("<svg"));
     assert.ok(svg.includes('width="1200" height="630"'));
-    assert.ok(svg.includes("Worth It"));
+    assert.ok(svg.includes("CalcaInfo"));
 });
 
 test("all 50 readable calculator routes map to the original calculator types", () => {
@@ -212,7 +212,7 @@ test("Web Shop is server-rendered with its own canonical SEO metadata and UGC ID
         "</body></html>"
     ].join("");
     const shopOutput = applySeoMetadata(shopHtml, shopRoute, new Request("https://worth-it.example/web-shop"));
-    assert.ok(shopOutput.includes("<title>Worth It Web Shop — Premium &amp; Digital Economy</title>"));
+    assert.ok(shopOutput.includes("<title>CalcaInfo Web Shop: Premium &amp; Digital Economy</title>"));
     assert.ok(shopOutput.includes('rel="canonical" href="https://worth-it.example/web-shop"'));
     assert.ok(shopOutput.includes('id="webShopSection" style="display:block;"'));
     assert.ok(shopOutput.includes("WORTH IT · DIGITAL ECONOMY"));
