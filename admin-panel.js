@@ -130,7 +130,7 @@
                 '</tbody></table></div>' : '<div class="admin-panel-empty"><span>◈</span><strong>No CALC transactions yet</strong><small>Daily rewards, calculator usage and subscription activity will appear here.</small></div>';
             area.innerHTML = '<div class="admin-usage-summary-grid">'+cards.map(card=>'<article class="admin-usage-summary-card"><span>'+escapeHtml(card[0])+'</span><strong>'+escapeHtml(card[1])+'</strong></article>').join('')+'</div>'+
                 '<div class="admin-panel-list-head"><span>Latest '+rows.length+' transactions</span><button type="button" class="admin-panel-inline-button" onclick="refreshAdminEconomy()">↻ Refresh</button></div>'+table+
-                '<div class="admin-panel-card" style="margin-top:16px"><strong>Bank payouts and payment provider</strong><p style="color:var(--muted);line-height:1.6;margin:8px 0 0">Bank account details are not stored in Worth It. Connect and verify a payout account directly in the approved payment provider dashboard. Paid CALC packs and real-money Premium remain disabled until the provider approves the product and webhook integration is configured.</p></div>';
+                '<div class="admin-panel-card" style="margin-top:16px"><strong>Bank payouts and payment provider</strong><p style="color:var(--muted);line-height:1.6;margin:8px 0 0">Bank account details are not stored in CalcaInfo. Connect and verify a payout account directly in the approved payment provider dashboard. Paid CALC packs and real-money Premium remain disabled until the provider approves the product and webhook integration is configured.</p></div>';
         }catch(error){
             const message = String(error?.message || 'Could not load the economy overview.');
             area.innerHTML = '<div class="admin-panel-error"><strong>Could not load CALC transactions</strong><span>'+escapeHtml(/PGRST202|calc_admin_overview|schema cache/i.test(message)?'Apply the CALC economy SQL migration in Supabase first.':message)+'</span><button type="button" class="admin-panel-inline-button" onclick="refreshAdminEconomy()">Try again</button></div>';
@@ -181,8 +181,8 @@
                 '<div class="admin-panel-list-head"><span>'+rows.length+' latest reports</span><button type="button" class="admin-panel-inline-button" onclick="refreshAdminUserReports()">↻ Refresh</button></div>' +
                 '<div class="admin-user-reports-list">'+rows.map(item=>{
                     const date = item.created_at ? new Date(item.created_at).toLocaleString() : '—';
-                    const reporter = item._previewLocal ? 'Preview test account' : (item.reporter_worth_it_id ? 'Worth It ID '+item.reporter_worth_it_id : 'Member');
-                    const reported = item.reported_worth_it_id ? 'Worth It ID '+item.reported_worth_it_id : 'Unknown profile';
+                    const reporter = item._previewLocal ? 'Preview test account' : (item.reporter_worth_it_id ? 'CalcaInfo ID '+item.reporter_worth_it_id : 'Member');
+                    const reported = item.reported_worth_it_id ? 'CalcaInfo ID '+item.reported_worth_it_id : 'Unknown profile';
                     const options = ['open','reviewing','resolved','dismissed'].map(status=>'<option value="'+status+'"'+(item.status===status?' selected':'')+'>'+status.charAt(0).toUpperCase()+status.slice(1)+'</option>').join('');
                     const canModerate = item._previewLocal || (!window.worthItCommunityPreviewMode && migrationReady);
                     const moderation = canModerate ?
@@ -203,7 +203,7 @@
                         '<p class="admin-user-report-readonly-hint">Status: <strong>'+escapeHtml(item.status||'open')+'</strong> · Database report is read-only until its moderation migration is installed in a staging database.</p>';
                     return '<article class="admin-user-report-card" data-report-id="'+Number(item.id)+'">'+
                         '<div class="admin-user-report-top"><div><strong>#'+Math.abs(Number(item.id))+' · '+escapeHtml(item.reason||'Other')+(item._previewLocal?' · Preview test':'')+'</strong><small>'+escapeHtml(date)+'</small></div><span>'+escapeHtml(item.status||'open')+'</span></div>'+
-                        '<p><strong>Reported:</strong> '+escapeHtml(item.reported_display_name||item.reported_username||'Worth It member')+' · '+escapeHtml(reported)+'</p>'+
+                        '<p><strong>Reported:</strong> '+escapeHtml(item.reported_display_name||item.reported_username||'CalcaInfo member')+' · '+escapeHtml(reported)+'</p>'+
                         '<p><strong>Submitted by:</strong> '+escapeHtml(reporter)+'</p>'+
                         '<p class="admin-user-report-details">'+escapeHtml(item.details||'No extra details provided.')+'</p>'+
                         moderation+
@@ -325,7 +325,7 @@
         }
         const actionLabel=action.charAt(0).toUpperCase()+action.slice(1);
         const durationText=durationConfig.label?' for '+durationConfig.label:'';
-        if(!window.confirm('Apply '+actionLabel+durationText+' to Worth It ID '+worthItId+'?'))return;
+        if(!window.confirm('Apply '+actionLabel+durationText+' to CalcaInfo ID '+worthItId+'?'))return;
         button.disabled=true;
         try{
             const result=await window.supabaseClient.rpc('admin_apply_worth_it_moderation',{
@@ -364,14 +364,14 @@
             return;
         }
         if(activeSection === 'feedback'){
-            content.innerHTML = renderSectionHeader('Suggestions & Bugs','Private feedback from Worth It users.','🐞') + '<div id="adminFeedbackArea"></div>';
+            content.innerHTML = renderSectionHeader('Suggestions & Bugs','Private feedback from CalcaInfo users.','🐞') + '<div id="adminFeedbackArea"></div>';
             setActiveNav();
             feedbackLoaded = false;
             await loadFeedback();
             return;
         }
         if(activeSection === 'reports'){
-            content.innerHTML = renderSectionHeader('User Reports','Private reports submitted by Worth It members.','⚑') + '<div id="adminUserReportsArea"></div>';
+            content.innerHTML = renderSectionHeader('User Reports','Private reports submitted by CalcaInfo members.','⚑') + '<div id="adminUserReportsArea"></div>';
             setActiveNav();
             await loadUserReports();
             return;
@@ -704,7 +704,7 @@
                     '<div class="admin-usage-summary-card"><span>This month</span><strong>' + formatNumber(month) + '</strong><small>Current calendar month</small></div>',
                     '<div class="admin-usage-summary-card"><span>Last 30 days</span><strong>' + formatNumber(last30) + '</strong><small>Rolling 30-day window</small></div>',
                 '</div>',
-                '<div class="admin-usage-note"><span>ℹ️</span><div><strong>Usage tracking</strong><p>These counters track requests handled by the Worth It backend. Provider dashboards can show lower numbers because caching can prevent an upstream request.</p></div></div>',
+                '<div class="admin-usage-note"><span>ℹ️</span><div><strong>Usage tracking</strong><p>These counters track requests handled by the CalcaInfo backend. Provider dashboards can show lower numbers because caching can prevent an upstream request.</p></div></div>',
                 '<div class="admin-usage-toolbar"><span>' + apis.length + ' API services</span><button type="button" class="admin-panel-inline-button" onclick="refreshAdminUsage()">↻ Refresh</button></div>',
                 '<div class="admin-usage-grid">' + apis.map(renderUsageCard).join('') + '</div>',
                 '<div class="admin-usage-footer">Tracking starts from the deployment that enabled this feature. Historical provider usage cannot be reconstructed from the website itself.</div>'
@@ -925,9 +925,9 @@
             if(Array.isArray(d1.databases) && d1.databases.length){
                 d1Content = d1.databases.map(renderD1Database).join('');
                 if(d1.scope === 'multiple-databases' && !d1.lookupAvailable){
-                    d1Content += '<p class="admin-platform-warning">More than one D1 database was found, but database names could not be retrieved. Grant D1 Read to the Cloudflare token or set CLOUDFLARE_D1_DATABASE_ID to restrict metrics to Worth It.</p>';
+                    d1Content += '<p class="admin-platform-warning">More than one D1 database was found, but database names could not be retrieved. Grant D1 Read to the Cloudflare token or set CLOUDFLARE_D1_DATABASE_ID to restrict metrics to CalcaInfo.</p>';
                 }else if(d1.scope === 'multiple-databases'){
-                    d1Content += '<p class="admin-platform-warning">Metrics are currently shown for multiple databases because none was clearly named for Worth It. Set CLOUDFLARE_D1_DATABASE_ID to scope the data to the exact Worth It database.</p>';
+                    d1Content += '<p class="admin-platform-warning">Metrics are currently shown for multiple databases because none was clearly named for CalcaInfo. Set CLOUDFLARE_D1_DATABASE_ID to scope the data to the exact CalcaInfo database.</p>';
                 }
             }else{
                 d1Content = '<div class="admin-panel-empty"><span>🗄️</span><strong>No D1 metrics returned</strong><small>Check the Account Analytics Read token permission and database activity.</small></div>';
