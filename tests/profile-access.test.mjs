@@ -17,6 +17,14 @@ test("Settings tries the scoped own-profile RPC first and only falls back for an
     assert.match(settings, /PGRST202/);
 });
 
+test("profile IDs are displayed and copied profile links always use the active site origin", () => {
+    assert.match(profileUi, /const BASE_URL=window\.location\.origin;/);
+    assert.match(profileUi, /setText\("worthItProfileId","ID # "\+id\)/);
+    assert.match(html, /id="worthItProfileId"/);
+    assert.doesNotMatch(profileUi, /https:\/\/worth-it-calculator\.pages\.dev/);
+    assert.doesNotMatch(html, /https:\/\/worth-it-calculator\.pages\.dev\/profile/);
+});
+
 test("profile pages remain compatible before the one-time presence migration is applied", () => {
     assert.match(profileUi, /function isMissingWorthItPresenceColumn\(error\)/);
     assert.match(profileUi, /publicResult\.error&&isMissingWorthItPresenceColumn\(publicResult\.error\)/);
