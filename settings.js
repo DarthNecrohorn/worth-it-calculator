@@ -185,7 +185,7 @@ window.WORTH_IT_SETTINGS_SECTIONS = WORTH_IT_SETTINGS_SECTIONS;
 
 
 /* =========================================================
-   WORTH IT - SETTINGS / SEARCH / FEEDBACK
+   CalcaInfo - SETTINGS / SEARCH / FEEDBACK
 ========================================================= */
 (function(){
     "use strict";
@@ -267,8 +267,8 @@ window.WORTH_IT_SETTINGS_SECTIONS = WORTH_IT_SETTINGS_SECTIONS;
         setUIScale("normal");
         window.updateWorthItAppearanceModeControls?.();
         showToast(customThemeReset
-            ? "Settings reset. Your original Dark appearance and Worth It colours have been restored."
-            : "Other local settings were reset and standard Dark is active on this device, but account theme removal is pending. Reconnect; Worth It will retry automatically.");
+            ? "Settings reset. Your original Dark appearance and CalcaInfo colours have been restored."
+            : "Other local settings were reset and standard Dark is active on this device, but account theme removal is pending. Reconnect; CalcaInfo will retry automatically.");
         return customThemeReset;
     };
 
@@ -656,7 +656,7 @@ window.WORTH_IT_SETTINGS_SECTIONS = WORTH_IT_SETTINGS_SECTIONS;
         securityMessage("securitySessionsStatus", "The current browser session is active.", false);
         securityMessage(
             "securityAlertsStatus",
-            "Supabase provides seven project-level security email notification types. Worth It has not verified whether their switches are enabled or whether delivery works. Before relying on them, enable the desired notifications in Supabase, configure custom SMTP, and send a test email.",
+            "Supabase provides seven project-level security email notification types. CalcaInfo has not verified whether their switches are enabled or whether delivery works. Before relying on them, enable the desired notifications in Supabase, configure custom SMTP, and send a test email.",
             true
         );
         securityMessage("securityMfaStatus", "Checking authenticator status…", false);
@@ -741,7 +741,7 @@ window.WORTH_IT_SETTINGS_SECTIONS = WORTH_IT_SETTINGS_SECTIONS;
 
             securityMessage(
                 "securityPasswordStatus",
-                "Supabase accepted the password-reset request. Check your inbox and spam folder. Use the link in the email to return to Worth It and choose a new password.",
+                "Supabase accepted the password-reset request. Check your inbox and spam folder. Use the link in the email to return to CalcaInfo and choose a new password.",
                 false
             );
         } catch (error) {
@@ -780,7 +780,7 @@ window.WORTH_IT_SETTINGS_SECTIONS = WORTH_IT_SETTINGS_SECTIONS;
             requestUserId = session.user.id;
             const result = await window.supabaseClient.auth.mfa.enroll({
                 factorType: "totp",
-                friendlyName: "Worth It authenticator"
+                friendlyName: "CalcaInfo authenticator"
             });
             if (result?.error) throw result.error;
 
@@ -1032,7 +1032,7 @@ window.WORTH_IT_SETTINGS_SECTIONS = WORTH_IT_SETTINGS_SECTIONS;
             securityMessage("securitySessionsStatus", "Session management is unavailable right now. Please refresh the page and try again.", true);
             return;
         }
-        if (!window.confirm("Sign out all other Worth It sessions? This browser will remain signed in.")) return;
+        if (!window.confirm("Sign out all other CalcaInfo sessions? This browser will remain signed in.")) return;
 
         const button = $("securitySignOutOthers");
         if (button) button.disabled = true;
@@ -1244,7 +1244,7 @@ window.WORTH_IT_SETTINGS_SECTIONS = WORTH_IT_SETTINGS_SECTIONS;
     function settingsSetupMessage(error) {
         const message = String(error?.message || error || "");
         if (/get_worth_it_user_preferences|save_worth_it_user_preferences|worth_it_user_preferences|schema cache|could not find|does not exist/i.test(message)) {
-            return "One-time database setup is required. Apply supabase/worth-it-settings-privacy-notifications.sql in the Worth It Supabase project's SQL Editor, then reload Settings. The migration has not been run automatically.";
+            return "One-time database setup is required. Apply supabase/worth-it-settings-privacy-notifications.sql in the CalcaInfo Supabase project's SQL Editor, then reload Settings. The migration has not been run automatically.";
         }
         return message || "Could not load your preferences. Please try again.";
     }
@@ -1425,7 +1425,7 @@ window.WORTH_IT_SETTINGS_SECTIONS = WORTH_IT_SETTINGS_SECTIONS;
             window.worthItUserPreferencesUserId = session.user.id;
             applyPrivacyControls(saved);
             applyNotificationControls(saved);
-            settingsStatus(which === "privacy" ? "privacySettingsStatus" : "notificationSettingsStatus", "Your preferences were saved to your Worth It account.", "success");
+            settingsStatus(which === "privacy" ? "privacySettingsStatus" : "notificationSettingsStatus", "Your preferences were saved to your CalcaInfo account.", "success");
             window.dispatchEvent(new CustomEvent("worthitnotificationpreferenceschange", { detail: saved.notifications }));
         } catch (error) {
             const message = settingsSetupMessage(error);
@@ -1476,7 +1476,7 @@ window.WORTH_IT_SETTINGS_SECTIONS = WORTH_IT_SETTINGS_SECTIONS;
             applyPrivacyControls(prefs);
             loading.hidden = true; content.hidden = false;
             setSettingsControlsDisabled("privacySettingsContent", false);
-            settingsStatus("privacySettingsStatus", "Privacy preferences are saved to your account and applied by Worth It profile and search queries.", "success");
+            settingsStatus("privacySettingsStatus", "Privacy preferences are saved to your account and applied by CalcaInfo profile and search queries.", "success");
         } catch (error) {
             if (generation !== privacyLoadGeneration) return;
             loading.hidden = true; content.hidden = false;
@@ -1600,7 +1600,7 @@ window.WORTH_IT_SETTINGS_SECTIONS = WORTH_IT_SETTINGS_SECTIONS;
                 account.email ? "Email: " + account.email : "Email: not available",
                 "Email verified: " + (account.email_confirmed ? "Yes" : "Not confirmed"),
                 profile.username ? "Username: @" + profile.username : "Username: not available",
-                profile.worth_it_id ? "Worth It ID: " + profile.worth_it_id : "Worth It ID: not assigned",
+                profile.worth_it_id ? "CalcaInfo ID: " + profile.worth_it_id : "CalcaInfo ID: not assigned",
                 profile.display_name ? "Display name: " + profile.display_name : "",
                 account.created_at ? "Account created: " + new Date(account.created_at).toLocaleString() : ""
             ].filter(Boolean);
@@ -1609,7 +1609,7 @@ window.WORTH_IT_SETTINGS_SECTIONS = WORTH_IT_SETTINGS_SECTIONS;
             if ($("yourDataExportButton")) $("yourDataExportButton").disabled = false;
             if ($("deleteAccountConfirmation")) $("deleteAccountConfirmation").value = "";
             if ($("deleteAccountButton")) $("deleteAccountButton").disabled = true;
-            settingsStatus("yourDataStatus", "Your summary is private to this session. The export contains the account and Worth It records associated with your user ID.", "success");
+            settingsStatus("yourDataStatus", "Your summary is private to this session. The export contains the account and CalcaInfo records associated with your user ID.", "success");
         } catch (error) {
             if (generation !== yourDataLoadGeneration) return;
             loading.hidden = true; content.hidden = false;
@@ -1656,14 +1656,14 @@ window.WORTH_IT_SETTINGS_SECTIONS = WORTH_IT_SETTINGS_SECTIONS;
             input?.focus();
             return;
         }
-        const confirmed = window.confirm("Permanently delete your Worth It account and its associated data? This cannot be undone. Download your data first if you need a copy.");
+        const confirmed = window.confirm("Permanently delete your CalcaInfo account and its associated data? This cannot be undone. Download your data first if you need a copy.");
         if (!confirmed) return;
         button.disabled = true;
         settingsStatus("deleteAccountStatus", "Requesting permanent account deletion…", "pending");
         try {
             const result = await requestUserDataApi({ action: "delete", confirmation: "DELETE" });
             const deletion = result.payload;
-            if (deletion.cleanup_warning) window.alert(deletion.warning || "Your account was deleted, but some associated files could not be fully cleaned up. Contact Worth It support.");
+            if (deletion.cleanup_warning) window.alert(deletion.warning || "Your account was deleted, but some associated files could not be fully cleaned up. Contact CalcaInfo support.");
             if (result.currentUserId && result.currentUserId !== result.requestUserId) {
                 settingsStatus(
                     "deleteAccountStatus",
