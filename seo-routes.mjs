@@ -1,13 +1,13 @@
 export const SITE_NAME = "CalcaInfo";
 
-export const HOME_ROUTE = Object.freeze({"path":"/","canonicalPath":"/","title":"CalcaInfo — Calculators, AI & Information","description":"CalcaInfo brings together smart calculators, AI-powered insights, practical online tools and useful information for better everyday decisions."});
+export const HOME_ROUTE = Object.freeze({"path":"/","canonicalPath":"/","title":"CalcaInfo: Calculators, AI & Information","description":"CalcaInfo brings together smart calculators, AI-powered insights, practical online tools and useful information for better everyday decisions."});
 
-export const COMMUNITY_ROUTE = Object.freeze({"path":"/community","canonicalPath":"/community","title":"CalcaInfo Community — Make Smarter Decisions Together","description":"Explore practical calculators and join the CalcaInfo community to talk about cars, technology, money, home costs, and everyday purchases."});
+export const COMMUNITY_ROUTE = Object.freeze({"path":"/community","canonicalPath":"/community","title":"CalcaInfo Community: Make Smarter Decisions Together","description":"Explore practical calculators and join the CalcaInfo community to talk about cars, technology, money, home costs, and everyday purchases."});
 
 export const WEB_SHOP_ROUTE = Object.freeze({
   path: "/web-shop",
   canonicalPath: "/web-shop",
-  title: "CalcaInfo Web Shop — Premium & Digital Economy",
+  title: "CalcaInfo Web Shop: Premium & Digital Economy",
   description: "Explore CalcaInfo Premium and Premium Lite options, digital CALC currency and WIP rewards in the CalcaInfo Web Shop.",
   pageType: "shop",
   heading: "Web Shop",
