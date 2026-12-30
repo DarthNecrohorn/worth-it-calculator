@@ -247,7 +247,7 @@ test("Guest Lite header never flashes Web Shop or an account CALC balance before
 test("Web Shop transaction history is account-scoped in the database and UI", () => {
     const historySql = read("supabase/calc-wallet-history.sql");
     assert.match(html, /id="webShopHistory"/);
-    assert.match(html, /Only transactions belonging to your signed-in Worth It account/);
+    assert.match(html, /Only transactions belonging to your signed-in CalcaInfo account/);
     assert.match(economy, /rpc\("calc_wallet_history",\{p_limit:100\}\)/);
     assert.match(historySql, /v_user_id uuid := auth\.uid\(\)/);
     assert.match(historySql, /where user_id = v_user_id/);
