@@ -2,7 +2,7 @@ import "../../ugc-calculator-currency-data.js";
 import "../../ugc-calculator-engine.js";
 import { validateCalculatorForServer } from "../lib/ugc-calculator-validation.js";
 
-const SITE_ORIGIN = "https://worth-it-calculator.pages.dev";
+const SITE_ORIGIN = "https://calcainfo.com";
 const MAX_BODY_CHARS = 65536;
 const engineApi = globalThis.WorthItCalculatorEngine;
 const currencyData = globalThis.WorthItCalculatorCurrencyData;
