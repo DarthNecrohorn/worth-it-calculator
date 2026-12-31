@@ -1039,7 +1039,7 @@ function parseBlueprint(text,validateSpec,requestText){
 }
 function buildTypedV2Prompt(){
  return [
-  "You are producing a data-only, safe Worth It Calculator Engine V2 blueprint.",
+  "You are producing a data-only, safe CalcaInfo Calculator Engine V2 blueprint.",
   "Return exactly one valid JSON object with no Markdown fences, headings, comments, or explanatory text before or after it. Use ordinary JSON syntax, finite JSON numbers, and no trailing commas.",
   "The root must use blueprintVersion 2 and contain only these keys: blueprintVersion, title, description, category, subcategories, assumptions, spec.",
   JSON.stringify({
@@ -1087,7 +1087,7 @@ function buildTypedV2Prompt(){
 function buildPrompt(version){
  if(Number(version)===2)return buildTypedV2Prompt();
  return [
-  "You are designing a data-only calculator blueprint for Worth It Manual Builder.",
+  "You are designing a data-only calculator blueprint for CalcaInfo Manual Builder.",
   "GOAL: Turn the user's actual calculator request into a complete, correct and useful calculator. The subject may be any domain. These instructions define the output format and safety limits; they do not prescribe a calculator topic.",
   "Return exactly one valid JSON object. Prefer raw JSON with no Markdown fences, headings, explanations, comments, or text before or after it. If your interface requires a code block, use exactly one JSON code block containing only the JSON object.",
   "Use ordinary JSON syntax. Do not HTML-encode spaces or characters (never write &#x20;), add backslash line continuations, add trailing commas, or escape the multiplication operator. In formula strings use the plain asterisk character.",
