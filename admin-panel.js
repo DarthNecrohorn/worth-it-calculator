@@ -7,6 +7,7 @@
     let usageLoaded = false;
     let platformUsageLoaded = false;
     let moderationHistoryLoaded = false;
+    let moderationHistoryOffset = 0;
 
     function $(id){ return document.getElementById(id); }
 
@@ -389,6 +390,7 @@
                     '</form><div id="adminModerationHistoryResults" aria-live="polite"></div>';
                 $('adminModerationHistoryFilters')?.addEventListener('submit',event=>{
                     event.preventDefault();
+                    moderationHistoryOffset = 0;
                     void refreshAdminModerationHistory();
                 });
                 $('adminModerationHistoryRefresh')?.addEventListener('click',()=>void refreshAdminModerationHistory());
@@ -400,7 +402,7 @@
             const status=$('adminModerationHistoryStatus')?.value||'all';
             const search=String($('adminModerationHistorySearch')?.value||'').trim().slice(0,80);
             const result=await window.supabaseClient.rpc('admin_list_worth_it_moderation_actions',{
-                p_action_type:actionType,p_status:status,p_search:search,p_limit:200,p_offset:0
+                p_action_type:actionType,p_status:status,p_search:search,p_limit:100,p_offset:moderationHistoryOffset
             });
             if(result.error){
                 const message=String(result.error.message||'');
@@ -443,7 +445,25 @@
                     (canRevoke?'<div class="admin-moderation-history-actions"><button type="button" class="admin-panel-inline-button" data-moderation-revoke>Revoke action</button></div>':'')+
                 '</article>';
             }).join('');
-            resultsArea.innerHTML='<div class="admin-panel-list-head"><span>'+rows.length+' moderation record'+(rows.length===1?'':'s')+' · latest 200 maximum</span></div><div class="admin-moderation-history-list">'+cards+'</div>';
+            const totalCount=Math.max(rows.length,Number(rows[0]?.total_count)||rows.length);
+            const firstRecord=moderationHistoryOffset+1;
+            const lastRecord=moderationHistoryOffset+rows.length;
+            resultsArea.innerHTML='<div class="admin-panel-list-head"><span>Showing '+firstRecord+'–'+lastRecord+' of '+totalCount+' moderation records</span></div><div class="admin-moderation-history-list">'+cards+'</div>'+
+                '<div class="admin-moderation-history-pagination">'+
+                    '<button type="button" class="admin-panel-inline-button" data-history-page="previous" '+(moderationHistoryOffset<=0?'disabled':'')+'>← Previous</button>'+
+                    '<span>Page '+(Math.floor(moderationHistoryOffset/100)+1)+'</span>'+
+                    '<button type="button" class="admin-panel-inline-button" data-history-page="next" '+(moderationHistoryOffset+rows.length>=totalCount?'disabled':'')+'>Next →</button>'+
+                '</div>';
+            resultsArea.querySelector('[data-history-page="previous"]')?.addEventListener('click',()=>{
+                moderationHistoryOffset=Math.max(0,moderationHistoryOffset-100);
+                void loadModerationHistory();
+            });
+            resultsArea.querySelector('[data-history-page="next"]')?.addEventListener('click',()=>{
+                if(moderationHistoryOffset+rows.length<totalCount){
+                    moderationHistoryOffset+=100;
+                    void loadModerationHistory();
+                }
+            });
             resultsArea.querySelectorAll('[data-moderation-revoke]').forEach(button=>{
                 button.addEventListener('click',()=>{
                     const card=button.closest('.admin-moderation-history-card');
@@ -471,6 +491,7 @@
             const payload=Array.isArray(result.data)?result.data[0]:result.data;
             if(!payload?.success)throw new Error('This moderation action could not be revoked. It may already have changed.');
             setStatus('Moderation action revoked. The history record was retained.','success');
+            moderationHistoryOffset=0;
             await loadModerationHistory();
         }catch(error){
             setStatus(error?.message||'Could not revoke the moderation action.','error');
