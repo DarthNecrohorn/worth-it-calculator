@@ -27,7 +27,7 @@ test("specialized API origin policies include the CalcaInfo production host", ()
     const cases = [
         ["admin-platform-usage.js", /hostname === "calcainfo\.com"/],
         ["ai-chat.js", /hostname === "calcainfo\.com"/],
-        ["auth-username-login.js", /origin === "https:\/\/calcainfo\.com"/],
+        ["auth-username-login.js", /const SITE_ORIGIN = "https:\/\/calcainfo\.com"/],
         ["chat-call-ice.js", /host === "calcainfo\.com"/],
         ["chat-audio.js", /const SITE_ORIGIN = "https:\/\/calcainfo\.com"/],
         ["chat-media.js", /const SITE_ORIGIN = "https:\/\/calcainfo\.com"/],
