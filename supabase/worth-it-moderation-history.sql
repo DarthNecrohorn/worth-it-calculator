@@ -25,7 +25,8 @@ returns table (
     created_at timestamptz,
     revoked_at timestamptz,
     report_id bigint,
-    status text
+    status text,
+    total_count bigint
 )
 language plpgsql
 stable
@@ -96,7 +97,8 @@ begin
         r.created_at,
         r.revoked_at,
         r.report_id,
-        r.computed_status
+        r.computed_status,
+        count(*) over ()::bigint
     from action_rows r
     where (action_filter = 'all' or r.action_type = action_filter)
       and (status_filter = 'all' or r.computed_status = status_filter)
