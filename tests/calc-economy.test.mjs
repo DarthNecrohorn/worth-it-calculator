@@ -186,7 +186,7 @@ test("AI Chat is restored independently while user-facing AI UGC creation and bi
     assert.match(aiChatApi, /isAllowedAIChatOrigin\(origin\)/);
     assert.match(aiChatApi, /Please sign in to use CalcaInfo AI/);
     assert.match(aiChatApi, /You are CalcaInfo AI/);
-    assert.doesNotMatch(aiChatApi, /\\bWorth It\\b/i);
+    assert.doesNotMatch(aiChatApi, /\bWorth It\b/i);
     assert.match(aiChatApi, /streamGemini/);
     assert.match(aiChatApi, /streamGroq/);
     assert.match(aiChatUi, /\/api\/ai-chat/);
