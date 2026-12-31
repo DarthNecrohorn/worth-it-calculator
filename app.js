@@ -2516,7 +2516,7 @@ async function requestPasswordReset() {
         }
 
         setAuthStatus(
-            "If an account exists and is eligible for a reset email, we'll send a secure link. For security, requests are limited to one per email every 60 minutes.",
+            "If an account exists for that email, a password reset link has been sent. Requests are limited to one per email every 60 minutes.",
             "success"
         );
     } catch (error) {
