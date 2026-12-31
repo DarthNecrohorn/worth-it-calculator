@@ -138,11 +138,8 @@ export async function onRequestPost(context) {
         const emailHash = await digestEmail(email, rateLimitSecret);
         const allowed = await reserveEmailWindow(db, emailHash, Date.now());
         if (!allowed) {
-            return json({
-                success: false,
-                code: "RESET_COOLDOWN",
-                retry_after_seconds: 3600
-            }, 429, origin);
+            // Keep the response identical for known and unknown addresses.
+            return genericSuccess(origin);
         }
 
         const redirectTo = origin + "/";
@@ -172,11 +169,7 @@ export async function onRequestPost(context) {
             response.status === 429 ||
             /rate.?limit|email rate limit|over_email_send_rate_limit/.test(message)
         ) {
-            return json({
-                success: false,
-                code: "RESET_COOLDOWN",
-                retry_after_seconds: 3600
-            }, 429, origin);
+            return genericSuccess(origin);
         }
 
         // Avoid revealing whether an address is registered. Operational failures
