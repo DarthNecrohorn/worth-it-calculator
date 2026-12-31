@@ -2771,3 +2771,33 @@ html[data-worth-it-custom-theme] .nav-top-row .nav-actions > #worthItUserSearchB
 #calcainfoBrandLogo .logo-wordmark {
     filter: drop-shadow(0 1px 2px #080817) drop-shadow(0 0 1.25px #ffffff) !important;
 }
+
+
+/* Highest-priority logo rendering: letters remain glyphs, never colored tiles. */
+html[data-worth-it-custom-theme] #calcainfoBrandLogo .logo-calc,
+html[data-worth-it-custom-theme] #calcainfoBrandLogo .logo-a,
+html[data-worth-it-custom-theme] #calcainfoBrandLogo .logo-i,
+html[data-worth-it-custom-theme] #calcainfoBrandLogo .logo-nfo {
+    display: inline-block !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background-color: transparent !important;
+}
+html[data-worth-it-custom-theme] #calcainfoBrandLogo .logo-i {
+    color: transparent !important;
+    background-image: linear-gradient(90deg, #ffffff 0 50%, #78dcff 50% 100%) !important;
+    background-clip: text !important;
+    -webkit-background-clip: text !important;
+    -webkit-text-fill-color: transparent !important;
+}
+html[data-worth-it-custom-theme] #calcainfoBrandLogo .logo-a {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}
+html[data-worth-it-custom-theme] #calcainfoBrandLogo .logo-nfo {
+    color: #78dcff !important;
+    -webkit-text-fill-color: #78dcff !important;
+}
