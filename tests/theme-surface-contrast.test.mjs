@@ -158,6 +158,58 @@ test("the contrast scanner snapshots text, pseudo-elements and SVG colours befor
     assert.ok(scan.indexOf("clearThemeContrastMarker(removal.element") > applyRemovals, "stale markers are also removed after measurement");
 });
 
+test("text-clipped gradient foregrounds are not recoloured against their own background image", () => {
+    const source = extractFunction("themeElementHasReadableText") +
+        "\n({ themeElementHasReadableText })";
+    const { themeElementHasReadableText } = vm.runInNewContext(source, { String, Array });
+    const gradientText = {
+        tagName: "SPAN",
+        childNodes: [{ nodeType: 3, nodeValue: "Everything you need." }],
+        isContentEditable: false,
+        matches: () => false,
+        getAttribute: () => null
+    };
+    const gradientStyle = {
+        backgroundClip: "text",
+        webkitBackgroundClip: "text",
+        backgroundImage: "linear-gradient(90deg, #fff, #c4b5fd, #67e8f9)"
+    };
+
+    assert.equal(
+        themeElementHasReadableText(gradientText, gradientStyle),
+        false,
+        "background-clip:text uses the gradient as the glyph fill, not as a surface behind the glyphs"
+    );
+    assert.equal(
+        themeElementHasReadableText(gradientText, {
+            backgroundClip: "border-box",
+            webkitBackgroundClip: "text",
+            backgroundImage: gradientStyle.backgroundImage
+        }),
+        false,
+        "the prefixed WebKit text-clip property must also be respected"
+    );
+    assert.equal(
+        themeElementHasReadableText(gradientText, {
+            backgroundClip: "border-box",
+            webkitBackgroundClip: "border-box",
+            backgroundImage: gradientStyle.backgroundImage
+        }),
+        true,
+        "a normal element with a gradient surface still receives contrast checking"
+    );
+    assert.equal(
+        themeElementHasReadableText(gradientText, {
+            backgroundClip: "text",
+            webkitBackgroundClip: "text",
+            backgroundImage: "none"
+        }),
+        true,
+        "ordinary text without a painted background image still receives contrast checking"
+    );
+    assert.match(js, /if\(themeElementHasReadableText\(element,visibilityStyle\)\)/);
+});
+
 test("gradient background parsing recognises nested color-mix and CSS variable stops", () => {
     const source = extractFunction("themeCssColourTokens") + "\n({ themeCssColourTokens })";
     const { themeCssColourTokens } = vm.runInNewContext(source, { String, Array, Set });

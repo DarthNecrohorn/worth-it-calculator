@@ -450,7 +450,15 @@ function updateThemeContrastMarker(element,attribute,foreground,backgrounds,opac
   element.removeAttribute(attribute);
  }
 }
-function themeElementHasReadableText(element){
+function themeElementHasReadableText(element,computedStyle=null){
+ // A text-clipped background image paints the glyphs themselves; it is not a
+ // surface behind ordinary text. Replacing its transparent text fill with a
+ // solid contrast fallback erases the intended gradient (for example Home's
+ // .gradient-text heading). Keep the gradient's own foreground intact.
+ const clipsTextBackground=[computedStyle?.backgroundClip,computedStyle?.webkitBackgroundClip]
+  .some(value=>String(value||"").split(",").some(entry=>entry.trim().toLowerCase()==="text"));
+ const hasBackgroundImage=String(computedStyle?.backgroundImage||"").trim().toLowerCase()!=="none";
+ if(clipsTextBackground&&hasBackgroundImage)return false;
  const tag=String(element.tagName||"").toUpperCase();
  if(["SCRIPT","STYLE","NOSCRIPT","TEMPLATE","SVG","PATH","CIRCLE","RECT","LINE","POLYLINE","POLYGON","ELLIPSE"].includes(tag))return false;
  if(tag==="INPUT"){
@@ -488,7 +496,7 @@ function scanThemeContrastSubtree(root){
    pendingRemovals.push({element,attributes:["data-wt-auto-contrast","data-wt-auto-contrast-before","data-wt-auto-contrast-after","data-wt-auto-contrast-placeholder"]});
    continue;
   }
-  if(themeElementHasReadableText(element)){
+  if(themeElementHasReadableText(element,visibilityStyle)){
    const foreground=themeContrastOriginalValue(element,"text",visibilityStyle.color);
    const backgrounds=themeBackgroundSamplesForElement(element,cache);
    const opacity=visibilityStyle.opacity;
