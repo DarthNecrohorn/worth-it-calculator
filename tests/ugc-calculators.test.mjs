@@ -2109,8 +2109,9 @@ test("AI UGC Creator GET and POST endpoints are disabled without invoking provid
 });
 
 
-test("UGC calculator public copy uses CalcaInfo branding consistently", () => {
+test("UGC calculator and external blueprint prompts use CalcaInfo branding consistently", () => {
     assert.doesNotMatch(maker, /\bWorth It\b/i);
+    assert.doesNotMatch(read("ugc-blueprint-import.js"), /\bWorth It\b/i);
     assert.match(maker, /CALCAINFO COMMUNITY/);
     assert.match(maker, /Made by a CalcaInfo member/);
     assert.match(maker, /Created by a CalcaInfo member/);
