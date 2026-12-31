@@ -57,6 +57,11 @@ async function reserveEmailWindow(db, emailHash, now) {
         "email_hash TEXT PRIMARY KEY, requested_at INTEGER NOT NULL)"
     ).run();
 
+    // Remove expired cooldown rows opportunistically; no scheduled Worker needed.
+    await db.prepare(
+        "DELETE FROM worth_it_password_reset_limits WHERE requested_at <= ?"
+    ).bind(now - WINDOW_MS).run();
+
     const result = await db.prepare(
         "INSERT INTO worth_it_password_reset_limits (email_hash, requested_at) " +
         "VALUES (?, ?) ON CONFLICT(email_hash) DO UPDATE SET requested_at=excluded.requested_at " +
