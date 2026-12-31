@@ -45,8 +45,10 @@ test("the hamburger menu overlays header actions instead of overlapping them", (
 });
 
 
-test("username login allows production and only the Worth It Pages preview origin pattern", () => {
-    assert.match(usernameLogin, /const SITE_ORIGIN = "https:\/\/worth-it-calculator\.pages\.dev"/);
+test("username login allows CalcaInfo production and only the approved Pages preview origin pattern", () => {
+    assert.match(usernameLogin, /const SITE_ORIGIN = "https:\/\/calcainfo\.com"/);
+    assert.match(usernameLogin, /origin === "https:\/\/www\.calcainfo\.com"/);
+    assert.match(usernameLogin, /origin === "https:\/\/worth-it-calculator\.pages\.dev"/);
     assert.match(usernameLogin, /PREVIEW_ORIGIN_PATTERN/);
     assert.match(usernameLogin, /worth-it-calculator\\\.pages\\\.dev\$/);
     assert.match(usernameLogin, /function isAllowedOrigin\(origin\)/);
@@ -70,7 +72,7 @@ test("username login distinguishes only Supabase's explicit unconfirmed-email er
 test("email confirmation guidance gives safe provider-specific inbox links without injecting HTML", () => {
     assert.match(app, /function setAuthEmailConfirmationStatus\(provider = "other", correctCredentials = false\)/);
     assert.match(app, /Your username and password are correct, but you must confirm your email address/);
-    assert.match(app, /Your Worth It account has been created\. Confirm your email address to finish signing up/);
+    assert.match(app, /Your CalcaInfo account has been created\. Confirm your email address to finish signing up/);
     assert.match(app, /https:\/\/mail\.google\.com\/mail\/u\/0\/#inbox/);
     assert.match(app, /https:\/\/outlook\.live\.com\/mail\/0\/inbox/);
     assert.match(app, /https:\/\/outlook\.office\.com\/mail\//);
@@ -99,7 +101,7 @@ test("email confirmation callback clears the one-time session and presents the s
     assert.match(app, /callbackParams\.get\("type"\) !== "signup"/);
     assert.match(app, /window\.history\.replaceState\([\s\S]*?window\.location\.pathname \+ window\.location\.search/);
     assert.match(app, /auth\.signOut\(\{\s*scope:\s*"local"\s*\}\)/);
-    assert.match(app, /Your email has been successfully confirmed\. You can now log in to your Worth It account\./);
+    assert.match(app, /Your email has been successfully confirmed\. You can now log in to your CalcaInfo account\./);
     assert.match(app, /if \(handleEmailConfirmationLanding\(event, session\)\) \{\s*return;\s*\}/);
     assert.match(html, /app\.js\?v=auth-email-confirmation-success-20261115a/);
 });

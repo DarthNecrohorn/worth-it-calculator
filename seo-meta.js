@@ -43,10 +43,10 @@ function updateRouteContent(route) {
     const eyebrow = document.createElement("p");
     eyebrow.className = "seo-route-intro-eyebrow";
     eyebrow.textContent = route.pageType === "tool"
-        ? "WORTH IT · PRACTICAL TOOL"
+        ? "CALCAINFO · PRACTICAL TOOL"
         : route.pageType === "shop"
-            ? "WORTH IT · DIGITAL ECONOMY"
-            : "WORTH IT · CALCULATOR";
+            ? "CALCAINFO · DIGITAL ECONOMY"
+            : "CALCAINFO · CALCULATOR";
 
     const heading = document.createElement("h1");
     heading.id = "seoRouteHeading";
@@ -147,7 +147,7 @@ function updateSeoForCurrentRoute() {
     upsertMeta("property", "og:image:type", "image/svg+xml");
     upsertMeta("property", "og:image:width", "1200");
     upsertMeta("property", "og:image:height", "630");
-    upsertMeta("property", "og:image:alt", "Worth It — smart calculators and practical online tools");
+    upsertMeta("property", "og:image:alt", "CalcaInfo: calculators, AI-powered insights and practical online tools");
     upsertMeta("name", "twitter:card", "summary_large_image");
     upsertMeta("name", "twitter:title", route.title);
     upsertMeta("name", "twitter:description", route.description);

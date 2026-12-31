@@ -1,4 +1,4 @@
-const SITE_ORIGIN = "https://worth-it-calculator.pages.dev";
+const SITE_ORIGIN = "https://calcainfo.com";
 const CHANGE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 const MIN_DISPLAY_NAME_LENGTH = 3;
 const MAX_DISPLAY_NAME_LENGTH = 20;
@@ -82,7 +82,7 @@ function validateDisplayName(value) {
     }
     const normalized = normalizeDisplayNameForModeration(name);
     if (DISPLAY_NAME_BANNED_STEMS.some(term => normalized.includes(term))) {
-        return { valid: false, reason: "This display name contains language that isn't allowed on Worth It." };
+        return { valid: false, reason: "This display name contains language that isn't allowed on CalcaInfo." };
     }
     if (RESERVED_DISPLAY_NAME_PREFIXES.some(prefix => normalized === prefix || (normalized.startsWith(prefix) && /^[0-9]+$/.test(normalized.slice(prefix.length))))) {
         return { valid: false, reason: "This display name is reserved and cannot be used." };
@@ -120,7 +120,7 @@ async function authorizedUser(request, config) {
 }
 
 function makeStatus(profile) {
-    if (!profile) return json({ success: false, error: "Your Worth It profile could not be found." }, 404);
+    if (!profile) return json({ success: false, error: "Your CalcaInfo profile could not be found." }, 404);
     const changed = Date.parse(profile.display_name_changed_at || "");
     const nextMs = Number.isFinite(changed) ? changed + CHANGE_WINDOW_MS : 0;
     const remaining = nextMs - Date.now();
@@ -149,7 +149,7 @@ export async function onRequestGet(context) {
     const request = context.request, config = getConfig(context.env);
     try {
         const origin = request.headers.get("Origin") || "";
-        if (origin && origin !== SITE_ORIGIN) return json({ success: false, error: "Forbidden origin." }, 403);
+        if (origin && origin !== SITE_ORIGIN && origin !== new URL(request.url).origin) return json({ success: false, error: "Forbidden origin." }, 403);
         const auth = await authorizedUser(request, config);
         if (auth.error) return auth.error;
         const result = await readProfile(config, auth.user.id);
@@ -165,7 +165,7 @@ export async function onRequestPost(context) {
     const request = context.request, config = getConfig(context.env);
     try {
         const origin = request.headers.get("Origin") || "";
-        if (origin && origin !== SITE_ORIGIN) return json({ success: false, error: "Forbidden origin." }, 403);
+        if (origin && origin !== SITE_ORIGIN && origin !== new URL(request.url).origin) return json({ success: false, error: "Forbidden origin." }, 403);
         const auth = await authorizedUser(request, config);
         if (auth.error) return auth.error;
         let body;

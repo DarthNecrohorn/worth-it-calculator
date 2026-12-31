@@ -109,7 +109,7 @@ test("pending reset is retried before any saved account theme can be hydrated", 
     assert.match(load, /if\(isThemeResetPending\(userId\)\)/);
     assert.match(load, /await deleteAndVerifySavedTheme\(userId\)/);
     assert.match(load, /clearThemeResetPending\(userId\)/);
-    assert.match(load, /Pending Worth It Custom Theme reset could not be confirmed/);
+    assert.match(load, /Pending CalcaInfo Custom Theme reset could not be confirmed/);
     assert.match(html, /const resetPending = localStorage\.getItem\("worthItCustomThemeResetPending:v1:" \+ sessionUserId\) === "1"/);
     assert.match(html, /resetPending \? null : JSON\.parse/);
 });

@@ -59,10 +59,10 @@ function renderSeoRouteContent(route) {
     if (!route || !route.pageType || route.indexable !== true) return "";
     const heading = route.heading || route.title;
     const eyebrow = route.pageType === "tool"
-        ? "WORTH IT · PRACTICAL TOOL"
+        ? "CALCAINFO · PRACTICAL TOOL"
         : route.pageType === "shop"
-            ? "WORTH IT · DIGITAL ECONOMY"
-            : "WORTH IT · CALCULATOR";
+            ? "CALCAINFO · DIGITAL ECONOMY"
+            : "CALCAINFO · CALCULATOR";
     const highlights = Array.isArray(route.highlights)
         ? route.highlights.filter((item) => typeof item === "string" && item.trim())
         : [];
@@ -141,7 +141,7 @@ export function applySeoMetadata(html, route, request, env = {}) {
     output = upsertMeta(output, "property", "og:image:type", "image/svg+xml");
     output = upsertMeta(output, "property", "og:image:width", "1200");
     output = upsertMeta(output, "property", "og:image:height", "630");
-    output = upsertMeta(output, "property", "og:image:alt", "Worth It — smart calculators and practical online tools");
+    output = upsertMeta(output, "property", "og:image:alt", "CalcaInfo: smart calculators and practical online tools");
     output = upsertMeta(output, "name", "twitter:card", "summary_large_image");
     output = upsertMeta(output, "name", "twitter:title", route.title);
     output = upsertMeta(output, "name", "twitter:description", route.description);

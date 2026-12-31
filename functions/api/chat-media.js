@@ -1,4 +1,4 @@
-const SITE_ORIGIN = "https://worth-it-calculator.pages.dev";
+const SITE_ORIGIN = "https://calcainfo.com";
 const BUCKET = "worth-it-chat-media";
 const IMAGE_LIMIT = 25 * 1024 * 1024;
 const GIF_LIMIT = 35 * 1024 * 1024;
@@ -37,10 +37,13 @@ function serviceHeaders(config, extra) {
 }
 function allowedOrigin(request) {
     const origin = request.headers.get("Origin") || "";
-    const requestOrigin = new URL(request.url).origin;
-    if (!origin) return requestOrigin === SITE_ORIGIN ? SITE_ORIGIN : "";
-    if (origin === SITE_ORIGIN || origin === requestOrigin) return origin;
-    return "";
+    const requestUrl = new URL(request.url);
+    const requestOrigin = requestUrl.origin;
+    const host = requestUrl.hostname.toLowerCase();
+    const allowedHost = host === "calcainfo.com" || host === "www.calcainfo.com" || host === "worth-it-calculator.pages.dev" || host.endsWith(".worth-it-calculator.pages.dev");
+    if (!allowedHost) return "";
+    if (!origin) return requestOrigin;
+    return origin === SITE_ORIGIN || origin === requestOrigin ? origin : "";
 }
 async function verifyUser(config, token) {
     const response = await fetch(config.supabaseUrl + "/auth/v1/user", {

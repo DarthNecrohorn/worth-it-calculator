@@ -1,5 +1,5 @@
 /* =========================================================
-WORTH IT AI CHAT - FRONTEND
+CalcaInfo AI CHAT - FRONTEND
 ========================================================= */
 
 let aiChatHistory = [];
@@ -57,7 +57,7 @@ async function signInForAIChat(){
     ) {
 
         showToast(
-            "Please sign in to use Worth It AI."
+            "Please sign in to use CalcaInfo AI."
         );
 
     }
@@ -505,7 +505,7 @@ metaEl.textContent =
     meta || (
         role === "user"
             ? "You"
-            : "Worth It AI"
+            : "CalcaInfo AI"
     );
 
 wrapper.appendChild(bubble);
@@ -586,7 +586,7 @@ if(sendBtn){
 }
 
 setAIChatStatus(
-    "Worth It AI is thinking…"
+    "CalcaInfo AI is thinking…"
 );
 
 let assistantMessage = null;
@@ -713,7 +713,7 @@ try{
                 if(data.type === "start"){
 
                     setAIChatStatus(
-                        "Worth It AI is thinking…"
+                        "CalcaInfo AI is thinking…"
                     );
 
                     continue;
@@ -741,10 +741,10 @@ try{
 
                         const providerLabel =
                             provider === "groq"
-                                ? "Worth It AI · backup"
+                                ? "CalcaInfo AI · backup"
                                 : provider === "gemini"
-                                    ? "Worth It AI · Gemini"
-                                    : "Worth It AI";
+                                    ? "CalcaInfo AI · Gemini"
+                                    : "CalcaInfo AI";
 
                         assistantMessage =
                             addAIChatMessage(
@@ -783,7 +783,7 @@ try{
 
                     throw new Error(
                         data.error ||
-                        "Could not reach Worth It AI. Please try again."
+                        "Could not reach CalcaInfo AI. Please try again."
                     );
                 }
             }
@@ -803,10 +803,10 @@ try{
 
         const providerLabel =
             provider === "groq"
-                ? "Worth It AI · backup"
+                ? "CalcaInfo AI · backup"
                 : provider === "gemini"
-                    ? "Worth It AI · Gemini"
-                    : "Worth It AI";
+                    ? "CalcaInfo AI · Gemini"
+                    : "CalcaInfo AI";
 
         assistantMessage
             .metaEl
@@ -824,7 +824,7 @@ try{
 }catch(error){
 
     console.error(
-        "Worth It AI error:",
+        "CalcaInfo AI error:",
         error
     );
 
@@ -840,8 +840,8 @@ try{
     addAIChatMessage(
         "assistant",
         error?.message ||
-        "Could not reach Worth It AI. Please try again.",
-        "Worth It AI"
+        "Could not reach CalcaInfo AI. Please try again.",
+        "CalcaInfo AI"
     );
 
     setAIChatStatus("");
@@ -883,7 +883,7 @@ event => {
 $("aiChatOverlay")?.addEventListener(
 "click",
 event => {
-    // Keep Worth It AI open while the user interacts with the page/backdrop.
+    // Keep CalcaInfo AI open while the user interacts with the page/backdrop.
     // Closing is explicit via the X button or Escape.
     if (event.target === event.currentTarget) {
         event.preventDefault();

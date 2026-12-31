@@ -1,12 +1,14 @@
 import { recordAdminApiUsage } from "../lib/admin-usage.js";
 
-const SITE_ORIGIN = "https://worth-it-calculator.pages.dev";
+const SITE_ORIGIN = "https://calcainfo.com";
 const PREVIEW_ORIGIN_PATTERN =
     /^https:\/\/[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.worth-it-calculator\.pages\.dev$/;
 
 function isAllowedOrigin(origin) {
     return (
         origin === SITE_ORIGIN ||
+        origin === "https://www.calcainfo.com" ||
+        origin === "https://worth-it-calculator.pages.dev" ||
         PREVIEW_ORIGIN_PATTERN.test(origin)
     );
 }

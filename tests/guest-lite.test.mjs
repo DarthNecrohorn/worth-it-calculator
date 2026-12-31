@@ -31,7 +31,7 @@ test("Guest Lite limits can be reviewed and continued without obsolete consent o
 });
 
 test("Guest Lite clearly explains its calculator access and daily CALC Lite allowance", () => {
-    assert.match(html, /first 50 built-in Worth It calculators/);
+    assert.match(html, /first 50 built-in CalcaInfo calculators/);
     assert.match(html, /Basic, Advanced and Scientific/);
     assert.match(html, /Each paid built-in calculation costs <strong>0\.1 CALC Lite/);
     assert.match(html, /0\.5 CALC Lite per UTC day/);
@@ -43,7 +43,7 @@ test("Guest Lite clearly explains its calculator access and daily CALC Lite allo
     assert.match(guest, /function guardGenericCalculatorSetup\(\)/);
     assert.match(guest, /window\.setupGeneric = wrapped/);
     assert.match(guest, /guestReturnFocus/);
-    assert.match(guest, /User-created and community calculators require a Worth It account/);
+    assert.match(guest, /User-created and community calculators require a CalcaInfo account/);
 });
 
 test("the guest header clearly separates CALC Lite and gates both Web Shop entry points", () => {

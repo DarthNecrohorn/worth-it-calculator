@@ -1,4 +1,4 @@
-/* Worth It public user search — exact Worth It ID or partial username. */
+/* CalcaInfo public user search — exact CalcaInfo ID or partial username. */
 (function () {
     "use strict";
     const $ = id => document.getElementById(id);
@@ -57,19 +57,19 @@
             } else avatar.textContent = initials(person);
             if (typeof window.renderWorthItPresenceIndicator === "function") window.renderWorthItPresenceIndicator(avatar, person);
             const info = document.createElement("span"); info.className = "worth-it-user-search-result-info";
-            const name = document.createElement("strong"); name.textContent = person.display_name || person.username || "Worth It member";
-            const username = document.createElement("small"); username.textContent = (person.username ? "@" + person.username + " · " : "") + "Worth It ID " + id;
+            const name = document.createElement("strong"); name.textContent = person.display_name || person.username || "CalcaInfo member";
+            const username = document.createElement("small"); username.textContent = (person.username ? "@" + person.username + " · " : "") + "CalcaInfo ID " + id;
             const presence = document.createElement("small"); presence.className = "worth-it-user-search-presence"; presence.dataset.worthItPresenceId = String(id);
             presence.textContent = window.getWorthItPresenceInfo ? window.getWorthItPresenceInfo(person).label : "";
             info.append(name, username, presence); link.append(avatar, info);
-            link.setAttribute("aria-label", "Open profile for " + (person.display_name || person.username || "Worth It member") + ", Worth It ID " + id);
+            link.setAttribute("aria-label", "Open profile for " + (person.display_name || person.username || "CalcaInfo member") + ", CalcaInfo ID " + id);
             host.appendChild(link);
         });
     }
     async function runSearch() {
         const version = ++requestVersion;
         const query = String($("worthItUserSearchInput")?.value || "").trim().replace(/^@/, "").trim();
-        if (!query) { setStatus("Start typing to find a Worth It member.", false); emptyResult("Search by unique Worth It ID or username."); return; }
+        if (!query) { setStatus("Start typing to find a CalcaInfo member.", false); emptyResult("Search by unique CalcaInfo ID or username."); return; }
         if (!/^\d+$/.test(query) && query.length < 2) { setStatus("Enter an ID or at least two username characters.", false); emptyResult("Type a little more to search usernames."); return; }
         if (query.length > 50) { setStatus("Search terms must be 50 characters or fewer.", true); emptyResult("Shorten your search and try again."); return; }
         const client = sb();
@@ -104,8 +104,8 @@
         if (dialog.parentElement !== document.body) document.body.appendChild(dialog);
         isOpen = true; dialog.hidden = false; dialog.setAttribute("aria-hidden", "false");
         const input = $("worthItUserSearchInput"); if (input) input.value = "";
-        requestVersion++; setStatus("Start typing to find a Worth It member.", false);
-        emptyResult("Search by unique Worth It ID or username.");
+        requestVersion++; setStatus("Start typing to find a CalcaInfo member.", false);
+        emptyResult("Search by unique CalcaInfo ID or username.");
         window.setTimeout(() => input?.focus(), 20);
     }
     function closeSearch() {

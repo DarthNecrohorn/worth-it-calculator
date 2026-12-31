@@ -13,7 +13,7 @@ test("profile visibility explains that existing public image URLs are not revoke
 });
 
 test("Security settings do not claim project email alerts are already enabled or verified", () => {
-    assert.match(html, /Worth It has not verified whether their switches are enabled or whether delivery works/i);
+    assert.match(html, /CalcaInfo has not verified whether their switches are enabled or whether delivery works/i);
     assert.doesNotMatch(html, /The seven project-level security notification switches have been enabled in Supabase/i);
 });
 

@@ -30,10 +30,45 @@ test("SEO route manifest contains all public tools and built-in calculators exac
     assert.equal(getSeoRoute("/calculators/basic-calculator"), BASIC_CALCULATOR_ROUTE);
 });
 
+test("Community legal footer links resolve to the existing in-app legal documents", () => {
+    const community = readFileSync(new URL("../community.html", import.meta.url), "utf8");
+    const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+    const legalPaths = [
+        ["terms", "/terms-of-use"],
+        ["community", "/community-rules"],
+        ["privacy", "/privacy-policy"],
+        ["cookies", "/cookie-storage-policy"],
+        ["affiliate", "/affiliate-disclosure"],
+        ["disclaimer", "/disclaimer"]
+    ];
+    const footerStart = community.indexOf('<nav class="community-legal-links"');
+    const footerEnd = community.indexOf("</nav>", footerStart);
+    assert.ok(footerStart >= 0 && footerEnd > footerStart, "the Community footer should contain its legal navigation");
+    const footer = community.slice(footerStart, footerEnd);
+    assert.ok(app.includes("const WORTH_IT_LEGAL_PATHS"), "the app should define its legal routes");
+    assert.ok(app.includes("function getLegalKeyFromLocation()"), "direct legal URLs should be resolved on page load");
+
+    for (const [key, path] of legalPaths) {
+        assert.ok(app.includes(key + ': "' + path + '"'), key + " should map to its canonical legal path");
+        assert.ok(footer.includes('href="' + path + '"'), key + " should be linked from the Community footer");
+    }
+});
+
+test("direct legal routes update document and social metadata using the canonical site origin", () => {
+    const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+    assert.ok(app.includes("function updateCalcaInfoLegalMetadata(key)"));
+    assert.ok(app.includes("document.title = title"));
+    assert.ok(app.includes('meta[property="og:title"]'));
+    assert.ok(app.includes('meta[name="twitter:title"]'));
+    assert.ok(app.includes('"https://calcainfo.com"'));
+    assert.ok(app.includes("function restoreCalcaInfoLegalMetadata()"));
+    assert.ok(app.includes("restoreCalcaInfoLegalMetadata();"));
+});
+
 test("all tool routes have unique titles, descriptions and canonical paths", () => {
     assert.equal(new Set(TOOL_ROUTES.map((route) => route.path)).size, 30);
     for (const route of TOOL_ROUTES) {
-        assert.ok(route.title.endsWith("| Worth It"), route.path);
+        assert.ok(route.title.endsWith("| CalcaInfo"), route.path);
         assert.ok(route.description.length >= 50, route.path);
         assert.equal(getSeoRoute(route.path), route);
         assert.equal(route.canonicalPath || route.path, route.path);
@@ -54,7 +89,7 @@ test("the branded Open Graph artwork is a 1200 by 630 SVG asset", () => {
     const svg = readFileSync(new URL("../og-worth-it.svg", import.meta.url), "utf8");
     assert.ok(svg.startsWith("<svg"));
     assert.ok(svg.includes('width="1200" height="630"'));
-    assert.ok(svg.includes("Worth It"));
+    assert.ok(svg.includes("CalcaInfo"));
 });
 
 test("all 50 readable calculator routes map to the original calculator types", () => {
@@ -160,10 +195,10 @@ test("server metadata includes canonical, Open Graph, Twitter and WebPage JSON-L
     const html = "<!doctype html><html><head><title>Old title</title><meta name=\"description\" content=\"Old description\"></head><body><main>Existing app</main></body></html>";
     const output = applySeoMetadata(html, route, request);
 
-    assert.match(output, /<title>Unit Converter \| Worth It<\/title>/);
+    assert.match(output, /<title>Unit Converter \| CalcaInfo<\/title>/);
     assert.match(output, /name="description" content="Convert length, weight, temperature/);
     assert.match(output, /rel="canonical" href="https:\/\/worth-it\.example\/tools\/unit-converter"/);
-    assert.match(output, /property="og:title" content="Unit Converter \| Worth It"/);
+    assert.match(output, /property="og:title" content="Unit Converter \| CalcaInfo"/);
     assert.match(output, /property="og:image" content="https:\/\/worth-it\.example\/og-worth-it\.svg"/);
     assert.match(output, /property="og:image:type" content="image\/svg\+xml"/);
     assert.match(output, /name="twitter:card" content="summary_large_image"/);
@@ -212,10 +247,10 @@ test("Web Shop is server-rendered with its own canonical SEO metadata and UGC ID
         "</body></html>"
     ].join("");
     const shopOutput = applySeoMetadata(shopHtml, shopRoute, new Request("https://worth-it.example/web-shop"));
-    assert.ok(shopOutput.includes("<title>Worth It Web Shop — Premium &amp; Digital Economy</title>"));
+    assert.ok(shopOutput.includes("<title>CalcaInfo Web Shop: Premium &amp; Digital Economy</title>"));
     assert.ok(shopOutput.includes('rel="canonical" href="https://worth-it.example/web-shop"'));
     assert.ok(shopOutput.includes('id="webShopSection" style="display:block;"'));
-    assert.ok(shopOutput.includes("WORTH IT · DIGITAL ECONOMY"));
+    assert.ok(shopOutput.includes("CALCAINFO · DIGITAL ECONOMY"));
 
     const ugcPath = "/calculator/ugc/685bb587-aa8e-4a48-aba0-3e7d33c641c5";
     const ugcRoute = getSeoRoute(ugcPath);

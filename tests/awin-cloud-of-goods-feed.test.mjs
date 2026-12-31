@@ -406,7 +406,7 @@ test("Awin importer records HTTP status without copying remote error bodies or f
 test("Cloud of Goods directory status reflects its saved Awin feed error",()=>{
  assert.match(shopSource,/function getPartnerFeed\(partnerId\)/);
  assert.match(shopSource,/feed\?\.status === "error"\)return "Feed unavailable"/);
- assert.match(shopSource,/HTTP 404\. Worth It is not currently receiving products from this programme\./);
+ assert.match(shopSource,/HTTP 404\. CalcaInfo is not currently receiving products from this programme\./);
 });
 
 

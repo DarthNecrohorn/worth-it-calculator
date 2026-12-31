@@ -1,4 +1,4 @@
-const SITE_ORIGIN = "https://worth-it-calculator.pages.dev";
+const SITE_ORIGIN = "https://calcainfo.com";
 const COOKIE_NAME = "__Host-worthit_guest_calc";
 const DAILY_MILLI = 500;
 const SPEND_MILLI = 100;
@@ -221,7 +221,7 @@ async function refund(db,sessionHash,requestId){
 export async function onRequest(context){
     const {request,env} = context;
     const origin = safeOrigin(request);
-    if(!origin) return json({ok:false,error:"This origin is not allowed."},403,"https://worth-it-calculator.pages.dev");
+    if(!origin) return json({ok:false,error:"This origin is not allowed."},403,"https://calcainfo.com");
     if(request.method === "OPTIONS") return new Response(null,{status:204,headers:{
         "Access-Control-Allow-Origin":origin,
         "Access-Control-Allow-Methods":"GET, POST, OPTIONS",

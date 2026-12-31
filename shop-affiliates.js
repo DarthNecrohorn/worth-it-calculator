@@ -1,5 +1,5 @@
 /* =====================================================
-   WORTH IT — AFFILIATE SHOP DATA
+   CalcaInfo — AFFILIATE SHOP DATA
    Only products with a real affiliate URL are published.
 ===================================================== */
 
@@ -77,7 +77,7 @@ const SHOP_PARTNERS = [
         icon: "💄",
         status: "products-connected",
         coverage: "48 currently verified shipping destinations",
-        details: "Beauty and skincare products, plus selected fashion items. The current Worth It catalogue uses verified Stylevana affiliate links; destination eligibility can vary by item.",
+        details: "Beauty and skincare products, plus selected fashion items. The current CalcaInfo catalogue uses verified Stylevana affiliate links; destination eligibility can vary by item.",
         note: "Current Shop products use verified Stylevana affiliate links."
     },
     {
@@ -87,7 +87,7 @@ const SHOP_PARTNERS = [
         icon: "📱",
         status: "products-connected",
         coverage: "Most of Europe & North America",
-        details: "Phone cases and related phone accessories. Worth It imports selected products from the approved Awin feed; shipping is described as regional and the merchant does not publish a complete destination list.",
+        details: "Phone cases and related phone accessories. CalcaInfo imports selected products from the approved Awin feed; shipping is described as regional and the merchant does not publish a complete destination list.",
         note: "Products are imported from the approved Awin feed. The merchant describes regional shipping coverage but does not publish a complete country list."
     },
     {
@@ -107,7 +107,7 @@ const SHOP_PARTNERS = [
         icon: "🛏️",
         status: "ready-to-connect",
         coverage: "Mattresses & sleep products",
-        details: "A potential source for mattresses and sleep-related products. Worth It will only list individual items after product information, affiliate tracking and shipping eligibility can be checked.",
+        details: "A potential source for mattresses and sleep-related products. CalcaInfo will only list individual items after product information, affiliate tracking and shipping eligibility can be checked.",
         note: "Product availability will be verified item by item."
     },
     {
@@ -127,7 +127,7 @@ const SHOP_PARTNERS = [
         icon: "🎁",
         status: "products-connected",
         coverage: "Worldwide — most countries",
-        details: "Personalized gifts for different occasions. Worth It currently lists selected products from the approved Awin feed. Shipping coverage is regional, and the displayed destination list is not exhaustive.",
+        details: "Personalized gifts for different occasions. CalcaInfo currently lists selected products from the approved Awin feed. Shipping coverage is regional, and the displayed destination list is not exhaustive.",
         note: "Personalized-gift products are live from the approved Awin feed. Shipping coverage is regional and the representative country list is not exhaustive."
     },
     {
@@ -137,7 +137,7 @@ const SHOP_PARTNERS = [
         icon: "🧘",
         status: "products-connected",
         coverage: "United States — all 50 states",
-        details: "Fitness, Pilates and wellness products. Worth It currently lists selected products from the approved Awin feed. The stated US coverage is based on merchant policy; final delivery options may vary by item.",
+        details: "Fitness, Pilates and wellness products. CalcaInfo currently lists selected products from the approved Awin feed. The stated US coverage is based on merchant policy; final delivery options may vary by item.",
         note: "Fitness, Pilates and wellness products are live from the approved Awin feed. Shipping coverage is based on the merchant's official policy; final delivery options can vary by product."
     },
 
@@ -148,7 +148,7 @@ const SHOP_PARTNERS = [
         icon: "📅",
         status: "ready-to-connect",
         coverage: "United States family calendar",
-        details: "A family-tech source focused on calendar and family-organization products. It is being prepared for Worth It; products will be listed only after verified affiliate URLs and suitable product data are available.",
+        details: "A family-tech source focused on calendar and family-organization products. It is being prepared for CalcaInfo; products will be listed only after verified affiliate URLs and suitable product data are available.",
         note: "Awin source joined; products will be published only with verified affiliate URLs."
     },
     {
@@ -158,7 +158,7 @@ const SHOP_PARTNERS = [
         icon: "👨‍👩‍👧",
         status: "not-published",
         coverage: "Family entertainment & local experiences",
-        details: "A family-entertainment and local-experiences source. It is not currently published in Worth It because the programme relationship is not active.",
+        details: "A family-entertainment and local-experiences source. It is not currently published in CalcaInfo because the programme relationship is not active.",
         note: "Awin source is listed, but the current account relationship is not joined; no products will be published until access is active."
     },
     {
@@ -188,7 +188,7 @@ const SHOP_PARTNERS = [
         icon: "🎓",
         status: "products-connected",
         coverage: "Worldwide digital access",
-        details: "Online learning and course products. Worth It currently lists selected products from the approved Awin feed. Access is digital, not physical shipping.",
+        details: "Online learning and course products. CalcaInfo currently lists selected products from the approved Awin feed. Access is digital, not physical shipping.",
         note: "Online-course products are live from the approved Awin feed. This is digital access, not physical shipping."
     },
 

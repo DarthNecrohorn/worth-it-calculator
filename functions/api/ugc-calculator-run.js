@@ -2,12 +2,12 @@ import "../../ugc-calculator-currency-data.js";
 import "../../ugc-calculator-engine.js";
 import { validateCalculatorForServer } from "../lib/ugc-calculator-validation.js";
 
-const SITE_ORIGIN = "https://worth-it-calculator.pages.dev";
+const SITE_ORIGIN = "https://calcainfo.com";
 const MAX_BODY_CHARS = 65536;
 const engineApi = globalThis.WorthItCalculatorEngine;
 const currencyData = globalThis.WorthItCalculatorCurrencyData;
 if (engineApi?.apiVersion !== 1 || !currencyData?.currencies || !currencyData?.historicalCurrencies) {
-    throw new Error("The shared Worth It calculator engine or currency metadata could not be loaded.");
+    throw new Error("The shared CalcaInfo calculator engine or currency metadata could not be loaded.");
 }
 const ENGINE = engineApi.create(currencyData);
 

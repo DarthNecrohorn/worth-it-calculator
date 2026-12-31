@@ -184,7 +184,9 @@ test("Custom Theme persistence is restricted to active Premium Lite/Premium at t
 test("AI Chat is restored independently while user-facing AI UGC creation and billing are disabled", () => {
     assert.match(aiChatApi, /export async function onRequestPost\(context\)/);
     assert.match(aiChatApi, /isAllowedAIChatOrigin\(origin\)/);
-    assert.match(aiChatApi, /Please sign in to use Worth It AI/);
+    assert.match(aiChatApi, /Please sign in to use CalcaInfo AI/);
+    assert.match(aiChatApi, /You are CalcaInfo AI/);
+    assert.doesNotMatch(aiChatApi, /\bWorth It\b/i);
     assert.match(aiChatApi, /streamGemini/);
     assert.match(aiChatApi, /streamGroq/);
     assert.match(aiChatUi, /\/api\/ai-chat/);
@@ -247,7 +249,7 @@ test("Guest Lite header never flashes Web Shop or an account CALC balance before
 test("Web Shop transaction history is account-scoped in the database and UI", () => {
     const historySql = read("supabase/calc-wallet-history.sql");
     assert.match(html, /id="webShopHistory"/);
-    assert.match(html, /Only transactions belonging to your signed-in Worth It account/);
+    assert.match(html, /Only transactions belonging to your signed-in CalcaInfo account/);
     assert.match(economy, /rpc\("calc_wallet_history",\{p_limit:100\}\)/);
     assert.match(historySql, /v_user_id uuid := auth\.uid\(\)/);
     assert.match(historySql, /where user_id = v_user_id/);

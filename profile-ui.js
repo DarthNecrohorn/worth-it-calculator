@@ -1,8 +1,8 @@
-/* Worth It profiles: account summary, shareable profile section, and public profile URLs. */
+/* CalcaInfo profiles: account summary, shareable profile section, and public profile URLs. */
 (function(){
 "use strict";
 const $=id=>document.getElementById(id);
-const BASE_URL="https://worth-it-calculator.pages.dev";
+const BASE_URL=window.location.origin;
 let currentUser=null,currentOwnProfile=null,currentOwnProfileRequest=null,activeProfileRequest=0,currentProfileLink="",currentDisplayedProfileId=0,currentDisplayedProfileIsOwn=false,avatarOperationInProgress=false,assetLimitTimers={avatar:null,banner:null},currentSocialContext=null,activeSocialRefresh=0,activeConnectionsRequest=0,socialActionInProgress=false,profileDescriptionStatusRequest=0,profileDescriptionSaving=false,profileDescriptionStatusReady=false,profileDescriptionSavedValue="",profileDescriptionNextSaveAt=0,profileDescriptionCooldownTimer=null;
 let profileFavoritesRequest=0;
 const client=()=>window.supabaseClient||null;
@@ -150,7 +150,7 @@ function renderAccountPanelBanner(url){
  image.onerror=()=>{image.hidden=true;panel.classList.remove("has-banner");image.removeAttribute("src");image.onerror=null;};
  image.src=safe;image.hidden=false;panel.classList.add("has-banner");
 }
-function syncHeaderAvatar(profile){const name=profile?.display_name||profile?.username||currentUser?.user_metadata?.full_name||currentUser?.email?.split("@")[0]||"Worth It",person={...profile,worth_it_id:profile?.worth_it_id,last_seen_at:profile?.last_seen_at};const navAvatar=$("profileNavIcon"),accountAvatar=$("accountHeadAvatar");renderSmallAvatar(navAvatar,profile?.avatar_url,name,"auth-avatar","auth-avatar-fallback",person);if(navAvatar)navAvatar.dataset.worthItProfileManaged="true";renderSmallAvatar(accountAvatar,profile?.avatar_url,name,"account-head-avatar","account-head-fallback",person);if(accountAvatar)accountAvatar.dataset.worthItProfileManaged="true";const accountName=$("accountName");if(accountName)accountName.textContent=name;renderAccountPanelBanner(profile?.banner_url);}
+function syncHeaderAvatar(profile){const name=profile?.display_name||profile?.username||currentUser?.user_metadata?.full_name||currentUser?.email?.split("@")[0]||"CalcaInfo",person={...profile,worth_it_id:profile?.worth_it_id,last_seen_at:profile?.last_seen_at};const navAvatar=$("profileNavIcon"),accountAvatar=$("accountHeadAvatar");renderSmallAvatar(navAvatar,profile?.avatar_url,name,"auth-avatar","auth-avatar-fallback",person);if(navAvatar)navAvatar.dataset.worthItProfileManaged="true";renderSmallAvatar(accountAvatar,profile?.avatar_url,name,"account-head-avatar","account-head-fallback",person);if(accountAvatar)accountAvatar.dataset.worthItProfileManaged="true";const accountName=$("accountName");if(accountName)accountName.textContent=name;renderAccountPanelBanner(profile?.banner_url);}
 function normalizeStats(data){let d=Array.isArray(data)?data[0]:data;d=d&&typeof d==="object"?d:{};return{friends:d.friends==null?null:Number(d.friends)||0,followers:d.followers==null?null:Number(d.followers)||0,following:d.following==null?null:Number(d.following)||0,hidden:d.hidden===true};}
 async function getStats(id){const sb=client();if(!sb||!Number.isSafeInteger(Number(id)))throw new Error("Stats unavailable");const r=await sb.rpc("get_worth_it_profile_stats",{target_worth_it_id:Number(id)});if(r.error)throw r.error;return normalizeStats(r.data);}
 async function getOwnProfileRow(user,force){
@@ -169,7 +169,7 @@ async function getOwnProfileRow(user,force){
    if(r.error)throw r.error;
    profile=r.data;
   }
-  if(!profile||!profile.worth_it_id)throw new Error("Worth It ID has not been assigned");
+  if(!profile||!profile.worth_it_id)throw new Error("CalcaInfo ID has not been assigned");
   currentUser=user;currentOwnProfile={userId:user.id,profile};syncHeaderAvatar(profile);touchWorthItPresence(true);return profile;
  })();
  currentOwnProfileRequest={userId:user.id,promise};
@@ -181,7 +181,7 @@ function setPanelUnavailable(){["accountPanelFriends","accountPanelFollowers","a
 async function refreshAccountPanelCounts(force){
  if(!client()?.auth)return;
  try{const user=currentUser||await getCurrentUser();if(!user){setPanelUnavailable();return;}const p=await getOwnProfileRow(user,Boolean(force));const s=await getStats(p.worth_it_id);setCount("accountPanelFriends",s.friends);setCount("accountPanelFollowers",s.followers);setCount("accountPanelFollowing",s.following);}
- catch(e){setPanelUnavailable();console.warn("Worth It profile summary is unavailable until the profile SQL setup is applied.",e);}
+ catch(e){setPanelUnavailable();console.warn("CalcaInfo profile summary is unavailable until the profile SQL setup is applied.",e);}
 }
 function closeAccountDropdown(){const n=$("accountPanel");if(n){n.classList.remove("open");n.setAttribute("aria-hidden","true");}}
 async function openOwnProfile(){
@@ -189,10 +189,10 @@ async function openOwnProfile(){
   const user=await getCurrentUser();
   if(!user){if(typeof window.showToast==="function")window.showToast("Please sign in first.");return;}
   const p=await getOwnProfileRow(user,true);
-  if(!p?.worth_it_id||typeof window.openWorthItProfile!=="function")throw new Error("Your Worth It profile is not ready yet.");
+  if(!p?.worth_it_id||typeof window.openWorthItProfile!=="function")throw new Error("Your CalcaInfo profile is not ready yet.");
   await window.openWorthItProfile(p.worth_it_id);
  }catch(e){
-  console.error("Could not open Worth It profile.",e);
+  console.error("Could not open CalcaInfo profile.",e);
   if(typeof window.showToast==="function")window.showToast(e?.message||"Could not open your profile. Please try again.");
  }
 }
@@ -204,7 +204,7 @@ window.openWorthItOwnProfileConnections=async function(category){
   const user=await getCurrentUser();
   if(!user){if(typeof window.showToast==="function")window.showToast("Please sign in first.");return;}
   const profile=await getOwnProfileRow(user,false);
-  if(!profile?.worth_it_id)throw new Error("Your Worth It profile is not ready yet.");
+  if(!profile?.worth_it_id)throw new Error("Your CalcaInfo profile is not ready yet.");
   closeAccountDropdown();
   await window.openWorthItProfileConnections(profile.worth_it_id,type);
  }catch(error){
@@ -413,7 +413,7 @@ async function loadWorthItPublicBadges(worthItId,host){
  try{
   const info=await getWorthItProfileBadgeInfo(worthItId);
   renderWorthItBadgeStrip(host,info.badges);
- }catch(error){console.warn("Worth It member badges are unavailable:",error);}
+ }catch(error){console.warn("CalcaInfo member badges are unavailable:",error);}
 }
 window.loadWorthItPublicBadges=loadWorthItPublicBadges;
 window.refreshWorthItProfileBadges=function(worthItId){
@@ -448,7 +448,7 @@ async function loadWorthItProfileBadges(worthItId,isOwn){
   if(section)section.hidden=true;
   if(nameHost)nameHost.replaceChildren();
   if(status)status.textContent="Badge collection is not available until the profile badge migration is installed.";
-  console.warn("Worth It profile badge collection could not be loaded:",error);
+  console.warn("CalcaInfo profile badge collection could not be loaded:",error);
  }
 }
 function textBadgeMessage(message){const node=document.createElement("p");node.className="ugc-detail-status";node.textContent=message;return node;}
@@ -528,7 +528,7 @@ async function loadWorthItProfileFavorites(worthItId){
    more.textContent="Open calculator to see all the info →";card.appendChild(more);
 
    const ownerUsername=String(item.owner_username||"").trim().replace(/^@+/,"");
-   const ownerLabel=ownerUsername?"Made by @"+ownerUsername:"Made by Worth It member";
+   const ownerLabel=ownerUsername?"Made by @"+ownerUsername:"Made by CalcaInfo member";
    const owner=document.createElement("a");owner.className="ugc-card-owner";
    owner.textContent=ownerLabel;owner.setAttribute("aria-label",ownerLabel);
    owner.href=item.owner_worth_it_id?"/profile/"+encodeURIComponent(String(item.owner_worth_it_id)):"#";
@@ -560,8 +560,8 @@ async function loadWorthItProfileFavorites(worthItId){
 
 function renderProfile(p,s,isOwn){
  const profileSection=$("profileSection");if(profileSection){profileSection.classList.toggle("signed-out-profile-view",!currentUser);profileSection.classList.toggle("signed-in-other-profile-view",Boolean(currentUser)&&!isOwn);profileSection.classList.toggle("own-profile-view",Boolean(isOwn));}
- const id=Number(p.worth_it_id),name=String(p.display_name||p.username||"Worth It member"),username=String(p.username||""),link=BASE_URL+"/profile/"+id;currentProfileLink=link;
- renderAvatar(p.avatar_url,name,p);renderWorthItProfilePresence(p);renderBanner(p.banner_url,name);setText("worthItProfileName",name);setText("worthItProfileUsername",username?"@"+username:"Worth It member");const premiumBadge=$("worthItProfilePremiumBadge");if(premiumBadge){premiumBadge.hidden=true;premiumBadge.textContent="";}
+ const id=Number(p.worth_it_id),name=String(p.display_name||p.username||"CalcaInfo member"),username=String(p.username||""),link=BASE_URL+"/profile/"+id;currentProfileLink=link;
+ renderAvatar(p.avatar_url,name,p);renderWorthItProfilePresence(p);renderBanner(p.banner_url,name);setText("worthItProfileName",name);setText("worthItProfileUsername",username?"@"+username:"CalcaInfo member");setText("worthItProfileId","ID #"+id);const premiumBadge=$("worthItProfilePremiumBadge");if(premiumBadge){premiumBadge.hidden=true;premiumBadge.textContent="";}
  const displayNameEdit=$("worthItProfileDisplayNameEdit");if(displayNameEdit)displayNameEdit.hidden=!isOwn;
  if(!isOwn)closeWorthItDisplayNameEditor();
  if(s.hidden){setText("worthItProfileFriends","Hidden");setText("worthItProfileFollowers","Hidden");setText("worthItProfileFollowing","Hidden");setText("worthItProfileFriendsMood","🔒");}else{setCount("worthItProfileFriends",s.friends);setCount("worthItProfileFollowers",s.followers);setCount("worthItProfileFollowing",s.following);setFriendMood(s.friends);}
@@ -717,7 +717,7 @@ function normalizeRpcObject(value) {
  return value;
 }
 function profilePersonLink(person, compact) {
-  const id=Number(person?.worth_it_id),name=String(person?.display_name||person?.username||"Worth It member"),username=String(person?.username||"");
+  const id=Number(person?.worth_it_id),name=String(person?.display_name||person?.username||"CalcaInfo member"),username=String(person?.username||"");
   const link=document.createElement("a");link.href=Number.isSafeInteger(id)&&id>0?"/profile/"+id:"#";
   link.className=compact?"worth-it-profile-friend-chip":"worth-it-profile-connection-card";link.setAttribute("role","listitem");link.title=username?name+" (@"+username+")":name;
   const avatar=document.createElement("span");avatar.className=compact?"worth-it-profile-friend-avatar":"worth-it-profile-connection-avatar";const url=safeAvatarUrl(person?.avatar_url);
@@ -725,7 +725,7 @@ function profilePersonLink(person, compact) {
   else avatar.textContent=name.trim().charAt(0).toUpperCase()||"W";
   appendWorthItPresenceIndicator(avatar,person);
   if(compact){const label=document.createElement("span");label.className="worth-it-profile-friend-chip-name";label.textContent=username?"@"+username:name;link.append(avatar,label);}
-  else{const text=document.createElement("span");text.className="worth-it-profile-connection-text";const display=document.createElement("strong");display.textContent=name;const handle=document.createElement("small");handle.textContent=username?"@"+username:"Worth It member";const presence=document.createElement("small");presence.className="worth-it-person-presence-label";presence.dataset.worthItPresenceId=String(id);presence.textContent=getWorthItPresenceInfo(person).label;text.append(display,handle,presence);link.append(avatar,text);}
+  else{const text=document.createElement("span");text.className="worth-it-profile-connection-text";const display=document.createElement("strong");display.textContent=name;const handle=document.createElement("small");handle.textContent=username?"@"+username:"CalcaInfo member";const presence=document.createElement("small");presence.className="worth-it-person-presence-label";presence.dataset.worthItPresenceId=String(id);presence.textContent=getWorthItPresenceInfo(person).label;text.append(display,handle,presence);link.append(avatar,text);}
   return link;
 }
 function renderFriendsStrip(rows, hidden) {
@@ -885,11 +885,11 @@ function setWorthItNotificationTab(tab){
 window.showWorthItNotificationTab=function(tab){setWorthItNotificationTab(tab);if(tab==="other"&&currentUser)refreshWorthItNotifications(true);};
 function createWorthItNotificationPerson(person){
  const anchor=document.createElement("a"),id=Number(person?.worth_it_id);anchor.className="worth-it-notification-person";anchor.href=Number.isSafeInteger(id)&&id>0?"/profile/"+id:"#";
- const avatar=document.createElement("span");avatar.className="worth-it-notification-avatar";const name=String(person?.display_name||person?.username||"Worth It member"),avatarUrl=safeAvatarUrl(person?.avatar_url);
+ const avatar=document.createElement("span");avatar.className="worth-it-notification-avatar";const name=String(person?.display_name||person?.username||"CalcaInfo member"),avatarUrl=safeAvatarUrl(person?.avatar_url);
  if(avatarUrl){const image=document.createElement("img");image.src=avatarUrl;image.alt="";image.loading="lazy";image.referrerPolicy="no-referrer";image.addEventListener("error",()=>{avatar.replaceChildren();avatar.textContent=name.trim().charAt(0).toUpperCase()||"W";appendWorthItPresenceIndicator(avatar,person);},{once:true});avatar.appendChild(image);}
  else avatar.textContent=name.trim().charAt(0).toUpperCase()||"W";
  appendWorthItPresenceIndicator(avatar,person);
- const text=document.createElement("span");text.className="worth-it-notification-person-text";const strong=document.createElement("strong");strong.textContent=name;const username=document.createElement("small");username.textContent=person?.username?"@"+String(person.username):"Worth It member";text.append(strong,username);anchor.append(avatar,text);return anchor;
+ const text=document.createElement("span");text.className="worth-it-notification-person-text";const strong=document.createElement("strong");strong.textContent=name;const username=document.createElement("small");username.textContent=person?.username?"@"+String(person.username):"CalcaInfo member";text.append(strong,username);anchor.append(avatar,text);return anchor;
 }
 async function dismissWorthItNotification(kind,notificationId,button){
  if(!currentUser?.id||!button||button.disabled)return;
@@ -952,7 +952,7 @@ function renderWorthItOtherNotifications(){
   const body=document.createElement("div");body.className="worth-it-notification-event-body";
   const title=document.createElement("p");title.className="worth-it-notification-event-title";
   const type=String(notification.type||"unfriended");
-  const name=String(notification.display_name||notification.username||"A Worth It member");
+  const name=String(notification.display_name||notification.username||"A CalcaInfo member");
   if(type==="ugc_published"){
    title.append(document.createTextNode(name+" published a new public calculator: "));
    const calculatorTitle=String(notification.calculator_title||"Untitled calculator");
@@ -1109,7 +1109,7 @@ window.performWorthItSocialAction = async function(action) {
   if (typeof window.showToast === "function") window.showToast(action === "follow" ? (context.is_following ? "You unfollowed this user." : "You are now following this user.") : "Your friend connection was updated.");
  } catch (error) {
   if (typeof window.showToast === "function") window.showToast(error?.message || "The social action could not be completed.");
-  else console.warn("Worth It social action failed.", error);
+  else console.warn("CalcaInfo social action failed.", error);
  } finally {
   setSocialControlsBusy(false);
  }
@@ -1158,11 +1158,11 @@ window.openWorthItProfileConnections = async function(idValue, categoryValue, op
   ]);
   if (requestId !== activeConnectionsRequest) return;
   if (profileResult.error) throw profileResult.error;
-  if (!profileResult.data) throw new Error("This Worth It profile could not be found.");
+  if (!profileResult.data) throw new Error("This CalcaInfo profile could not be found.");
   currentUser = user || null;
   const profile = profileResult.data;
   renderBanner(profile.banner_url);
-  const name = String(profile.display_name || profile.username || "Worth It member");
+  const name = String(profile.display_name || profile.username || "CalcaInfo member");
   const username = String(profile.username || "");
   const titleLabels = { friends: "Friends", followers: "Followers", following: "Following" };
   setText("worthItProfileConnectionsTitle", titleLabels[category] + " of " + name);
@@ -1218,7 +1218,7 @@ function validateDisplayName(value){
  const name=String(value||"").trim(),length=Array.from(name).length;
  if(length<DISPLAY_NAME_MIN_LENGTH||length>DISPLAY_NAME_MAX_LENGTH||!DISPLAY_NAME_PATTERN.test(name))return{valid:false,reason:"Use 3–20 letters or numbers, with at most one underscore between them. No spaces or other symbols."};
  const normalized=normalizeDisplayNameForModeration(name);
- if(DISPLAY_NAME_BANNED_STEMS.some(term=>normalized.includes(term)))return{valid:false,reason:"This display name contains language that isn't allowed on Worth It."};
+ if(DISPLAY_NAME_BANNED_STEMS.some(term=>normalized.includes(term)))return{valid:false,reason:"This display name contains language that isn't allowed on CalcaInfo."};
  if(RESERVED_DISPLAY_NAME_PREFIXES.some(prefix=>normalized===prefix||(normalized.startsWith(prefix)&&/^[0-9]+$/.test(normalized.slice(prefix.length)))))return{valid:false,reason:"This display name is reserved and cannot be used."};
  if((name.match(/[0-9]/g)||[]).length>=7)return{valid:false,reason:"Display names cannot contain phone numbers or other long numeric identifiers."};
  return{valid:true,reason:""};
@@ -1367,11 +1367,11 @@ window.openWorthItProfile=async function(idValue,options){
    publicResult=await sb.from("worth_it_public_profiles").select("worth_it_id,username,display_name,avatar_url,banner_url,created_at,last_seen_at").eq("worth_it_id",id).maybeSingle();
    if(!publicResult.error&&publicResult.data)publicResult.data.show_online_status=true;
   }
-  if(requestId!==activeProfileRequest)return;if(publicResult.error)throw publicResult.error;if(!publicResult.data){renderError("This Worth It profile could not be found.");return;}
+  if(requestId!==activeProfileRequest)return;if(publicResult.error)throw publicResult.error;if(!publicResult.data){renderError("This CalcaInfo profile could not be found.");return;}
   publicResult.data.description=descriptionResult&&!descriptionResult.error?String(descriptionResult.data?.description||""):"";
    currentUser=user||null;let own=null;if(currentUser){try{own=await getOwnProfileRow(currentUser,false);}catch(_){own=null;}}
   const isOwn=Number(own?.worth_it_id)===id;const stats=await getStats(id);if(requestId!==activeProfileRequest)return;renderProfile(publicResult.data,stats,isOwn);
- }catch(e){if(requestId!==activeProfileRequest)return;console.error("Worth It profile load failed.",e);renderError("The profile database is not ready or could not be reached. Run supabase/worth-it-profiles.sql in Supabase, then refresh this page.");}
+ }catch(e){if(requestId!==activeProfileRequest)return;console.error("CalcaInfo profile load failed.",e);renderError("The profile database is not ready or could not be reached. Run supabase/worth-it-profiles.sql in Supabase, then refresh this page.");}
 };
 
 function hideAssetLimitNotice(target){

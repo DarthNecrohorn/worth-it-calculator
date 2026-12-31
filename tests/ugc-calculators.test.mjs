@@ -167,7 +167,7 @@ test("regional defaults select currency by country while keeping English locale 
     });
     const serbia = resolveRegionalDefaults(requestFor("RS", "sr-Latn-RS,sr;q=0.9,en;q=0.8"));
     assert.equal(serbia.currency, "RSD");
-    assert.equal(serbia.locale, "en-US", "Serbian browser language must never change Worth It's English locale");
+    assert.equal(serbia.locale, "en-US", "Serbian browser language must never change CalcaInfo's English locale");
 
     const switzerland = resolveRegionalDefaults(requestFor("CH", "de-CH,de;q=0.9"));
     assert.equal(switzerland.currency, "CHF");
@@ -175,7 +175,7 @@ test("regional defaults select currency by country while keeping English locale 
 
     const germany = resolveRegionalDefaults(requestFor("DE", "de-DE"));
     assert.equal(germany.currency, "EUR");
-    assert.equal(germany.locale, "en-US", "German browser language must never change Worth It's English locale");
+    assert.equal(germany.locale, "en-US", "German browser language must never change CalcaInfo's English locale");
 
     assert.equal(resolveRegionalDefaults(requestFor("US", "sr-Latn-RS,en-US;q=0.8")).currency, "USD");
     assert.equal(resolveRegionalDefaults(requestFor("US", "sr-Latn-RS,en-US;q=0.8")).locale, "en-US");
@@ -223,7 +223,7 @@ test("UGC Maker keeps English-only UI and fixed English number formatting while 
     assert.match(maker, /Free local test · No CALC is charged, no AI request is sent, and nothing is saved/);
     assert.doesNotMatch(html, /ugcMakerBillingNotice|Limited AI capacity|ugcMakerPrompt|ugcMakerGenerate/);
     assert.doesNotMatch(maker, /generateWithAI|refreshMakerGenerationQuota|refreshAiEditQuota/);
-    assert.match(html, /The UGC Calculator Builder uses no Worth It AI request and costs no CALC/);
+    assert.match(html, /The UGC Calculator Builder uses no CalcaInfo AI request and costs no CALC/);
     assert.match(maker, /24–500 characters/);
 });
 
@@ -799,7 +799,7 @@ test("community creation quotas are enforced by SQL and public IDs begin at 51",
     assert.match(sql, /'calculator_number',calculator_number/);
     assert.match(maker, /async function refreshCreationQuota/);
     assert.match(maker, /ugcMakerQuotaStatus/);
-    assert.match(maker, /WORTH IT COMMUNITY · CALCULATOR #/);
+    assert.match(maker, /CALCAINFO COMMUNITY · CALCULATOR #/);
     assert.match(html, /id="ugcMakerQuotaStatus"/);
     assert.match(html, /id="ugcDetailKicker"/);
 });
@@ -1046,7 +1046,7 @@ test("UGC cards wrap by available width and keep a natural content height", () =
     assert.match(responsiveTileCss, /align-items:\s*start !important/);
     assert.match(responsiveTileCss, /min-height:\s*0 !important;[\s\S]*?height:\s*auto !important;[\s\S]*?aspect-ratio:\s*auto !important/);
     assert.match(maker, /const ownerUsername=String\(item\.owner_username\|\|\"\"\)\.trim\(\)\.replace\(\/\^@\+\/\,\"\"\)/);
-    assert.ok(maker.includes('ownerLabel=ownerUsername?"Made by @"+ownerUsername:"Made by Worth It member"'));
+    assert.ok(maker.includes('ownerLabel=ownerUsername?"Made by @"+ownerUsername:"Made by a CalcaInfo member"'));
 });
 
 test("UGC detail like and dislike buttons have larger desktop and mobile tap targets", () => {
@@ -1072,7 +1072,7 @@ test("UGC detail favourite stays top-right and reactions align with author and c
     assert.match(detailHeader, /id="ugcDetailStats"/);
     assert.doesNotMatch(detailHeader, /class="ugc-detail-actions"/);
     assert.doesNotMatch(html.slice(html.indexOf('id="ugcDetailUsagePriceDisplay"')), /id="ugcDetailFavorite"/);
-    assert.ok(maker.includes('ownerLabel=ownerUsername?"Made by @"+ownerUsername:"Made by Worth It member"'));
+    assert.ok(maker.includes('ownerLabel=ownerUsername?"Made by @"+ownerUsername:"Made by a CalcaInfo member"'));
 });
 
 test("Public UGC cards keep only the calculator CTA; reactions stay inside the detail page", () => {
@@ -2106,4 +2106,14 @@ test("AI UGC Creator GET and POST endpoints are disabled without invoking provid
     assert.equal(post.status, 410);
     assert.equal((await post.json()).code, "AI_UGC_CREATOR_DISABLED");
     assert.match(makerApi, /AI generation and AI improvement for community calculators have been removed/);
+});
+
+
+test("UGC calculator and external blueprint prompts use CalcaInfo branding consistently", () => {
+    assert.doesNotMatch(maker, /\bWorth It\b/i);
+    assert.doesNotMatch(read("ugc-blueprint-import.js"), /\bWorth It\b/i);
+    assert.match(maker, /CALCAINFO COMMUNITY/);
+    assert.match(maker, /Made by a CalcaInfo member/);
+    assert.match(maker, /Created by a CalcaInfo member/);
+    assert.match(maker, /CALCAINFO UGC CALCULATOR BUILDER/);
 });

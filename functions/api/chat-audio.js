@@ -1,4 +1,4 @@
-const SITE_ORIGIN = "https://worth-it-calculator.pages.dev";
+const SITE_ORIGIN = "https://calcainfo.com";
 const AUDIO_BUCKET = "worth-it-chat-audio";
 const AUDIO_LIMIT = 10 * 1024 * 1024;
 const SIGNED_URL_SECONDS = 900;
@@ -34,8 +34,12 @@ function serviceHeaders(config, extra) {
 }
 function allowedOrigin(request) {
     const origin = request.headers.get("Origin") || "";
-    const requestOrigin = new URL(request.url).origin;
-    if (!origin) return requestOrigin === SITE_ORIGIN ? SITE_ORIGIN : "";
+    const requestUrl = new URL(request.url);
+    const requestOrigin = requestUrl.origin;
+    const host = requestUrl.hostname.toLowerCase();
+    const allowedHost = host === "calcainfo.com" || host === "www.calcainfo.com" || host === "worth-it-calculator.pages.dev" || host.endsWith(".worth-it-calculator.pages.dev");
+    if (!allowedHost) return "";
+    if (!origin) return requestOrigin;
     return origin === SITE_ORIGIN || origin === requestOrigin ? origin : "";
 }
 async function verifyUser(config, token) {

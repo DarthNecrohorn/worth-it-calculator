@@ -1,6 +1,6 @@
 import { isWorthItAdminRequest, adminRequiredResponse } from "../lib/admin-auth.js";
 
-const SITE_ORIGIN = "https://worth-it-calculator.pages.dev";
+const SITE_ORIGIN = "https://calcainfo.com";
 const CLOUDFLARE_GRAPHQL_API = "https://api.cloudflare.com/client/v4/graphql";
 const CLOUDFLARE_API_BASE = "https://api.cloudflare.com/client/v4";
 const WORKER_QUERY_LIMIT = 10000;
@@ -22,7 +22,7 @@ function responseJson(data, status = 200) {
 
 export function isAllowedAdminPlatformOrigin(origin) {
     if (!origin) return true;
-    if (origin === SITE_ORIGIN) return true;
+    if (origin === SITE_ORIGIN || origin === "https://www.calcainfo.com" || origin === "https://worth-it-calculator.pages.dev") return true;
 
     try {
         const parsed = new URL(origin);
@@ -32,7 +32,7 @@ export function isAllowedAdminPlatformOrigin(origin) {
             parsed.username === "" &&
             parsed.password === "" &&
             parsed.port === "" &&
-            parsed.hostname.endsWith(".worth-it-calculator.pages.dev")
+            (parsed.hostname === "calcainfo.com" || parsed.hostname === "www.calcainfo.com" || parsed.hostname === "worth-it-calculator.pages.dev" || parsed.hostname.endsWith(".worth-it-calculator.pages.dev"))
         );
     } catch {
         return false;

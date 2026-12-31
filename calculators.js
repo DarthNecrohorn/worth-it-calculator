@@ -916,7 +916,7 @@ function calculateCars(){
 
 
     /* =================================================
-       WORTH IT SCORE
+       DECISION SCORE
     ================================================= */
 
     let score;
@@ -1628,7 +1628,7 @@ energy:{
 
 purchase:{
     icon:"🛒",
-    title:"Purchase Worth It",
+    title:"Purchase Calculator",
     description:"Estimate the cost per use of something you want to buy.",
     html:`
         <div class="form-grid">
@@ -3879,7 +3879,7 @@ else if(type==="energy"){
 
 
 /* =====================================================
-   PURCHASE WORTH IT
+   PURCHASE CALCULATOR
 ===================================================== */
 
 else if(type==="purchase"){

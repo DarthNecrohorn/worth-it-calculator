@@ -17,8 +17,8 @@ function allowedOrigin(request) {
     const requestUrl = new URL(request.url);
     const origin = request.headers.get("Origin") || "";
     const host = requestUrl.hostname.toLowerCase();
-    const isWorthItPreview = host === "worth-it-calculator.pages.dev" || host.endsWith(".worth-it-calculator.pages.dev");
-    if (!isWorthItPreview) return "";
+    const isAllowedCalcaInfoHost = host === "calcainfo.com" || host === "www.calcainfo.com" || host === "worth-it-calculator.pages.dev" || host.endsWith(".worth-it-calculator.pages.dev");
+    if (!isAllowedCalcaInfoHost) return "";
     if (!origin) return requestUrl.origin;
     return origin === requestUrl.origin ? origin : "";
 }

@@ -1,4 +1,4 @@
-const SITE_ORIGIN = "https://worth-it-calculator.pages.dev";
+const SITE_ORIGIN = "https://calcainfo.com";
 const USERNAME_PATTERN = /^[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)?$/;
 const MIN_USERNAME_LENGTH = 3;
 const MAX_USERNAME_LENGTH = 20;
@@ -116,7 +116,7 @@ export async function onRequestOptions() {
 export async function onRequestGet(context) {
     const request = context.request;
     const origin = request.headers.get("Origin") || "";
-    if (origin && origin !== SITE_ORIGIN) return json({ success: false, error: "Forbidden origin." }, 403);
+    if (origin && origin !== SITE_ORIGIN && origin !== new URL(request.url).origin) return json({ success: false, error: "Forbidden origin." }, 403);
 
     const config = configFrom(context.env);
     const auth = await verifyUser(config, tokenFrom(request));
@@ -150,7 +150,7 @@ export async function onRequestGet(context) {
 export async function onRequestPost(context) {
     const request = context.request;
     const origin = request.headers.get("Origin") || "";
-    if (origin && origin !== SITE_ORIGIN) return json({ success: false, error: "Forbidden origin." }, 403);
+    if (origin && origin !== SITE_ORIGIN && origin !== new URL(request.url).origin) return json({ success: false, error: "Forbidden origin." }, 403);
 
     const config = configFrom(context.env);
     const auth = await verifyUser(config, tokenFrom(request));

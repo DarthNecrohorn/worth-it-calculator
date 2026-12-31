@@ -3,7 +3,7 @@ import "../../ugc-calculator-engine.js";
 import "../../ugc-blueprint-import.js";
 import { validateCalculatorForServer } from "../lib/ugc-calculator-validation.js";
 
-const SITE_ORIGIN = "https://worth-it-calculator.pages.dev";
+const SITE_ORIGIN = "https://calcainfo.com";
 const GROQ_MODEL = "openai/gpt-oss-120b";
 const GROQ_TOKEN_LIMIT_FALLBACK_MODEL = "llama-3.3-70b-versatile";
 const GEMINI_MODEL = "gemini-3.8-flash";
@@ -14,7 +14,7 @@ const UGC_MAKER_DIAGNOSTIC_VERSION = "2026-11-11-autonomous-quality-v3";
 const serverCurrencyData=globalThis.WorthItCalculatorCurrencyData;
 const serverEngineApi=globalThis.WorthItCalculatorEngine;
 if(!serverCurrencyData?.currencies||!serverCurrencyData?.historicalCurrencies||serverEngineApi?.apiVersion!==1){
-    throw new Error("The shared Worth It calculator engine or currency metadata could not be loaded.");
+    throw new Error("The shared CalcaInfo calculator engine or currency metadata could not be loaded.");
 }
 const SERVER_CALCULATOR_ENGINE=serverEngineApi.create(serverCurrencyData);
 const SERVER_SUPPORTED_CURRENCY_CODES=new Set([
@@ -225,7 +225,7 @@ export function resolveRegionalDefaults(request,prompt=""){
  const regionalCurrency=COUNTRY_DEFAULTS[country]||"";
  const continent=String(request?.cf?.continent||"").trim().toUpperCase();
  const fallbackCurrency=continent==="EU"?"EUR":"USD";
- // Worth It is English-only. Neither Cloudflare country metadata nor Accept-Language
+ // CalcaInfo is English-only. Neither Cloudflare country metadata nor Accept-Language
  // is permitted to select or alter the interface language or number-format locale.
  return {country:country||null,currency:regionalCurrency||fallbackCurrency,locale:"en-US",currencySource:promptCountry?"prompt-country":regionalCurrency?"country":continent==="EU"?"continent-default":"global-default"};
 }
@@ -374,7 +374,7 @@ export function summarizeAiCandidateForDiagnostics(candidate,schemaVersion=1){
 }
 function allowedOrigin(request){
     const origin=request.headers.get("Origin")||new URL(request.url).origin;
-    if(origin===SITE_ORIGIN)return origin;
+    if(origin===SITE_ORIGIN || origin==="https://www.calcainfo.com")return origin;
     try{
         const url=new URL(origin);
         if(url.protocol==="https:" && (url.hostname==="worth-it-calculator.pages.dev" || /^[a-z0-9-]+\.worth-it-calculator\.pages\.dev$/.test(url.hostname)))return origin;

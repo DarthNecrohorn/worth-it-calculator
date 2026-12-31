@@ -1,5 +1,5 @@
 /*
- * Shareable top-level routes for Worth It Calculator.
+ * Shareable top-level routes for CalcaInfo.
  * Calculator IDs are intentionally stable: /calculator/0 is the standard
  * Basic/Advanced/Scientific calculator; /calculator/1..50 follow the
  * existing calculator catalog order.

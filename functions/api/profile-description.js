@@ -1,4 +1,4 @@
-const SITE_ORIGIN = "https://worth-it-calculator.pages.dev";
+const SITE_ORIGIN = "https://calcainfo.com";
 const CHANGE_WINDOW_MS = 10 * 60 * 1000;
 const MAX_DESCRIPTION_LENGTH = 500;
 
@@ -73,7 +73,7 @@ async function readProfile(config, userId) {
     return { profile: Array.isArray(rows) ? rows[0] || null : null };
 }
 function makeStatus(profile) {
-    if (!profile) return json({ success: false, error: "Your Worth It profile could not be found." }, 404);
+    if (!profile) return json({ success: false, error: "Your CalcaInfo profile could not be found." }, 404);
     const changed = Date.parse(profile.description_changed_at || "");
     const nextMs = Number.isFinite(changed) ? changed + CHANGE_WINDOW_MS : 0;
     const remaining = nextMs - Date.now();
@@ -97,7 +97,7 @@ export async function onRequestGet(context) {
     const request = context.request, config = getConfig(context.env);
     try {
         const origin = request.headers.get("Origin") || "";
-        if (origin && origin !== SITE_ORIGIN) return json({ success: false, error: "Forbidden origin." }, 403);
+        if (origin && origin !== SITE_ORIGIN && origin !== new URL(request.url).origin) return json({ success: false, error: "Forbidden origin." }, 403);
         const auth = await authorizedUser(request, config);
         if (auth.error) return auth.error;
         const result = await readProfile(config, auth.user.id);
@@ -112,7 +112,7 @@ export async function onRequestPost(context) {
     const request = context.request, config = getConfig(context.env);
     try {
         const origin = request.headers.get("Origin") || "";
-        if (origin && origin !== SITE_ORIGIN) return json({ success: false, error: "Forbidden origin." }, 403);
+        if (origin && origin !== SITE_ORIGIN && origin !== new URL(request.url).origin) return json({ success: false, error: "Forbidden origin." }, 403);
         const auth = await authorizedUser(request, config);
         if (auth.error) return auth.error;
         let body;

@@ -1,5 +1,5 @@
 /* =====================================================
-    SHOP — WORTH IT AFFILIATE ENGINE
+    SHOP — CalcaInfo AFFILIATE ENGINE
 ===================================================== */
 
 (function(){
@@ -565,7 +565,7 @@
         const description =
             partner.details ||
             partner.note ||
-            "Worth It is reviewing this affiliate source before publishing products.";
+            "CalcaInfo is reviewing this affiliate source before publishing products.";
 
         const feed = getPartnerFeed(partner.id);
         const programmeStatus =
@@ -578,13 +578,13 @@
 
         const shopStatus =
             feed?.status === "error"
-                ? "The latest Awin feed request failed with HTTP 404. Worth It is not currently receiving products from this programme."
+                ? "The latest Awin feed request failed with HTTP 404. CalcaInfo is not currently receiving products from this programme."
                 : productCount > 0
                 ? productCount + " curated product" +
                     (productCount === 1 ? "" : "s") +
-                    " currently available in Worth It Shop."
+                    " currently available in CalcaInfo Shop."
                 : partner.shopStatusDetail ||
-                    "No products from this source are currently listed in Worth It Shop.";
+                    "No products from this source are currently listed in CalcaInfo Shop.";
 
         const specialOfferHTML =
             partner.specialOffer
@@ -615,12 +615,12 @@
                     '<strong>' + escapeHTML(programmeStatus) + '</strong>',
                 '</div>',
                 '<div class="shop-partner-detail-item">',
-                    '<span class="shop-partner-detail-label">Worth It Shop</span>',
+                    '<span class="shop-partner-detail-label">CalcaInfo Shop</span>',
                     '<strong>' + escapeHTML(shopStatus) + '</strong>',
                 '</div>',
             '</div>',
             specialOfferHTML,
-            '<p class="shop-partner-modal-disclosure">Worth It may earn a commission when you buy through an affiliate link. Product availability, prices, shipping eligibility and offer terms can change. Confirm the final details with the retailer before purchasing.</p>'
+            '<p class="shop-partner-modal-disclosure">CalcaInfo may earn a commission when you buy through an affiliate link. Product availability, prices, shipping eligibility and offer terms can change. Confirm the final details with the retailer before purchasing.</p>'
         ].join("");
     }
 
@@ -1221,7 +1221,7 @@
             <div class="shop-loading-state" role="status">
                 <div class="shop-loading-icon">🛍️</div>
                 <h3>Loading products</h3>
-                <p>Fetching this page of Worth It Shop offers…</p>
+                <p>Fetching this page of CalcaInfo Shop offers…</p>
             </div>
         `;
 
@@ -1337,7 +1337,7 @@
     }
 
     /* =================================================
-        STABLE WORTH IT SCORE GENERATOR
+        STABLE CalcaInfo SCORE GENERATOR
     ================================================ */
 
     function getDealScore(deal){
@@ -1996,7 +1996,7 @@ function renderShop(container){
         container.innerHTML = `
             <div class="shop-loading-state" role="status">
                 <div class="shop-loading-icon">🛍️</div>
-                <h3>Loading Worth It Shop</h3>
+                <h3>Loading CalcaInfo Shop</h3>
                 <p>Preparing product categories, partner information and destination filters…</p>
             </div>
         `;
@@ -2010,7 +2010,7 @@ function renderShop(container){
                     <div class="shop-empty-state">
                         <div class="shop-empty-icon">⚠️</div>
                         <h3>Shop catalogue unavailable</h3>
-                        <p>Worth It could not load the Shop catalogue information. Please try again.</p>
+                        <p>CalcaInfo could not load the Shop catalogue information. Please try again.</p>
                         <button type="button" class="shop-reset-btn" data-shop-retry="true">Try again</button>
                     </div>
                 `;
@@ -2153,7 +2153,7 @@ function renderShop(container){
                 </div>
                 <h2>🛍️ Today's Shop</h2>
                 <p>
-                    Smart deals selected by Worth It —
+                    Smart deals selected by CalcaInfo,
                     only products with verified affiliate links are published.
                 </p>
                 <div class="shop-hero-meta">
@@ -2170,7 +2170,7 @@ function renderShop(container){
             <div class="shop-trust-box">
                 <div class="shop-trust-icon">✓</div>
                 <div>
-                    <strong>Worth It picks first</strong>
+                    <strong>CalcaInfo picks first</strong>
                     <span>
                         We do not publish a product just because a merchant pays a higher commission.
                     </span>
@@ -2273,7 +2273,7 @@ function renderShop(container){
 
         <div class="shop-footer-note">
             <strong>Affiliate transparency:</strong>
-            Worth It may earn a commission when you buy through an affiliate link.
+            CalcaInfo may earn a commission when you buy through an affiliate link.
             Prices, availability, delivery terms and destination eligibility can change at the merchant checkout.
             Always confirm the final details at checkout.
         </div>
@@ -2639,7 +2639,7 @@ function renderShop(container){
                         <div class="shop-score-row">
 
                             <span>
-                                Worth It Score
+                                CalcaInfo Score
                             </span>
 
                             <strong>
@@ -2913,7 +2913,7 @@ function renderShop(container){
                             <div class="shop-affiliate-disclosure">
                                 <span>Affiliate link</span>
                                 <span>•</span>
-                                <span>Worth It may earn a commission</span>
+                                <span>CalcaInfo may earn a commission</span>
                             </div>
 
                             <div class="shop-card-footer-note">
