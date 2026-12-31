@@ -1,4 +1,4 @@
-const SITE_ORIGIN = "https://worth-it-calculator.pages.dev";
+const SITE_ORIGIN = "https://calcainfo.com";
 const CHANGE_WINDOW_MS = 10 * 60 * 1000;
 const MAX_DESCRIPTION_LENGTH = 500;
 
@@ -97,7 +97,7 @@ export async function onRequestGet(context) {
     const request = context.request, config = getConfig(context.env);
     try {
         const origin = request.headers.get("Origin") || "";
-        if (origin && origin !== SITE_ORIGIN) return json({ success: false, error: "Forbidden origin." }, 403);
+        if (origin && origin !== SITE_ORIGIN && origin !== new URL(request.url).origin return json({ success: false, error: "Forbidden origin." }, 403);
         const auth = await authorizedUser(request, config);
         if (auth.error) return auth.error;
         const result = await readProfile(config, auth.user.id);
@@ -112,7 +112,7 @@ export async function onRequestPost(context) {
     const request = context.request, config = getConfig(context.env);
     try {
         const origin = request.headers.get("Origin") || "";
-        if (origin && origin !== SITE_ORIGIN) return json({ success: false, error: "Forbidden origin." }, 403);
+        if (origin && origin !== SITE_ORIGIN && origin !== new URL(request.url).origin return json({ success: false, error: "Forbidden origin." }, 403);
         const auth = await authorizedUser(request, config);
         if (auth.error) return auth.error;
         let body;
