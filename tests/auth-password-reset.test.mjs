@@ -126,16 +126,22 @@ test("password reset endpoint rejects unapproved origins but permits deployments
         headers: { "Content-Type": "application/json", "Origin": "https://calcainfo.com" },
         body: JSON.stringify({ email: "person@example.com" })
     });
-    const withoutCaptcha = await onRequestPost({
-        request,
-        env: {
-            SUPABASE_URL: "https://example.supabase.co",
-            SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test_key_12345678901234567890",
-            SUPABASE_SECRET_KEY: "server-only-test-secret",
-            DB: makeDb()
-        }
-    });
-    assert.equal(withoutCaptcha.status, 200);
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = async () => new Response(null, { status: 200 });
+    try {
+        const withoutCaptcha = await onRequestPost({
+            request,
+            env: {
+                SUPABASE_URL: "https://example.supabase.co",
+                SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test_key_12345678901234567890",
+                SUPABASE_SECRET_KEY: "server-only-test-secret",
+                DB: makeDb()
+            }
+        });
+        assert.equal(withoutCaptcha.status, 200);
+    } finally {
+        globalThis.fetch = originalFetch;
+    }
 });
 
 test("password reset preflight allows only the site and approved Pages preview origins", async () => {
