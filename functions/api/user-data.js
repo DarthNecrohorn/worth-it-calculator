@@ -107,7 +107,7 @@ async function readRows(config, table, filters, optional) {
         const body = await response.text().catch(() => "");
         if (!response.ok) {
             if (optional && isMissingTableError(response.status, body)) return [];
-            console.error("Worth It account data query failed:", table, response.status);
+            console.error("CalcaInfo account data query failed:", table, response.status);
             throw new Error("Some account data could not be read. Please try again later.");
         }
         let batch;
@@ -119,8 +119,8 @@ async function readRows(config, table, filters, optional) {
         // producing an incomplete JSON file.
         if (offset >= MAX_EXPORT_ROWS) {
             if (batch.length) {
-                console.error("Worth It account data export exceeds row cap:", table);
-                throw new Error("One account-data category exceeds the safe export limit. Contact Worth It support for a complete copy.");
+                console.error("CalcaInfo account data export exceeds row cap:", table);
+                throw new Error("One account-data category exceeds the safe export limit. Contact CalcaInfo support for a complete copy.");
             }
             break;
         }
@@ -158,7 +158,7 @@ async function readUserPreferencesForExport(config, accessToken) {
         if (response.status === 404 || /PGRST202|could not find the function .*get_worth_it_user_preferences/i.test(body)) {
             return { available: false, reason: "settings_migration_not_installed" };
         }
-        console.error("Worth It account data preferences query failed:", response.status);
+        console.error("CalcaInfo account data preferences query failed:", response.status);
         throw new Error("Account settings preferences could not be exported. Please try again later.");
     }
     try {
@@ -206,7 +206,7 @@ async function readUserExport(config, user, accessToken) {
 
     return {
         exported_at: new Date().toISOString(),
-        service: "Worth It",
+        service: "CalcaInfo",
         account: {
             id: user.id,
             email: user.email || null,
@@ -271,7 +271,7 @@ async function deleteStoredAsset(config, objectPath) {
     if (!response.ok) {
         const detail = await response.text().catch(() => "");
         if (response.status === 404 && /not found|object/i.test(detail)) return;
-        console.error("Worth It account data asset cleanup failed:", response.status);
+        console.error("CalcaInfo account data asset cleanup failed:", response.status);
         throw new Error("Account deletion paused because a profile image could not be removed. Please try again later.");
     }
 }
@@ -296,7 +296,7 @@ async function listChatMediaPaths(config, userId) {
         });
         const body = await response.text().catch(() => "");
         if (!response.ok) {
-            console.error("Worth It chat media inventory failed:", response.status);
+            console.error("CalcaInfo chat media inventory failed:", response.status);
             throw new Error("Chat attachments could not be inventoried, so the account was not deleted. Please try again later.");
         }
 
@@ -346,7 +346,7 @@ async function listChatAudioPaths(config, userId) {
         });
         const body = await response.text().catch(() => "");
         if (!response.ok) {
-            console.error("Worth It chat audio inventory failed:", response.status);
+            console.error("CalcaInfo chat audio inventory failed:", response.status);
             throw new Error("Voice messages could not be inventoried, so the account was not deleted. Please try again later.");
         }
 
@@ -386,7 +386,7 @@ async function deleteChatMediaPaths(config, objectPaths) {
             body: JSON.stringify({ prefixes: paths.slice(i, i + 1000) })
         });
         if (!response.ok) {
-            console.error("Worth It chat media cleanup failed:", response.status);
+            console.error("CalcaInfo chat media cleanup failed:", response.status);
             throw new Error("Some chat attachments could not be removed.");
         }
     }
@@ -402,7 +402,7 @@ async function deleteChatAudioPaths(config, objectPaths) {
             body: JSON.stringify({ prefixes: paths.slice(i, i + 1000) })
         });
         if (!response.ok) {
-            console.error("Worth It chat audio cleanup failed:", response.status);
+            console.error("CalcaInfo chat audio cleanup failed:", response.status);
             throw new Error("Some voice messages could not be removed.");
         }
     }
@@ -424,7 +424,7 @@ async function deleteFeedbackSubmissions(config, feedbackRows) {
             headers: serviceHeaders(config, { "Prefer": "return=minimal" })
         });
         if (!response.ok) {
-            console.error("Worth It account feedback cleanup failed:", response.status);
+            console.error("CalcaInfo account feedback cleanup failed:", response.status);
             throw new Error("Some feedback records could not be removed.");
         }
     }
@@ -483,7 +483,7 @@ export async function onRequestGet(context) {
         if (action !== "summary") return json({ success: false, error: "Unknown account data action." }, 400, request);
         return json(await createSummary(auth.config, auth.user), 200, request);
     } catch (error) {
-        console.error("Worth It account data read failed:", error?.message || "Unknown error");
+        console.error("CalcaInfo account data read failed:", error?.message || "Unknown error");
         return json({ success: false, error: error?.message || "Could not load your account data." }, 500, request);
     }
 }
@@ -524,7 +524,7 @@ export async function onRequestPost(context) {
         });
         if (!deleted.ok) {
             const detail = await deleted.text().catch(() => "");
-            console.error("Worth It account deletion failed:", deleted.status, detail.slice(0, 300));
+            console.error("CalcaInfo account deletion failed:", deleted.status, detail.slice(0, 300));
             return json({ success: false, error: "Supabase could not delete this account. No success was reported; contact support or try again later." }, 502, request);
         }
         // Clean up personal records and public assets only after Auth confirms deletion.
@@ -535,36 +535,36 @@ export async function onRequestPost(context) {
             await deleteFeedbackSubmissions(auth.config, feedbackRows);
         } catch (cleanupError) {
             cleanupWarning = true;
-            console.error("Worth It account was deleted but feedback cleanup was incomplete:", cleanupError?.message || "Unknown cleanup error");
+            console.error("CalcaInfo account was deleted but feedback cleanup was incomplete:", cleanupError?.message || "Unknown cleanup error");
         }
         for (const objectPath of new Set([avatarPath, bannerPath].filter(Boolean))) {
             try {
                 await deleteStoredAsset(auth.config, objectPath);
             } catch (cleanupError) {
                 cleanupWarning = true;
-                console.error("Worth It account was deleted but profile asset cleanup was incomplete:", cleanupError?.message || "Unknown storage cleanup error");
+                console.error("CalcaInfo account was deleted but profile asset cleanup was incomplete:", cleanupError?.message || "Unknown storage cleanup error");
             }
         }
         try {
             await deleteChatMediaPaths(auth.config, chatMediaPaths);
         } catch (cleanupError) {
             cleanupWarning = true;
-            console.error("Worth It account was deleted but chat media cleanup was incomplete:", cleanupError?.message || "Unknown storage cleanup error");
+            console.error("CalcaInfo account was deleted but chat media cleanup was incomplete:", cleanupError?.message || "Unknown storage cleanup error");
         }
         try {
             await deleteChatAudioPaths(auth.config, chatAudioPaths);
         } catch (cleanupError) {
             cleanupWarning = true;
-            console.error("Worth It account was deleted but chat audio cleanup was incomplete:", cleanupError?.message || "Unknown storage cleanup error");
+            console.error("CalcaInfo account was deleted but chat audio cleanup was incomplete:", cleanupError?.message || "Unknown storage cleanup error");
         }
         return json({
             success: true,
             deleted: true,
             cleanup_warning: cleanupWarning,
-            warning: cleanupWarning ? "Your account was deleted, but some feedback, profile images, chat attachments, or voice messages could not be fully removed. Contact Worth It support." : null
+            warning: cleanupWarning ? "Your account was deleted, but some feedback, profile images, chat attachments, or voice messages could not be fully removed. Contact CalcaInfo support." : null
         }, 200, request);
     } catch (error) {
-        console.error("Worth It account deletion/data action failed:", error?.message || "Unknown error");
+        console.error("CalcaInfo account deletion/data action failed:", error?.message || "Unknown error");
         return json({ success: false, error: error?.message || "The account data request could not be completed." }, 500, request);
     }
 }
