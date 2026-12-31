@@ -25827,42 +25827,43 @@ body.worth-it-chat-open #signOutNavBtn {
 }
 
 
-/* CalcaInfo brand is deliberately independent from all Custom Theme palettes and auto-contrast passes. */
-html[data-worth-it-custom-theme] body a.logo,
-html[data-worth-it-custom-theme] body a.logo *,
-html[data-worth-it-custom-theme] body a.logo svg,
-html[data-worth-it-custom-theme] body a.logo svg * {
-    --wt-auto-contrast-original-text: initial !important;
-    --wt-auto-contrast-original-fill: initial !important;
-    --wt-auto-contrast-original-stroke: initial !important;
+/* CalcaInfo brand lock. No theme-specific backgrounds on individual letters. */
+#calcainfoBrandLogo,
+#calcainfoBrandLogo .logo-wordmark,
+#calcainfoBrandLogo .logo-calc,
+#calcainfoBrandLogo .logo-a,
+#calcainfoBrandLogo .logo-i,
+#calcainfoBrandLogo .logo-nfo {
+    background: transparent !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+    opacity: 1 !important;
 }
-html[data-worth-it-custom-theme] body a.logo .logo-mark-shell {
-    fill:#17152e !important; stroke:#f7f8ff !important; stroke-width:1.9 !important;
+#calcainfoBrandLogo .logo-calc {
+    color: #a58aff !important;
+    -webkit-text-fill-color: #a58aff !important;
+    -webkit-text-stroke: .55px #21183e !important;
 }
-html[data-worth-it-custom-theme] body a.logo .logo-mark-screen {
-    fill:#26385d !important; stroke:#74dcff !important; stroke-width:1.5 !important;
+#calcainfoBrandLogo .logo-a {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+    -webkit-text-stroke: .55px #21183e !important;
 }
-html[data-worth-it-custom-theme] body a.logo .logo-mark-display {
-    fill:none !important; stroke:#ffffff !important; stroke-width:1.65 !important;
+#calcainfoBrandLogo .logo-i {
+    display: inline-block !important;
+    color: transparent !important;
+    background-image: linear-gradient(90deg, #ffffff 0 50%, #78dcff 50% 100%) !important;
+    background-color: transparent !important;
+    background-repeat: no-repeat !important;
+    background-size: 100% 100% !important;
+    background-clip: text !important;
+    -webkit-background-clip: text !important;
+    -webkit-text-fill-color: transparent !important;
+    -webkit-text-stroke: .55px #26314c !important;
+    paint-order: stroke fill;
 }
-html[data-worth-it-custom-theme] body a.logo .logo-mark-keys rect {
-    fill:#9475ff !important; stroke:#f7f8ff !important; stroke-width:.75 !important;
-}
-html[data-worth-it-custom-theme] body a.logo .logo-mark-keys rect:nth-child(3n) { fill:#62d4f7 !important; }
-html[data-worth-it-custom-theme] body a.logo .logo-calc {
-    color:#a58aff !important; -webkit-text-stroke:.55px #21183e !important; paint-order:stroke fill;
-}
-html[data-worth-it-custom-theme] body a.logo .logo-a,
-html[data-worth-it-custom-theme] body a.logo .logo-i-left {
-    color:#ffffff !important; background:#ffffff !important; -webkit-text-stroke:.55px #21183e !important; paint-order:stroke fill;
-}
-html[data-worth-it-custom-theme] body a.logo .logo-i-right,
-html[data-worth-it-custom-theme] body a.logo .logo-nfo {
-    color:#78dcff !important; background:#78dcff !important; -webkit-text-stroke:.55px #183247 !important; paint-order:stroke fill;
-}
-html[data-worth-it-custom-theme] body a.logo .logo-mark {
-    filter:drop-shadow(0 1px 1px #10101b) drop-shadow(0 0 1px #fff) !important;
-}
-html[data-worth-it-custom-theme] body a.logo .logo-wordmark {
-    filter:drop-shadow(0 1px 1px #10101b) drop-shadow(0 0 1px #fff) !important;
+#calcainfoBrandLogo .logo-nfo {
+    color: #78dcff !important;
+    -webkit-text-fill-color: #78dcff !important;
+    -webkit-text-stroke: .45px #183247 !important;
 }
