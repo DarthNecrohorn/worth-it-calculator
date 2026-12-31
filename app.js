@@ -3389,6 +3389,71 @@ const WORTH_IT_LEGAL_PATHS = {
     disclaimer: "/disclaimer"
 };
 
+let calcaInfoLegalOriginalMetadata = null;
+
+function setCalcaInfoLegalMeta(selector, attribute, key, value) {
+    let element = document.head.querySelector(selector);
+    if (!element) {
+        element = document.createElement("meta");
+        element.setAttribute(attribute, key);
+        document.head.appendChild(element);
+    }
+    element.setAttribute("content", String(value));
+}
+
+function updateCalcaInfoLegalMetadata(key) {
+    const documentInfo = WORTH_IT_LEGAL_DOCUMENTS[key];
+    const legalPath = WORTH_IT_LEGAL_PATHS[key];
+    if (!documentInfo || !legalPath) return;
+    const metaSelectors = [
+        'meta[name="description"]',
+        'meta[property="og:title"]',
+        'meta[property="og:description"]',
+        'meta[property="og:url"]',
+        'meta[name="twitter:title"]',
+        'meta[name="twitter:description"]'
+    ];
+    const canonical = document.head.querySelector('link[rel="canonical"]');
+    if (!calcaInfoLegalOriginalMetadata) {
+        calcaInfoLegalOriginalMetadata = {
+            title: document.title,
+            meta: metaSelectors.map(selector => {
+                const element = document.head.querySelector(selector);
+                return {selector, content: element?.getAttribute("content") ?? null};
+            }),
+            canonical: canonical?.getAttribute("href") ?? null
+        };
+    }
+    const firstParagraph = String(documentInfo.content).match(/<p\\b[^>]*>([\\s\\S]*?)<\\/p>/i)?.[1] || documentInfo.title;
+    const description = firstParagraph.replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&").replace(/&nbsp;/g, " ").replace(/\\s+/g, " ").trim().slice(0, 160);
+    const title = documentInfo.title + " | CalcaInfo";
+    const canonicalUrl = new URL(legalPath, window.location.origin).href;
+    document.title = title;
+    setCalcaInfoLegalMeta('meta[name="description"]', "name", "description", description);
+    setCalcaInfoLegalMeta('meta[property="og:title"]', "property", "og:title", title);
+    setCalcaInfoLegalMeta('meta[property="og:description"]', "property", "og:description", description);
+    setCalcaInfoLegalMeta('meta[property="og:url"]', "property", "og:url", canonicalUrl);
+    setCalcaInfoLegalMeta('meta[name="twitter:title"]', "name", "twitter:title", title);
+    setCalcaInfoLegalMeta('meta[name="twitter:description"]', "name", "twitter:description", description);
+    let canonicalLink = document.head.querySelector('link[rel="canonical"]');
+    if (!canonicalLink) { canonicalLink = document.createElement("link"); canonicalLink.setAttribute("rel", "canonical"); document.head.appendChild(canonicalLink); }
+    canonicalLink.setAttribute("href", canonicalUrl);
+}
+
+function restoreCalcaInfoLegalMetadata() {
+    if (!calcaInfoLegalOriginalMetadata) return;
+    document.title = calcaInfoLegalOriginalMetadata.title;
+    for (const item of calcaInfoLegalOriginalMetadata.meta) {
+        const element = document.head.querySelector(item.selector);
+        if (item.content === null) element?.remove();
+        else if (element) element.setAttribute("content", item.content);
+    }
+    const canonical = document.head.querySelector('link[rel="canonical"]');
+    if (calcaInfoLegalOriginalMetadata.canonical === null) canonical?.remove();
+    else if (canonical) canonical.setAttribute("href", calcaInfoLegalOriginalMetadata.canonical);
+    else { const link = document.createElement("link"); link.setAttribute("rel", "canonical"); link.setAttribute("href", calcaInfoLegalOriginalMetadata.canonical); document.head.appendChild(link); }
+    calcaInfoLegalOriginalMetadata = null;
+}
 function getLegalKeyFromLocation() {
     const path = window.location.pathname.replace(/\/+$/, "") || "/";
     const pathMatch = Object.entries(WORTH_IT_LEGAL_PATHS)
@@ -3410,6 +3475,7 @@ function deactivateLegalPage({fromHistory = false} = {}) {
     }
 
     document.documentElement.classList.remove("legal-open", "legal-page-mode");
+    restoreCalcaInfoLegalMetadata();
 }
 
 function openLegalPage(type = "terms", options = {}) {
@@ -3448,6 +3514,7 @@ function openLegalPage(type = "terms", options = {}) {
     }
 
     title.textContent = WORTH_IT_LEGAL_DOCUMENTS[key].title;
+    updateCalcaInfoLegalMetadata(key);
     content.innerHTML = WORTH_IT_LEGAL_DOCUMENTS[key].content;
 
     overlay.classList.add("open");
