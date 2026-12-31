@@ -2015,7 +2015,6 @@ async function submitAuthForm(event) {
 
     if (
         (authModalMode === "signup" ||
-            authModalMode === "reset" ||
             authModalMode === "forgot") &&
         !email
     ) {
