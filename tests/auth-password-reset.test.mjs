@@ -21,7 +21,14 @@ function makeDb() {
                         }
                         return { meta: { changes: 0 } };
                     }
-                    if (sql.startsWith("DELETE FROM worth_it_password_reset_limits")) {
+                    if (sql.startsWith("DELETE FROM worth_it_password_reset_limits WHERE requested_at")) {
+                        const [cutoff] = values;
+                        for (const [key, requestedAt] of rows.entries()) {
+                            if (requestedAt <= cutoff) rows.delete(key);
+                        }
+                        return { meta: { changes: 1 } };
+                    }
+                    if (sql.startsWith("DELETE FROM worth_it_password_reset_limits WHERE email_hash")) {
                         const [key, requestedAt] = values;
                         if (rows.get(key) === requestedAt) rows.delete(key);
                         return { meta: { changes: 1 } };
@@ -161,4 +168,19 @@ test("password reset preflight allows only the site and approved Pages preview o
         })
     });
     assert.equal(blocked.status, 403);
+});
+
+test("expired cooldown rows are cleaned before a new reservation", async () => {
+    const db = makeDb();
+    db.rows.set("expired-entry", Date.now() - (2 * 60 * 60 * 1000));
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = async () => new Response(null, { status: 200 });
+    try {
+        const response = await onRequestPost(makeContext({ db, email: "fresh@example.com" }));
+        assert.equal(response.status, 200);
+        assert.equal(db.rows.has("expired-entry"), false);
+        assert.equal(db.rows.size, 1);
+    } finally {
+        globalThis.fetch = originalFetch;
+    }
 });
