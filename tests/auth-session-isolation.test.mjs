@@ -153,16 +153,32 @@ test("the production HTML refreshes app.js after the local-only password recover
     assert.match(app, /signOut\(\{\s*scope:\s*"local"\s*\}\)/);
 });
 
-test("password recovery signs out only the current origin session after updating the password", () => {
-    const submitStart = app.indexOf("async function submitAuthForm(event)");
-    assert.ok(submitStart >= 0, "the auth form submission handler exists");
-    const start = app.indexOf('} else if (authModalMode === "reset") {', submitStart);
-    assert.ok(start >= 0, "the password recovery submission branch exists");
-    const end = app.indexOf("} else {", start + 10);
-    assert.ok(end > start, "the password recovery branch has a clear end");
-    const resetFlow = app.slice(start, end);
-    assert.match(resetFlow, /updateUser\(\{\s*password\s*\}\)/);
-    assert.match(resetFlow, /signOut\(\{\s*scope:\s*"local"\s*\}\)/);
-    assert.doesNotMatch(resetFlow, /\.signOut\(\s*\)/);
+test("password recovery uses an isolated tab-scoped session and never hydrates the main account", () => {
+    assert.match(app, /const IS_PASSWORD_RECOVERY_LANDING[\s\S]*?PASSWORD_RECOVERY_ACTIVE_KEY/);
+    assert.match(app, /detectSessionInUrl:\s*!IS_PASSWORD_RECOVERY_LANDING/);
+    assert.match(app, /worthItPasswordRecoveryClient = IS_PASSWORD_RECOVERY_LANDING[\s\S]*?storageKey:\s*"worth-it-password-recovery-v1"/);
+    assert.match(app, /persistSession:\s*true[\s\S]*?autoRefreshToken:\s*true/);
+    assert.match(app, /auth\.setSession\(\{[\s\S]*?access_token:\s*recoveryAccessToken/);
+    assert.match(app, /recoveryClient\.auth\.updateUser\(\{\s*password\s*\}\)/);
+    assert.match(app, /recoveryClient\.auth\.signOut\(\{\s*scope:\s*"local"\s*\}\)/);
+    assert.match(app, /PASSWORD_RECOVERY_ACTIVE_KEY\)/);
+    assert.doesNotMatch(app, /window\.supabaseClient\.auth\s*\.updateUser\(\{\s*password/);
 });
 
+test("password reset requests use the server-side endpoint and require a generic response", () => {
+    assert.match(app, /fetch\("\/api\/auth-password-reset"/);
+    assert.match(app, /If an account exists for that email/);
+    assert.match(app, /only one password reset request can be made for this email every 60 minutes/);
+});
+
+test("password reset endpoint enforces an HMAC-keyed atomic 60-minute D1 cooldown", () => {
+    const endpoint = readFileSync(new URL("../functions/api/auth-password-reset.js", import.meta.url), "utf8");
+    assert.match(endpoint, /create table if not exists worth_it_password_reset_limits/);
+    assert.match(endpoint, /HMAC/);
+    assert.match(endpoint, /ON CONFLICT\(email_hash\) DO UPDATE/);
+    assert.match(endpoint, /requested_at <= \?/);
+    assert.match(endpoint, /auth\/v1\/recover\?redirect_to=/);
+    assert.match(endpoint, /gotrue_meta_security:\s*\{\s*captcha_token:/);
+    assert.match(endpoint, /return genericSuccess\(origin\)/);
+    assert.doesNotMatch(endpoint, /console\.(?:log|error)\([^\n]*email/);
+});
