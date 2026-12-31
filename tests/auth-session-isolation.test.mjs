@@ -110,7 +110,7 @@ test("email confirmation callback clears the one-time session and presents the s
 test("Remember me is opt-in and stores unchecked sign-ins only for the browser session", () => {
     assert.match(app, /const AUTH_REMEMBER_UNTIL_KEY = "worth_it_auth_remember_until_v1"/);
     assert.match(app, /const AUTH_REMEMBER_DURATION_MS = 30 \* 24 \* 60 \* 60 \* 1000/);
-    assert.match(app, /storage: worthItAuthStorage/);
+    assert.match(app, /storage: IS_PASSWORD_RECOVERY_LANDING\s*\? recoveryMainSessionStorage\s*:\s*worthItAuthStorage/);
     assert.match(app, /storageKey: AUTH_STORAGE_KEY/);
     assert.match(app, /window\.sessionStorage\.setItem\(key, value\)/);
     assert.match(app, /window\.localStorage\.setItem\(key, value\)/);
@@ -182,4 +182,14 @@ test("password reset endpoint enforces an HMAC-keyed atomic 60-minute D1 cooldow
     assert.match(endpoint, /gotrue_meta_security:\s*\{\s*captcha_token:/);
     assert.match(endpoint, /return genericSuccess\(origin\)/);
     assert.doesNotMatch(endpoint, /console\.(?:log|error)\([^\n]*email/);
+});
+
+test("password recovery keeps shared persistent credentials intact for other tabs", () => {
+    assert.match(app, /const recoveryMainSessionMemory = new Map\(\)/);
+    assert.match(app, /storage: IS_PASSWORD_RECOVERY_LANDING\s*\? recoveryMainSessionStorage\s*:\s*worthItAuthStorage/);
+    assert.doesNotMatch(app, /if \(IS_PASSWORD_RECOVERY_LANDING\) \{\s*try \{\s*window\.localStorage\.removeItem\(AUTH_STORAGE_KEY\)/);
+});
+test("password reset endpoint opportunistically removes expired cooldown rows", () => {
+    assert.match(passwordResetEndpoint, /DELETE FROM worth_it_password_reset_limits WHERE requested_at <= \?/);
+    assert.match(passwordResetEndpoint, /now - WINDOW_MS/);
 });
