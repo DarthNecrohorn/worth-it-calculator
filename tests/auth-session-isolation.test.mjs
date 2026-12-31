@@ -149,10 +149,12 @@ test("dark and light auth password autofill preserve readable foreground and mat
 
 
 test("password recovery signs out only the current origin session after updating the password", () => {
-    const start = app.indexOf('authModalMode === "reset"');
-    assert.ok(start >= 0, "the password reset branch exists");
-    const end = app.indexOf('} else {', start);
-    assert.ok(end > start, "the password reset branch has a clear end");
+    const submitStart = app.indexOf("async function submitAuthForm(event)");
+    assert.ok(submitStart >= 0, "the auth form submission handler exists");
+    const start = app.indexOf('} else if (authModalMode === "reset") {', submitStart);
+    assert.ok(start >= 0, "the password recovery submission branch exists");
+    const end = app.indexOf("} else {", start + 10);
+    assert.ok(end > start, "the password recovery branch has a clear end");
     const resetFlow = app.slice(start, end);
     assert.match(resetFlow, /updateUser\(\{\s*password\s*\}\)/);
     assert.match(resetFlow, /signOut\(\{\s*scope:\s*"local"\s*\}\)/);
