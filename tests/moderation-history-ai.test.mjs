@@ -53,6 +53,7 @@ test("moderation history RPC is owner-only, read-only and filter-bounded", () =>
     assert.match(migration, /grant execute on function public\.admin_list_worth_it_moderation_actions[^;]+to authenticated/i);
     assert.match(migration, /limit least\(greatest\(coalesce\(p_limit,100\),1\),200\)/i);
     assert.match(migration, /status_filter = 'all' or r\.computed_status = status_filter/i);
+    assert.match(migration, /count\(\*\) over \(\)::bigint/i);
     assert.doesNotMatch(migration, /\b(insert into|update public\.worth_it_moderation_actions|delete from public\.worth_it_moderation_actions)\b/i);
 });
 
@@ -107,9 +108,9 @@ test("safe profile descriptions are AI-approved before the database save", async
         const response = await onRequestPost(apiContext("I enjoy building calculators."));
         assert.equal(response.status, 200);
         assert.equal((await response.json()).success, true);
-        assert.equal(calls.length, 3);
-        assert.ok(calls[1].includes("generativelanguage.googleapis.com"));
-        assert.ok(calls[2].endsWith("/rpc/update_worth_it_profile_description"));
+        assert.equal(calls.length, 4);
+        assert.ok(calls[2].includes("generativelanguage.googleapis.com"));
+        assert.ok(calls[3].endsWith("/rpc/update_worth_it_profile_description"));
     });
 });
 
@@ -149,6 +150,33 @@ test("profile descriptions fail closed when Gemini moderation is unavailable", a
         const response = await onRequestPost(apiContext("A safe description."));
         assert.equal(response.status, 503);
         assert.match((await response.json()).error, /not saved/i);
+        assert.equal(writes, 0);
+    });
+});
+
+test("profile description cooldown avoids an unnecessary Gemini request", async () => {
+    let geminiCalls = 0;
+    let writes = 0;
+    await withFetch(async url => {
+        const path = String(url);
+        if (path.endsWith("/auth/v1/user")) return new Response(JSON.stringify({ id: "profile-user" }), { status: 200 });
+        if (path.includes("/rest/v1/worth_it_profiles?")) {
+            return new Response(JSON.stringify([{ description_changed_at: new Date(Date.now() - 60000).toISOString() }]), { status: 200 });
+        }
+        if (path.includes("generativelanguage.googleapis.com")) {
+            geminiCalls++;
+            return geminiResult("allow", "none");
+        }
+        if (path.endsWith("/rpc/update_worth_it_profile_description")) {
+            writes++;
+            return new Response(JSON.stringify({ success: true }), { status: 200 });
+        }
+        throw new Error("Unexpected request: " + path);
+    }, async () => {
+        const response = await onRequestPost(apiContext("Still a safe description."));
+        assert.equal(response.status, 429);
+        assert.equal((await response.json()).code, "PROFILE_DESCRIPTION_COOLDOWN");
+        assert.equal(geminiCalls, 0);
         assert.equal(writes, 0);
     });
 });
