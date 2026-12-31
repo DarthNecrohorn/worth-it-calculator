@@ -7,6 +7,7 @@ const guest = readFileSync(new URL("../guest-mode.js", import.meta.url), "utf8")
 const css = readFileSync(new URL("../style.css", import.meta.url), "utf8");
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const usernameLogin = readFileSync(new URL("../functions/api/auth-username-login.js", import.meta.url), "utf8");
+const passwordResetEndpoint = readFileSync(new URL("../functions/api/auth-password-reset.js", import.meta.url), "utf8");
 
 test("MFA sign-in reuses a non-persistent Supabase client isolated from the main session key", () => {
     assert.match(app, /let authMfaLoginClient = null/);
@@ -167,13 +168,13 @@ test("password recovery uses an isolated tab-scoped session and never hydrates t
 
 test("password reset requests use the server-side endpoint and require a generic response", () => {
     assert.match(app, /fetch\("\/api\/auth-password-reset"/);
-    assert.match(app, /If an account exists for that email/);
+    assert.match(passwordResetEndpoint, /If an account exists for that email/);
     assert.match(app, /only one password reset request can be made for this email every 60 minutes/);
 });
 
 test("password reset endpoint enforces an HMAC-keyed atomic 60-minute D1 cooldown", () => {
     const endpoint = readFileSync(new URL("../functions/api/auth-password-reset.js", import.meta.url), "utf8");
-    assert.match(endpoint, /create table if not exists worth_it_password_reset_limits/);
+    assert.match(endpoint, /create table if not exists worth_it_password_reset_limits/i);
     assert.match(endpoint, /HMAC/);
     assert.match(endpoint, /ON CONFLICT\(email_hash\) DO UPDATE/);
     assert.match(endpoint, /requested_at <= \?/);
