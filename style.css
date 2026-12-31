@@ -25879,3 +25879,44 @@ html[data-worth-it-custom-theme] .nav .logo { color: var(--text) !important; }
         height: 22px !important;
     }
 }
+
+
+/* CalcaInfo brand is deliberately independent from all Custom Theme palettes and auto-contrast passes. */
+html[data-worth-it-custom-theme] body a.logo,
+html[data-worth-it-custom-theme] body a.logo *,
+html[data-worth-it-custom-theme] body a.logo svg,
+html[data-worth-it-custom-theme] body a.logo svg * {
+    --wt-auto-contrast-original-text: initial !important;
+    --wt-auto-contrast-original-fill: initial !important;
+    --wt-auto-contrast-original-stroke: initial !important;
+}
+html[data-worth-it-custom-theme] body a.logo .logo-mark-shell {
+    fill:#17152e !important; stroke:#f7f8ff !important; stroke-width:1.9 !important;
+}
+html[data-worth-it-custom-theme] body a.logo .logo-mark-screen {
+    fill:#26385d !important; stroke:#74dcff !important; stroke-width:1.5 !important;
+}
+html[data-worth-it-custom-theme] body a.logo .logo-mark-display {
+    fill:none !important; stroke:#ffffff !important; stroke-width:1.65 !important;
+}
+html[data-worth-it-custom-theme] body a.logo .logo-mark-keys rect {
+    fill:#9475ff !important; stroke:#f7f8ff !important; stroke-width:.75 !important;
+}
+html[data-worth-it-custom-theme] body a.logo .logo-mark-keys rect:nth-child(3n) { fill:#62d4f7 !important; }
+html[data-worth-it-custom-theme] body a.logo .logo-calc {
+    color:#a58aff !important; -webkit-text-stroke:.55px #21183e !important; paint-order:stroke fill;
+}
+html[data-worth-it-custom-theme] body a.logo .logo-a,
+html[data-worth-it-custom-theme] body a.logo .logo-i-left {
+    color:#ffffff !important; background:#ffffff !important; -webkit-text-stroke:.55px #21183e !important; paint-order:stroke fill;
+}
+html[data-worth-it-custom-theme] body a.logo .logo-i-right,
+html[data-worth-it-custom-theme] body a.logo .logo-nfo {
+    color:#78dcff !important; background:#78dcff !important; -webkit-text-stroke:.55px #183247 !important; paint-order:stroke fill;
+}
+html[data-worth-it-custom-theme] body a.logo .logo-mark {
+    filter:drop-shadow(0 1px 1px #10101b) drop-shadow(0 0 1px #fff) !important;
+}
+html[data-worth-it-custom-theme] body a.logo .logo-wordmark {
+    filter:drop-shadow(0 1px 1px #10101b) drop-shadow(0 0 1px #fff) !important;
+}
