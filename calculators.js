@@ -916,7 +916,7 @@ function calculateCars(){
 
 
     /* =================================================
-       WORTH IT SCORE
+       DECISION SCORE
     ================================================= */
 
     let score;
