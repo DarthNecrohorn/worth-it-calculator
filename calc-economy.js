@@ -97,31 +97,36 @@
             // Keep CALC Lite visible for guests even while the balance is loading
             // or the guest-wallet endpoint is temporarily unavailable. Hide only
             // while a confirmed signed-in account's own wallet is unresolved.
-            button.hidden = !state && (!authResolved || signedInAccount);
-            button.onclick = guestView
-                ? () => window.WorthItGuestLite?.showAccountPrompt?.()
-                : () => {
-                    const balance = state?.is_owner ? "Your owner CALC access is unlimited." :
-                        "You currently have " + formatCalcBalance(state?.balance || 0) + " CALC. CALC is used for supported calculators and successful AI replies.";
-                    if(typeof window.showToast === "function") window.showToast(balance + " Open Web Shop using the separate Web Shop button.");
-                };
+            // Keep the balance tile mounted during refresh; show a dash until auth/wallet resolves.
+            button.hidden = false;
+            button.disabled = !state;
+            button.setAttribute("aria-busy",String(!state));
+            button.onclick = !state
+                ? () => {}
+                : guestView
+                    ? () => window.WorthItGuestLite?.showAccountPrompt?.()
+                    : () => {
+                        const balance = state.is_owner ? "Your owner CALC access is unlimited." :
+                            "You currently have " + formatCalcBalance(state.balance || 0) + " CALC. CALC is used for supported calculators and successful AI replies.";
+                        if(typeof window.showToast === "function") window.showToast(balance + " Open Web Shop using the separate Web Shop button.");
+                    };
         }
 
         if(wipButton){
-            const showWip = state ? !state.is_guest : signedInAccount;
+            const showWip = state ? !state.is_guest : (!authResolved || signedInAccount);
             wipButton.hidden = !showWip;
             wipButton.setAttribute("aria-hidden",String(!showWip));
             if(showWip){
-                const wip = state ? (state.is_owner ? "∞" : Number(state.wip_balance || 0).toFixed(1)) : "—";
+                const wip = state ? (state.is_owner ? "∞" : formatWipBalance(state.wip_balance || 0)) : "—";
                 if(wipValue) wipValue.textContent = wip;
                 wipButton.title = !state
                     ? "WIP rewards and balances are waiting for the CALC economy SQL migration in a staging database. No balance is being simulated."
                     : state.is_owner
                         ? "Owner access is unlimited; Premium Lite is not required."
                         : "WIP is earned daily and used only to activate Premium Lite: 50 WIP for 15 days.";
-                wipButton.onclick = () => {
+                wipButton.disabled = !state;\n                wipButton.setAttribute("aria-busy",String(!state));\n                wipButton.onclick = () => {\n                    if(!state) return;
                     const balance = state?.is_owner ? "Owner access is unlimited; Premium Lite is not required." :
-                        "You currently have " + Number(state?.wip_balance || 0).toFixed(1) + " WIP. Earn 1 WIP daily; 50 WIP activates Premium Lite for 15 days.";
+                        "You currently have " + formatWipBalance(state.wip_balance || 0) + " WIP. Earn 1 WIP daily; 50 WIP activates Premium Lite for 15 days.";
                     if(typeof window.showToast === "function") window.showToast(balance + " Open Web Shop using the separate Web Shop button.");
                 };
                 wipButton.setAttribute("aria-label",!state
@@ -174,7 +179,7 @@
         value.textContent = state ? (state.is_owner ? "∞" : formatCalcBalance(state.balance || 0)) : "—";
         const wipValue = $("webShopWipBalanceValue");
         if(wipValue) {
-            const wipLabel = state ? (state.is_owner ? "∞" : Number(state.wip_balance || 0).toFixed(1)) : "—";
+            const wipLabel = state ? (state.is_owner ? "∞" : formatWipBalance(state.wip_balance || 0)) : "—";
             wipValue.textContent = wipLabel;
         }
         if(tier) tier.textContent = state ? (state.is_owner ? "OWNER ACCESS" : state.premium_plan === "premium" ? "PREMIUM" : state.premium_plan === "premium_lite" ? "PREMIUM LITE" : state.is_guest ? "GUEST LITE" : "FREE ACCOUNT") : "BALANCE UNAVAILABLE";
@@ -199,10 +204,18 @@
 
     function formatCalcBalance(value){
         const number = Number(value || 0);
-        return (Number.isFinite(number) ? number : 0).toLocaleString(undefined,{
-            minimumFractionDigits:1,
-            maximumFractionDigits:3
-        });
+        const safe = Number.isFinite(number) ? Math.max(0,number) : 0;
+        if(safe >= 1000000) return Math.floor(safe / 1000000).toLocaleString() + "M+";
+        if(safe >= 1000) return Math.floor(safe / 1000).toLocaleString() + "k+";
+        return safe.toLocaleString(undefined,{minimumFractionDigits:1,maximumFractionDigits:3});
+    }
+
+    function formatWipBalance(value){
+        const number = Number(value || 0);
+        const safe = Number.isFinite(number) ? Math.max(0,number) : 0;
+        if(safe >= 1000000) return Math.floor(safe / 1000000).toLocaleString() + "M+";
+        if(safe >= 1000) return Math.floor(safe / 1000).toLocaleString() + "k+";
+        return safe.toFixed(1);
     }
 
     function formatHistoryAmount(value){
