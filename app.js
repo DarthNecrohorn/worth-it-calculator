@@ -130,6 +130,7 @@ if (IS_PASSWORD_RECOVERY_LANDING) {
         window.localStorage.removeItem(AUTH_STORAGE_KEY);
         window.sessionStorage.removeItem(AUTH_STORAGE_KEY);
         window.localStorage.removeItem(AUTH_REMEMBER_UNTIL_KEY);
+        authRememberMeActive = false;
     } catch (_) {}
 }
 
