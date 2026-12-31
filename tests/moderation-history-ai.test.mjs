@@ -89,6 +89,9 @@ test("safe profile descriptions are AI-approved before the database save", async
         if (path.endsWith("/auth/v1/user")) {
             return new Response(JSON.stringify({ id: "profile-user", email: "member@example.test" }), { status: 200 });
         }
+        if (path.includes("/rest/v1/worth_it_profiles?")) {
+            return new Response(JSON.stringify([{ description_changed_at: null }]), { status: 200 });
+        }
         if (path.includes("generativelanguage.googleapis.com")) {
             assert.equal(options.headers["x-goog-api-key"], "gemini-test");
             const body = JSON.parse(options.body);
@@ -115,6 +118,7 @@ test("unsafe profile descriptions are rejected without writing to Supabase", asy
     await withFetch(async url => {
         const path = String(url);
         if (path.endsWith("/auth/v1/user")) return new Response(JSON.stringify({ id: "profile-user" }), { status: 200 });
+        if (path.includes("/rest/v1/worth_it_profiles?")) return new Response(JSON.stringify([{ description_changed_at: null }]), { status: 200 });
         if (path.includes("generativelanguage.googleapis.com")) return geminiResult("reject", "targeted_harassment");
         if (path.endsWith("/rpc/update_worth_it_profile_description")) {
             writes++;
@@ -134,6 +138,7 @@ test("profile descriptions fail closed when Gemini moderation is unavailable", a
     await withFetch(async url => {
         const path = String(url);
         if (path.endsWith("/auth/v1/user")) return new Response(JSON.stringify({ id: "profile-user" }), { status: 200 });
+        if (path.includes("/rest/v1/worth_it_profiles?")) return new Response(JSON.stringify([{ description_changed_at: null }]), { status: 200 });
         if (path.includes("generativelanguage.googleapis.com")) return new Response("provider unavailable", { status: 503 });
         if (path.endsWith("/rpc/update_worth_it_profile_description")) {
             writes++;
