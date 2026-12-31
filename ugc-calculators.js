@@ -375,7 +375,7 @@ function renderCatalog(rows){
   if(fullDescription)descriptionNode.title=fullDescription;
   card.appendChild(descriptionNode);
   const ownerUsername=String(item.owner_username||"").trim().replace(/^@+/,"");
-  const ownerLabel=ownerUsername?"Made by @"+ownerUsername:"Made by CalcaInfo member";
+  const ownerLabel=ownerUsername?"Made by @"+ownerUsername:"Made by a CalcaInfo member";
   const owner=text("a","ugc-card-owner",ownerLabel);
   owner.setAttribute("aria-label",ownerLabel);
   if(item.owner_worth_it_id)owner.href="/profile/"+item.owner_worth_it_id;else owner.href="#";
@@ -1645,7 +1645,7 @@ function detailShow(calculator,fromUrl){
  if(description)description.textContent=calculator.description||"No description provided.";
  if(owner){
   const ownerUsername=String(calculator.owner_username||"").trim().replace(/^@+/,"");
-  owner.textContent=ownerUsername?"Made by @"+ownerUsername:"Made by CalcaInfo member";
+  owner.textContent=ownerUsername?"Made by @"+ownerUsername:"Made by a CalcaInfo member";
   owner.href=calculator.owner_worth_it_id?"/profile/"+calculator.owner_worth_it_id:"#";
  }
  renderDetailStats(calculator);
