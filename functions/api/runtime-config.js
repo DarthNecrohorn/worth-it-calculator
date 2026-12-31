@@ -1,3 +1,13 @@
+const PREVIEW_HOST_SUFFIX = ".worth-it-calculator.pages.dev";
+const PRODUCTION_PAGES_HOST = "worth-it-calculator.pages.dev";
+
+// This key is public by design: only the Supabase publishable key is sent to browsers.
+// Keep the staging project isolated from the Production Pages environment.
+const PREVIEW_SUPABASE_CONFIG = Object.freeze({
+    url: "https://bhqxeoubhqwfziktbvuh.supabase.co",
+    publishableKey: "sb_publishable_omhBqeKf_lFjej21UQZgrQ_le1gp5nY"
+});
+
 function jsonScript(source, status = 200) {
     return new Response(source, {
         status,
@@ -29,13 +39,32 @@ function validPublishableKey(value) {
     return /^sb_publishable_[A-Za-z0-9_-]{20,}$/.test(value);
 }
 
-export async function onRequestGet({ env }) {
-    // Pages Preview and Production each have their own scoped variables.
-    // Use the same environment values as server-side Auth functions so the
-    // browser client and password-recovery endpoint cannot target different
-    // Supabase projects after a Preview variable is changed or rotated.
-    const supabaseUrl = String(env?.SUPABASE_URL || "").trim().replace(/\\/+$/, "");
-    const publishableKey = String(env?.SUPABASE_PUBLISHABLE_KEY || "").trim();
+function isPagesPreviewHostname(hostname) {
+    const normalized = String(hostname || "").toLowerCase();
+    return normalized !== PRODUCTION_PAGES_HOST &&
+        normalized.endsWith(PREVIEW_HOST_SUFFIX);
+}
+
+export async function onRequestGet({ request, env }) {
+    let supabaseUrl;
+    let publishableKey;
+
+    let hostname = "";
+    try {
+        hostname = new URL(request.url).hostname;
+    } catch (_) {
+        // Missing or invalid request context must not be treated as a Pages Preview.
+    }
+
+    if (isPagesPreviewHostname(hostname)) {
+        supabaseUrl = PREVIEW_SUPABASE_CONFIG.url;
+        publishableKey = PREVIEW_SUPABASE_CONFIG.publishableKey;
+    } else {
+        // Production (including a future custom production domain) uses its
+        // separately configured Cloudflare Production environment variables.
+        supabaseUrl = String(env?.SUPABASE_URL || "").trim().replace(/\\/+$/, "");
+        publishableKey = String(env?.SUPABASE_PUBLISHABLE_KEY || "").trim();
+    }
 
     if (!validSupabaseUrl(supabaseUrl) || !validPublishableKey(publishableKey)) {
         return jsonScript(
