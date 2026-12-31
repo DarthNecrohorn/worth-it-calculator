@@ -124,7 +124,10 @@
                     : state.is_owner
                         ? "Owner access is unlimited; Premium Lite is not required."
                         : "WIP is earned daily and used only to activate Premium Lite: 50 WIP for 15 days.";
-                wipButton.disabled = !state;\n                wipButton.setAttribute("aria-busy",String(!state));\n                wipButton.onclick = () => {\n                    if(!state) return;
+                wipButton.disabled = !state;
+                wipButton.setAttribute("aria-busy",String(!state));
+                wipButton.onclick = () => {
+                    if(!state) return;
                     const balance = state?.is_owner ? "Owner access is unlimited; Premium Lite is not required." :
                         "You currently have " + formatWipBalance(state.wip_balance || 0) + " WIP. Earn 1 WIP daily; 50 WIP activates Premium Lite for 15 days.";
                     if(typeof window.showToast === "function") window.showToast(balance + " Open Web Shop using the separate Web Shop button.");
