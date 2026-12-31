@@ -3410,8 +3410,11 @@ function updateCalcaInfoLegalMetadata(key) {
         'meta[property="og:title"]',
         'meta[property="og:description"]',
         'meta[property="og:url"]',
+        'meta[property="og:image"]',
+        'meta[property="og:image:secure_url"]',
         'meta[name="twitter:title"]',
-        'meta[name="twitter:description"]'
+        'meta[name="twitter:description"]',
+        'meta[name="twitter:image"]'
     ];
     const canonical = document.head.querySelector('link[rel="canonical"]');
     if (!calcaInfoLegalOriginalMetadata) {
@@ -3425,21 +3428,29 @@ function updateCalcaInfoLegalMetadata(key) {
         };
     }
     const firstParagraph = String(documentInfo.content).match(/<p\\b[^>]*>([\\s\\S]*?)<\\/p>/i)?.[1] || documentInfo.title;
-    const description = firstParagraph.replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&").replace(/&nbsp;/g, " ").replace(/\\s+/g, " ").trim().slice(0, 160);
+    const paragraphText = document.createElement("div");
+    paragraphText.innerHTML = firstParagraph;
+    const description = String(paragraphText.textContent || documentInfo.title).replace(/\\s+/g, " ").trim().slice(0, 160);
     const title = documentInfo.title + " | CalcaInfo";
-    const canonicalUrl = new URL(legalPath, window.location.origin).href;
+    const canonicalOrigin = window.location.hostname.toLowerCase().endsWith(".pages.dev")
+        ? "https://calcainfo.com"
+        : window.location.origin;
+    const canonicalUrl = new URL(legalPath, canonicalOrigin).href;
+    const imageUrl = new URL("/og-worth-it.svg", canonicalOrigin).href;
     document.title = title;
     setCalcaInfoLegalMeta('meta[name="description"]', "name", "description", description);
     setCalcaInfoLegalMeta('meta[property="og:title"]', "property", "og:title", title);
     setCalcaInfoLegalMeta('meta[property="og:description"]', "property", "og:description", description);
     setCalcaInfoLegalMeta('meta[property="og:url"]', "property", "og:url", canonicalUrl);
+    setCalcaInfoLegalMeta('meta[property="og:image"]', "property", "og:image", imageUrl);
+    setCalcaInfoLegalMeta('meta[property="og:image:secure_url"]', "property", "og:image:secure_url", imageUrl);
     setCalcaInfoLegalMeta('meta[name="twitter:title"]', "name", "twitter:title", title);
     setCalcaInfoLegalMeta('meta[name="twitter:description"]', "name", "twitter:description", description);
+    setCalcaInfoLegalMeta('meta[name="twitter:image"]', "name", "twitter:image", imageUrl);
     let canonicalLink = document.head.querySelector('link[rel="canonical"]');
     if (!canonicalLink) { canonicalLink = document.createElement("link"); canonicalLink.setAttribute("rel", "canonical"); document.head.appendChild(canonicalLink); }
     canonicalLink.setAttribute("href", canonicalUrl);
 }
-
 function restoreCalcaInfoLegalMetadata() {
     if (!calcaInfoLegalOriginalMetadata) return;
     document.title = calcaInfoLegalOriginalMetadata.title;
