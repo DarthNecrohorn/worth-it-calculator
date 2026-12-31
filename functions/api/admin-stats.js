@@ -787,9 +787,9 @@ export async function onRequestGet(
                 generatedAt:
                     now.toISOString(),
                 tracking:
-                    "Worth It upstream/API requests",
+                    "CalcaInfo upstream/API requests",
                 note:
-                    "Remaining values use the current provider quota rules and the upstream requests tracked by Worth It since the current tracker was enabled. Provider dashboards may differ when provider-side usage existed before tracking began or when a provider uses model/token-based limits.",
+                    "Remaining values use the current provider quota rules and the upstream requests tracked by CalcaInfo since the current tracker was enabled. Provider dashboards may differ when provider-side usage existed before tracking began or when a provider uses model/token-based limits.",
                 apis
             },
             200
