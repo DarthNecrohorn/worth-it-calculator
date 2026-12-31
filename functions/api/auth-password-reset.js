@@ -140,9 +140,11 @@ export async function onRequestPost(context) {
         return json({ error: "Password recovery is temporarily unavailable." }, 503, origin);
     }
 
+    let emailHash = "";
+    let requestedAt = 0;
     try {
-        const emailHash = await digestEmail(email, rateLimitSecret);
-        const requestedAt = Date.now();
+        emailHash = await digestEmail(email, rateLimitSecret);
+        requestedAt = Date.now();
         const allowed = await reserveEmailWindow(db, emailHash, requestedAt);
         if (!allowed) {
             // Keep the response identical for known and unknown addresses.
