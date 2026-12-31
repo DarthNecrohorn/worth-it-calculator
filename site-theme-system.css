@@ -2707,27 +2707,7 @@ html[data-worth-it-custom-theme] body svg [data-wt-auto-contrast-stroke="preserv
 
 
 
-/* The calculator glyph in the CalcaInfo brand must remain legible in every saved palette. */
-html[data-worth-it-custom-theme] .logo-mark-shell {
-    fill: color-mix(in srgb,var(--primary) 24%,var(--card-solid)) !important;
-    stroke: var(--primary) !important;
-}
-html[data-worth-it-custom-theme] .logo-mark-screen {
-    fill: color-mix(in srgb,var(--primary2) 28%,var(--card-solid)) !important;
-    stroke: var(--primary2) !important;
-}
-html[data-worth-it-custom-theme] .logo-mark-display {
-    stroke: var(--worth-it-theme-heading-color,var(--text)) !important;
-}
-html[data-worth-it-custom-theme] .logo-mark-keys rect {
-    fill: var(--primary2) !important;
-    stroke: color-mix(in srgb,var(--primary2) 65%,var(--text)) !important;
-}
-html[data-worth-it-custom-theme] .logo-calc { color: var(--primary) !important; }
-html[data-worth-it-custom-theme] .logo-a,
-html[data-worth-it-custom-theme] .logo-i-left { color: var(--text) !important; background: var(--text) !important; }
-html[data-worth-it-custom-theme] .logo-i-right,
-html[data-worth-it-custom-theme] .logo-nfo { color: var(--primary2) !important; background: var(--primary2) !important; }
+/* CalcaInfo brand colors are fixed in style.css; Custom Theme contrast must not recolor the logo. */
 html[data-worth-it-custom-theme] .nav-top-row .nav-actions > #worthItUserSearchBtn {
     color: var(--worth-it-header-foreground,var(--text)) !important;
     border-color: color-mix(in srgb,var(--worth-it-header-foreground,var(--text)) 42%,var(--border)) !important;
