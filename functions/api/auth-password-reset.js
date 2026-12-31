@@ -33,12 +33,20 @@ function genericSuccess(origin) {
     }, 200, origin);
 }
 
-async function digestEmail(email) {
-    const bytes = await crypto.subtle.digest(
-        "SHA-256",
+async function digestEmail(email, secret) {
+    const key = await crypto.subtle.importKey(
+        "raw",
+        new TextEncoder().encode(secret),
+        { name: "HMAC", hash: "SHA-256" },
+        false,
+        ["sign"]
+    );
+    const signature = await crypto.subtle.sign(
+        "HMAC",
+        key,
         new TextEncoder().encode(email)
     );
-    return Array.from(new Uint8Array(bytes), value =>
+    return Array.from(new Uint8Array(signature), value =>
         value.toString(16).padStart(2, "0")
     ).join("");
 }
@@ -116,15 +124,18 @@ export async function onRequestPost(context) {
 
     const supabaseUrl = String(env.SUPABASE_URL || "").trim().replace(/\/+$/, "");
     const publishableKey = String(env.SUPABASE_PUBLISHABLE_KEY || "").trim();
+    const rateLimitSecret = String(
+        env.SUPABASE_SECRET_KEY || env.SUPABASE_SERVICE_ROLE_KEY || ""
+    ).trim();
     const db = env.DB;
 
-    if (!supabaseUrl || !publishableKey || !db) {
+    if (!supabaseUrl || !publishableKey || !rateLimitSecret || !db) {
         console.error("Password recovery service is missing its Supabase or D1 binding.");
         return json({ error: "Password recovery is temporarily unavailable." }, 503, origin);
     }
 
     try {
-        const emailHash = await digestEmail(email);
+        const emailHash = await digestEmail(email, rateLimitSecret);
         const allowed = await reserveEmailWindow(db, emailHash, Date.now());
         if (!allowed) {
             return json({
@@ -134,7 +145,10 @@ export async function onRequestPost(context) {
             }, 429, origin);
         }
 
-        const response = await fetch(supabaseUrl + "/auth/v1/recover", {
+        const redirectTo = origin + "/";
+        const response = await fetch(
+            supabaseUrl + "/auth/v1/recover?redirect_to=" + encodeURIComponent(redirectTo),
+            {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
@@ -146,8 +160,7 @@ export async function onRequestPost(context) {
             },
             body: JSON.stringify({
                 email,
-                gotrue_meta_security: { captcha_token: captchaToken },
-                redirect_to: origin + "/"
+                gotrue_meta_security: { captcha_token: captchaToken }
             })
         });
 
