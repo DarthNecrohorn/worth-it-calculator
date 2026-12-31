@@ -2717,3 +2717,57 @@ html[data-worth-it-custom-theme] .nav-top-row .nav-actions > #worthItUserSearchB
     border-color: var(--primary) !important;
     background: color-mix(in srgb,var(--primary) 20%,var(--card-solid)) !important;
 }
+
+
+/* Final brand lock: the wordmark uses one single I glyph with a split fill.
+   It must never inherit or receive Custom Theme contrast colours. */
+#calcainfoBrandLogo,
+#calcainfoBrandLogo .logo-wordmark,
+#calcainfoBrandLogo .logo-calc,
+#calcainfoBrandLogo .logo-a,
+#calcainfoBrandLogo .logo-i,
+#calcainfoBrandLogo .logo-nfo {
+    opacity: 1 !important;
+    text-shadow: 0 1px 2px #10101b, 0 0 1px #ffffff !important;
+    -webkit-text-fill-color: initial;
+}
+#calcainfoBrandLogo .logo-calc {
+    color: #a58aff !important;
+    -webkit-text-fill-color: #a58aff !important;
+}
+#calcainfoBrandLogo .logo-a {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}
+#calcainfoBrandLogo .logo-i {
+    color: #ffffff !important;
+    background: linear-gradient(90deg, #ffffff 0 50%, #78dcff 50% 100%) !important;
+    background-clip: text !important;
+    -webkit-background-clip: text !important;
+    -webkit-text-fill-color: transparent !important;
+    -webkit-text-stroke: .45px #26314c !important;
+    paint-order: stroke fill;
+}
+#calcainfoBrandLogo .logo-nfo {
+    color: #78dcff !important;
+    -webkit-text-fill-color: #78dcff !important;
+}
+#calcainfoBrandLogo .logo-mark-shell {
+    fill: #17152e !important; stroke: #ffffff !important;
+}
+#calcainfoBrandLogo .logo-mark-screen {
+    fill: #26385d !important; stroke: #78dcff !important;
+}
+#calcainfoBrandLogo .logo-mark-display {
+    fill: none !important; stroke: #ffffff !important;
+}
+#calcainfoBrandLogo .logo-mark-keys rect {
+    fill: #9475ff !important; stroke: #ffffff !important;
+}
+#calcainfoBrandLogo .logo-mark-keys rect:nth-child(3n) {
+    fill: #62d4f7 !important;
+}
+#calcainfoBrandLogo .logo-mark,
+#calcainfoBrandLogo .logo-wordmark {
+    filter: drop-shadow(0 1px 2px #080817) drop-shadow(0 0 1.25px #ffffff) !important;
+}
