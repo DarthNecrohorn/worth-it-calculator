@@ -37,7 +37,7 @@ function validateUsernameModeration(username) {
     ) {
         return {
             valid: false,
-            reason: "This username contains language that isn't allowed on Worth It."
+            reason: "This username contains language that isn't allowed on CalcaInfo."
         };
     }
 

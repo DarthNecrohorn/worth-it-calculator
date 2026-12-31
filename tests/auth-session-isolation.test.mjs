@@ -146,3 +146,18 @@ test("dark and light auth password autofill preserve readable foreground and mat
     assert.match(css, /html\[data-theme="dark"\] \.auth-modal-overlay \.auth-field input:is\(\[type="password"\],\[type="text"\]\):-webkit-autofill[\s\S]*?-webkit-text-fill-color:\s*var\(--text\)/);
     assert.match(css, /html\[data-theme="light"\] \.auth-modal-overlay \.auth-field input:is\(\[type="password"\],\[type="text"\]\):-webkit-autofill[\s\S]*?-webkit-text-fill-color:\s*var\(--text\)/);
 });
+
+
+test("password recovery signs out only the current origin session after updating the password", () => {
+    const submitStart = app.indexOf("async function submitAuthForm(event)");
+    assert.ok(submitStart >= 0, "the auth form submission handler exists");
+    const start = app.indexOf('} else if (authModalMode === "reset") {', submitStart);
+    assert.ok(start >= 0, "the password recovery submission branch exists");
+    const end = app.indexOf("} else {", start + 10);
+    assert.ok(end > start, "the password recovery branch has a clear end");
+    const resetFlow = app.slice(start, end);
+    assert.match(resetFlow, /updateUser\(\{\s*password\s*\}\)/);
+    assert.match(resetFlow, /signOut\(\{\s*scope:\s*"local"\s*\}\)/);
+    assert.doesNotMatch(resetFlow, /\.signOut\(\s*\)/);
+});
+

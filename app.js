@@ -967,19 +967,65 @@ function renderAuthTurnstile() {
                     theme: "auto",
                     action: "auth",
                     callback: (token) => {
-                        authTurnstileToken =
-                            token || "";
+                        authTurnstileToken = token || "";
+                        window.__CALCAINFO_TURNSTILE_DIAGNOSTIC__ = {
+                            status: authTurnstileToken ? "success" : "empty-token",
+                            hostname: window.location.hostname,
+                            at: new Date().toISOString()
+                        };
                     },
                     "expired-callback": () => {
                         authTurnstileToken = "";
+                        window.__CALCAINFO_TURNSTILE_DIAGNOSTIC__ = {
+                            status: "expired",
+                            hostname: window.location.hostname,
+                            at: new Date().toISOString()
+                        };
                     },
-                    "error-callback": () => {
+                    "timeout-callback": () => {
                         authTurnstileToken = "";
-
+                        window.__CALCAINFO_TURNSTILE_DIAGNOSTIC__ = {
+                            status: "timeout",
+                            hostname: window.location.hostname,
+                            at: new Date().toISOString()
+                        };
+                        console.warn("CalcaInfo Turnstile challenge timed out.", {
+                            hostname: window.location.hostname
+                        });
                         setAuthStatus(
-                            "Security check failed. Please try again.",
+                            "The security check timed out. Please try it again.",
                             "error"
                         );
+                    },
+                    "error-callback": (errorCode) => {
+                        authTurnstileToken = "";
+                        const code = String(errorCode ?? "unknown").slice(0, 24);
+                        window.__CALCAINFO_TURNSTILE_DIAGNOSTIC__ = {
+                            status: "error",
+                            code,
+                            hostname: window.location.hostname,
+                            at: new Date().toISOString()
+                        };
+                        console.warn("CalcaInfo Turnstile challenge error.", {
+                            code,
+                            hostname: window.location.hostname
+                        });
+
+                        const message =
+                            code === "110200"
+                                ? "The security check is not authorized for this website address."
+                                : code === "110100" || code === "110110"
+                                    ? "The security check is not configured correctly. Please contact support."
+                                    : code === "200500"
+                                        ? "The security check could not connect to Cloudflare. Check browser extensions or network filtering and try again."
+                                        : code === "110600" || code === "110620"
+                                            ? "The security check timed out. Please try it again."
+                                            : "Security check failed. Please try again or use another browser or network.";
+
+                        setAuthStatus(message, "error");
+
+                        // Keep Turnstile's automatic retry enabled for retryable errors.
+                        return false;
                     }
                 }
             );
@@ -2162,8 +2208,10 @@ async function submitAuthForm(event) {
             }
 
 
+            // Keep sessions on the legacy domain and other devices intact.
+            // Password recovery on this origin must only clear this local session.
             await window.supabaseClient.auth
-                .signOut();
+                .signOut({ scope: "local" });
 
 
             openAuthModal("signin");
