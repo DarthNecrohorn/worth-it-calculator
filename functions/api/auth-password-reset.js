@@ -118,7 +118,6 @@ export async function onRequestPost(context) {
     if (
         email.length > 320 ||
         !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
-        !captchaToken ||
         captchaToken.length > 8192
     ) {
         return json({
@@ -166,7 +165,9 @@ export async function onRequestPost(context) {
             },
             body: JSON.stringify({
                 email,
-                gotrue_meta_security: { captcha_token: captchaToken }
+                ...(captchaToken
+                    ? { gotrue_meta_security: { captcha_token: captchaToken } }
+                    : {})
             })
         });
 
