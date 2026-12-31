@@ -1,5 +1,5 @@
 import { decodeGifFramesToPngSheets } from "../lib/gif-frame-moderation.js";
-const SITE_ORIGIN = "https://worth-it-calculator.pages.dev";
+const SITE_ORIGIN = "https://calcainfo.com";
 const MAX_WEBP_BYTES = 512 * 1024;
 const MAX_GIF_BYTES = 8 * 1024 * 1024;
 
@@ -296,7 +296,7 @@ export async function onRequestPost(context) {
     const config = getConfig(context.env);
     try {
         const origin = request.headers.get("Origin") || "";
-        if (origin && origin !== SITE_ORIGIN) return json({ error: "Forbidden origin." }, 403);
+        if (origin && origin !== SITE_ORIGIN && origin !== new URL(request.url).origin return json({ error: "Forbidden origin." }, 403);
         if (!config.supabaseUrl || !config.publishableKey) return json({ error: "Profile service is not configured." }, 503);
         if (!config.serviceKey) return json({ error: "Profile picture storage is not configured yet. Please try again later." }, 503);
         const token = getToken(request);
