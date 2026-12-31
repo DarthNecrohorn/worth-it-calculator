@@ -115,7 +115,7 @@ test("failed upstream requests release the cooldown for a legitimate retry", asy
     }
 });
 
-test("password reset endpoint rejects unapproved origins and missing CAPTCHA", async () => {
+test("password reset endpoint rejects unapproved origins but permits deployments without Turnstile", async () => {
     const badOrigin = await onRequestPost(makeContext({ origin: "https://attacker.example" }));
     assert.equal(badOrigin.status, 403);
 
@@ -124,7 +124,7 @@ test("password reset endpoint rejects unapproved origins and missing CAPTCHA", a
         headers: { "Content-Type": "application/json", "Origin": "https://calcainfo.com" },
         body: JSON.stringify({ email: "person@example.com" })
     });
-    const missingCaptcha = await onRequestPost({
+    const withoutCaptcha = await onRequestPost({
         request,
         env: {
             SUPABASE_URL: "https://example.supabase.co",
@@ -133,7 +133,7 @@ test("password reset endpoint rejects unapproved origins and missing CAPTCHA", a
             DB: makeDb()
         }
     });
-    assert.equal(missingCaptcha.status, 400);
+    assert.equal(withoutCaptcha.status, 200);
 });
 
 test("password reset preflight allows only the site and approved Pages preview origins", async () => {
