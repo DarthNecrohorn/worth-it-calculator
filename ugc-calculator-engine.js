@@ -1,4 +1,4 @@
-/* Worth It Calculator Engine — v1 shared, deterministic and environment-neutral. */
+/* CalcaInfo Calculator Engine — v1 shared, deterministic and environment-neutral. */
 (function(root){
 "use strict";
 function create(options={}){
