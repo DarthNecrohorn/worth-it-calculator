@@ -54,6 +54,17 @@ test("Community legal footer links resolve to the existing in-app legal document
     }
 });
 
+test("direct legal routes update document and social metadata using the canonical site origin", () => {
+    const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+    assert.match(app, /function updateCalcaInfoLegalMetadata\\(key\\)/);
+    assert.match(app, /document\\.title = title/);
+    assert.match(app, /meta\\[property="og:title"\\]/);
+    assert.match(app, /meta\\[name="twitter:title"\\]/);
+    assert.match(app, /https:\\/\\/calcainfo\\.com/);
+    assert.match(app, /function restoreCalcaInfoLegalMetadata\\(\\)/);
+    assert.match(app, /restoreCalcaInfoLegalMetadata\\(\\);/);
+});
+
 test("all tool routes have unique titles, descriptions and canonical paths", () => {
     assert.equal(new Set(TOOL_ROUTES.map((route) => route.path)).size, 30);
     for (const route of TOOL_ROUTES) {
