@@ -31,7 +31,8 @@ test("Web Shop and CALC balance sit beside the logo without replacing the affili
     const nav = html.indexOf('id="navLinks"');
     assert.ok(logo >= 0 && logo < webShop && webShop < balance && balance < wip && wip < nav);
     assert.match(html, /id="worthItCalcWalletUnit">CALC/);
-    assert.match(html, /id="worthItWipWalletButton"[^>]*onclick="openWebShop\('subscriptions'\)"[^>]*hidden/);
+    assert.match(html, /id="worthItWipWalletButton"[^>]*onclick="openWebShop\('subscriptions'\)"/);
+    assert.doesNotMatch(html.match(/<button[^>]*id="worthItWipWalletButton"[^>]*>/)?.[0] || "", /\shidden(?:\s|>)/);
     assert.match(html, /class="calc-wip-use">Premium Lite/);
     assert.match(html, /id="webShopSection"/);
     assert.match(routes, /"\/shop": "openDiscounts"/);
