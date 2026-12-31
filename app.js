@@ -704,6 +704,19 @@ function syncHamburgerNavAccess(user) {
 }
 
 
+function syncSignedInHeaderAccess(user) {
+    const signedIn = Boolean(user);
+    ["worthItUserSearchBtn", "aiChatNavBtn"].forEach(id => {
+        const control = document.getElementById(id);
+        if (!control) return;
+        control.hidden = !signedIn;
+        control.setAttribute("aria-hidden", String(!signedIn));
+        if (signedIn) control.removeAttribute("inert");
+        else control.setAttribute("inert", "");
+    });
+}
+
+
 function updateAuthUI(user) {
 
     currentAuthUser =
@@ -718,6 +731,7 @@ function updateAuthUI(user) {
 
     // Keep account-only hamburger destinations in sync with the authoritative auth state.
     syncHamburgerNavAccess(currentAuthUser);
+    syncSignedInHeaderAccess(currentAuthUser);
     void (async function(){
         const overlay=document.getElementById("worthItModerationWarningOverlay");
         if(!overlay || !currentAuthUser || !window.supabaseClient?.rpc) return;
