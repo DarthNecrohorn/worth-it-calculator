@@ -1,4 +1,4 @@
-/* Worth It UGC calculators: manual calculator builder, declarative formulas, catalogue and profiles. */
+/* CalcaInfo UGC calculators: manual calculator builder, declarative formulas, catalogue and profiles. */
 (function(){
 "use strict";
 const $=id=>document.getElementById(id);
@@ -15,7 +15,7 @@ const SORTS=["latest","popular","liked","favorited","disliked","mine","my-drafts
 const CATEGORY_LABELS={"cars":"Cars","car-ownership":"Car ownership","ev-ownership":"Electric vehicles","fuel-costs":"Fuel costs","vehicle-financing":"Car financing","car-insurance":"Insurance","car-maintenance":"Maintenance & repairs","depreciation-resale":"Depreciation & resale","vehicle-comparison":"Vehicle comparisons","money":"Money","budgeting":"Budgeting","saving":"Saving","investing":"Investing","loans-debt":"Loans & debt","mortgages":"Mortgages","taxes":"Taxes","income-salary":"Income & salary","retirement":"Retirement","technology":"Technology","smartphones":"Smartphones","computers":"Computers","gaming":"Gaming","software-subscriptions":"Software & subscriptions","internet-connectivity":"Internet & connectivity","consumer-electronics":"Consumer electronics","tech-comparison":"Technology comparisons","home":"Home Costs","utilities-energy":"Utilities & energy","rent-housing":"Rent & housing","home-buying":"Home buying","renovation-repairs":"Renovations & repairs","home-appliances":"Home appliances","home-maintenance":"Home maintenance","household-budget":"Household budget","other":"Other","travel":"Travel","education-career":"Education & career","health-fitness":"Health & fitness","food-groceries":"Food & groceries","business":"Business","lifestyle":"Lifestyle","general-comparison":"General comparisons"};
 const currencyMetadata=globalThis.WorthItCalculatorCurrencyData;
 if(!currencyMetadata?.currencies||!currencyMetadata?.historicalCurrencies){
- throw new Error("The shared Worth It currency metadata could not be loaded.");
+ throw new Error("The shared CalcaInfo currency metadata could not be loaded.");
 }
 const CURRENCIES=currencyMetadata.currencies;
 const HISTORICAL_CURRENCIES=currencyMetadata.historicalCurrencies;
@@ -241,8 +241,8 @@ function renderCreatorBoard(hostId,rows,kind,emptyMessage){
    profile.appendChild(text("span","ugc-creator-avatar-fallback",String(item.display_name||item.username||"?").trim().charAt(0).toUpperCase()||"?"));
   }
   const identity=document.createElement("span");identity.className="ugc-creator-identity";
-  identity.appendChild(text("span","ugc-creator-name",item.display_name||item.username||"Worth It member"));
-  identity.appendChild(text("span","ugc-creator-username",item.username?"@"+String(item.username).replace(/^@+/,""):"Worth It member"));
+  identity.appendChild(text("span","ugc-creator-name",item.display_name||item.username||"CalcaInfo member"));
+  identity.appendChild(text("span","ugc-creator-username",item.username?"@"+String(item.username).replace(/^@+/,""):"CalcaInfo member"));
   profile.appendChild(identity);
   profile.appendChild(text("span","ugc-creator-metric",creatorMetric(item,kind)));
   row.appendChild(profile);
@@ -375,7 +375,7 @@ function renderCatalog(rows){
   if(fullDescription)descriptionNode.title=fullDescription;
   card.appendChild(descriptionNode);
   const ownerUsername=String(item.owner_username||"").trim().replace(/^@+/,"");
-  const ownerLabel=ownerUsername?"Made by @"+ownerUsername:"Made by Worth It member";
+  const ownerLabel=ownerUsername?"Made by @"+ownerUsername:"Made by CalcaInfo member";
   const owner=text("a","ugc-card-owner",ownerLabel);
   owner.setAttribute("aria-label",ownerLabel);
   if(item.owner_worth_it_id)owner.href="/profile/"+item.owner_worth_it_id;else owner.href="#";
@@ -515,7 +515,7 @@ const calculatorEngine=window.WorthItCalculatorEngine?.create?.({
  currencies:CURRENCIES,
  historicalCurrencies:HISTORICAL_CURRENCIES
 });
-if(!calculatorEngine)throw new Error("The shared Worth It calculator engine could not be loaded.");
+if(!calculatorEngine)throw new Error("The shared CalcaInfo calculator engine could not be loaded.");
 const {
  compileExpression,formulaGroupFieldReferences,evaluate,groupMapForSpec,defaultGroupValues,
  unitDescriptor,constantFormulaValue,analyseFormulaUnit,unitVectorKey,ensureResultCurrency,
@@ -1638,14 +1638,14 @@ function detailShow(calculator,fromUrl){
  state.activeCalculator=calculator;state.activeId=String(calculator.id);
  const title=$("ugcDetailTitle"),description=$("ugcDetailDescription"),owner=$("ugcDetailOwner");
  const kicker=$("ugcDetailKicker"),publicNumber=Number(calculator.calculator_number);
- if(kicker)kicker.textContent=Number.isSafeInteger(publicNumber)&&publicNumber>=51?"WORTH IT COMMUNITY · CALCULATOR #"+publicNumber:"WORTH IT COMMUNITY";
+ if(kicker)kicker.textContent=Number.isSafeInteger(publicNumber)&&publicNumber>=51?"CALCAINFO COMMUNITY · CALCULATOR #"+publicNumber:"CALCAINFO COMMUNITY";
  if(title)title.textContent=calculator.title||"Community calculator";
  const categoryHost=$("ugcDetailCategories");
  if(categoryHost){categoryHost.replaceChildren();getCategoryLabels(calculator).forEach(label=>categoryHost.appendChild(text("span","ugc-subcategory-chip",label)));}
  if(description)description.textContent=calculator.description||"No description provided.";
  if(owner){
   const ownerUsername=String(calculator.owner_username||"").trim().replace(/^@+/,"");
-  owner.textContent=ownerUsername?"Made by @"+ownerUsername:"Made by Worth It member";
+  owner.textContent=ownerUsername?"Made by @"+ownerUsername:"Made by CalcaInfo member";
   owner.href=calculator.owner_worth_it_id?"/profile/"+calculator.owner_worth_it_id:"#";
  }
  renderDetailStats(calculator);
@@ -1719,7 +1719,7 @@ async function openDetail(id,options){
  const title=$("ugcDetailTitle"),description=$("ugcDetailDescription"),owner=$("ugcDetailOwner");
  if(title)title.textContent="Community calculator";
  if(description)description.textContent="";
- if(owner){owner.textContent="Created by a Worth It member";owner.href="#";}
+ if(owner){owner.textContent="Created by a CalcaInfo member";owner.href="#";}
  $("ugcDetailCategories")?.replaceChildren();
  $("ugcDetailStats")?.replaceChildren();
  $("ugcDetailOwnerBadges")?.replaceChildren();
@@ -1975,7 +1975,7 @@ async function editCalculatorManually(id){
  const templateWrap=$("ugcManualTemplateWrap");if(templateWrap)templateWrap.hidden=true;
  state.aiDraft={title:calculator.title,description:calculator.description||"",category:calculator.category,subcategories:calculator.subcategories||[],spec:JSON.parse(JSON.stringify(calculator.spec||{}))};
  renderMakerPreview(state.aiDraft);setMakerModeUI();
- makerStatus("Edit the calculator directly. Editing does not use Worth It AI, cost CALC or consume a new UGC calculator save allowance.");
+ makerStatus("Edit the calculator directly. Editing does not use CalcaInfo AI, cost CALC or consume a new UGC calculator save allowance.");
 }
 async function publishCalculator(id,visibility){
  if(!requireAccount()||!verifyConfirmed())return;
@@ -2534,9 +2534,9 @@ function setManualModeHelpExpanded(expanded){
 function setMakerModeUI(){
  const manualControls=$("ugcManualControls");
  const kicker=$("ugcMakerKicker"),heading=$("ugcMakerTitleHeading"),intro=$("ugcMakerIntro");
- if(kicker)kicker.textContent="WORTH IT UGC CALCULATOR BUILDER";
+ if(kicker)kicker.textContent="CALCAINFO UGC CALCULATOR BUILDER";
  if(heading)heading.textContent=state.editingId?"Edit UGC calculator":"Create a UGC calculator";
- if(intro)intro.textContent="Build a safe community calculator with formulas, inputs and currencies. No Worth It AI request or CALC charge is used.";
+ if(intro)intro.textContent="Build a safe community calculator with formulas, inputs and currencies. No CalcaInfo AI request or CALC charge is used.";
  if(manualControls)manualControls.hidden=false;
  const modeHelp=$("ugcManualModeHelp");
  if(modeHelp){
@@ -2590,7 +2590,7 @@ async function copyBlueprintPrompt(){
    temporary.select();const copied=document.execCommand("copy");temporary.remove();
    if(!copied)throw new Error("Clipboard access is unavailable in this browser.");
   }
-  if(statusNode)statusNode.textContent="Version "+targetVersion+" blueprint instructions copied. Paste them into an external AI assistant; Worth It will not contact an AI service.";
+  if(statusNode)statusNode.textContent="Version "+targetVersion+" blueprint instructions copied. Paste them into an external AI assistant; CalcaInfo will not contact an AI service.";
  }catch(error){
   if(statusNode)statusNode.textContent=error?.message||"Could not copy the instructions. You can select and copy them manually.";
  }
@@ -3457,7 +3457,7 @@ function renderMakerPreview(definition){
   categorySelect.value=definition.category||"other";categorySelect.disabled=Boolean(state.editingId);
   categorySelect.addEventListener("change",()=>{definition.category=categorySelect.value;definition.spec.subcategories=[];});
   categoryLabel.appendChild(categorySelect);host.appendChild(categoryLabel);
-  host.appendChild(text("p","ugc-maker-schema-summary","The UGC Calculator Builder does not use Worth It AI, does not charge CALC and does not consume an AI daily allowance. Only a new saved UGC calculator uses the separate 1/2/3 daily save allowance."));
+  host.appendChild(text("p","ugc-maker-schema-summary","The UGC Calculator Builder does not use CalcaInfo AI, does not charge CALC and does not consume an AI daily allowance. Only a new saved UGC calculator uses the separate 1/2/3 daily save allowance."));
   renderManualSchemaVersionControl(host,definition);
  }else{
   const selected=document.createElement("div");selected.className="ugc-maker-ai-categories";
