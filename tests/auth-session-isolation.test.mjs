@@ -7,6 +7,7 @@ const guest = readFileSync(new URL("../guest-mode.js", import.meta.url), "utf8")
 const css = readFileSync(new URL("../style.css", import.meta.url), "utf8");
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const usernameLogin = readFileSync(new URL("../functions/api/auth-username-login.js", import.meta.url), "utf8");
+const passwordResetEndpoint = readFileSync(new URL("../functions/api/auth-password-reset.js", import.meta.url), "utf8");
 
 test("MFA sign-in reuses a non-persistent Supabase client isolated from the main session key", () => {
     assert.match(app, /let authMfaLoginClient = null/);
@@ -109,7 +110,7 @@ test("email confirmation callback clears the one-time session and presents the s
 test("Remember me is opt-in and stores unchecked sign-ins only for the browser session", () => {
     assert.match(app, /const AUTH_REMEMBER_UNTIL_KEY = "worth_it_auth_remember_until_v1"/);
     assert.match(app, /const AUTH_REMEMBER_DURATION_MS = 30 \* 24 \* 60 \* 60 \* 1000/);
-    assert.match(app, /storage: worthItAuthStorage/);
+    assert.match(app, /storage: IS_PASSWORD_RECOVERY_LANDING\s*\? recoveryMainSessionStorage\s*:\s*worthItAuthStorage/);
     assert.match(app, /storageKey: AUTH_STORAGE_KEY/);
     assert.match(app, /window\.sessionStorage\.setItem\(key, value\)/);
     assert.match(app, /window\.localStorage\.setItem\(key, value\)/);
@@ -149,20 +150,46 @@ test("dark and light auth password autofill preserve readable foreground and mat
 
 
 test("the production HTML refreshes app.js after the local-only password recovery fix", () => {
-    assert.match(html, /app\.js\?[^"']*auth-recovery-local-signout=20261231a/);
+    assert.match(html, /app\.js\?[^"']*auth-recovery-isolated-session=20261231c/);
     assert.match(app, /signOut\(\{\s*scope:\s*"local"\s*\}\)/);
 });
 
-test("password recovery signs out only the current origin session after updating the password", () => {
-    const submitStart = app.indexOf("async function submitAuthForm(event)");
-    assert.ok(submitStart >= 0, "the auth form submission handler exists");
-    const start = app.indexOf('} else if (authModalMode === "reset") {', submitStart);
-    assert.ok(start >= 0, "the password recovery submission branch exists");
-    const end = app.indexOf("} else {", start + 10);
-    assert.ok(end > start, "the password recovery branch has a clear end");
-    const resetFlow = app.slice(start, end);
-    assert.match(resetFlow, /updateUser\(\{\s*password\s*\}\)/);
-    assert.match(resetFlow, /signOut\(\{\s*scope:\s*"local"\s*\}\)/);
-    assert.doesNotMatch(resetFlow, /\.signOut\(\s*\)/);
+test("password recovery uses an isolated tab-scoped session and never hydrates the main account", () => {
+    assert.match(app, /const IS_PASSWORD_RECOVERY_LANDING[\s\S]*?PASSWORD_RECOVERY_ACTIVE_KEY/);
+    assert.match(app, /detectSessionInUrl:\s*!IS_PASSWORD_RECOVERY_LANDING/);
+    assert.match(app, /worthItPasswordRecoveryClient = IS_PASSWORD_RECOVERY_LANDING[\s\S]*?storageKey:\s*"worth-it-password-recovery-v1"/);
+    assert.match(app, /persistSession:\s*true[\s\S]*?autoRefreshToken:\s*true/);
+    assert.match(app, /auth\.setSession\(\{[\s\S]*?access_token:\s*recoveryAccessToken/);
+    assert.match(app, /recoveryClient\.auth\.updateUser\(\{\s*password\s*\}\)/);
+    assert.match(app, /recoveryClient\.auth\.signOut\(\{\s*scope:\s*"local"\s*\}\)/);
+    assert.match(app, /PASSWORD_RECOVERY_ACTIVE_KEY\)/);
+    assert.doesNotMatch(app, /window\.supabaseClient\.auth\s*\.updateUser\(\{\s*password/);
 });
 
+test("password reset requests use the server-side endpoint and require a generic response", () => {
+    assert.match(app, /fetch\("\/api\/auth-password-reset"/);
+    assert.match(passwordResetEndpoint, /If an account exists for that email/);
+    assert.match(app, /only one password reset request can be made for this email every 60 minutes/);
+});
+
+test("password reset endpoint enforces an HMAC-keyed atomic 60-minute D1 cooldown", () => {
+    const endpoint = readFileSync(new URL("../functions/api/auth-password-reset.js", import.meta.url), "utf8");
+    assert.match(endpoint, /create table if not exists worth_it_password_reset_limits/i);
+    assert.match(endpoint, /HMAC/);
+    assert.match(endpoint, /ON CONFLICT\(email_hash\) DO UPDATE/);
+    assert.match(endpoint, /requested_at <= \?/);
+    assert.match(endpoint, /auth\/v1\/recover\?redirect_to=/);
+    assert.match(endpoint, /gotrue_meta_security:\s*\{\s*captcha_token:/);
+    assert.match(endpoint, /return genericSuccess\(origin\)/);
+    assert.doesNotMatch(endpoint, /console\.(?:log|error)\([^\n]*email/);
+});
+
+test("password recovery keeps shared persistent credentials intact for other tabs", () => {
+    assert.match(app, /const recoveryMainSessionMemory = new Map\(\)/);
+    assert.match(app, /storage: IS_PASSWORD_RECOVERY_LANDING\s*\? recoveryMainSessionStorage\s*:\s*worthItAuthStorage/);
+    assert.doesNotMatch(app, /if \(IS_PASSWORD_RECOVERY_LANDING\) \{\s*try \{\s*window\.localStorage\.removeItem\(AUTH_STORAGE_KEY\)/);
+});
+test("password reset endpoint opportunistically removes expired cooldown rows", () => {
+    assert.match(passwordResetEndpoint, /DELETE FROM worth_it_password_reset_limits WHERE requested_at <= \?/);
+    assert.match(passwordResetEndpoint, /now - WINDOW_MS/);
+});

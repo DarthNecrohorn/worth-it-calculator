@@ -12,6 +12,9 @@ on:
       - "index.html"
       - "tests/auth-network-guard.test.mjs"
       - "tests/guest-auth-resilience.test.mjs"
+      - "functions/api/auth-password-reset.js"
+      - "tests/auth-password-reset.test.mjs"
+      - "tests/auth-session-isolation.test.mjs"
 
 jobs:
   auth-resilience:
@@ -30,7 +33,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for file in auth-network-guard.js app.js guest-mode.js chat-enhancements.js; do
+          for file in auth-network-guard.js app.js guest-mode.js chat-enhancements.js functions/api/auth-password-reset.js; do
             echo "Checking $file"
             node --input-type=module --check < "$file"
           done
@@ -40,4 +43,6 @@ jobs:
           node --test \
             tests/auth-network-guard.test.mjs \
             tests/guest-auth-resilience.test.mjs \
-            tests/navigation-menu-auth-hitbox.test.mjs
+            tests/navigation-menu-auth-hitbox.test.mjs \
+            tests/auth-session-isolation.test.mjs \
+            tests/auth-password-reset.test.mjs

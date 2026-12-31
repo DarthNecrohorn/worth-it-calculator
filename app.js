@@ -110,6 +110,30 @@ const worthItSupabaseFetch =
         ? window.worthItCreateSupabaseFetch(window.fetch.bind(window))
         : window.fetch.bind(window);
 
+// Recovery links must never hydrate the main, persistent application session.
+// Clear any prior local session on this origin before the guest app initializes.
+const PASSWORD_RECOVERY_ACTIVE_KEY = "worth_it_password_recovery_active_v1";
+const IS_PASSWORD_RECOVERY_LANDING = (() => {
+    try {
+        const params = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+        return (
+            params.get("type") === "recovery" &&
+            Boolean(params.get("access_token") || params.get("error"))
+        ) || window.sessionStorage.getItem(PASSWORD_RECOVERY_ACTIVE_KEY) === "1";
+    } catch (_) {
+        return false;
+    }
+})();
+
+// Keep the main application client guest-only on a recovery tab without
+// deleting shared localStorage credentials used by other open CalcaInfo tabs.
+const recoveryMainSessionMemory = new Map();
+const recoveryMainSessionStorage = {
+    getItem(key) { return recoveryMainSessionMemory.get(key) ?? null; },
+    setItem(key, value) { recoveryMainSessionMemory.set(key, value); },
+    removeItem(key) { recoveryMainSessionMemory.delete(key); }
+};
+
 window.supabaseClient =
     window.supabase.createClient(
         SUPABASE_URL,
@@ -121,13 +145,94 @@ window.supabaseClient =
             auth: {
                 persistSession: true,
                 autoRefreshToken: true,
-                detectSessionInUrl: true,
+                detectSessionInUrl: !IS_PASSWORD_RECOVERY_LANDING,
                 flowType: "implicit",
                 storageKey: AUTH_STORAGE_KEY,
-                storage: worthItAuthStorage
+                storage: IS_PASSWORD_RECOVERY_LANDING
+                    ? recoveryMainSessionStorage
+                    : worthItAuthStorage
             }
         }
     );
+
+// The recovery client consumes the one-time link in memory only. The rest of
+// CalcaInfo continues using the main client, which remains a guest session.
+window.worthItPasswordRecoveryClient = IS_PASSWORD_RECOVERY_LANDING
+    ? window.supabase.createClient(
+        SUPABASE_URL,
+        SUPABASE_PUBLISHABLE_KEY,
+        {
+            global: { fetch: worthItSupabaseFetch },
+            auth: {
+                persistSession: true,
+                autoRefreshToken: true,
+                detectSessionInUrl: false,
+                flowType: "implicit",
+                storageKey: "worth-it-password-recovery-v1",
+                storage: {
+                    getItem: key => window.sessionStorage.getItem(key),
+                    setItem: (key, value) => window.sessionStorage.setItem(key, value),
+                    removeItem: key => window.sessionStorage.removeItem(key)
+                }
+            }
+        }
+    )
+    : null;
+
+if (window.worthItPasswordRecoveryClient) {
+    const recoveryParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    const recoveryAccessToken = recoveryParams.get("access_token") || "";
+    const recoveryRefreshToken = recoveryParams.get("refresh_token") || "";
+    const recoveryError = recoveryParams.get("error") || recoveryParams.get("error_description");
+    let recoveryHandled = false;
+
+    const showRecoveryForm = () => {
+        if (recoveryHandled) return;
+        recoveryHandled = true;
+        window.sessionStorage.setItem(PASSWORD_RECOVERY_ACTIVE_KEY, "1");
+        window.history.replaceState(null, document.title, window.location.pathname + window.location.search);
+        updateAuthUI(null);
+        window.setTimeout(() => {
+            openAuthModal("reset");
+            setAuthStatus(
+                "Choose a new password. You will need to sign in again afterwards.",
+                "success"
+            );
+        }, 0);
+    };
+
+    const failRecovery = async () => {
+        try { await window.worthItPasswordRecoveryClient.auth.signOut({ scope: "local" }); } catch (_) {}
+        window.sessionStorage.removeItem(PASSWORD_RECOVERY_ACTIVE_KEY);
+        window.history.replaceState(null, document.title, window.location.pathname + window.location.search);
+        openAuthModal("signin");
+        setAuthStatus("This password reset link is invalid or has expired. Request a new one.", "error");
+    };
+
+    if (recoveryError) {
+        failRecovery();
+    } else {
+        const establishRecoverySession = recoveryAccessToken && recoveryRefreshToken
+            ? window.worthItPasswordRecoveryClient.auth.setSession({
+                access_token: recoveryAccessToken,
+                refresh_token: recoveryRefreshToken
+            })
+            : window.worthItPasswordRecoveryClient.auth.getSession();
+
+        establishRecoverySession.then(async ({ data, error }) => {
+            if (error || !data?.session?.user) {
+                await failRecovery();
+                return;
+            }
+            const verified = await window.worthItPasswordRecoveryClient.auth.getUser();
+            if (verified.error || !verified.data?.user) {
+                await failRecovery();
+                return;
+            }
+            showRecoveryForm();
+        }).catch(failRecovery);
+    }
+}
 
 
 let currentAuthUser = null;
@@ -1070,6 +1175,7 @@ function authPassedBasicBotChecks() {
     }
 
     if (
+        authModalMode !== "reset" &&
         isTurnstileConfigured() &&
         !getAuthTurnstileToken()
     ) {
@@ -1797,26 +1903,31 @@ function renderAuthModal() {
         usernameWrap.style.display =
             "none";
 
+        // The recovery token already identifies and verifies the account.
+        // Do not ask the user to re-enter or expose the account email here.
         emailWrap.style.display =
-            "block";
+            "none";
 
         confirmWrap.style.display =
-            "none";
+            "block";
 
         usernameInput.required =
             false;
 
         emailInput.required =
-            true;
+            false;
 
         passwordInput.required =
             true;
 
         confirmInput.required =
-            false;
+            true;
 
         passwordInput.autocomplete =
             "new-password";
+        confirmInput.autocomplete =
+            "new-password";
+        confirmInput.value = "";
 
         confirmInput.autocomplete =
             "new-password";
@@ -1920,7 +2031,6 @@ async function submitAuthForm(event) {
 
     if (
         (authModalMode === "signup" ||
-            authModalMode === "reset" ||
             authModalMode === "forgot") &&
         !email
     ) {
@@ -2013,7 +2123,7 @@ async function submitAuthForm(event) {
 
 
     if (
-        authModalMode === "signup" &&
+        (authModalMode === "signup" || authModalMode === "reset") &&
         password.length < 8
     ) {
 
@@ -2028,7 +2138,7 @@ async function submitAuthForm(event) {
 
 
     if (
-        authModalMode === "signup" &&
+        (authModalMode === "signup" || authModalMode === "reset") &&
         password !== passwordConfirm
     ) {
 
@@ -2194,24 +2304,19 @@ async function submitAuthForm(event) {
 
         } else if (authModalMode === "reset") {
 
-            const {
-                error
-            } =
-                await window.supabaseClient.auth
-                    .updateUser({
-                        password
-                    });
-
-
-            if (error) {
-                throw error;
+            const recoveryClient = window.worthItPasswordRecoveryClient;
+            if (!recoveryClient) {
+                throw new Error("This password reset session is missing or has expired. Request a new reset link.");
             }
 
+            const { error } = await recoveryClient.auth.updateUser({ password });
+            if (error) throw error;
 
-            // Keep sessions on the legacy domain and other devices intact.
-            // Password recovery on this origin must only clear this local session.
-            await window.supabaseClient.auth
-                .signOut({ scope: "local" });
+            // Recovery credentials never enter the main application session.
+            await recoveryClient.auth.signOut({ scope: "local" });
+            window.sessionStorage.removeItem(PASSWORD_RECOVERY_ACTIVE_KEY);
+            window.worthItPasswordRecoveryClient = null;
+            updateAuthUI(null);
 
 
             openAuthModal("signin");
@@ -2379,71 +2484,48 @@ async function submitAuthForm(event) {
 
 
 async function requestPasswordReset() {
-
-    const email =
-        $("authEmail")?.value.trim() || "";
-
-
+    const email = $("authEmail")?.value.trim() || "";
     if (!email) {
-
-        setAuthStatus(
-            "Enter your email address first.",
-            "error"
-        );
-
+        setAuthStatus("Enter your email address first.", "error");
         $("authEmail")?.focus();
-
         return;
-
     }
-
 
     try {
-
-        const {
-            error
-        } =
-            await window.supabaseClient.auth
-                .resetPasswordForEmail(
-                    email,
-                    {
-                        redirectTo:
-                            window.location.origin + "/",
-                        captchaToken:
-                            getAuthTurnstileToken() || undefined
-                    }
-                );
-
-
-        if (error) {
-            throw error;
+        const captchaToken = getAuthTurnstileToken() || "";
+        if (isTurnstileConfigured() && !captchaToken) {
+            setAuthStatus("Please complete the security check first.", "error");
+            return;
         }
 
+        const response = await fetch("/api/auth-password-reset", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            cache: "no-store",
+            body: JSON.stringify({ email, captchaToken })
+        });
+        const payload = await response.json().catch(() => ({}));
+
+        if (response.status === 429) {
+            setAuthStatus(
+                "For security, only one password reset request can be made for this email every 60 minutes. Please try again later.",
+                "error"
+            );
+            return;
+        }
+        if (!response.ok) {
+            throw new Error(payload?.error || "Could not send the password reset email.");
+        }
 
         setAuthStatus(
-            "If an account exists for that email, a password reset link has been sent.",
+            "If an account exists for that email, a password reset link has been sent. Requests are limited to one per email every 60 minutes.",
             "success"
         );
-
-
     } catch (error) {
-
-        console.error(
-            "CalcaInfo password reset error:",
-            error
-        );
-
-
-        setAuthStatus(
-            error?.message ||
-            "Could not send the password reset email.",
-            "error"
-        );
-
+        console.error("CalcaInfo password reset error:", error);
+        setAuthStatus(error?.message || "Could not send the password reset email.", "error");
     }
-
 }
-
 
 /* =========================================================
 SIGN IN
