@@ -3946,7 +3946,14 @@ function bindUGCSortTabsTouchScroll(){
 }
 
 async function init(){
- try{await getSession();}catch(_){state.session=null;state.userId="";}
+ try{
+  // Wait for the main app's authoritative first auth hydration before taking
+  // the UGC module's own session snapshot. This prevents a transient guest
+  // state when the two initial getSession() calls resolve in different order.
+  const primaryAuthReady=window.worthItAuthReady;
+  if(primaryAuthReady&&typeof primaryAuthReady.then==="function")await primaryAuthReady;
+  await getSession();
+ }catch(_){state.session=null;state.userId="";}
  if(resolveWorthItUGCReady){resolveWorthItUGCReady({userId:state.userId});resolveWorthItUGCReady=null;}
  setExploreInitialView(window.location.pathname.startsWith("/calculator/ugc/")?"community":"basic");
  const navActions=$("ugcNavigationActions");if(navActions)navActions.hidden=!state.userId;
