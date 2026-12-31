@@ -2208,8 +2208,10 @@ async function submitAuthForm(event) {
             }
 
 
+            // Keep sessions on the legacy domain and other devices intact.
+            // Password recovery on this origin must only clear this local session.
             await window.supabaseClient.auth
-                .signOut();
+                .signOut({ scope: "local" });
 
 
             openAuthModal("signin");
