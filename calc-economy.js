@@ -94,12 +94,11 @@
             shopButton.setAttribute("aria-hidden",String(guestView));
         }
         if(button){
-            // Keep CALC Lite visible for guests even while the balance is loading
-            // or the guest-wallet endpoint is temporarily unavailable. Hide only
-            // while a confirmed signed-in account's own wallet is unresolved.
-            // Keep the balance tile mounted during refresh; show a dash until auth/wallet resolves.
-            button.hidden = !state;
-            button.style.display = state ? "" : "none";
+            // The CALC tile is a permanent header slot for both guests and accounts.
+            // Keep it visible through auth and balance refresh; show a dash until the
+            // correct wallet and currency label are resolved.
+            button.hidden = false;
+            button.style.display = "";
             button.disabled = !state;
             button.setAttribute("aria-busy",String(!state));
             button.onclick = !state
@@ -146,7 +145,7 @@
         if(!value || !button) return;
         if(!state){
             value.textContent = "—";
-            if(unit) unit.textContent = signedInAccount ? "CALC" : "CALC Lite";
+            if(unit) unit.textContent = authResolved ? (signedInAccount ? "CALC" : "CALC Lite") : "";
             button.setAttribute("aria-label",signedInAccount ? "CALC balance is unavailable" : "CALC Lite balance is temporarily unavailable");
             button.title = signedInAccount
                 ? "Your account CALC balance is not available in this Preview until the CALC economy SQL migration is installed in a staging database."
