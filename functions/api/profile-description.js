@@ -73,7 +73,7 @@ async function readProfile(config, userId) {
     return { profile: Array.isArray(rows) ? rows[0] || null : null };
 }
 function makeStatus(profile) {
-    if (!profile) return json({ success: false, error: "Your Worth It profile could not be found." }, 404);
+    if (!profile) return json({ success: false, error: "Your CalcaInfo profile could not be found." }, 404);
     const changed = Date.parse(profile.description_changed_at || "");
     const nextMs = Number.isFinite(changed) ? changed + CHANGE_WINDOW_MS : 0;
     const remaining = nextMs - Date.now();
