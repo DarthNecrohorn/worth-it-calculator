@@ -71,6 +71,12 @@ async function reserveEmailWindow(db, emailHash, now) {
     return changes > 0;
 }
 
+async function releaseEmailWindow(db, emailHash, requestedAt) {
+    await db.prepare(
+        "DELETE FROM worth_it_password_reset_limits WHERE email_hash = ? AND requested_at = ?"
+    ).bind(emailHash, requestedAt).run();
+}
+
 export async function onRequestOptions(context) {
     const request = context.request;
     const origin = request.headers.get("Origin") || new URL(request.url).origin;
@@ -136,7 +142,8 @@ export async function onRequestPost(context) {
 
     try {
         const emailHash = await digestEmail(email, rateLimitSecret);
-        const allowed = await reserveEmailWindow(db, emailHash, Date.now());
+        const requestedAt = Date.now();
+        const allowed = await reserveEmailWindow(db, emailHash, requestedAt);
         if (!allowed) {
             // Keep the response identical for known and unknown addresses.
             return genericSuccess(origin);
@@ -174,9 +181,13 @@ export async function onRequestPost(context) {
 
         // Avoid revealing whether an address is registered. Operational failures
         // are logged without logging the submitted email or the upstream body.
+        await releaseEmailWindow(db, emailHash, requestedAt);
         console.error("Supabase password recovery request failed:", response.status);
         return json({ error: "Password recovery is temporarily unavailable. Please try again later." }, 503, origin);
     } catch (error) {
+        if (typeof emailHash === "string" && Number.isFinite(requestedAt)) {
+            try { await releaseEmailWindow(db, emailHash, requestedAt); } catch (_) {}
+        }
         console.error("Password recovery request failed:", error?.message || "Unknown error");
         return json({ error: "Password recovery is temporarily unavailable. Please try again later." }, 503, origin);
     }
