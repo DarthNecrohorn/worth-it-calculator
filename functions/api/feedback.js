@@ -84,7 +84,7 @@ export async function onRequestPost(context) {
     try {
         const origin = request.headers.get("Origin") || "";
 
-        if (origin && origin !== SITE_ORIGIN && origin !== new URL(request.url).origin {
+        if (origin && origin !== SITE_ORIGIN && origin !== new URL(request.url).origin) {
             return responseJson(
                 { error: "Forbidden origin." },
                 403
