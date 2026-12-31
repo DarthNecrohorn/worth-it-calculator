@@ -1,6 +1,6 @@
 import { recordAdminApiUsage } from "../lib/admin-usage.js";
 
-const SITE_ORIGIN = "https://worth-it-calculator.pages.dev";
+const SITE_ORIGIN = "https://calcainfo.com";
 
 const GEMINI_MODEL = "gemini-3.8-flash";
 const GROQ_MODEL = "openai/gpt-oss-120b";
@@ -98,7 +98,9 @@ function isAllowedAIChatOrigin(origin) {
         const parsed = new URL(origin);
         if (parsed.protocol !== "https:") return false;
         const hostname = parsed.hostname.toLowerCase();
-        return hostname === "worth-it-calculator.pages.dev"
+        return hostname === "calcainfo.com"
+            || hostname === "www.calcainfo.com"
+            || hostname === "worth-it-calculator.pages.dev"
             || hostname.endsWith(".worth-it-calculator.pages.dev");
     } catch (_) {
         return false;
