@@ -1890,8 +1890,10 @@ function renderAuthModal() {
         usernameWrap.style.display =
             "none";
 
+        // The recovery token already identifies and verifies the account.
+        // Do not ask the user to re-enter or expose the account email here.
         emailWrap.style.display =
-            "block";
+            "none";
 
         confirmWrap.style.display =
             "none";
@@ -1900,7 +1902,7 @@ function renderAuthModal() {
             false;
 
         emailInput.required =
-            true;
+            false;
 
         passwordInput.required =
             true;
