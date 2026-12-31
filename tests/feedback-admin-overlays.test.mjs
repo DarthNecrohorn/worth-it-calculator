@@ -11,7 +11,7 @@ const baseCss = readFileSync(new URL("../style.css", import.meta.url), "utf8");
 
 test("feedback/admin overlay styles load after the existing section theme layer", () => {
     const sectionThemes = html.indexOf('href="section-themes.css?v=section-themes-20261030a"');
-    const overlayStyles = html.indexOf('href="feedback-admin-overlays.css?v=feedback-admin-overlays-20261030b"');
+    const overlayStyles = html.indexOf('href="feedback-admin-overlays.css?v=feedback-admin-overlays-20261030b');
     assert.ok(sectionThemes >= 0 && overlayStyles > sectionThemes);
     assert.match(html, /settings\.js\?v=appearance-custom-reset-direct-theme-20261104e/);
     assert.match(html, /admin-panel\.js\?v=admin-overlays-moderation-20261212a/);

@@ -6,6 +6,8 @@
     let feedbackLoaded = false;
     let usageLoaded = false;
     let platformUsageLoaded = false;
+    let moderationHistoryLoaded = false;
+    let moderationHistoryOffset = 0;
 
     function $(id){ return document.getElementById(id); }
 
@@ -71,6 +73,11 @@
                 '<button type="button" class="admin-panel-section-button" data-admin-section="reports" onclick="showAdminSection(&quot;reports&quot;)">',
                     '<span class="admin-panel-section-icon">⚑</span>',
                     '<span class="admin-panel-section-copy"><strong>User Reports</strong><small>Review and moderate profile reports</small></span>',
+                    '<span class="admin-panel-section-arrow">›</span>',
+                '</button>',
+                '<button type="button" class="admin-panel-section-button" data-admin-section="moderation-history" onclick="showAdminSection(&quot;moderation-history&quot;)">',
+                    '<span class="admin-panel-section-icon">🛡️</span>',
+                    '<span class="admin-panel-section-copy"><strong>Moderation History</strong><small>Past warnings, chat mutes and account bans</small></span>',
                     '<span class="admin-panel-section-arrow">›</span>',
                 '</button>',
                 '<button type="button" class="admin-panel-section-button" data-admin-section="economy" onclick="showAdminSection(\'economy\')">',
@@ -345,6 +352,157 @@
         }
     }
 
+
+    function formatModerationDuration(item){
+        if(item?.is_permanent) return 'Permanent';
+        const seconds=Number(item?.duration_seconds);
+        if(!Number.isFinite(seconds)||seconds<=0)return item?.action_type==='warning'?'Until acknowledged':'—';
+        if(seconds%31536000===0)return (seconds/31536000)+' year(s)';
+        if(seconds%2592000===0)return (seconds/2592000)+' month(s)';
+        if(seconds%604800===0)return (seconds/604800)+' week(s)';
+        if(seconds%86400===0)return (seconds/86400)+' day(s)';
+        if(seconds%3600===0)return (seconds/3600)+' hour(s)';
+        if(seconds%60===0)return (seconds/60)+' minute(s)';
+        return seconds+' seconds';
+    }
+    function moderationStatusLabel(status){
+        return ({
+            active:'Active',
+            pending:'Awaiting acknowledgement',
+            acknowledged:'Acknowledged',
+            expired:'Expired',
+            revoked:'Revoked'
+        })[String(status||'').toLowerCase()]||'Unknown';
+    }
+    async function loadModerationHistory(){
+        const area=$('adminModerationHistoryArea');
+        if(!area)return;
+        try{
+            const session=await getSession();
+            if(!session?.access_token||!(await isAdmin()))throw new Error('Admin access required.');
+            if(!area.querySelector('.admin-moderation-history-toolbar')){
+                area.innerHTML=
+                    '<form class="admin-moderation-history-toolbar" id="adminModerationHistoryFilters">'+
+                        '<label>Action type<select id="adminModerationHistoryType"><option value="all">All actions</option><option value="ban">Account bans</option><option value="mute">Chat mutes</option><option value="warning">Warnings</option></select></label>'+
+                        '<label>Status<select id="adminModerationHistoryStatus"><option value="all">All statuses</option><option value="active">Active</option><option value="pending">Awaiting acknowledgement</option><option value="acknowledged">Acknowledged</option><option value="expired">Expired</option><option value="revoked">Revoked</option></select></label>'+
+                        '<label class="admin-moderation-history-search">Search<input id="adminModerationHistorySearch" type="search" maxlength="80" placeholder="Username, reason or CalcaInfo ID"></label>'+
+                        '<div class="admin-moderation-history-toolbar-actions"><button type="submit" class="admin-panel-inline-button">Apply filters</button><button type="button" class="admin-panel-inline-button" id="adminModerationHistoryRefresh">↻ Refresh</button></div>'+
+                    '</form><div id="adminModerationHistoryResults" aria-live="polite"></div>';
+                $('adminModerationHistoryFilters')?.addEventListener('submit',event=>{
+                    event.preventDefault();
+                    moderationHistoryOffset = 0;
+                    void refreshAdminModerationHistory();
+                });
+                $('adminModerationHistoryRefresh')?.addEventListener('click',()=>void refreshAdminModerationHistory());
+            }
+            const resultsArea=$('adminModerationHistoryResults');
+            if(!resultsArea)return;
+            resultsArea.innerHTML='<div class="admin-panel-loading"><span class="admin-panel-spinner"></span>Loading moderation history…</div>';
+            const actionType=$('adminModerationHistoryType')?.value||'all';
+            const status=$('adminModerationHistoryStatus')?.value||'all';
+            const search=String($('adminModerationHistorySearch')?.value||'').trim().slice(0,80);
+            const result=await window.supabaseClient.rpc('admin_list_worth_it_moderation_actions',{
+                p_action_type:actionType,p_status:status,p_search:search,p_limit:100,p_offset:moderationHistoryOffset
+            });
+            if(result.error){
+                const message=String(result.error.message||'');
+                if(/admin_list_worth_it_moderation_actions|PGRST202|schema cache|does not exist/i.test(message)){
+                    throw new Error('The moderation-history database function is not installed yet. Apply supabase/worth-it-moderation-history.sql in the production Supabase SQL Editor.');
+                }
+                throw result.error;
+            }
+            const rows=Array.isArray(result.data)?result.data:[];
+            moderationHistoryLoaded=true;
+            if(!rows.length){
+                resultsArea.innerHTML='<div class="admin-panel-empty admin-moderation-history-empty"><span>🛡️</span><strong>No moderation actions found</strong><small>'+
+                    (actionType==='all'&&status==='all'&&!search
+                        ?'Warnings, chat mutes and account bans will appear here after an administrator records an action.'
+                        :'Try changing the filters. No matching moderation records were found.')+
+                    '</small></div>';
+                return;
+            }
+            const cards=rows.map(item=>{
+                const action=String(item.action_type||'unknown').toLowerCase();
+                const safeAction=['ban','mute','warning'].includes(action)?action:'unknown';
+                const statusValue=String(item.status||'').toLowerCase();
+                const safeStatus=['active','pending','acknowledged','expired','revoked'].includes(statusValue)?statusValue:'unknown';
+                const userLabel=item.username?'@'+item.username:(item.worth_it_id?'CalcaInfo ID '+item.worth_it_id:'Unavailable profile');
+                const created=item.created_at?new Date(item.created_at).toLocaleString():'—';
+                const expiry=item.is_permanent?'No expiry':(item.expires_at?new Date(item.expires_at).toLocaleString():(action==='warning'?'Until acknowledged':'—'));
+                const canRevoke=safeStatus==='active'||safeStatus==='pending';
+                const actionId=String(item.action_id||'');
+                return '<article class="admin-moderation-history-card" data-action-id="'+escapeHtml(actionId)+'" data-admin-note="'+escapeHtml(item.admin_note||'')+'">'+
+                    '<div class="admin-moderation-history-card-head"><div>'+
+                        '<span class="admin-moderation-history-type is-'+safeAction+'">'+escapeHtml(safeAction==='ban'?'Account ban':safeAction==='mute'?'Chat mute':safeAction==='warning'?'Warning':'Moderation')+'</span>'+
+                        '<strong>'+escapeHtml(userLabel)+'</strong><small>Record '+escapeHtml(actionId.slice(0,8))+(item.worth_it_id?' · CalcaInfo ID '+escapeHtml(item.worth_it_id):'')+'</small>'+
+                    '</div><span class="admin-moderation-history-status is-'+safeStatus+'">'+escapeHtml(moderationStatusLabel(safeStatus))+'</span></div>'+
+                    '<p class="admin-moderation-history-reason">'+escapeHtml(item.reason||'No reason provided.')+'</p>'+
+                    '<div class="admin-moderation-history-meta"><span><small>Applied</small><strong>'+escapeHtml(created)+'</strong></span><span><small>Duration</small><strong>'+escapeHtml(formatModerationDuration(item))+'</strong></span><span><small>Ends</small><strong>'+escapeHtml(expiry)+'</strong></span></div>'+
+                    (item.admin_note?'<p class="admin-moderation-history-note"><small>Private admin note</small>'+escapeHtml(item.admin_note)+'</p>':'')+
+                    (item.acknowledged_at?'<p class="admin-moderation-history-footnote">Acknowledged '+escapeHtml(new Date(item.acknowledged_at).toLocaleString())+'</p>':'')+
+                    (item.revoked_at?'<p class="admin-moderation-history-footnote">Revoked '+escapeHtml(new Date(item.revoked_at).toLocaleString())+'</p>':'')+
+                    (item.report_id?'<p class="admin-moderation-history-footnote">Linked report #'+escapeHtml(item.report_id)+'</p>':'')+
+                    (canRevoke?'<div class="admin-moderation-history-actions"><button type="button" class="admin-panel-inline-button" data-moderation-revoke>Revoke action</button></div>':'')+
+                '</article>';
+            }).join('');
+            const totalCount=Math.max(rows.length,Number(rows[0]?.total_count)||rows.length);
+            const firstRecord=moderationHistoryOffset+1;
+            const lastRecord=moderationHistoryOffset+rows.length;
+            resultsArea.innerHTML='<div class="admin-panel-list-head"><span>Showing '+firstRecord+'–'+lastRecord+' of '+totalCount+' moderation records</span></div><div class="admin-moderation-history-list">'+cards+'</div>'+
+                '<div class="admin-moderation-history-pagination">'+
+                    '<button type="button" class="admin-panel-inline-button" data-history-page="previous" '+(moderationHistoryOffset<=0?'disabled':'')+'>← Previous</button>'+
+                    '<span>Page '+(Math.floor(moderationHistoryOffset/100)+1)+'</span>'+
+                    '<button type="button" class="admin-panel-inline-button" data-history-page="next" '+(moderationHistoryOffset+rows.length>=totalCount?'disabled':'')+'>Next →</button>'+
+                '</div>';
+            resultsArea.querySelector('[data-history-page="previous"]')?.addEventListener('click',()=>{
+                moderationHistoryOffset=Math.max(0,moderationHistoryOffset-100);
+                void loadModerationHistory();
+            });
+            resultsArea.querySelector('[data-history-page="next"]')?.addEventListener('click',()=>{
+                if(moderationHistoryOffset+rows.length<totalCount){
+                    moderationHistoryOffset+=100;
+                    void loadModerationHistory();
+                }
+            });
+            resultsArea.querySelectorAll('[data-moderation-revoke]').forEach(button=>{
+                button.addEventListener('click',()=>{
+                    const card=button.closest('.admin-moderation-history-card');
+                    void revokeWorthItModerationAction(card?.dataset.actionId,button,card?.dataset.adminNote||'');
+                });
+            });
+        }catch(error){
+            const target=$('adminModerationHistoryResults')||area;
+            target.innerHTML='<div class="admin-panel-error"><strong>Could not load moderation history</strong><span>'+escapeHtml(error?.message||'Please try again.')+'</span><button type="button" class="admin-panel-inline-button" id="adminModerationHistoryTryAgain">Try again</button></div>';
+            $('adminModerationHistoryTryAgain')?.addEventListener('click',()=>void refreshAdminModerationHistory());
+        }
+    }
+    async function revokeWorthItModerationAction(actionId,button,existingNote){
+        if(window.worthItCommunityPreviewMode){setStatus('Live moderation actions cannot be changed from Preview.','error');return;}
+        if(!(await isAdmin())){closeAdminPanel();return;}
+        const id=String(actionId||'').trim().toLowerCase();
+        if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id)||!button||button.disabled)return;
+        if(!window.confirm('Revoke this moderation action? The audit record will remain in Moderation History.'))return;
+        button.disabled=true;
+        try{
+            const note=String(existingNote||'').trim();
+            const adminNote=((note?note+' · ':'')+'Revoked from Admin Panel').slice(0,2000);
+            const result=await window.supabaseClient.rpc('admin_revoke_worth_it_moderation',{p_action_id:id,p_admin_note:adminNote});
+            if(result.error)throw result.error;
+            const payload=Array.isArray(result.data)?result.data[0]:result.data;
+            if(!payload?.success)throw new Error('This moderation action could not be revoked. It may already have changed.');
+            setStatus('Moderation action revoked. The history record was retained.','success');
+            moderationHistoryOffset=0;
+            await loadModerationHistory();
+        }catch(error){
+            setStatus(error?.message||'Could not revoke the moderation action.','error');
+            button.disabled=false;
+        }
+    }
+    async function refreshAdminModerationHistory(){
+        if(!(await isAdmin())){closeAdminPanel();return;}
+        await loadModerationHistory();
+    }
+
     async function showAdminSection(section){
         if(!(await isAdmin())){ closeAdminPanel(); return; }
         activeSection =
@@ -352,6 +510,7 @@
             section === 'usage' ||
             section === 'platform-usage' ||
             section === 'reports' ||
+            section === 'moderation-history' ||
             section === 'economy'
                 ? section
                 : 'home';
@@ -374,6 +533,13 @@
             content.innerHTML = renderSectionHeader('User Reports','Private reports submitted by CalcaInfo members.','⚑') + '<div id="adminUserReportsArea"></div>';
             setActiveNav();
             await loadUserReports();
+            return;
+        }
+        if(activeSection === 'moderation-history'){
+            content.innerHTML = renderSectionHeader('Moderation History','Auditable warnings, chat mutes and account bans.','🛡️') + '<div id="adminModerationHistoryArea"></div>';
+            setActiveNav();
+            moderationHistoryLoaded = false;
+            await loadModerationHistory();
             return;
         }
         if(activeSection === 'economy'){
@@ -1005,6 +1171,8 @@
     window.refreshAdminPlatformUsage = refreshAdminPlatformUsage;
     window.refreshAdminEconomy = refreshAdminEconomy;
     window.refreshAdminUserReports = refreshAdminUserReports;
+    window.refreshAdminModerationHistory = refreshAdminModerationHistory;
+    window.revokeWorthItModerationAction = revokeWorthItModerationAction;
     window.moderateWorthItUserReport = moderateWorthItUserReport;
     window.applyWorthItModeration = applyWorthItModeration;
     window.updateWorthItModerationControls = updateWorthItModerationControls;
