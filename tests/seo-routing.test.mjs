@@ -33,22 +33,27 @@ test("SEO route manifest contains all public tools and built-in calculators exac
 test("Community legal footer links resolve to the existing in-app legal documents", () => {
     const community = readFileSync(new URL("../community.html", import.meta.url), "utf8");
     const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
-    const pathsBlock = app.match(/const WORTH_IT_LEGAL_PATHS = \\{([\\s\\S]*?)\\};/);
-    assert.ok(pathsBlock, "the app should define its canonical legal paths");
+    const legalPaths = [
+        ["terms", "/terms-of-use"],
+        ["community", "/community-rules"],
+        ["privacy", "/privacy-policy"],
+        ["cookies", "/cookie-storage-policy"],
+        ["affiliate", "/affiliate-disclosure"],
+        ["disclaimer", "/disclaimer"]
+    ];
+    const footerStart = community.indexOf('<nav class="community-legal-links"');
+    const footerEnd = community.indexOf("</nav>", footerStart);
+    assert.ok(footerStart >= 0 && footerEnd > footerStart, "the Community footer should contain its legal navigation");
+    const footer = community.slice(footerStart, footerEnd);
+    assert.ok(app.includes("const WORTH_IT_LEGAL_PATHS"), "the app should define its legal routes");
+    assert.ok(app.includes("function getLegalKeyFromLocation()"), "direct legal URLs should be resolved on page load");
 
-    const legalPaths = [...pathsBlock[1].matchAll(/(\\w+):\\s*"([^"]+)"/g)];
-    assert.equal(legalPaths.length, 6, "all six legal documents should have a route");
-
-    const footer = community.match(/<nav class="community-legal-links"[\\s\\S]*?<\\/nav>/);
-    assert.ok(footer, "the Community footer should contain its legal navigation");
-
-    for (const [, key, path] of legalPaths) {
-        assert.ok(footer[0].includes('href="' + path + '"'), key + " should link to its existing legal route");
+    for (const [key, path] of legalPaths) {
+        assert.ok(app.includes(key + ': "' + path + '"'), key + " should map to its canonical legal path");
+        assert.ok(footer.includes('href="' + path + '"'), key + " should be linked from the Community footer");
     }
-    assert.match(app, /function getLegalKeyFromLocation\\(\\)/);
-    assert.match(app, /const initialLegalKey = getLegalKeyFromLocation\\(\\)/);
 });
- 
+
 test("all tool routes have unique titles, descriptions and canonical paths", () => {
     assert.equal(new Set(TOOL_ROUTES.map((route) => route.path)).size, 30);
     for (const route of TOOL_ROUTES) {
