@@ -150,7 +150,7 @@ test("dark and light auth password autofill preserve readable foreground and mat
 
 
 test("the production HTML refreshes app.js after the local-only password recovery fix", () => {
-    assert.match(html, /app\.js\?[^"']*auth-recovery-isolated-session=20261231b/);
+    assert.match(html, /app\.js\?[^"']*auth-recovery-isolated-session=20261231c/);
     assert.match(app, /signOut\(\{\s*scope:\s*"local"\s*\}\)/);
 });
 
