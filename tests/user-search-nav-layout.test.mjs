@@ -84,24 +84,23 @@ test("profile dropdown opens below the secondary header row and stays in the vie
 });
 
 
-test("the owner-only Admin Panel shortcut sits to the left of Search on phones", () => {
+test("the owner-only mobile Admin Panel shortcut sits in the lower row between WIP and Sign out", () => {
     const navStart = html.indexOf('<nav class="nav">');
     const navEnd = html.indexOf("</nav>", navStart);
     const nav = html.slice(navStart, navEnd);
-    const navActionsStart = nav.indexOf('<div class="nav-actions">');
-    const mobileAdminStart = nav.indexOf('id="adminPanelMobileButton"');
-    const searchStart = nav.indexOf('id="worthItUserSearchBtn"');
     const secondaryRowStart = nav.indexOf('<div class="nav-secondary-row">');
+    const mobileAdminStart = nav.indexOf('id="adminPanelMobileButton"');
+    const signOutStart = nav.indexOf('id="signOutNavBtn"');
+    const wipStart = nav.indexOf('id="worthItWipWalletButton"');
 
-    assert.ok(mobileAdminStart > navActionsStart && mobileAdminStart < searchStart,
-        "mobile Admin Panel is authored immediately before Search in the top utility row");
-    assert.ok(secondaryRowStart > searchStart, "the original lower header row remains in place");
+    assert.ok(wipStart >= 0 && secondaryRowStart > wipStart, "WIP remains in the lower economy row");
+    assert.ok(mobileAdminStart > secondaryRowStart && mobileAdminStart < signOutStart,
+        "mobile Admin Panel is immediately before Sign out in the lower row");
     assert.ok(nav.includes('id="adminPanelButton"'), "the desktop Admin Panel control is preserved");
     assert.match(admin, /const mobileButton = \$\('adminPanelMobileButton'\)[\s\S]*?classList\.toggle\('is-admin-visible', admin\)/);
     assert.match(admin, /mobileButton\.setAttribute\('aria-hidden', admin \? 'false' : 'true'\)/);
-    assert.match(css, /\.admin-panel-nav-btn-mobile\s*\{\s*display:none !important;/);
-    assert.match(css, /@media \(max-width:700px\)[\s\S]*?\.nav-secondary-row > #adminPanelButton\s*\{\s*display:none !important;/);
-    assert.match(css, /#adminPanelMobileButton\.is-admin-visible\s*\{\s*display:inline-flex !important;[\s\S]*?order:-2 !important;/);
+    assert.match(css, /#adminPanelMobileButton\.is-admin-visible\s*\{[\s\S]*?display:inline-flex !important;/);
+    assert.match(css, /\.nav-secondary-row\s*\{[\s\S]*?flex-wrap:\s*nowrap !important/);
 });
 
 test("phone Sign out shows its label while retaining the existing arrow glyph", () => {
@@ -359,4 +358,24 @@ test("long useful-tool menu labels and descriptions truncate with ellipses witho
         assert.ok(section.includes('id="' + headingId + '">' + title + "</h2>"), title + " keeps its full page heading");
         assert.match(section, /<p>[^<]{12,}<\/p>/, title + " keeps its full page description");
     }
+});
+
+
+test("guest mode hides people Search and CalcaInfo AI, restoring them only for signed-in users", () => {
+    const navStart = html.indexOf('<nav class="nav">');
+    const navEnd = html.indexOf("</nav>", navStart);
+    const nav = html.slice(navStart, navEnd);
+    for (const id of ["worthItUserSearchBtn", "aiChatNavBtn"]) {
+        const match = nav.match(new RegExp('<button[^>]*id="' + id + '"[^>]*>'));
+        assert.ok(match && /hidden/.test(match[0]) && /aria-hidden="true"/.test(match[0]) && /inert/.test(match[0]),
+            id + " starts inaccessible for guests");
+    }
+    assert.match(app, /function syncSignedInHeaderAccess\(user\)[\s\S]*?control\.hidden = !signedIn;[\s\S]*?control\.setAttribute\("aria-hidden", String\(!signedIn\)\)/);
+    assert.match(app, /syncHamburgerNavAccess\(currentAuthUser\);\s*syncSignedInHeaderAccess\(currentAuthUser\);/);
+});
+
+test("Search icon and hit target are enlarged without allowing header controls to overlap", () => {
+    assert.match(css, /\.nav-top-row \.nav-actions > #worthItUserSearchBtn\s*\{[\s\S]*?width: 44px !important;[\s\S]*?border: 2px solid var\(--border\) !important/);
+    assert.match(css, /#worthItUserSearchBtn svg\s*\{[\s\S]*?width: 25px !important;[\s\S]*?height: 25px !important/);
+    assert.match(css, /\.nav-secondary-row\s*\{[\s\S]*?gap: 8px !important;[\s\S]*?flex-wrap: nowrap !important/);
 });
