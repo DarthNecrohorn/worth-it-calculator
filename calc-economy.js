@@ -98,7 +98,8 @@
             // or the guest-wallet endpoint is temporarily unavailable. Hide only
             // while a confirmed signed-in account's own wallet is unresolved.
             // Keep the balance tile mounted during refresh; show a dash until auth/wallet resolves.
-            button.hidden = false;
+            button.hidden = !authResolved;
+            button.style.display = authResolved ? "" : "none";
             button.disabled = !state;
             button.setAttribute("aria-busy",String(!state));
             button.onclick = !state
@@ -113,8 +114,10 @@
         }
 
         if(wipButton){
-            const showWip = state ? !state.is_guest : (!authResolved || signedInAccount);
+            // Never expose signed-in WIP until authentication has resolved.
+            const showWip = state ? !state.is_guest : (authResolved && signedInAccount);
             wipButton.hidden = !showWip;
+            wipButton.style.display = showWip ? "" : "none";
             wipButton.setAttribute("aria-hidden",String(!showWip));
             if(showWip){
                 const wip = state ? (state.is_owner ? "∞" : formatWipBalance(state.wip_balance || 0)) : "—";
@@ -373,6 +376,8 @@
             session = await getSession();
             authResolved = true;
             signedInAccount = Boolean(session);
+            // Reveal only the wallet for the confirmed auth state; keep placeholders while balances load.
+            setHeaderBalance(null);
             if(!session){
                 const guest = await guestRpc("balance");
                 if(guest.ok !== true) throw new Error(guest.error || "Guest CALC Lite wallet could not be loaded.");
