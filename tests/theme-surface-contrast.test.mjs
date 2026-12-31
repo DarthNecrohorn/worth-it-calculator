@@ -160,7 +160,7 @@ test("the contrast scanner snapshots text, pseudo-elements and SVG colours befor
 
 test("text-clipped gradient foregrounds are not recoloured against their own background image", () => {
     const source = extractFunction("themeElementHasReadableText") +
-        "\\n({ themeElementHasReadableText })";
+        "\n({ themeElementHasReadableText })";
     const { themeElementHasReadableText } = vm.runInNewContext(source, { String, Array });
     const gradientText = {
         tagName: "SPAN",
@@ -207,7 +207,7 @@ test("text-clipped gradient foregrounds are not recoloured against their own bac
         true,
         "ordinary text without a painted background image still receives contrast checking"
     );
-    assert.match(js, /if\\(themeElementHasReadableText\\(element,visibilityStyle\\)\\)/);
+    assert.match(js, /if\(themeElementHasReadableText\(element,visibilityStyle\)\)/);
 });
 
 test("gradient background parsing recognises nested color-mix and CSS variable stops", () => {
