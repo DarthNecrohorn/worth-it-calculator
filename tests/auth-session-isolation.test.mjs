@@ -45,8 +45,10 @@ test("the hamburger menu overlays header actions instead of overlapping them", (
 });
 
 
-test("username login allows production and only the Worth It Pages preview origin pattern", () => {
-    assert.match(usernameLogin, /const SITE_ORIGIN = "https:\/\/worth-it-calculator\.pages\.dev"/);
+test("username login allows CalcaInfo production and only the approved Pages preview origin pattern", () => {
+    assert.match(usernameLogin, /const SITE_ORIGIN = "https:\/\/calcainfo\.com"/);
+    assert.match(usernameLogin, /origin === "https:\/\/www\.calcainfo\.com"/);
+    assert.match(usernameLogin, /origin === "https:\/\/worth-it-calculator\.pages\.dev"/);
     assert.match(usernameLogin, /PREVIEW_ORIGIN_PATTERN/);
     assert.match(usernameLogin, /worth-it-calculator\\\.pages\\\.dev\$/);
     assert.match(usernameLogin, /function isAllowedOrigin\(origin\)/);
