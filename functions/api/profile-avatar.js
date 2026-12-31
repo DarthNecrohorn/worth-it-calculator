@@ -106,7 +106,7 @@ async function uploadObject(config, userId, target, filename, bytes, mimeType) {
     if (!response.ok) {
         const details = await response.text().catch(() => "");
         console.error("Profile asset storage upload failed:", response.status, details.slice(0, 500));
-        throw new Error("Image storage is not ready. Please contact Worth It support.");
+        throw new Error("Image storage is not ready. Please contact CalcaInfo support.");
     }
 }
 
@@ -345,7 +345,7 @@ export async function onRequestPost(context) {
         if (target === "avatar" && bytes && bytes.byteLength > MAX_GIF_BYTES) return json({ error: "The profile picture exceeds 8 MB." }, 413);
 
         const profile = await readProfile(config, user.id);
-        if (!profile) return json({ error: "Your Worth It profile is not ready yet. Refresh the page and try again." }, 404);
+        if (!profile) return json({ error: "Your CalcaInfo profile is not ready yet. Refresh the page and try again." }, 404);
         const dailyLimit = getDailyLimit(profile, target);
         if (dailyLimit) return dailyLimit;
 
