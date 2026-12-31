@@ -29,7 +29,9 @@ grant execute on function auth.jwt() to authenticated;
 
 create table if not exists public.worth_it_profiles (
   user_id uuid primary key references auth.users(id) on delete cascade,
-  worth_it_id bigint not null unique
+  worth_it_id bigint not null unique,
+  username text,
+  display_name text
 );
 create table if not exists public.worth_it_user_reports (
   id bigint generated always as identity primary key,
@@ -64,9 +66,9 @@ insert into auth.users(id,email,email_confirmed_at) values
 ('00000000-0000-4000-8000-000000000001','pedjasebez3545@gmail.com',now()),
 ('00000000-0000-4000-8000-000000000002','member@example.test',now())
 on conflict(id) do nothing;
-insert into public.worth_it_profiles(user_id,worth_it_id) values
-('00000000-0000-4000-8000-000000000001',1),
-('00000000-0000-4000-8000-000000000002',2)
+insert into public.worth_it_profiles(user_id,worth_it_id,username,display_name) values
+('00000000-0000-4000-8000-000000000001',1,'admin','CalcaInfo Owner'),
+('00000000-0000-4000-8000-000000000002',2,'member','Test Member')
 on conflict(user_id) do nothing;
 insert into auth.sessions(id,user_id) values
 ('10000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000002')
