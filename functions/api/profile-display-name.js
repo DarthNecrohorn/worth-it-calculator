@@ -82,7 +82,7 @@ function validateDisplayName(value) {
     }
     const normalized = normalizeDisplayNameForModeration(name);
     if (DISPLAY_NAME_BANNED_STEMS.some(term => normalized.includes(term))) {
-        return { valid: false, reason: "This display name contains language that isn't allowed on Worth It." };
+        return { valid: false, reason: "This display name contains language that isn't allowed on CalcaInfo." };
     }
     if (RESERVED_DISPLAY_NAME_PREFIXES.some(prefix => normalized === prefix || (normalized.startsWith(prefix) && /^[0-9]+$/.test(normalized.slice(prefix.length))))) {
         return { valid: false, reason: "This display name is reserved and cannot be used." };
@@ -120,7 +120,7 @@ async function authorizedUser(request, config) {
 }
 
 function makeStatus(profile) {
-    if (!profile) return json({ success: false, error: "Your Worth It profile could not be found." }, 404);
+    if (!profile) return json({ success: false, error: "Your CalcaInfo profile could not be found." }, 404);
     const changed = Date.parse(profile.display_name_changed_at || "");
     const nextMs = Number.isFinite(changed) ? changed + CHANGE_WINDOW_MS : 0;
     const remaining = nextMs - Date.now();
