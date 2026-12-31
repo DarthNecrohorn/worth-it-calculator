@@ -1907,7 +1907,7 @@ function renderAuthModal() {
             "none";
 
         confirmWrap.style.display =
-            "none";
+            "block";
 
         usernameInput.required =
             false;
@@ -1919,10 +1919,13 @@ function renderAuthModal() {
             true;
 
         confirmInput.required =
-            false;
+            true;
 
         passwordInput.autocomplete =
             "new-password";
+        confirmInput.autocomplete =
+            "new-password";
+        confirmInput.value = "";
 
         confirmInput.autocomplete =
             "new-password";
@@ -2133,7 +2136,7 @@ async function submitAuthForm(event) {
 
 
     if (
-        authModalMode === "signup" &&
+        (authModalMode === "signup" || authModalMode === "reset") &&
         password !== passwordConfirm
     ) {
 
