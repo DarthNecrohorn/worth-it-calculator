@@ -198,6 +198,25 @@ export async function onRequestPost(context) {
         if (Array.from(description).length > MAX_DESCRIPTION_LENGTH) {
             return json({ success: false, code: "INVALID_DESCRIPTION", error: "Your description can contain up to 500 characters." }, 400);
         }
+        // Preflight the existing server timestamp before paying for an AI check.
+        // The database RPC remains the authoritative atomic cooldown guard.
+        const currentProfile = await readProfile(config, auth.user.id);
+        if (currentProfile.setupMissing) return setupError();
+        if (!currentProfile.profile) {
+            return json({ success: false, code: "PROFILE_NOT_FOUND", error: "Your CalcaInfo profile could not be found." }, 404);
+        }
+        const previousChange = Date.parse(currentProfile.profile.description_changed_at || "");
+        const nextSaveAt = Number.isFinite(previousChange) ? previousChange + CHANGE_WINDOW_MS : 0;
+        const remainingMs = nextSaveAt - Date.now();
+        if (remainingMs > 0) {
+            return json({
+                success: false,
+                code: "PROFILE_DESCRIPTION_COOLDOWN",
+                next_save_at: new Date(nextSaveAt).toISOString(),
+                remaining_ms: remainingMs,
+                error: "You can update your profile description once every 10 minutes."
+            }, 429);
+        }
         try {
             await moderateProfileDescription(config, description);
         } catch (moderationError) {
