@@ -453,3 +453,6 @@ html[data-theme="light"]:not([data-worth-it-custom-theme]) .hero .hero-feedback-
 .admin-panel-section-button[data-admin-section="moderation-history"] .admin-panel-section-icon{background:linear-gradient(145deg,rgba(34,197,94,.16),rgba(20,184,166,.09));border-color:rgba(34,197,94,.24);}
 @media(max-width:520px){.admin-moderation-history-toolbar{grid-template-columns:minmax(0,1fr);}.admin-moderation-history-search,.admin-moderation-history-toolbar-actions{grid-column:auto;}.admin-moderation-history-card-head{flex-direction:column;}.admin-moderation-history-meta{grid-template-columns:1fr 1fr;}}
 html[data-theme="light"] .admin-moderation-history-card{background:linear-gradient(145deg,#fff,#f8faff);box-shadow:0 7px 18px rgba(15,23,42,.045);}
+
+.admin-moderation-history-pagination{display:flex;align-items:center;justify-content:center;gap:12px;margin:14px 0 4px;color:var(--muted);font-size:12px;font-weight:700;}
+.admin-moderation-history-pagination button:disabled{opacity:.45;cursor:not-allowed;transform:none;}
