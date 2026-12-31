@@ -2117,7 +2117,7 @@ async function submitAuthForm(event) {
 
 
     if (
-        authModalMode === "signup" &&
+        (authModalMode === "signup" || authModalMode === "reset") &&
         password.length < 8
     ) {
 
@@ -2487,7 +2487,7 @@ async function requestPasswordReset() {
 
     try {
         const captchaToken = getAuthTurnstileToken() || "";
-        if (!captchaToken) {
+        if (isTurnstileConfigured() && !captchaToken) {
             setAuthStatus("Please complete the security check first.", "error");
             return;
         }
@@ -2512,7 +2512,7 @@ async function requestPasswordReset() {
         }
 
         setAuthStatus(
-            "If an account exists for that email, a password reset link has been sent. For security, another request is allowed after 60 minutes.",
+            "If an account exists and is eligible for a reset email, we'll send a secure link. For security, requests are limited to one per email every 60 minutes.",
             "success"
         );
     } catch (error) {
