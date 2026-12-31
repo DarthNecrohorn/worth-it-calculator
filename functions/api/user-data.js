@@ -1,4 +1,4 @@
-const SITE_ORIGIN = "https://worth-it-calculator.pages.dev";
+const SITE_ORIGIN = "https://calcainfo.com";
 const STORAGE_BUCKET = "worth-it-avatars";
 const CHAT_MEDIA_BUCKET = "worth-it-chat-media";
 const CHAT_AUDIO_BUCKET = "worth-it-chat-audio";
