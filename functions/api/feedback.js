@@ -1,6 +1,6 @@
 import { recordAdminApiUsage } from "../lib/admin-usage.js";
 
-const SITE_ORIGIN = "https://worth-it-calculator.pages.dev";
+const SITE_ORIGIN = "https://calcainfo.com";
 
 function responseJson(data, status) {
     return new Response(JSON.stringify(data), {
@@ -84,7 +84,7 @@ export async function onRequestPost(context) {
     try {
         const origin = request.headers.get("Origin") || "";
 
-        if (origin && origin !== SITE_ORIGIN) {
+        if (origin && origin !== SITE_ORIGIN && origin !== new URL(request.url).origin {
             return responseJson(
                 { error: "Forbidden origin." },
                 403
