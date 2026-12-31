@@ -96,7 +96,9 @@ test("password reset is limited to one request per normalized email per 60 minut
         assert.equal(first.status, 200);
         assert.equal(second.status, 200);
         assert.equal(sends, 1);
-        assert.deepEqual(await second.json(), await first.clone().json());
+        const firstPayload = await first.json();
+        const secondPayload = await second.json();
+        assert.deepEqual(secondPayload, firstPayload);
     } finally {
         globalThis.fetch = originalFetch;
     }
