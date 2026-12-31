@@ -3427,10 +3427,10 @@ function updateCalcaInfoLegalMetadata(key) {
             canonical: canonical?.getAttribute("href") ?? null
         };
     }
-    const firstParagraph = String(documentInfo.content).match(/<p\\b[^>]*>([\\s\\S]*?)<\\/p>/i)?.[1] || documentInfo.title;
+    const firstParagraph = String(documentInfo.content).match(/<p\b[^>]*>([\s\S]*?)<\/p>/i)?.[1] || documentInfo.title;
     const paragraphText = document.createElement("div");
     paragraphText.innerHTML = firstParagraph;
-    const description = String(paragraphText.textContent || documentInfo.title).replace(/\\s+/g, " ").trim().slice(0, 160);
+    const description = String(paragraphText.textContent || documentInfo.title).replace(/\s+/g, " ").trim().slice(0, 160);
     const title = documentInfo.title + " | CalcaInfo";
     const canonicalOrigin = window.location.hostname.toLowerCase().endsWith(".pages.dev")
         ? "https://calcainfo.com"
