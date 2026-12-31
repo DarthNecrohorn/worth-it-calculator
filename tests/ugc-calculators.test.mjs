@@ -1046,7 +1046,7 @@ test("UGC cards wrap by available width and keep a natural content height", () =
     assert.match(responsiveTileCss, /align-items:\s*start !important/);
     assert.match(responsiveTileCss, /min-height:\s*0 !important;[\s\S]*?height:\s*auto !important;[\s\S]*?aspect-ratio:\s*auto !important/);
     assert.match(maker, /const ownerUsername=String\(item\.owner_username\|\|\"\"\)\.trim\(\)\.replace\(\/\^@\+\/\,\"\"\)/);
-    assert.ok(maker.includes('ownerLabel=ownerUsername?"Made by @"+ownerUsername:"Made by CalcaInfo member"'));
+    assert.ok(maker.includes('ownerLabel=ownerUsername?"Made by @"+ownerUsername:"Made by a CalcaInfo member"'));
 });
 
 test("UGC detail like and dislike buttons have larger desktop and mobile tap targets", () => {
@@ -1072,7 +1072,7 @@ test("UGC detail favourite stays top-right and reactions align with author and c
     assert.match(detailHeader, /id="ugcDetailStats"/);
     assert.doesNotMatch(detailHeader, /class="ugc-detail-actions"/);
     assert.doesNotMatch(html.slice(html.indexOf('id="ugcDetailUsagePriceDisplay"')), /id="ugcDetailFavorite"/);
-    assert.ok(maker.includes('ownerLabel=ownerUsername?"Made by @"+ownerUsername:"Made by CalcaInfo member"'));
+    assert.ok(maker.includes('ownerLabel=ownerUsername?"Made by @"+ownerUsername:"Made by a CalcaInfo member"'));
 });
 
 test("Public UGC cards keep only the calculator CTA; reactions stay inside the detail page", () => {
@@ -2110,9 +2110,9 @@ test("AI UGC Creator GET and POST endpoints are disabled without invoking provid
 
 
 test("UGC calculator public copy uses CalcaInfo branding consistently", () => {
-    assert.doesNotMatch(maker, /\\bWorth It\\b/i);
+    assert.doesNotMatch(maker, /\bWorth It\b/i);
     assert.match(maker, /CALCAINFO COMMUNITY/);
-    assert.match(maker, /Made by CalcaInfo member/);
+    assert.match(maker, /Made by a CalcaInfo member/);
     assert.match(maker, /Created by a CalcaInfo member/);
     assert.match(maker, /CALCAINFO UGC CALCULATOR BUILDER/);
 });
