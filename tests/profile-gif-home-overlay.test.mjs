@@ -19,11 +19,16 @@ test("Sign-in and create-account dialog layer is above the Home rail and global 
     assert.ok(html.includes('class="nav-home-button"'));
 });
 
-test("profile banner is a full-screen fixed animated background during scrolling", () => {
-    assert.ok(css.includes(".profile-banner-backdrop{position:fixed!important;inset:0!important"));
-    assert.ok(css.includes("height:100svh!important"));
-    assert.ok(css.includes("object-fit:cover!important;object-position:center center!important"));
-    assert.ok(css.includes('html.profile-banner-active body:before{content:"";position:fixed;inset:0'));
+test("profile banner stays fixed during profile scrolling but remains inside the hidden profile section", () => {
+    assert.ok(css.includes(".worth-it-profile-section>.worth-it-profile-banner-image"));
+    assert.ok(css.includes("position:fixed!important;inset:0!important;z-index:0!important"));
+    assert.ok(css.includes(".worth-it-profile-section>.worth-it-profile-banner-image[hidden]{display:none!important}"));
+    assert.ok(!css.includes("html.profile-banner-active body:before"));
+    assert.ok(!css.includes("html.profile-banner-active footer{"));
+    assert.ok(profileUi.includes("if(image.parentElement!==section)section.prepend(image)"));
+    assert.ok(!profileUi.includes("document.body.prepend(image)"));
+    assert.ok(profileUi.includes("image.hidden=true"));
+    assert.ok(profileUi.includes('document.documentElement.classList.remove("profile-banner-active")'));
     assert.ok(!profileUi.includes("syncProfileBannerBackdropPosition"));
     assert.ok(!profileUi.includes("--profile-banner-top"));
 });

@@ -126,7 +126,15 @@ function renderAvatar(url,name,person){const host=$("worthItProfileAvatar");if(!
 function clearProfileBannerBackdrop(removeSource){
  const section=$("profileSection"),cover=$("worthItProfileCover"),card=cover?.closest(".worth-it-profile-card"),image=$("worthItProfileBannerImage");
  document.documentElement.classList.remove("profile-banner-active");
- if(image){image.onerror=null;image.hidden=true;if(removeSource)image.removeAttribute("src");}
+ if(image){
+  image.onerror=null;
+  image.hidden=true;
+  image.classList.remove("profile-banner-backdrop");
+  // Keep the banner inside its own profile section. A hidden profile section
+  // must also hide a fixed-position GIF while the visitor browses Home or tools.
+  if(section&&image.parentElement!==section)section.prepend(image);
+  if(removeSource)image.removeAttribute("src");
+ }
  section?.classList.remove("has-banner");cover?.classList.remove("has-banner");card?.classList.remove("has-banner");
 }
 function renderBanner(url){
@@ -134,8 +142,11 @@ function renderBanner(url){
  if(!section||!cover||!image||!card)return;
  const safe=safeAvatarUrl(url);
  if(!safe){clearProfileBannerBackdrop(true);return;}
- if(image.parentElement!==document.body)document.body.prepend(image);
- image.classList.add("profile-banner-backdrop");
+ // The profile section owns this fixed animated backdrop. Never portal it to
+ // document.body: doing so lets a profile GIF cover unrelated pages after
+ // a route transition or profile close.
+ if(image.parentElement!==section)section.prepend(image);
+ image.classList.remove("profile-banner-backdrop");
  image.onerror=()=>{clearProfileBannerBackdrop(true);image.onerror=null;};
  image.src=safe;image.hidden=false;
  section.classList.add("has-banner");cover.classList.add("has-banner");

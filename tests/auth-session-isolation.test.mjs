@@ -148,6 +148,11 @@ test("dark and light auth password autofill preserve readable foreground and mat
 });
 
 
+test("the production HTML refreshes app.js after the local-only password recovery fix", () => {
+    assert.match(html, /app\.js\?[^"']*auth-recovery-local-signout=20261231a/);
+    assert.match(app, /signOut\(\{\s*scope:\s*"local"\s*\}\)/);
+});
+
 test("password recovery signs out only the current origin session after updating the password", () => {
     const submitStart = app.indexOf("async function submitAuthForm(event)");
     assert.ok(submitStart >= 0, "the auth form submission handler exists");
