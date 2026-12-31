@@ -1,4 +1,4 @@
-const SITE_ORIGIN = "https://worth-it-calculator.pages.dev";
+const SITE_ORIGIN = "https://calcainfo.com";
 const ADMIN_EMAIL = "pedjasebez3545@gmail.com";
 
 const API_REGISTRY = [
@@ -416,7 +416,8 @@ export async function onRequestGet(
 
         if (
             origin &&
-            origin !== SITE_ORIGIN
+            origin !== SITE_ORIGIN &&
+            origin !== new URL(context.request.url).origin
         ) {
             return responseJson(
                 {
