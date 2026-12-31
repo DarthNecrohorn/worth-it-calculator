@@ -98,8 +98,8 @@
             // or the guest-wallet endpoint is temporarily unavailable. Hide only
             // while a confirmed signed-in account's own wallet is unresolved.
             // Keep the balance tile mounted during refresh; show a dash until auth/wallet resolves.
-            button.hidden = !authResolved;
-            button.style.display = authResolved ? "" : "none";
+            button.hidden = !state;
+            button.style.display = state ? "" : "none";
             button.disabled = !state;
             button.setAttribute("aria-busy",String(!state));
             button.onclick = !state
@@ -115,7 +115,7 @@
 
         if(wipButton){
             // Never expose signed-in WIP until authentication has resolved.
-            const showWip = state ? !state.is_guest : (authResolved && signedInAccount);
+            const showWip = Boolean(state && !state.is_guest);
             wipButton.hidden = !showWip;
             wipButton.style.display = showWip ? "" : "none";
             wipButton.setAttribute("aria-hidden",String(!showWip));
