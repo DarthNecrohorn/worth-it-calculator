@@ -112,11 +112,14 @@ const worthItSupabaseFetch =
 
 // Recovery links must never hydrate the main, persistent application session.
 // Clear any prior local session on this origin before the guest app initializes.
+const PASSWORD_RECOVERY_ACTIVE_KEY = "worth_it_password_recovery_active_v1";
 const IS_PASSWORD_RECOVERY_LANDING = (() => {
     try {
         const params = new URLSearchParams(window.location.hash.replace(/^#/, ""));
-        return params.get("type") === "recovery" &&
-            Boolean(params.get("access_token") || params.get("error"));
+        return (
+            params.get("type") === "recovery" &&
+            Boolean(params.get("access_token") || params.get("error"))
+        ) || window.sessionStorage.getItem(PASSWORD_RECOVERY_ACTIVE_KEY) === "1";
     } catch (_) {
         return false;
     }
@@ -158,11 +161,16 @@ window.worthItPasswordRecoveryClient = IS_PASSWORD_RECOVERY_LANDING
         {
             global: { fetch: worthItSupabaseFetch },
             auth: {
-                persistSession: false,
-                autoRefreshToken: false,
+                persistSession: true,
+                autoRefreshToken: true,
                 detectSessionInUrl: false,
                 flowType: "implicit",
-                storageKey: "worth-it-password-recovery-v1"
+                storageKey: "worth-it-password-recovery-v1",
+                storage: {
+                    getItem: key => window.sessionStorage.getItem(key),
+                    setItem: (key, value) => window.sessionStorage.setItem(key, value),
+                    removeItem: key => window.sessionStorage.removeItem(key)
+                }
             }
         }
     )
@@ -178,6 +186,7 @@ if (window.worthItPasswordRecoveryClient) {
     const showRecoveryForm = () => {
         if (recoveryHandled) return;
         recoveryHandled = true;
+        window.sessionStorage.setItem(PASSWORD_RECOVERY_ACTIVE_KEY, "1");
         window.history.replaceState(null, document.title, window.location.pathname + window.location.search);
         updateAuthUI(null);
         window.setTimeout(() => {
@@ -189,36 +198,36 @@ if (window.worthItPasswordRecoveryClient) {
         }, 0);
     };
 
-    if (recoveryError || !recoveryAccessToken || !recoveryRefreshToken) {
+    const failRecovery = async () => {
+        try { await window.worthItPasswordRecoveryClient.auth.signOut({ scope: "local" }); } catch (_) {}
+        window.sessionStorage.removeItem(PASSWORD_RECOVERY_ACTIVE_KEY);
         window.history.replaceState(null, document.title, window.location.pathname + window.location.search);
-        window.setTimeout(() => {
-            openAuthModal("signin");
-            setAuthStatus("This password reset link is invalid or has expired. Request a new one.", "error");
-        }, 0);
+        openAuthModal("signin");
+        setAuthStatus("This password reset link is invalid or has expired. Request a new one.", "error");
+    };
+
+    if (recoveryError) {
+        failRecovery();
     } else {
-        window.worthItPasswordRecoveryClient.auth.setSession({
-            access_token: recoveryAccessToken,
-            refresh_token: recoveryRefreshToken
-        }).then(async ({ data, error }) => {
+        const establishRecoverySession = recoveryAccessToken && recoveryRefreshToken
+            ? window.worthItPasswordRecoveryClient.auth.setSession({
+                access_token: recoveryAccessToken,
+                refresh_token: recoveryRefreshToken
+            })
+            : window.worthItPasswordRecoveryClient.auth.getSession();
+
+        establishRecoverySession.then(async ({ data, error }) => {
             if (error || !data?.session?.user) {
-                window.history.replaceState(null, document.title, window.location.pathname + window.location.search);
-                openAuthModal("signin");
-                setAuthStatus("This password reset link is invalid or has expired. Request a new one.", "error");
+                await failRecovery();
                 return;
             }
             const verified = await window.worthItPasswordRecoveryClient.auth.getUser();
             if (verified.error || !verified.data?.user) {
-                await window.worthItPasswordRecoveryClient.auth.signOut({ scope: "local" });
-                openAuthModal("signin");
-                setAuthStatus("This password reset link is invalid or has expired. Request a new one.", "error");
+                await failRecovery();
                 return;
             }
             showRecoveryForm();
-        }).catch(() => {
-            window.history.replaceState(null, document.title, window.location.pathname + window.location.search);
-            openAuthModal("signin");
-            setAuthStatus("This password reset link is invalid or has expired. Request a new one.", "error");
-        });
+        }).catch(failRecovery);
     }
 }
 
@@ -1163,6 +1172,7 @@ function authPassedBasicBotChecks() {
     }
 
     if (
+        authModalMode !== "reset" &&
         isTurnstileConfigured() &&
         !getAuthTurnstileToken()
     ) {
@@ -2298,6 +2308,7 @@ async function submitAuthForm(event) {
 
             // Recovery credentials never enter the main application session.
             await recoveryClient.auth.signOut({ scope: "local" });
+            window.sessionStorage.removeItem(PASSWORD_RECOVERY_ACTIVE_KEY);
             window.worthItPasswordRecoveryClient = null;
             updateAuthUI(null);
 
