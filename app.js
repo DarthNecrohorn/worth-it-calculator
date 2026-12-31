@@ -125,14 +125,14 @@ const IS_PASSWORD_RECOVERY_LANDING = (() => {
     }
 })();
 
-if (IS_PASSWORD_RECOVERY_LANDING) {
-    try {
-        window.localStorage.removeItem(AUTH_STORAGE_KEY);
-        window.sessionStorage.removeItem(AUTH_STORAGE_KEY);
-        window.localStorage.removeItem(AUTH_REMEMBER_UNTIL_KEY);
-        authRememberMeActive = false;
-    } catch (_) {}
-}
+// Keep the main application client guest-only on a recovery tab without
+// deleting shared localStorage credentials used by other open CalcaInfo tabs.
+const recoveryMainSessionMemory = new Map();
+const recoveryMainSessionStorage = {
+    getItem(key) { return recoveryMainSessionMemory.get(key) ?? null; },
+    setItem(key, value) { recoveryMainSessionMemory.set(key, value); },
+    removeItem(key) { recoveryMainSessionMemory.delete(key); }
+};
 
 window.supabaseClient =
     window.supabase.createClient(
@@ -148,7 +148,9 @@ window.supabaseClient =
                 detectSessionInUrl: !IS_PASSWORD_RECOVERY_LANDING,
                 flowType: "implicit",
                 storageKey: AUTH_STORAGE_KEY,
-                storage: worthItAuthStorage
+                storage: IS_PASSWORD_RECOVERY_LANDING
+                    ? recoveryMainSessionStorage
+                    : worthItAuthStorage
             }
         }
     );
