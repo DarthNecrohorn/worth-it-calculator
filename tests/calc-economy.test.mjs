@@ -237,13 +237,22 @@ test("transaction reporting is exposed only through the existing owner-verified 
 });
 
 
-test("Guest Lite header never flashes Web Shop or an account CALC balance before wallet resolution", () => {
+test("wallet tiles stay in place with dash placeholders while auth and currency balances load", () => {
     assert.match(html, /id="worthItWebShopButton" hidden/);
-    assert.match(html, /id="worthItCalcWalletButton" hidden/);
-    assert.match(economy, /button\.hidden = !state && \(!authResolved \|\| signedInAccount\)/);
+    assert.match(html, /id="worthItCalcWalletButton"(?![^>]*hidden)/);
+    assert.match(html, /id="worthItWipWalletButton"(?![^>]*hidden)/);
+    assert.match(economy, /button\.hidden = false;[\s\S]*?button\.disabled = !state;[\s\S]*?value\.textContent = "—"/);
+    assert.match(economy, /const showWip = state \? !state\.is_guest : \(!authResolved \|\| signedInAccount\)/);
     assert.match(economy, /shopButton\.hidden = guestView/);
     assert.match(economy, /state\.is_guest \? "CALC Lite" : "CALC"/);
     assert.match(shopCss, /\.calc-shop-nav\[hidden\],\.calc-wallet-nav\[hidden\]/);
+});
+
+test("large CALC and WIP balances use compact plus notation without rounding down falsely", () => {
+    assert.match(economy, /if\(safe >= 1000000\) return Math\.floor\(safe \/ 1000000\)[\s\S]*?"M\+"/);
+    assert.match(economy, /if\(safe >= 1000\) return Math\.floor\(safe \/ 1000\)[\s\S]*?"k\+"/);
+    assert.match(economy, /function formatWipBalance\(value\)[\s\S]*?return safe\.toFixed\(1\)/);
+    assert.match(economy, /formatWipBalance\(state\.wip_balance \|\| 0\)/);
 });
 
 test("Web Shop transaction history is account-scoped in the database and UI", () => {
