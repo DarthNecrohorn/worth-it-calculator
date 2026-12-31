@@ -8,10 +8,10 @@ const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const calls = readFileSync(new URL("../chat-enhancements.js", import.meta.url), "utf8");
 const community = readFileSync(new URL("../community-features.js", import.meta.url), "utf8");
 
-test("primary and isolated MFA Supabase clients both use the same retry-aware Auth fetch", () => {
+test("primary, MFA, and recovery Supabase clients use the same retry-aware Auth fetch", () => {
     assert.match(app, /const worthItSupabaseFetch =/);
     assert.match(app, /global:\s*\{\s*fetch:\s*worthItSupabaseFetch\s*\}/);
-    assert.equal((app.match(/fetch:\s*worthItSupabaseFetch/g) || []).length, 2);
+    assert.equal((app.match(/fetch:\s*worthItSupabaseFetch/g) || []).length, 3);
 });
 
 test("temporary Auth failures remain distinct from a confirmed guest sign-out", () => {
