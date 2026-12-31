@@ -5,7 +5,7 @@ const PRODUCTION_PAGES_HOST = "worth-it-calculator.pages.dev";
 // Keep the staging project isolated from the Production Pages environment.
 const PREVIEW_SUPABASE_CONFIG = Object.freeze({
     url: "https://bhqxeoubhqwfziktbvuh.supabase.co",
-    publishableKey: "sb_publishable_omhBqeKf_lFjej21UQZgrQ_le1gp5nY"
+    publishableKey: "sb_publishable_omhBqeKf_lFjej21UqZgrQ_le1gp5nY"
 });
 
 function jsonScript(source, status = 200) {
@@ -76,7 +76,7 @@ export async function onRequestGet({ request, env }) {
     const publicConfig = JSON.stringify({
         url: supabaseUrl,
         publishableKey
-    }).replace(/</g, "\\u003c");
+    }).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
 
     return jsonScript(
         "window.WORTH_IT_SUPABASE_CONFIG = Object.freeze(" + publicConfig + ");"
