@@ -1,4 +1,4 @@
-const SITE_ORIGIN = "https://worth-it-calculator.pages.dev";
+const SITE_ORIGIN = "https://calcainfo.com";
 const ADMIN_EMAIL = "pedjasebez3545@gmail.com";
 
 function responseJson(data, status) {
@@ -78,7 +78,7 @@ export async function onRequestGet(context) {
     try {
         const origin = request.headers.get("Origin") || "";
 
-        if (origin && origin !== SITE_ORIGIN) {
+        if (origin && origin !== SITE_ORIGIN && origin !== new URL(request.url).origin) {
             return responseJson(
                 { error: "Forbidden origin." },
                 403
