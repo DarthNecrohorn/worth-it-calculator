@@ -34,7 +34,11 @@ function serviceHeaders(config, extra) {
 }
 function allowedOrigin(request) {
     const origin = request.headers.get("Origin") || "";
-    const requestOrigin = new URL(request.url).origin;
+    const requestUrl = new URL(request.url);
+    const requestOrigin = requestUrl.origin;
+    const host = requestUrl.hostname.toLowerCase();
+    const allowedHost = host === "calcainfo.com" || host === "www.calcainfo.com" || host === "worth-it-calculator.pages.dev" || host.endsWith(".worth-it-calculator.pages.dev");
+    if (!allowedHost) return "";
     if (!origin) return requestOrigin;
     return origin === SITE_ORIGIN || origin === requestOrigin ? origin : "";
 }
