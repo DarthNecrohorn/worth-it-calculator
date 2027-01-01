@@ -475,7 +475,8 @@ html[data-worth-it-custom-theme] .calc-economy-nav .calc-wip-nav:hover{
         transform:translateX(-10px)!important;
     }
     .nav-inner > .logo{
-        transform:translate(-20px,-4px)!important;
+        transform:translate(-27px,-4px)!important;
+        gap:5px!important;
     }
     .nav-inner > .calc-economy-nav{
         grid-column:1 / 4!important;
