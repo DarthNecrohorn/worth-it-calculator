@@ -50,7 +50,7 @@ test("Web Shop and CALC balance sit beside the logo without replacing the affili
     assert.match(economy, /state\.is_guest \? "CALC Lite" : "CALC"/);
     assert.match(economy, /const guestView = state \? state\.is_guest === true : !signedInAccount/);
     assert.match(economy, /const hideShopForGuest = authResolved && guestView;[\\s\\S]*?shopButton\.hidden = hideShopForGuest/);
-    assert.match(economy, /shopButton\.style\.display = guestView \? "none" : ""/);
+    assert.match(economy, /shopButton\.style\.display = hideShopForGuest \? "none" : ""/);
     assert.match(economy, /signedInAccount \? "CALC" : "CALC Lite"/);
     assert.match(economy, /Your Guest Lite CALC Lite balance is temporarily unavailable/);
     assert.match(economy, /wipButton\.hidden = !showWip/);
@@ -242,14 +242,14 @@ test("transaction reporting is exposed only through the existing owner-verified 
 
 
 test("Guest CALC Lite slot is present from first paint while WIP waits for confirmed account state", () => {
-    assert.doesNotMatch(html.match(/<button[^>]*id="worthItWebShopButton"[^>]*>/)?.[0] || "", /\\shidden(?:\\s|>)/, "Web Shop header slot is present from first paint");
+    assert.doesNotMatch(html.match(/<button[^>]*id="worthItWebShopButton"[^>]*>/)?.[0] || "", /\shidden(?:\s|>)/, "Web Shop header slot is present from first paint");
     const calcButton = html.match(/<button[^>]*id="worthItCalcWalletButton"[^>]*>/)?.[0] || "";
     const wipButton = html.match(/<button[^>]*id="worthItWipWalletButton"[^>]*>/)?.[0] || "";
     assert.doesNotMatch(calcButton, /\shidden(?:\s|>)/, "CALC slot must not disappear during refresh");
     assert.match(wipButton, /\shidden(?:\s|>)/, "WIP must not flash before signed-in auth is resolved");
     assert.match(economy, /button\.hidden = false;[\s\S]*?button\.disabled = !state;[\s\S]*?value\.textContent = "—"/);
     assert.match(economy, /const showWip = state \? !state\.is_guest : Boolean\(authResolved && signedInAccount\)/);
-    assert.match(economy, /shopButton\.hidden = guestView/);
+    assert.match(economy, /shopButton\.hidden = hideShopForGuest/);
     assert.match(economy, /state\.is_guest \? "CALC Lite" : "CALC"/);
     assert.match(shopCss, /\.calc-shop-nav\[hidden\],\.calc-wallet-nav\[hidden\]/);
 });;
