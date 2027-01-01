@@ -771,13 +771,45 @@
             });
             $("webShopHistoryRefresh")?.addEventListener("click",()=>void loadTransactionHistory());
         }
+        // Wait for the shared initial auth resolution before the first wallet
+        // render. A transient empty getSession() result must never classify an
+        // already signed-in account as a guest and hide its header controls.
+        let authRefreshQueued = false;
+        const refreshAfterAuth = () => {
+            if(authRefreshQueued) return;
+            authRefreshQueued = true;
+            Promise.resolve(window.worthItAuthReady)
+                .catch(()=>{})
+                .then(()=>{
+                    authRefreshQueued = false;
+                    authResolved = Boolean(window.worthItAuthStateResolved);
+                    signedInAccount = Boolean(window.worthItCurrentAuthUser);
+                    return refreshWallet();
+                })
+                .catch(()=>{ authRefreshQueued = false; });
+        };
         if(client()?.auth){
-            client().auth.onAuthStateChange(()=>{ void refreshWallet(); });
+            client().auth.onAuthStateChange((event,session)=>{
+                // Supabase emits INITIAL_SESSION during hydration. Let the
+                // app-wide auth initializer finish before deciding guest vs account.
+                if(event === "INITIAL_SESSION" && !window.worthItAuthStateResolved){
+                    refreshAfterAuth();
+                    return;
+                }
+                if(event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || event === "USER_UPDATED"){
+                    authResolved = true;
+                    signedInAccount = Boolean(session?.user);
+                }else if(event === "SIGNED_OUT"){
+                    authResolved = true;
+                    signedInAccount = false;
+                }
+                void refreshWallet();
+            });
         }
-        Promise.resolve(window.worthItAuthReady).catch(()=>{}).then(()=>refreshWallet()).catch(()=>{});
-        window.addEventListener("focus",()=>{ void refreshWallet(); });
-        window.addEventListener("pageshow",()=>{ void refreshWallet(); });
-        document.addEventListener("visibilitychange",()=>{ if(!document.hidden) void refreshWallet(); });
+        refreshAfterAuth();
+        window.addEventListener("focus",()=>{ if(window.worthItAuthStateResolved) void refreshWallet(); });
+        window.addEventListener("pageshow",()=>{ if(window.worthItAuthStateResolved) void refreshWallet(); });
+        document.addEventListener("visibilitychange",()=>{ if(!document.hidden && window.worthItAuthStateResolved) void refreshWallet(); });
     }
 
     if(document.readyState === "loading") document.addEventListener("DOMContentLoaded",init,{once:true});

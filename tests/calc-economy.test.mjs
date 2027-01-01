@@ -343,3 +343,15 @@ test("phone catalogue and Favorites card spacing and desktop attribution use the
     assert.ok(phoneOverrides.includes("margin-top: 0 !important"));
     assert.match(html, /phone-card-spacing=20261214c/);
 });
+
+test("initial wallet refresh waits for shared auth hydration to avoid signed-in header flicker", () => {
+    const start = economy.indexOf("function init()");
+    const end = economy.indexOf('if(document.readyState === "loading")', start);
+    const init = economy.slice(start, end);
+    assert.ok(start >= 0 && end > start);
+    assert.match(init, /Promise\.resolve\(window\.worthItAuthReady\)/);
+    assert.match(init, /authResolved = Boolean\(window\.worthItAuthStateResolved\)/);
+    assert.match(init, /signedInAccount = Boolean\(window\.worthItCurrentAuthUser\)/);
+    assert.match(init, /if\(event === "INITIAL_SESSION" && !window\.worthItAuthStateResolved\)/);
+    assert.match(init, /if\(!document\.hidden && window\.worthItAuthStateResolved\) void refreshWallet\(\)/);
+});
