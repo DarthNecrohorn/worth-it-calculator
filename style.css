@@ -25889,3 +25889,66 @@ body.worth-it-chat-open #signOutNavBtn {
 #calcainfoBrandLogo .logo-nfo {
     transform: translateX(-2px) !important;
 }
+
+
+/* Reference-matched CalcaInfo wordmark: production-style capital I, first-preview glow and fixed brand colors. */
+#calcainfoBrandLogo .logo-wordmark {
+    align-items: baseline !important;
+    filter:
+        drop-shadow(0 1px 2px #080817)
+        drop-shadow(0 0 3px rgba(255,255,255,.48))
+        drop-shadow(0 0 7px rgba(120,220,255,.16)) !important;
+}
+#calcainfoBrandLogo .logo-mark {
+    filter:
+        drop-shadow(0 1px 2px #080817)
+        drop-shadow(0 0 3px rgba(255,255,255,.58))
+        drop-shadow(0 0 7px rgba(120,220,255,.22)) !important;
+}
+#calcainfoBrandLogo .logo-mark-shell {
+    fill: #17152e !important;
+    stroke: #ffffff !important;
+}
+#calcainfoBrandLogo .logo-mark-screen {
+    fill: #26385d !important;
+    stroke: #78dcff !important;
+}
+#calcainfoBrandLogo .logo-mark-display {
+    stroke: #ffffff !important;
+}
+#calcainfoBrandLogo .logo-mark-keys rect {
+    fill: #9475ff !important;
+    stroke: #ffffff !important;
+}
+#calcainfoBrandLogo .logo-mark-keys rect:nth-child(3n) {
+    fill: #62d4f7 !important;
+}
+
+/* A and I are both capitals: match the I to the A cap-height and baseline. */
+#calcainfoBrandLogo svg.logo-i {
+    width: .40em !important;
+    min-width: .40em !important;
+    height: .72em !important;
+    vertical-align: baseline !important;
+    transform: none !important;
+    margin-left: .10em !important;
+    margin-right: .10em !important;
+    overflow: visible !important;
+}
+#calcainfoBrandLogo svg.logo-i .logo-i-base {
+    d: path("M1 0H13V3H12V21H13V24H1V21H2V3H1Z");
+    fill: #ffffff !important;
+}
+#calcainfoBrandLogo svg.logo-i .logo-i-right-fill {
+    d: path("M1 0H13V3H12V21H13V24H1V21H2V3H1Z");
+    fill: #78dcff !important;
+}
+#calcainfoBrandLogo svg.logo-i .logo-i-outline {
+    d: path("M1 0H13V3H12V21H13V24H1V21H2V3H1Z");
+    stroke: #26314c !important;
+}
+#calcainfoBrandLogo .logo-nfo {
+    transform: none !important;
+    color: #78dcff !important;
+    -webkit-text-fill-color: #78dcff !important;
+}
