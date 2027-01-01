@@ -1,3 +1,4 @@
+import { LEGAL_ROUTES } from "./legal-routes.mjs";
 export const SITE_NAME = "CalcaInfo";
 
 export const HOME_ROUTE = Object.freeze({"path":"/","canonicalPath":"/","title":"CalcaInfo: Calculators, AI & Information","description":"CalcaInfo brings together smart calculators, AI-powered insights, practical online tools and useful information for better everyday decisions."});
@@ -1300,6 +1301,7 @@ const ROUTES = new Map([
  [COMMUNITY_ROUTE.path, COMMUNITY_ROUTE],
  [WEB_SHOP_ROUTE.path, WEB_SHOP_ROUTE],
  [BASIC_CALCULATOR_ROUTE.path, BASIC_CALCULATOR_ROUTE],
+ ...LEGAL_ROUTES.map(route=>[route.path,route]),
  ...TOOL_ROUTES.map(route=>[route.path,route]),
  ...CALCULATOR_ROUTES.map(route=>[route.path,route])
 ]);
@@ -1337,6 +1339,7 @@ export function getSeoRoute(pathname) {
 export function getSitemapRoutes() {
  return [
   HOME_ROUTE, COMMUNITY_ROUTE, WEB_SHOP_ROUTE, BASIC_CALCULATOR_ROUTE,
+  ...LEGAL_ROUTES,
   ...TOOL_ROUTES.filter(route=>route.indexable!==false),
   ...CALCULATOR_ROUTES.filter(route=>route.indexable===true)
  ];
