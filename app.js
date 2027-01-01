@@ -3445,15 +3445,19 @@ const WORTH_IT_LEGAL_DOCUMENTS = {
             <h3>5. How Information Is Used</h3>
             <p>Information may be used to provide and secure the service, authenticate accounts, respond to feedback, investigate bugs and abuse, enforce the Terms and Community Rules, maintain the website, and improve reliability and functionality.</p>
             <h3>6. Service Providers</h3>
-            <p>CalcaInfo uses third-party infrastructure and service providers, including Supabase for authentication and related account services and Cloudflare for hosting, delivery, and security, as well as providers required for particular site features.</p>
+            <p>CalcaInfo uses third-party infrastructure and service providers, including Supabase for authentication and related account services and Cloudflare for hosting, delivery, and security. If advertising is enabled, Google and its advertising partners may also process information as described in this Privacy Policy and their own privacy disclosures.</p>
             <p>When you choose to upload or change a profile picture or profile banner, still images and server-generated contact sheets representing every GIF animation frame are sent to Google Gemini for automated safety screening before publication. Approved files are stored in Supabase Storage and can be viewed by anyone who visits that public profile. Do not upload private or sensitive images. Automated safety checks can make mistakes and are not a guarantee that every harmful image will be detected.</p>
             <h3>7. Affiliate and Merchant Links</h3>
             <p>When you leave CalcaInfo through a merchant or affiliate link, the third party may collect information under its own privacy policy and may use cookies or similar technologies.</p>
-            <h3>8. Data Sharing</h3>
-            <p>Information may be disclosed when reasonably necessary to operate the service, protect users, comply with legal obligations, investigate abuse, or work with service providers processing information on our behalf. CalcaInfo is not currently designed as an advertising-profile or data-broker service.</p>
-            <h3>9. Retention and Your Rights</h3>
+            <h3>8. Advertising and Google AdSense</h3>
+            <p>If advertising is enabled on CalcaInfo, we may use Google AdSense to display advertisements in designated areas of the website. Advertising may be personalized or non-personalized depending on your location, applicable requirements, available settings, and your consent choices.</p>
+            <p>Google and its advertising partners may use cookies, web beacons, IP addresses, device or browser identifiers, and similar technologies to deliver, measure, limit, and protect advertising, including to detect invalid activity and prevent fraud. These technologies may allow information about visits to this and other websites to be used for advertising purposes.</p>
+            <p>Where required, CalcaInfo will use Google-certified consent messaging or another legally appropriate consent mechanism to explain relevant choices and obtain or record consent before enabling consent-dependent advertising processing. You can review Google’s explanation of <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">how Google uses information from sites or apps that use its services</a> and manage Google ad personalization through <a href="https://adssettings.google.com/" target="_blank" rel="noopener noreferrer">Google Ads Settings</a>.</p>
+            <h3>9. Data Sharing</h3>
+            <p>Information may be disclosed when reasonably necessary to operate the service, protect users, comply with legal obligations, investigate abuse, or work with service providers processing information on our behalf. If Google AdSense is enabled, Google and its advertising partners may collect, receive, or use information from this website to provide, measure, and protect advertising, subject to applicable settings, consent choices, and their own policies. CalcaInfo does not sell personal information as a data-broker service.</p>
+            <h3>10. Retention and Your Rights</h3>
             <p>Information may be retained as reasonably necessary for the relevant feature, security, account records, disputes, abuse investigations, legal obligations, and operation of the service. Depending on applicable law, you may have rights to access, correct, delete, restrict, object to, or otherwise control personal information.</p>
-            <h3>10. Changes</h3>
+            <h3>11. Changes</h3>
             <p>This Privacy Policy may be updated as CalcaInfo evolves or legal requirements change.</p>
             <p class="legal-final-note"><strong>For privacy-related requests, please use the contact or feedback channel made available on CalcaInfo.</strong></p>
         `
@@ -3462,16 +3466,19 @@ const WORTH_IT_LEGAL_DOCUMENTS = {
         title: "Cookie & Storage Policy",
         content: `
             <h3>1. Current Approach</h3>
-            <p>CalcaInfo currently does not intentionally operate an advertising or analytics cookie system. We are not adding a generic “Accept all cookies” banner merely for necessary functionality.</p>
+            <p>CalcaInfo uses browser storage for essential website functions. Advertising technologies are not enabled merely by publishing this policy. If and when advertising is enabled, the technologies and choices described below will apply, subject to the consent and privacy requirements relevant to your location.</p>
             <h3>2. Browser Storage</h3>
             <p>CalcaInfo uses local browser storage for legitimate service functions including theme and UI scale preferences, language or translation state, caching certain information, and maintaining the Supabase authentication session.</p>
             <h3>3. Security and Third-Party Technologies</h3>
             <p>Cloudflare Turnstile is used for anti-bot protection where configured. Third-party infrastructure or security services may use cookies, local storage, or other technical signals required to provide their services.</p>
-            <h3>4. Affiliate Links</h3>
+            <h3>4. Advertising Cookies and Similar Technologies</h3>
+            <p>If Google AdSense or another advertising service is enabled, Google and its advertising partners may use cookies, web beacons, IP addresses, browser or device identifiers, and similar technologies to show, measure, and protect advertisements, including personalized or non-personalized ads. These technologies may read or store information on your browser or device, subject to applicable law and your privacy choices.</p>
+            <p>Where required, an appropriate consent message will let you review and manage advertising-related choices. You can also review <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">Google’s explanation of data use on partner sites</a> and <a href="https://adssettings.google.com/" target="_blank" rel="noopener noreferrer">Google Ads Settings</a>. The available controls may depend on your location and the services enabled.</p>
+            <h3>5. Affiliate Links</h3>
             <p>After you leave CalcaInfo through an affiliate or merchant link, the destination website or affiliate network may use cookies or similar technologies according to its own policies.</p>
-            <h3>5. Clearing Storage</h3>
+            <h3>6. Clearing Storage</h3>
             <p>You can clear cookies and browser storage through your browser controls. This may sign you out, remove preferences, or clear cached state.</p>
-            <h3>6. Future Changes</h3>
+            <h3>7. Future Changes</h3>
             <p>If CalcaInfo later introduces non-essential analytics, advertising, behavioral tracking, or another technology that requires consent, the consent experience and this policy will be updated.</p>
         `
     },
