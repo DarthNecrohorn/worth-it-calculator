@@ -86,10 +86,9 @@
         const guestView = state ? state.is_guest === true : !signedInAccount;
 
         // Guests have a separate CALC Lite allowance, but no Web Shop access.
-        // Hide the shop entry entirely instead of showing a CALC shop beside
-        // the guest balance; the balance control can offer account creation.
+        // Keep the shop hidden until auth confirms a signed-in account, avoiding a guest refresh flash.
         if(shopButton){
-            const hideShopForGuest = authResolved && guestView;
+            const hideShopForGuest = !authResolved || guestView;
             shopButton.hidden = hideShopForGuest;
             shopButton.style.display = hideShopForGuest ? "none" : "";
             shopButton.setAttribute("aria-hidden",String(guestView));
@@ -105,7 +104,7 @@
             button.onclick = !state
                 ? () => {}
                 : guestView
-                    ? () => window.WorthItGuestLite?.showAccountPrompt?.()
+                    ? () => { if(typeof window.showToast === "function") window.showToast("Guest CALC Lite is available without signing in. Create an account only if you want a personal wallet."); }
                     : () => {
                         const balance = state.is_owner ? "Your owner CALC access is unlimited." :
                             "You currently have " + formatCalcBalance(state.balance || 0) + " CALC. CALC is used for supported calculators and successful AI replies.";
