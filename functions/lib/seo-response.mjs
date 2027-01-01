@@ -57,6 +57,11 @@ function replacePriorCanonicalOrigin(html, canonicalOrigin) {
 
 function renderSeoRouteContent(route) {
     if (!route || !route.pageType || route.indexable !== true) return "";
+    if (route.pageType === "legal" && typeof route.legalContent === "string") {
+        return '<main id="seoRouteContent" class="seo-route-intro seo-legal-page" aria-labelledby="seoRouteHeading">' +
+            '<article class="seo-route-intro-card"><p class="seo-route-intro-eyebrow">CALCAINFO · POLICIES</p><h1 id="seoRouteHeading">' +
+            escapeHtml(route.heading || route.title) + '</h1><div class="seo-legal-content">' + route.legalContent + '</div></article></main>';
+    }
     const heading = route.heading || route.title;
     const eyebrow = route.pageType === "tool"
         ? "CALCAINFO · PRACTICAL TOOL"

@@ -20,7 +20,7 @@ import { createRobotsResponse, createSitemapResponse } from "../functions/lib/se
 test("SEO route manifest contains all public tools and built-in calculators exactly once", () => {
     assert.equal(TOOL_ROUTES.length, 30);
     assert.equal(CALCULATOR_ROUTES.length, 50);
-    assert.equal(getSitemapRoutes().length, 56);
+    assert.equal(getSitemapRoutes().length, 62);
 
     const paths = getSitemapRoutes().map((route) => route.path);
     assert.equal(new Set(paths).size, paths.length);
@@ -28,6 +28,39 @@ test("SEO route manifest contains all public tools and built-in calculators exac
     assert.equal(getSeoRoute("/community"), COMMUNITY_ROUTE);
     assert.equal(getSeoRoute("/web-shop"), WEB_SHOP_ROUTE);
     assert.equal(getSeoRoute("/calculators/basic-calculator"), BASIC_CALCULATOR_ROUTE);
+});
+
+
+test("all six legal pages are registered as indexable server-rendered SEO routes", () => {
+    const legalPaths = [
+        ["/terms-of-use", "Terms of Use", "Acceptance"],
+        ["/community-rules", "Community Rules", "Respect Everyone"],
+        ["/privacy-policy", "Privacy Policy", "What We Collect"],
+        ["/cookie-storage-policy", "Cookie & Storage Policy", "Current Approach"],
+        ["/affiliate-disclosure", "Affiliate Disclosure", "Affiliate Relationships"],
+        ["/disclaimer", "Disclaimer", "General Information Only"]
+    ];
+    const legalRoutes = getSitemapRoutes().filter((route) => route.pageType === "legal");
+    assert.equal(legalRoutes.length, 6);
+    for (const [path, heading, marker] of legalPaths) {
+        const route = getSeoRoute(path);
+        assert.ok(route, path + " should resolve directly");
+        assert.equal(route.pageType, "legal");
+        assert.equal(route.indexable, true);
+        assert.equal(route.heading, heading);
+        assert.ok(route.title.endsWith("| CalcaInfo"));
+        assert.ok(route.description.length >= 50);
+        assert.ok(route.legalContent.includes(marker), path + " should contain its legal body");
+        assert.equal(legalRoutes.filter((item) => item.path === path).length, 1);
+        const html = `<html><head></head><body><main id="app"><section id="homePage"><h1>Home</h1></section></main></body></html>`;
+        const output = applySeoMetadata(html, route, new Request("https://calcainfo.com" + path));
+        assert.ok(output.includes("<title>" + route.title.replace(/&/g, "&amp;") + "</title>"), path + " should have a unique server title");
+        assert.ok(output.includes('name="description" content="' + route.description + '"'), path + " should have a server description");
+        assert.ok(output.includes('rel="canonical" href="https://calcainfo.com' + path + '"'), path + " should have a canonical URL");
+        assert.ok(output.includes('name="robots" content="index,follow,max-image-preview:large"'), path + " should be indexable");
+        assert.ok(output.includes('id="seoRouteContent"') && output.includes(route.legalContent), path + " should include the full legal body in the initial HTML");
+        assert.ok(output.includes('id="homePage" style="display:none;"'), path + " should hide the SPA home view on the legal route");
+    }
 });
 
 test("Community legal footer links resolve to the existing in-app legal documents", () => {
@@ -293,7 +326,7 @@ test("generated sitemap contains all public canonical routes on the configured o
     assert.equal(response.status, 200);
     assert.match(response.headers.get("content-type"), /application\/xml/);
     assert.match(response.headers.get("X-Robots-Tag"), /noindex, nofollow, noarchive/);
-    assert.equal(urlCount, 56);
+    assert.equal(urlCount, 62);
     assert.match(xml, /https:\/\/future-domain\.example\//);
     assert.match(xml, /https:\/\/future-domain\.example\/tools\/qr-code-generator/);
     assert.match(xml, /https:\/\/future-domain\.example\/tools\/percentage-discount-calculator/);

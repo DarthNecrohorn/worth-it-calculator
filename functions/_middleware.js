@@ -1,3 +1,6 @@
+import { getSeoRoute } from "../seo-routes.mjs";
+import { serveSeoPage } from "./lib/seo-response.mjs";
+
 const LEGACY_PRODUCTION_HOST = "worth-it-calculator.pages.dev";
 const CANONICAL_ORIGIN = "https://calcainfo.com";
 const REDIRECT_FLAG = "CALCAINFO_CANONICAL_HOST_REDIRECT";
@@ -25,6 +28,10 @@ export async function onRequest(context) {
         url.hostname.toLowerCase() !== LEGACY_PRODUCTION_HOST ||
         !["GET", "HEAD"].includes(request.method.toUpperCase())
     ) {
+        const seoRoute = getSeoRoute(url.pathname);
+        if (seoRoute?.pageType === "legal") {
+            return serveSeoPage(context);
+        }
         return context.next();
     }
 
