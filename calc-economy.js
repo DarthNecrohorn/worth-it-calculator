@@ -89,8 +89,9 @@
         // Hide the shop entry entirely instead of showing a CALC shop beside
         // the guest balance; the balance control can offer account creation.
         if(shopButton){
-            shopButton.hidden = guestView;
-            shopButton.style.display = guestView ? "none" : "";
+            const hideShopForGuest = authResolved && guestView;
+            shopButton.hidden = hideShopForGuest;
+            shopButton.style.display = hideShopForGuest ? "none" : "";
             shopButton.setAttribute("aria-hidden",String(guestView));
         }
         if(button){
@@ -114,7 +115,7 @@
 
         if(wipButton){
             // Never expose signed-in WIP until authentication has resolved.
-            const showWip = Boolean(state && !state.is_guest);
+            const showWip = state ? !state.is_guest : Boolean(authResolved && signedInAccount);
             wipButton.hidden = !showWip;
             wipButton.style.display = showWip ? "" : "none";
             wipButton.setAttribute("aria-hidden",String(!showWip));
