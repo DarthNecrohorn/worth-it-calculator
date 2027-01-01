@@ -54,7 +54,7 @@ test("all six legal pages are registered as indexable server-rendered SEO routes
         assert.equal(legalRoutes.filter((item) => item.path === path).length, 1);
         const html = `<html><head></head><body><main id="app"><section id="homePage"><h1>Home</h1></section></main></body></html>`;
         const output = applySeoMetadata(html, route, new Request("https://calcainfo.com" + path));
-        assert.ok(output.includes("<title>" + route.title + "</title>"), path + " should have a unique server title");
+        assert.ok(output.includes("<title>" + route.title.replace(/&/g, "&amp;") + "</title>"), path + " should have a unique server title");
         assert.ok(output.includes('name="description" content="' + route.description + '"'), path + " should have a server description");
         assert.ok(output.includes('rel="canonical" href="https://calcainfo.com' + path + '"'), path + " should have a canonical URL");
         assert.ok(output.includes('name="robots" content="index,follow,max-image-preview:large"'), path + " should be indexable");
