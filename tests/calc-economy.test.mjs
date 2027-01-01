@@ -49,7 +49,7 @@ test("Web Shop and CALC balance sit beside the logo without replacing the affili
     assert.match(html, /Every signed-in account earns 1 WIP per UTC day/);
     assert.match(economy, /state\.is_guest \? "CALC Lite" : "CALC"/);
     assert.match(economy, /const guestView = state \? state\.is_guest === true : !signedInAccount/);
-    assert.match(economy, /const hideShopForGuest = authResolved && guestView;[\\s\\S]*?shopButton\.hidden = hideShopForGuest/);
+    assert.match(economy, /const hideShopForGuest = !authResolved || guestView;[\s\S]*?shopButton\.hidden = hideShopForGuest/);
     assert.match(economy, /shopButton\.style\.display = hideShopForGuest \? "none" : ""/);
     assert.match(economy, /signedInAccount \? "CALC" : "CALC Lite"/);
     assert.match(economy, /Your Guest Lite CALC Lite balance is temporarily unavailable/);
@@ -242,7 +242,7 @@ test("transaction reporting is exposed only through the existing owner-verified 
 
 
 test("Guest CALC Lite slot is present from first paint while WIP waits for confirmed account state", () => {
-    assert.doesNotMatch(html.match(/<button[^>]*id="worthItWebShopButton"[^>]*>/)?.[0] || "", /\shidden(?:\s|>)/, "Web Shop header slot is present from first paint");
+    assert.match(html.match(/<button[^>]*id="worthItWebShopButton"[^>]*>/)?.[0] || "", /\shidden(?:\s|>)/, "Web Shop starts hidden until a signed-in account is confirmed");
     const calcButton = html.match(/<button[^>]*id="worthItCalcWalletButton"[^>]*>/)?.[0] || "";
     const wipButton = html.match(/<button[^>]*id="worthItWipWalletButton"[^>]*>/)?.[0] || "";
     assert.doesNotMatch(calcButton, /\shidden(?:\s|>)/, "CALC slot must not disappear during refresh");
@@ -298,7 +298,7 @@ test("Basic calculator toolbar has no broken Favourites toggle and keeps normal 
 test("mobile economy header keeps all three wallet buttons visible without shifting other header actions", () => {
     const mobileOffsets = shopCss.slice(shopCss.lastIndexOf("/* Mobile-only positioning for the requested controls."));
     assert.match(mobileOffsets, /@media\(max-width:560px\)/);
-    assert.match(mobileOffsets, /\\.nav-inner\\s*>\\s*\\.logo\\s*\\{[^}]*transform:\\s*translate\\(-30px,-4px\\)!important/);
+    assert.match(mobileOffsets, /\.nav-inner\s*>\s*\.logo\s*\{[^}]*transform:\s*translate\(-27px,-4px\)!important/);
     assert.match(mobileOffsets, /\.nav-inner\s*>\s*\.calc-economy-nav\s*\{[^}]*grid-column:\s*1\s*\/\s*4!important/);
     assert.match(mobileOffsets, /\.nav-inner\s*>\s*\.calc-economy-nav\s*\{[^}]*grid-row:\s*2!important/);
     assert.match(mobileOffsets, /\.nav-inner\s*>\s*\.calc-economy-nav\s*\{[^}]*width:\s*max-content!important/);
