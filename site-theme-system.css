@@ -2820,3 +2820,23 @@ html[data-worth-it-custom-theme] #calcainfoBrandLogo .logo-nfo {
 html[data-worth-it-custom-theme] #calcainfoBrandLogo svg.logo-i .logo-i-base { fill:#ffffff !important; stroke:none !important; }
 html[data-worth-it-custom-theme] #calcainfoBrandLogo svg.logo-i .logo-i-right-fill { fill:#78dcff !important; stroke:none !important; }
 html[data-worth-it-custom-theme] #calcainfoBrandLogo svg.logo-i .logo-i-outline { fill:none !important; stroke:#26314c !important; }
+
+
+/* Final wordmark proportions: I matches A's cap-height, has a heavier stem,
+   and sits optically centered with equal breathing room on both sides. */
+#calcainfoBrandLogo .logo-wordmark { display:inline-flex !important; align-items:baseline !important; }
+#calcainfoBrandLogo svg.logo-i {
+  display:inline-block !important;
+  width:.60em !important;
+  min-width:.60em !important;
+  height:.91em !important;
+  flex:0 0 .60em !important;
+  vertical-align:-.08em !important;
+  margin-left:.12em !important;
+  margin-right:.12em !important;
+  padding:0 !important;
+  border:0 !important;
+  background:transparent !important;
+  box-shadow:none !important;
+  overflow:visible !important;
+}
