@@ -2705,3 +2705,140 @@ html[data-worth-it-custom-theme] body svg [data-wt-auto-contrast-stroke="preserv
     stroke: var(--wt-auto-contrast-original-stroke) !important;
 }
 
+
+
+/* CalcaInfo brand colors are fixed in style.css; Custom Theme contrast must not recolor the logo. */
+html[data-worth-it-custom-theme] .nav-top-row .nav-actions > #worthItUserSearchBtn {
+    color: var(--worth-it-header-foreground,var(--text)) !important;
+    border-color: color-mix(in srgb,var(--worth-it-header-foreground,var(--text)) 42%,var(--border)) !important;
+    background: color-mix(in srgb,var(--worth-it-header-foreground,var(--text)) 10%,var(--card-solid)) !important;
+}
+html[data-worth-it-custom-theme] .nav-top-row .nav-actions > #worthItUserSearchBtn:hover {
+    border-color: var(--primary) !important;
+    background: color-mix(in srgb,var(--primary) 20%,var(--card-solid)) !important;
+}
+
+
+/* Final brand lock: the wordmark uses one single I glyph with a split fill.
+   It must never inherit or receive Custom Theme contrast colours. */
+#calcainfoBrandLogo,
+#calcainfoBrandLogo .logo-wordmark,
+#calcainfoBrandLogo .logo-calc,
+#calcainfoBrandLogo .logo-a,
+#calcainfoBrandLogo .logo-i,
+#calcainfoBrandLogo .logo-nfo {
+    opacity: 1 !important;
+    text-shadow: 0 1px 2px #10101b, 0 0 1px #ffffff !important;
+    -webkit-text-fill-color: initial;
+}
+#calcainfoBrandLogo .logo-calc {
+    color: #a58aff !important;
+    -webkit-text-fill-color: #a58aff !important;
+}
+#calcainfoBrandLogo .logo-a {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}
+#calcainfoBrandLogo .logo-i {
+    color: #ffffff !important;
+    background: linear-gradient(90deg, #ffffff 0 50%, #78dcff 50% 100%) !important;
+    background-clip: text !important;
+    -webkit-background-clip: text !important;
+    -webkit-text-fill-color: transparent !important;
+    -webkit-text-stroke: .45px #26314c !important;
+    paint-order: stroke fill;
+}
+#calcainfoBrandLogo .logo-nfo {
+    color: #78dcff !important;
+    -webkit-text-fill-color: #78dcff !important;
+}
+#calcainfoBrandLogo .logo-mark-shell {
+    fill: #17152e !important; stroke: #ffffff !important;
+}
+#calcainfoBrandLogo .logo-mark-screen {
+    fill: #26385d !important; stroke: #78dcff !important;
+}
+#calcainfoBrandLogo .logo-mark-display {
+    fill: none !important; stroke: #ffffff !important;
+}
+#calcainfoBrandLogo .logo-mark-keys rect {
+    fill: #9475ff !important; stroke: #ffffff !important;
+}
+#calcainfoBrandLogo .logo-mark-keys rect:nth-child(3n) {
+    fill: #62d4f7 !important;
+}
+#calcainfoBrandLogo .logo-mark,
+#calcainfoBrandLogo .logo-wordmark {
+    filter: drop-shadow(0 1px 2px #080817) drop-shadow(0 0 1.25px #ffffff) !important;
+}
+
+
+/* Highest-priority logo rendering: letters remain glyphs, never colored tiles. */
+html[data-worth-it-custom-theme] #calcainfoBrandLogo .logo-calc,
+html[data-worth-it-custom-theme] #calcainfoBrandLogo .logo-a,
+html[data-worth-it-custom-theme] #calcainfoBrandLogo .logo-i,
+html[data-worth-it-custom-theme] #calcainfoBrandLogo .logo-nfo {
+    display: inline-block !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background-color: transparent !important;
+}
+html[data-worth-it-custom-theme] #calcainfoBrandLogo .logo-i {
+  display:inline-block !important;
+  width:.48em !important;
+  min-width:.48em !important;
+  height:.91em !important;
+  vertical-align:-.08em !important;
+  overflow:visible !important;
+  padding:0 !important;
+  margin:0 !important;
+  border:0 !important;
+  border-radius:0 !important;
+  background:none !important;
+  background-image:none !important;
+  background-clip:border-box !important;
+  box-shadow:none !important;
+  color:inherit !important;
+  fill:initial !important;
+  -webkit-text-fill-color:initial !important;
+  -webkit-text-stroke:0 !important;
+  filter:drop-shadow(0 1px 1px #26314c) !important;
+}
+html[data-worth-it-custom-theme] #calcainfoBrandLogo .logo-a {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}
+html[data-worth-it-custom-theme] #calcainfoBrandLogo .logo-nfo {
+    color: #78dcff !important;
+    -webkit-text-fill-color: #78dcff !important;
+}
+
+
+html[data-worth-it-custom-theme] #calcainfoBrandLogo svg.logo-i .logo-i-base { fill:#ffffff !important; stroke:none !important; }
+html[data-worth-it-custom-theme] #calcainfoBrandLogo svg.logo-i .logo-i-right-fill { fill:#78dcff !important; stroke:none !important; }
+html[data-worth-it-custom-theme] #calcainfoBrandLogo svg.logo-i .logo-i-outline { fill:none !important; stroke:#26314c !important; }
+
+
+/* Final wordmark alignment: the split I shares A's baseline and cap-height,
+   uses a broad stem, and sits tightly but clearly between A and nfo. */
+#calcainfoBrandLogo .logo-wordmark { display:inline-flex !important; align-items:baseline !important; }
+#calcainfoBrandLogo svg.logo-i {
+  display:inline-block !important;
+  width:.68em !important;
+  min-width:.68em !important;
+  height:.82em !important;
+  flex:0 0 .68em !important;
+  vertical-align:baseline !important;
+  position:relative !important;
+  top:.015em !important;
+  margin-left:-.015em !important;
+  margin-right:-.065em !important;
+  padding:0 !important;
+  border:0 !important;
+  background:transparent !important;
+  box-shadow:none !important;
+  overflow:visible !important;
+}

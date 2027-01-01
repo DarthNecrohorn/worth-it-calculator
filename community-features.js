@@ -487,6 +487,11 @@ function scanThemeContrastSubtree(root){
  // Applying a parent correction during collection would alter inherited text/currentColor
  // on descendants and SVG paths later in this same scan.
  for(const element of elements){
+  // Fixed brand palette: never run Custom Theme contrast corrections on the logo subtree.
+  if(element.closest?.("a.logo")){
+   ["data-wt-auto-contrast","data-wt-auto-contrast-before","data-wt-auto-contrast-after","data-wt-auto-contrast-placeholder","data-wt-auto-contrast-fill","data-wt-auto-contrast-stroke"].forEach(attribute=>clearThemeContrastMarker(element,attribute));
+   continue;
+  }
   const tag=String(element.tagName||"").toUpperCase();
   if(["SCRIPT","STYLE","NOSCRIPT","TEMPLATE"].includes(tag))continue;
   let visibilityStyle;
@@ -534,6 +539,10 @@ function scanThemeContrastSubtree(root){
  const shapes=root.matches?.("svg path,svg circle,svg rect,svg line,svg polyline,svg polygon,svg ellipse")?[root]:[];
  if(root.querySelectorAll)shapes.push(...root.querySelectorAll("svg path,svg circle,svg rect,svg line,svg polyline,svg polygon,svg ellipse"));
  for(const shape of shapes){
+  if(shape.closest?.("a.logo")){
+   ["data-wt-auto-contrast-fill","data-wt-auto-contrast-stroke"].forEach(attribute=>clearThemeContrastMarker(shape,attribute));
+   continue;
+  }
   let style;
   try{style=window.getComputedStyle(shape);}catch(_){continue;}
   const visible=style&&style.display!=="none"&&style.visibility!=="hidden"&&!shape.closest?.("[hidden],[aria-hidden='true']");

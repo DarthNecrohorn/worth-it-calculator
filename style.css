@@ -25670,3 +25670,285 @@ body.worth-it-chat-open #signOutNavBtn {
 .nav-home-button{z-index:39999!important}
 .auth-modal-overlay.open{z-index:2147483647!important}
 .worth-it-user-search-overlay:not([hidden]){z-index:60000!important}
+
+
+/* CalcaInfo brand identity: fixed colors, independent from every site theme. */
+.logo { gap:9px; color:#fff !important; text-decoration:none; white-space:nowrap; min-width:0; isolation:isolate; }
+.logo-mark { width:38px; height:38px; flex:0 0 38px; display:block; overflow:visible; border-radius:0; background:none; box-shadow:none; filter:drop-shadow(0 1px 2px #080817) drop-shadow(0 0 1.25px #fff) !important; }
+.logo-mark-shell { fill:#17152e !important; stroke:#fff !important; stroke-width:2 !important; }
+.logo-mark-screen { fill:#26385d !important; stroke:#78dcff !important; stroke-width:1.6 !important; }
+.logo-mark-display { fill:none !important; stroke:#fff !important; stroke-width:1.8 !important; stroke-linecap:round; }
+.logo-mark-keys rect { fill:#9475ff !important; stroke:#fff !important; stroke-width:.75 !important; }
+.logo-mark-keys rect:nth-child(3n) { fill:#62d4f7 !important; }
+.logo-wordmark { display:inline-flex; align-items:baseline; font-size:20px; line-height:1; font-weight:850; letter-spacing:-.8px; filter:drop-shadow(0 1px 2px #080817) drop-shadow(0 0 1px #fff) !important; }
+.logo-calc { color:#a58aff !important; -webkit-text-stroke:.55px #21183e; paint-order:stroke fill; }
+.logo-a { color:#fff !important; -webkit-text-stroke:.55px #21183e; paint-order:stroke fill; }
+.logo-i { position:relative; display:inline-block; width:.31em; height:.91em; vertical-align:-.04em; overflow:hidden; }
+.logo-i-left,.logo-i-right { position:absolute; inset:0 auto 0 0; width:50%; background:#fff !important; }
+.logo-i-right { left:50%; background:#78dcff !important; }
+.logo-nfo { color:#78dcff !important; -webkit-text-stroke:.45px #183247; paint-order:stroke fill; }
+@media(max-width:560px) {
+ .logo { gap:7px; }
+ .logo-mark { width:34px; height:34px; flex-basis:34px; }
+ .logo-wordmark { font-size:17px; letter-spacing:-.65px; }
+}
+
+
+/* CalcaInfo header refinement: larger people-search target and collision-safe rows. */
+.nav-top-row .nav-actions > #worthItUserSearchBtn {
+    width: 44px !important;
+    min-width: 44px !important;
+    max-width: 44px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    max-height: 44px !important;
+    flex: 0 0 44px !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 !important;
+    border: 2px solid var(--border) !important;
+    border-radius: 13px !important;
+    background: var(--surface-soft) !important;
+    color: var(--text) !important;
+    box-sizing: border-box !important;
+}
+.nav-top-row .nav-actions > #worthItUserSearchBtn svg {
+    display: block !important;
+    width: 25px !important;
+    height: 25px !important;
+    stroke: currentColor;
+    stroke-width: 2.2;
+}
+.nav-top-row .nav-actions > #worthItUserSearchBtn:hover {
+    border-color: var(--primary) !important;
+    background: color-mix(in srgb,var(--primary) 13%,var(--card-solid)) !important;
+}
+.nav-top-row .nav-actions > #worthItUserSearchBtn[hidden],
+.nav-top-row .nav-actions > #aiChatNavBtn[hidden] {
+    display: none !important;
+}
+.nav-secondary-row {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 8px !important;
+    flex-wrap: nowrap !important;
+    min-width: 0 !important;
+}
+.nav-secondary-row > #adminPanelMobileButton {
+    order: 1 !important;
+}
+.nav-secondary-row > #signOutNavBtn {
+    order: 2 !important;
+}
+.nav-secondary-row > .settings-btn {
+    order: 3 !important;
+}
+.nav-secondary-row > #adminPanelMobileButton:not(.is-admin-visible) {
+    display: none !important;
+}
+.nav-secondary-row > #adminPanelMobileButton.is-admin-visible {
+    display: inline-flex !important;
+    visibility: visible !important;
+    position: static !important;
+    top: auto !important;
+    transform: none !important;
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: 40px !important;
+    min-height: 36px !important;
+    padding: 7px 10px !important;
+}
+@media (max-width:700px) {
+    .nav-secondary-row {
+        gap: 7px !important;
+        width: max-content !important;
+        max-width: calc(100vw - 16px) !important;
+        margin-left: auto !important;
+        overflow: visible !important;
+    }
+    .nav-secondary-row > #adminPanelMobileButton.is-admin-visible {
+        width: 36px !important;
+        min-width: 36px !important;
+        max-width: 36px !important;
+        height: 36px !important;
+        min-height: 36px !important;
+        max-height: 36px !important;
+        padding: 4px !important;
+        flex: 0 0 36px !important;
+        font-size: 17px !important;
+    }
+    .nav-secondary-row > #adminPanelMobileButton.is-admin-visible span {
+        display: none !important;
+    }
+    .nav-secondary-row > #signOutNavBtn {
+        width: auto !important;
+        min-width: 88px !important;
+        max-width: none !important;
+        flex: 0 0 auto !important;
+        white-space: nowrap !important;
+    }
+    .nav-secondary-row > .settings-btn {
+        width: 36px !important;
+        min-width: 36px !important;
+        max-width: 36px !important;
+        flex: 0 0 36px !important;
+    }
+    .nav-top-row .nav-actions > #worthItUserSearchBtn {
+        width: 42px !important;
+        min-width: 42px !important;
+        max-width: 42px !important;
+        height: 42px !important;
+        min-height: 42px !important;
+        max-height: 42px !important;
+        flex-basis: 42px !important;
+    }
+    .nav-top-row .nav-actions > #worthItUserSearchBtn svg {
+        width: 24px !important;
+        height: 24px !important;
+    }
+}
+@media (max-width:380px) {
+    .nav-top-row .nav-actions { gap: 3px !important; }
+    .nav-top-row .nav-actions > #worthItUserSearchBtn {
+        width: 38px !important;
+        min-width: 38px !important;
+        max-width: 38px !important;
+        height: 38px !important;
+        min-height: 38px !important;
+        max-height: 38px !important;
+        flex-basis: 38px !important;
+    }
+    .nav-top-row .nav-actions > #worthItUserSearchBtn svg {
+        width: 22px !important;
+        height: 22px !important;
+    }
+}
+
+
+/* CalcaInfo brand lock. No theme-specific backgrounds on individual letters. */
+#calcainfoBrandLogo,
+#calcainfoBrandLogo .logo-wordmark,
+#calcainfoBrandLogo .logo-calc,
+#calcainfoBrandLogo .logo-a,
+#calcainfoBrandLogo .logo-i,
+#calcainfoBrandLogo .logo-nfo {
+    background: transparent !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+    opacity: 1 !important;
+}
+#calcainfoBrandLogo .logo-calc {
+    color: #a58aff !important;
+    -webkit-text-fill-color: #a58aff !important;
+    -webkit-text-stroke: .55px #21183e !important;
+}
+#calcainfoBrandLogo .logo-a {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+    -webkit-text-stroke: .55px #21183e !important;
+}
+#calcainfoBrandLogo .logo-i {
+  display:inline-block !important;
+  width:.31em !important;
+  min-width:.31em !important;
+  height:.91em !important;
+  vertical-align:-.08em !important;
+  overflow:visible !important;
+  padding:0 !important;
+  margin:0 !important;
+  border:0 !important;
+  border-radius:0 !important;
+  background:none !important;
+  background-image:none !important;
+  background-clip:border-box !important;
+  box-shadow:none !important;
+  color:inherit !important;
+  fill:initial !important;
+  -webkit-text-fill-color:initial !important;
+  -webkit-text-stroke:0 !important;
+  filter:drop-shadow(0 1px 1px #26314c) !important;
+}
+#calcainfoBrandLogo .logo-nfo {
+    color: #78dcff !important;
+    -webkit-text-fill-color: #78dcff !important;
+    -webkit-text-stroke: .45px #183247 !important;
+}
+
+
+#calcainfoBrandLogo svg.logo-i .logo-i-base { fill:#ffffff !important; stroke:none !important; }
+#calcainfoBrandLogo svg.logo-i .logo-i-right-fill { fill:#78dcff !important; stroke:none !important; }
+#calcainfoBrandLogo svg.logo-i .logo-i-outline { fill:none !important; stroke:#26314c !important; }
+
+
+/* Final CalcaInfo wordmark micro-alignment: preserve the SVG split-I geometry. */
+#calcainfoBrandLogo svg.logo-i {
+    transform: translate(-1px, 1px) !important;
+}
+#calcainfoBrandLogo .logo-nfo {
+    transform: translateX(-2px) !important;
+}
+
+
+/* Reference-matched CalcaInfo wordmark: production-style capital I, first-preview glow and fixed brand colors. */
+#calcainfoBrandLogo .logo-wordmark {
+    align-items: baseline !important;
+    filter:
+        drop-shadow(0 1px 2px #080817)
+        drop-shadow(0 0 3px rgba(255,255,255,.48))
+        drop-shadow(0 0 7px rgba(120,220,255,.16)) !important;
+}
+#calcainfoBrandLogo .logo-mark {
+    filter:
+        drop-shadow(0 1px 2px #080817)
+        drop-shadow(0 0 3px rgba(255,255,255,.58))
+        drop-shadow(0 0 7px rgba(120,220,255,.22)) !important;
+}
+#calcainfoBrandLogo .logo-mark-shell {
+    fill: #17152e !important;
+    stroke: #ffffff !important;
+}
+#calcainfoBrandLogo .logo-mark-screen {
+    fill: #26385d !important;
+    stroke: #78dcff !important;
+}
+#calcainfoBrandLogo .logo-mark-display {
+    stroke: #ffffff !important;
+}
+#calcainfoBrandLogo .logo-mark-keys rect {
+    fill: #9475ff !important;
+    stroke: #ffffff !important;
+}
+#calcainfoBrandLogo .logo-mark-keys rect:nth-child(3n) {
+    fill: #62d4f7 !important;
+}
+
+/* A and I are both capitals: match the I to the A cap-height and baseline. */
+#calcainfoBrandLogo svg.logo-i {
+    width: .40em !important;
+    min-width: .40em !important;
+    height: .72em !important;
+    vertical-align: baseline !important;
+    transform: none !important;
+    margin-left: .10em !important;
+    margin-right: .10em !important;
+    overflow: visible !important;
+}
+#calcainfoBrandLogo svg.logo-i .logo-i-base {
+    d: path("M1 0H13V3H12V21H13V24H1V21H2V3H1Z");
+    fill: #ffffff !important;
+}
+#calcainfoBrandLogo svg.logo-i .logo-i-right-fill {
+    d: path("M1 0H13V3H12V21H13V24H1V21H2V3H1Z");
+    fill: #78dcff !important;
+}
+#calcainfoBrandLogo svg.logo-i .logo-i-outline {
+    d: path("M1 0H13V3H12V21H13V24H1V21H2V3H1Z");
+    stroke: #26314c !important;
+}
+#calcainfoBrandLogo .logo-nfo {
+    transform: none !important;
+    color: #78dcff !important;
+    -webkit-text-fill-color: #78dcff !important;
+}
