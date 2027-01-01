@@ -25956,5 +25956,5 @@ body.worth-it-chat-open #signOutNavBtn {
 
 /* Align the split capital I with the wordmark's baseline without changing its size or colors. */
 #calcainfoBrandLogo svg.logo-i {
-    transform: translateY(2px) !important;
+    transform: translateY(0px) !important;
 }
