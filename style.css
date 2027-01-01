@@ -25880,3 +25880,12 @@ body.worth-it-chat-open #signOutNavBtn {
 #calcainfoBrandLogo svg.logo-i .logo-i-base { fill:#ffffff !important; stroke:none !important; }
 #calcainfoBrandLogo svg.logo-i .logo-i-right-fill { fill:#78dcff !important; stroke:none !important; }
 #calcainfoBrandLogo svg.logo-i .logo-i-outline { fill:none !important; stroke:#26314c !important; }
+
+
+/* Final CalcaInfo wordmark micro-alignment: preserve the SVG split-I geometry. */
+#calcainfoBrandLogo svg.logo-i {
+    transform: translate(-1px, 1px) !important;
+}
+#calcainfoBrandLogo .logo-nfo {
+    transform: translateX(-2px) !important;
+}
