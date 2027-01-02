@@ -710,6 +710,7 @@ function syncHamburgerNavAccess(user) {
     if (economyNav) {
         economyNav.hidden = guestMode;
         economyNav.setAttribute("aria-hidden", String(guestMode));
+        economyNav.style.display = guestMode ? "none" : "";
     }
     [calcWallet, wipWallet].forEach(control => {
         if (!control) return;
