@@ -4049,3 +4049,242 @@ html[data-worth-it-custom-theme] .ugc-detail-description-editor textarea {
         line-height: 1.2 !important;
     }
 }
+
+
+/* CalcaInfo Creator refresh: calmer hierarchy, clearer editing surfaces,
+   and a more spacious workspace across desktop, tablet and phone. */
+.ugc-maker-card{
+ width:min(920px,100%);
+ border-color:color-mix(in srgb,var(--primary) 28%,var(--border));
+ border-radius:24px;
+ padding:clamp(16px,2.4vw,26px);
+ background:
+  radial-gradient(110% 75% at 0% 0%,color-mix(in srgb,var(--primary) 8%,transparent),transparent 62%),
+  var(--card-solid);
+ color:var(--worth-it-theme-card-text,var(--text));
+}
+.ugc-maker-head{
+ align-items:center;
+ gap:18px;
+ padding:0 0 17px;
+ margin-bottom:16px;
+ border-bottom:1px solid var(--border);
+}
+.ugc-maker-head>div{min-width:0}
+.ugc-maker-head .ugc-community-kicker{
+ display:inline-flex;
+ align-items:center;
+ gap:7px;
+ margin:0 0 8px;
+ padding:5px 9px;
+ border:1px solid color-mix(in srgb,var(--primary) 28%,var(--border));
+ border-radius:999px;
+ background:color-mix(in srgb,var(--primary) 8%,transparent);
+ font-size:9px;
+ letter-spacing:.12em;
+}
+.ugc-maker-head h2{
+ color:var(--worth-it-theme-card-heading,var(--text));
+ font-size:clamp(21px,3vw,27px);
+ letter-spacing:-.035em;
+ line-height:1.15;
+}
+.ugc-maker-head p{
+ max-width:620px;
+ margin:6px 0 0;
+ color:var(--worth-it-theme-card-muted,var(--muted));
+ font-size:12px;
+ line-height:1.55;
+}
+.ugc-maker-close{
+ flex:0 0 40px;
+ width:40px;
+ height:40px;
+ border:1px solid var(--border);
+ border-radius:13px;
+ background:var(--surface-soft);
+ color:var(--text);
+}
+.ugc-manual-controls{
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:12px;
+ margin:0 0 15px;
+ padding:15px;
+ border:1px solid var(--border);
+ border-radius:17px;
+ background:color-mix(in srgb,var(--surface-soft) 82%,transparent);
+}
+.ugc-manual-controls>label{
+ min-width:0;
+ margin:0;
+ gap:7px;
+ color:var(--worth-it-theme-card-muted,var(--muted));
+ font-size:11px;
+ font-weight:800;
+}
+.ugc-manual-controls>label select{
+ min-height:44px;
+ padding:10px 38px 10px 12px;
+ border:1px solid var(--border);
+ border-radius:12px;
+ background:var(--card-solid);
+ color:var(--worth-it-theme-surface-text,var(--text));
+ font:inherit;
+ font-size:12px;
+}
+.ugc-manual-controls>.ugc-maker-status{grid-column:1/-1;margin:0}
+.ugc-maker-card>.ugc-maker-status{
+ padding:9px 11px;
+ border:1px solid var(--border);
+ border-radius:11px;
+ background:color-mix(in srgb,var(--surface-soft) 70%,transparent);
+ color:var(--worth-it-theme-card-muted,var(--muted));
+ font-size:11px;
+ line-height:1.5;
+}
+.ugc-maker-schema-heading{
+ display:flex;
+ align-items:center;
+ gap:9px;
+ margin:22px 0 10px;
+ color:var(--worth-it-theme-card-heading,var(--text));
+ font-size:14px;
+ font-weight:900;
+ letter-spacing:-.015em;
+}
+.ugc-maker-schema-group,
+.ugc-maker-scenarios,
+.ugc-maker-test-panel,
+.ugc-maker-dynamic-field-editor{
+ border-color:var(--border);
+ border-radius:16px;
+ background:color-mix(in srgb,var(--surface-soft) 82%,transparent);
+}
+.ugc-maker-schema-group{padding:15px;margin:12px 0}
+.ugc-maker-schema-group legend{
+ padding:0 8px;
+ color:var(--worth-it-primary-readable,var(--primary2));
+ font-size:11px;
+ font-weight:900;
+}
+.ugc-maker-input-grid{gap:12px}
+.ugc-maker-input-grid label{
+ gap:6px;
+ color:var(--worth-it-theme-card-muted,var(--muted));
+ font-size:11px;
+ font-weight:750;
+}
+.ugc-maker-input-grid input,
+.ugc-maker-input-grid textarea,
+.ugc-maker-input-grid select,
+.ugc-maker-unit-field select,
+.ugc-maker-currency-field select,
+.ugc-maker-unit-field input,
+.ugc-maker-currency-field input{
+ min-height:42px;
+ padding:10px 12px;
+ border:1px solid var(--border);
+ border-radius:12px;
+ background:var(--card-solid);
+ color:var(--worth-it-theme-surface-text,var(--text));
+ font:inherit;
+ font-size:12px;
+ transition:border-color .18s ease,box-shadow .18s ease,background .18s ease;
+}
+.ugc-maker-input-grid textarea{min-height:82px}
+.ugc-maker-input-grid :is(input,textarea,select):focus-visible,
+.ugc-maker-unit-field :is(input,select):focus-visible,
+.ugc-maker-currency-field :is(input,select):focus-visible{
+ outline:none;
+ border-color:var(--primary);
+ box-shadow:var(--focus-ring);
+}
+.ugc-maker-unit-field,
+.ugc-maker-currency-field{
+ padding:10px;
+ border:1px solid var(--border);
+ border-radius:13px;
+ background:color-mix(in srgb,var(--surface-soft) 65%,transparent);
+}
+.ugc-maker-unit-field label,
+.ugc-maker-currency-field label{margin:0 0 6px}
+.ugc-maker-preview{
+ padding:16px;
+ border-radius:16px;
+ background:color-mix(in srgb,var(--surface-soft) 85%,transparent);
+}
+.ugc-maker-visibility{
+ border-radius:15px;
+ padding:14px;
+ background:color-mix(in srgb,var(--surface-soft) 82%,transparent);
+}
+.ugc-maker-actions{
+ align-items:center;
+ gap:10px;
+ padding-top:14px;
+ border-top:1px solid var(--border);
+}
+.ugc-maker-actions button{
+ min-height:44px;
+ border-radius:13px;
+ font-weight:850;
+}
+.ugc-maker-ai-cost-note{border-radius:13px}
+.ugc-blueprint-import{border-radius:16px}
+.ugc-manual-mode-card{border-radius:14px}
+.ugc-manual-mode-card.is-active{
+ border-color:color-mix(in srgb,var(--primary) 65%,var(--border));
+ background:color-mix(in srgb,var(--primary) 10%,var(--card-solid));
+ box-shadow:0 8px 24px color-mix(in srgb,var(--primary) 9%,transparent);
+}
+@media(max-width:700px){
+ .ugc-maker-overlay{padding:max(6px,env(safe-area-inset-top)) 6px max(6px,env(safe-area-inset-bottom))}
+ .ugc-maker-card{
+  width:100%;
+  max-width:620px;
+  padding:12px;
+  border-radius:18px;
+ }
+ .ugc-maker-head{
+  gap:9px;
+  margin:-12px -12px 10px;
+  padding:11px 12px 10px;
+ }
+ .ugc-maker-head .ugc-community-kicker{margin-bottom:6px;font-size:8px}
+ .ugc-maker-head h2{font-size:18px}
+ .ugc-maker-head p{font-size:10px;line-height:1.4}
+ .ugc-maker-close{width:36px;height:36px;flex-basis:36px;border-radius:11px}
+ .ugc-manual-controls{
+  grid-template-columns:minmax(0,1fr);
+  gap:9px;
+  padding:11px;
+  border-radius:14px;
+ }
+ .ugc-manual-controls>label select{min-height:42px}
+ .ugc-maker-schema-heading{margin:17px 0 8px;font-size:13px}
+ .ugc-maker-schema-group{padding:10px;border-radius:13px}
+ .ugc-maker-input-grid{grid-template-columns:minmax(0,1fr);gap:8px}
+ .ugc-maker-input-grid label{font-size:10px}
+ .ugc-maker-input-grid :is(input,textarea,select),
+ .ugc-maker-unit-field :is(input,select),
+ .ugc-maker-currency-field :is(input,select){min-height:42px;font-size:12px}
+ .ugc-maker-unit-field,.ugc-maker-currency-field{padding:9px;border-radius:11px}
+ .ugc-maker-card>.ugc-maker-status{padding:8px 9px;font-size:10px}
+ .ugc-maker-card .ugc-maker-actions{
+  margin:8px -12px -12px;
+  padding:10px 12px max(10px,env(safe-area-inset-bottom));
+ }
+ .ugc-maker-card .ugc-maker-actions button{min-height:42px;font-size:11px}
+}
+@media(max-width:380px){
+ .ugc-maker-card{padding:10px;border-radius:15px}
+ .ugc-maker-head{margin:-10px -10px 9px;padding:9px 10px}
+ .ugc-maker-card .ugc-maker-actions{margin:8px -10px -10px;padding:9px 10px max(9px,env(safe-area-inset-bottom))}
+ .ugc-maker-input-grid{grid-template-columns:minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce){
+ .ugc-maker-input-grid :is(input,textarea,select),
+ .ugc-maker-unit-field :is(input,select),
+ .ugc-maker-currency-field :is(input,select){transition:none}
+}
