@@ -424,3 +424,19 @@ test("the old floating Home rail no longer renders as an independent top-left co
     const style = read("style.css");
     assert.match(style, /\.nav-home-button\[hidden\],[\s\S]*?display:\s*none\s*!important/);
 });
+
+
+test("mobile dock keeps Leaderboard in the header and six everyday destinations below", () => {
+    const mobileStart = html.indexOf('<nav class="mobile-primary-navigation"');
+    const mobileEnd = html.indexOf('</nav>', mobileStart);
+    const mobileNav = html.slice(mobileStart, mobileEnd);
+    assert.match(html, /header-leaderboard-btn/);
+    assert.match(mobileNav, /aria-label="Home"/);
+    assert.match(mobileNav, /aria-label="Calculators"/);
+    assert.match(mobileNav, /aria-label="Create"/);
+    assert.match(mobileNav, /aria-label="Chat"/);
+    assert.match(mobileNav, /aria-label="Profile"/);
+    assert.match(mobileNav, /aria-label="Settings"/);
+    assert.doesNotMatch(mobileNav, /aria-label="Leaderboard"/);
+    assert.match(style, /repeat\(6,\s*minmax\(0,\s*1fr\)\)/);
+});
