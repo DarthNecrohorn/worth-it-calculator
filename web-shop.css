@@ -751,3 +751,10 @@ html[data-worth-it-custom-theme] .calc-economy-nav .calc-wip-nav:hover{
  #webShopSection .web-shop-notice-copy>p{font-size:11px;}
  #webShopSection .web-shop-rules ul{font-size:10.5px;}
 }
+
+
+/* CalcaInfo Web Shop: ensure hidden guest wallet navigation stays hidden on phones. */
+/* Older mobile layout rules use display:flex!important for this row. */
+.calc-economy-nav[hidden] {
+    display: none !important;
+}
