@@ -2842,3 +2842,800 @@ html[data-worth-it-custom-theme] #calcainfoBrandLogo svg.logo-i .logo-i-outline 
   box-shadow:none !important;
   overflow:visible !important;
 }
+
+
+/* ==========================================================
+   CALCAINFO HEADER + EXPLORE DRAWER — RESPONSIVE GRID
+   This block is intentionally last: it replaces legacy absolute
+   positioning from the older compact header rules above.
+   ========================================================== */
+:root {
+    --worth-it-nav-header-height: 104px;
+    --worth-it-primary-nav-stack-height: 300px;
+}
+html[data-worth-it-authenticated="true"] {
+    --worth-it-primary-nav-stack-height: 348px;
+}
+
+.nav {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 1200 !important;
+    width: 100% !important;
+    isolation: isolate;
+}
+.nav > .container.nav-inner {
+    position: relative !important;
+    display: grid !important;
+    grid-template-columns: 48px minmax(180px, 1fr) minmax(330px, max-content) !important;
+    grid-template-rows: 52px 36px !important;
+    align-items: center !important;
+    justify-content: stretch !important;
+    column-gap: 16px !important;
+    row-gap: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    min-height: var(--worth-it-nav-header-height) !important;
+    height: auto !important;
+    box-sizing: border-box !important;
+    padding: 8px 18px !important;
+    overflow: visible !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+.nav-inner::before,
+.nav-inner::after,
+.nav-right-stack::before,
+.nav-right-stack::after,
+.nav-top-row::before,
+.nav-top-row::after,
+.nav-secondary-row::before,
+.nav-secondary-row::after {
+    content: none !important;
+    display: none !important;
+}
+.nav-inner > .menu-btn {
+    position: static !important;
+    inset: auto !important;
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    justify-self: start !important;
+    align-self: center !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 7px !important;
+    width: auto !important;
+    min-width: 44px !important;
+    max-width: 84px !important;
+    height: 42px !important;
+    min-height: 42px !important;
+    max-height: 42px !important;
+    flex: 0 0 auto !important;
+    padding: 7px 10px !important;
+    border-radius: 12px !important;
+    white-space: nowrap !important;
+    z-index: 1202 !important;
+}
+.nav-inner > .menu-btn svg {
+    display: block !important;
+    width: 20px !important;
+    height: 20px !important;
+    min-width: 20px !important;
+    min-height: 20px !important;
+    flex: 0 0 20px !important;
+    fill: none !important;
+    stroke: currentColor !important;
+    stroke-width: 1.8 !important;
+    stroke-linecap: round !important;
+    stroke-linejoin: round !important;
+}
+.nav-inner > .menu-btn span {
+    display: inline !important;
+    max-width: none !important;
+    font-size: 12px !important;
+    font-weight: 800 !important;
+    line-height: 1 !important;
+}
+.nav-inner > .logo {
+    position: static !important;
+    inset: auto !important;
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    justify-self: center !important;
+    align-self: center !important;
+    display: inline-flex !important;
+    width: max-content !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    white-space: nowrap !important;
+    z-index: 1201 !important;
+}
+.nav-inner > .logo .logo-wordmark {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+}
+.nav-inner > .calc-economy-nav {
+    position: static !important;
+    inset: auto !important;
+    grid-column: 1 / 3 !important;
+    grid-row: 2 !important;
+    justify-self: start !important;
+    align-self: center !important;
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 7px !important;
+    width: max-content !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    height: 36px !important;
+    min-height: 0 !important;
+    max-height: 36px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    scrollbar-width: none !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    z-index: 1201 !important;
+}
+.nav-inner > .calc-economy-nav::-webkit-scrollbar {
+    display: none !important;
+}
+.nav-inner > .nav-right-stack {
+    position: static !important;
+    inset: auto !important;
+    grid-column: 3 !important;
+    grid-row: 1 / 3 !important;
+    justify-self: end !important;
+    align-self: stretch !important;
+    display: flex !important;
+    flex: 0 1 auto !important;
+    flex-direction: column !important;
+    align-items: flex-end !important;
+    justify-content: space-between !important;
+    gap: 2px !important;
+    width: max-content !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    z-index: 1201 !important;
+}
+.nav-inner > .nav-right-stack > .nav-top-row {
+    position: static !important;
+    inset: auto !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 40px !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    transform: none !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+}
+.nav-inner > .nav-right-stack > .nav-top-row > .nav-actions {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    flex-wrap: nowrap !important;
+    gap: 7px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+}
+.nav-inner > .nav-right-stack > .nav-secondary-row {
+    position: static !important;
+    inset: auto !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    flex-wrap: nowrap !important;
+    gap: 7px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+}
+.nav-actions > .header-leaderboard-btn {
+    display: inline-flex !important;
+    flex: 0 0 auto !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 7px !important;
+    min-width: 0 !important;
+    min-height: 36px !important;
+    max-width: none !important;
+    padding: 6px 10px !important;
+    border: 1px solid color-mix(in srgb,var(--primary) 35%,var(--border)) !important;
+    border-radius: 11px !important;
+    background: color-mix(in srgb,var(--primary) 9%,var(--card-solid)) !important;
+    color: var(--text) !important;
+    font: inherit !important;
+    font-size: 11px !important;
+    font-weight: 800 !important;
+    white-space: nowrap !important;
+    cursor: pointer !important;
+}
+.nav-actions > .header-leaderboard-btn svg {
+    width: 19px !important;
+    height: 19px !important;
+    flex: 0 0 19px !important;
+    fill: none !important;
+    stroke: currentColor !important;
+    stroke-width: 1.8 !important;
+    stroke-linecap: round !important;
+    stroke-linejoin: round !important;
+}
+.nav-actions > .header-leaderboard-btn[hidden] {
+    display: none !important;
+}
+.nav-inner > #navLinks:not(.open) {
+    position: fixed !important;
+    top: var(--worth-it-nav-header-height) !important;
+    right: auto !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    display: flex !important;
+    width: min(360px,calc(100vw - 16px)) !important;
+    max-width: min(360px,calc(100vw - 16px)) !important;
+    height: calc(100dvh - var(--worth-it-nav-header-height)) !important;
+    max-height: none !important;
+    padding: 12px !important;
+    overflow: hidden !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    transform: translate3d(-110%,0,0) !important;
+    background: var(--card-solid,var(--card)) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 0 16px 16px 0 !important;
+    box-shadow: 18px 0 42px rgba(0,0,0,.22) !important;
+    z-index: 2147483000 !important;
+}
+.nav-inner > #navLinks:not(.open) * {
+    pointer-events: none !important;
+}
+.nav-top-row .nav-actions > .worth-it-user-search-btn,
+.nav-top-row .nav-actions > .worth-it-notification-wrap > .worth-it-notification-bell,
+.nav-top-row .nav-actions > .ai-chat-nav-btn,
+.nav-top-row .nav-actions > .auth-wrap > .auth-btn,
+.nav-top-row .nav-actions > .auth-wrap > .profile-nav-btn {
+    flex: 0 0 auto !important;
+}
+.nav-secondary-row > button {
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+}
+.nav-secondary-row .signout-nav-btn,
+.nav-secondary-row .admin-panel-nav-btn {
+    min-height: 32px !important;
+}
+
+@media (min-width: 761px) {
+    .nav-inner > .menu-btn {
+        width: 82px !important;
+        min-width: 82px !important;
+        max-width: 82px !important;
+    }
+    .nav-inner > .logo {
+        justify-self: center !important;
+    }
+
+    /* Explore opens one continuous left drawer: Home expands with the section list. */
+    .primary-navigation-rail {
+        position: fixed !important;
+        top: var(--worth-it-nav-header-height) !important;
+        right: auto !important;
+        bottom: 0 !important;
+        left: 0 !important;
+        display: flex !important;
+        width: 76px !important;
+        height: calc(100dvh - var(--worth-it-nav-header-height)) !important;
+        min-height: 0 !important;
+        box-sizing: border-box !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 4px !important;
+        padding: 8px 7px !important;
+        overflow: hidden !important;
+        background: color-mix(in srgb,var(--card-solid,var(--card)) 96%,transparent) !important;
+        border-right: 1px solid var(--border) !important;
+        box-shadow: none !important;
+        z-index: 2147482998 !important;
+        transition: width .18s ease !important;
+    }
+    body:has(#navLinks.open) .primary-navigation-rail {
+        width: min(360px,calc(100vw - 16px)) !important;
+        padding: 8px 10px !important;
+        background: var(--card-solid,var(--card)) !important;
+        box-shadow: 18px 0 42px rgba(0,0,0,.22) !important;
+    }
+    .primary-navigation-item {
+        display: flex !important;
+        min-width: 0 !important;
+        width: 100% !important;
+        min-height: 64px !important;
+        height: auto !important;
+        flex: 0 0 64px !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 6px !important;
+        margin: 0 !important;
+        padding: 7px 3px !important;
+        white-space: nowrap !important;
+    }
+    body:has(#navLinks.open) .primary-navigation-item {
+        min-height: 44px !important;
+        flex-basis: 44px !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        gap: 13px !important;
+        padding: 8px 13px !important;
+        border-radius: 11px !important;
+        text-align: left !important;
+    }
+    body:has(#navLinks.open) .primary-navigation-item span {
+        display: inline !important;
+        max-width: none !important;
+        font-size: 13px !important;
+        text-align: left !important;
+    }
+    body:has(#navLinks.open) .primary-navigation-item svg {
+        width: 21px !important;
+        height: 21px !important;
+        flex: 0 0 21px !important;
+    }
+    #navLinks.nav-links.open {
+        position: fixed !important;
+        top: calc(var(--worth-it-nav-header-height) + var(--worth-it-primary-nav-stack-height)) !important;
+        right: auto !important;
+        bottom: 0 !important;
+        left: 0 !important;
+        display: flex !important;
+        width: min(360px,calc(100vw - 16px)) !important;
+        max-width: min(360px,calc(100vw - 16px)) !important;
+        height: calc(100dvh - var(--worth-it-nav-header-height) - var(--worth-it-primary-nav-stack-height)) !important;
+        max-height: none !important;
+        min-height: 0 !important;
+        box-sizing: border-box !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        justify-content: flex-start !important;
+        gap: 0 !important;
+        margin: 0 !important;
+        padding: 0 10px 12px !important;
+        overflow: hidden !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        pointer-events: auto !important;
+        transform: none !important;
+        border: 0 !important;
+        border-right: 1px solid var(--border) !important;
+        border-radius: 0 !important;
+        background: var(--card-solid,var(--card)) !important;
+        box-shadow: none !important;
+        z-index: 2147482999 !important;
+    }
+    #navLinks.nav-links.open > .nav-scroll-content {
+        display: flex !important;
+        flex: 1 1 auto !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 6px !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
+        overflow-x: hidden !important;
+        overflow-y: auto !important;
+        overscroll-behavior: contain !important;
+        -webkit-overflow-scrolling: touch !important;
+    }
+    #navLinks.nav-links.open .nav-overflow-items {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 6px !important;
+        width: 100% !important;
+    }
+    #navLinks.nav-links.open .nav-calculator-spacer {
+        display: none !important;
+    }
+}
+
+@media (max-width: 760px) {
+    :root {
+        --worth-it-nav-header-height: 94px;
+    }
+    .nav-inner {
+        grid-template-columns: 40px minmax(0,1fr) max-content !important;
+        grid-template-rows: 44px 38px !important;
+        column-gap: 6px !important;
+        row-gap: 0 !important;
+        min-height: 94px !important;
+        padding: 6px 8px !important;
+    }
+    .nav-inner > .menu-btn {
+        grid-column: 1 !important;
+        grid-row: 1 !important;
+        width: 66px !important;
+        min-width: 66px !important;
+        max-width: 66px !important;
+        height: 38px !important;
+        min-height: 38px !important;
+        max-height: 38px !important;
+        gap: 4px !important;
+        padding: 5px 7px !important;
+        font-size: 10px !important;
+        border-radius: 10px !important;
+    }
+    .nav-inner > .menu-btn svg {
+        width: 18px !important;
+        height: 18px !important;
+        min-width: 18px !important;
+        min-height: 18px !important;
+        flex-basis: 18px !important;
+    }
+    .nav-inner > .menu-btn span {
+        font-size: 10px !important;
+    }
+    .nav-inner > .logo {
+        grid-column: 2 !important;
+        grid-row: 1 !important;
+        justify-self: center !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        gap: 5px !important;
+        font-size: clamp(13px,4.1vw,17px) !important;
+    }
+    .nav-inner > .logo .logo-mark {
+        width: 30px !important;
+        height: 30px !important;
+        min-width: 30px !important;
+        min-height: 30px !important;
+        flex-basis: 30px !important;
+    }
+    .nav-inner > .logo .logo-wordmark {
+        font-size: clamp(12px,3.8vw,16px) !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+    }
+    .nav-inner > .calc-economy-nav {
+        grid-column: 1 / 3 !important;
+        grid-row: 2 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        height: 36px !important;
+        max-height: 36px !important;
+        justify-self: start !important;
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+    }
+    .nav-inner > .nav-right-stack {
+        grid-column: 3 !important;
+        grid-row: 1 / 3 !important;
+        justify-self: end !important;
+        align-self: stretch !important;
+        width: max-content !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        justify-content: space-between !important;
+        gap: 1px !important;
+        padding: 0 !important;
+    }
+    .nav-inner > .nav-right-stack > .nav-top-row {
+        min-height: 42px !important;
+        height: 42px !important;
+        width: 100% !important;
+        align-items: center !important;
+    }
+    .nav-inner > .nav-right-stack > .nav-top-row > .nav-actions {
+        gap: 4px !important;
+        width: 100% !important;
+        justify-content: flex-end !important;
+    }
+    .nav-inner > .nav-right-stack > .nav-secondary-row {
+        min-height: 34px !important;
+        height: 34px !important;
+        width: 100% !important;
+        gap: 4px !important;
+    }
+    .nav-actions > .worth-it-user-search-btn,
+    .nav-actions > .ai-chat-nav-btn {
+        display: none !important;
+    }
+    .nav-top-row .nav-actions > .auth-wrap > .profile-nav-btn {
+        display: none !important;
+    }
+    .nav-top-row .nav-actions > .auth-wrap,
+    .nav-top-row .nav-actions > .auth-wrap > .auth-btn {
+        width: auto !important;
+        min-width: 0 !important;
+        max-width: none !important;
+        height: 34px !important;
+        min-height: 34px !important;
+        max-height: 34px !important;
+        flex: 0 0 auto !important;
+        padding: 5px 8px !important;
+        font-size: 11px !important;
+    }
+    .nav-actions > .header-leaderboard-btn {
+        min-height: 34px !important;
+        height: 34px !important;
+        gap: 4px !important;
+        padding: 4px 7px !important;
+        font-size: 10px !important;
+    }
+    .nav-actions > .header-leaderboard-btn svg {
+        width: 17px !important;
+        height: 17px !important;
+        flex-basis: 17px !important;
+    }
+    .nav-secondary-row > .signout-nav-btn,
+    .nav-secondary-row > .admin-panel-nav-btn {
+        min-width: 0 !important;
+        width: auto !important;
+        max-width: 100% !important;
+        height: 30px !important;
+        min-height: 30px !important;
+        max-height: 30px !important;
+        padding: 4px 7px !important;
+        font-size: 10px !important;
+        transform: none !important;
+    }
+
+    .primary-navigation-rail {
+        display: none !important;
+    }
+    .mobile-primary-navigation {
+        position: fixed !important;
+        z-index: 2147482000 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        left: 0 !important;
+        display: grid !important;
+        grid-template-columns: repeat(6,minmax(0,1fr)) !important;
+        align-items: stretch !important;
+        gap: 2px !important;
+        min-height: 72px !important;
+        height: auto !important;
+        padding: 5px 7px max(7px,env(safe-area-inset-bottom)) !important;
+        background: color-mix(in srgb,var(--card-solid,var(--card)) 96%,transparent) !important;
+        border-top: 1px solid var(--border) !important;
+        box-shadow: 0 -8px 28px rgba(0,0,0,.16) !important;
+        -webkit-backdrop-filter: blur(18px) !important;
+        backdrop-filter: blur(18px) !important;
+    }
+    .mobile-primary-navigation-item {
+        display: flex !important;
+        min-width: 0 !important;
+        min-height: 54px !important;
+        flex: 1 1 0 !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 3px !important;
+        margin: 0 !important;
+        padding: 4px 1px !important;
+        border: 1px solid transparent !important;
+        border-radius: 11px !important;
+        font-size: 10px !important;
+        line-height: 1.1 !important;
+        white-space: nowrap !important;
+    }
+    .mobile-primary-navigation-item > span:not(.primary-profile-avatar-host) {
+        display: block !important;
+        font-size: clamp(8px,2.25vw,10px) !important;
+        line-height: 1.1 !important;
+    }
+    .mobile-primary-navigation-item[hidden],
+    .mobile-primary-navigation-item.primary-settings-nav-item[hidden] {
+        display: none !important;
+    }
+    body {
+        padding-bottom: calc(78px + env(safe-area-inset-bottom)) !important;
+    }
+    body:has(#navLinks.open) .mobile-primary-navigation {
+        transform: translateY(calc(100% + 10px)) !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
+    }
+
+    /* The phone drawer is a single scrollable surface, bounded above the safe area. */
+    #navLinks.nav-links.open {
+        position: fixed !important;
+        top: calc(var(--worth-it-nav-header-height) + 8px) !important;
+        right: 8px !important;
+        bottom: 12px !important;
+        left: 8px !important;
+        display: flex !important;
+        width: auto !important;
+        max-width: none !important;
+        height: auto !important;
+        max-height: none !important;
+        min-height: 0 !important;
+        flex-direction: column !important;
+        gap: 0 !important;
+        margin: 0 !important;
+        padding: 10px !important;
+        overflow: hidden !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        pointer-events: auto !important;
+        transform: none !important;
+        border: 1px solid var(--border) !important;
+        border-radius: 16px !important;
+        background: var(--card-solid,var(--card)) !important;
+        box-shadow: 0 18px 42px rgba(0,0,0,.26) !important;
+        z-index: 2147483000 !important;
+    }
+    #navLinks.nav-links.open > .nav-scroll-content {
+        display: flex !important;
+        flex: 1 1 auto !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
+        width: 100% !important;
+        flex-direction: column !important;
+        gap: 6px !important;
+        overflow-x: hidden !important;
+        overflow-y: auto !important;
+        overscroll-behavior: contain !important;
+        -webkit-overflow-scrolling: touch !important;
+    }
+    #navLinks.nav-links.open .nav-overflow-items {
+        display: flex !important;
+        width: 100% !important;
+        flex-direction: column !important;
+        gap: 6px !important;
+    }
+}
+
+@media (max-width: 380px) {
+    .nav-inner > .menu-btn {
+        width: 40px !important;
+        min-width: 40px !important;
+        max-width: 40px !important;
+        padding: 5px 4px !important;
+    }
+    .nav-inner > .menu-btn span,
+    .nav-actions > .header-leaderboard-btn span {
+        display: none !important;
+    }
+    .nav-inner > .logo {
+        gap: 4px !important;
+        font-size: 13px !important;
+    }
+    .nav-inner > .logo .logo-wordmark {
+        font-size: 12px !important;
+    }
+    .nav-inner > .nav-right-stack {
+        min-width: 0 !important;
+    }
+    .nav-top-row .nav-actions > .auth-wrap > .auth-btn {
+        padding: 4px 6px !important;
+        font-size: 10px !important;
+    }
+}
+
+/* The same persisted profile photo or animated GIF is used in both primary rails. */
+.primary-profile-avatar-host {
+    position: relative !important;
+    display: grid !important;
+    place-items: center !important;
+    width: 28px !important;
+    height: 28px !important;
+    min-width: 28px !important;
+    min-height: 28px !important;
+    flex: 0 0 28px !important;
+    overflow: visible !important;
+    border-radius: 50% !important;
+    background: color-mix(in srgb,var(--primary) 10%,var(--card-solid)) !important;
+    color: var(--text) !important;
+}
+.primary-profile-avatar-host > svg,
+.primary-profile-avatar-host > .primary-profile-avatar-image {
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    border-radius: 50% !important;
+    object-fit: cover !important;
+}
+.primary-profile-avatar-host > svg {
+    fill: none !important;
+    stroke: currentColor !important;
+    stroke-width: 1.8 !important;
+    stroke-linecap: round !important;
+    stroke-linejoin: round !important;
+}
+.primary-profile-presence-dot {
+    position: absolute !important;
+    right: -1px !important;
+    bottom: -1px !important;
+    display: block !important;
+    width: 9px !important;
+    height: 9px !important;
+    min-width: 9px !important;
+    min-height: 9px !important;
+    border: 2px solid var(--card-solid,var(--card)) !important;
+    border-radius: 50% !important;
+    background: #94a3b8 !important;
+    pointer-events: none !important;
+}
+.primary-profile-presence-dot.is-online {
+    background: #22c55e !important;
+}
+.primary-profile-presence-dot.is-offline {
+    background: #94a3b8 !important;
+}
+.primary-profile-presence-dot.is-hidden {
+    display: none !important;
+}
+.mobile-primary-profile-avatar {
+    width: 25px !important;
+    height: 25px !important;
+    min-width: 25px !important;
+    min-height: 25px !important;
+    flex-basis: 25px !important;
+}
+.primary-navigation-item .primary-profile-avatar-host {
+    width: 27px !important;
+    height: 27px !important;
+    min-width: 27px !important;
+    min-height: 27px !important;
+    flex-basis: 27px !important;
+}
+.mobile-primary-navigation-item .primary-profile-avatar-host {
+    width: 26px !important;
+    height: 26px !important;
+    min-width: 26px !important;
+    min-height: 26px !important;
+    flex-basis: 26px !important;
+}
+
+/* Keep all modal layers above the expanded drawer and fixed phone dock. */
+.auth-modal-overlay.open,
+.ai-chat-overlay.open,
+.feedback-overlay.open,
+.admin-panel-overlay.open {
+    z-index: 2147483647 !important;
+}
