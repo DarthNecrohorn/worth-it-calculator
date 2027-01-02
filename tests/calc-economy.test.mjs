@@ -242,6 +242,11 @@ test("transaction reporting is exposed only through the existing owner-verified 
 });
 
 
+test("guest wallet privacy JavaScript updates are cache-busted in the page shell", () => {
+    assert.match(html, /app\\.js\\?[^"]*guest-wallet-privacy=20270102a/);
+    assert.match(html, /calc-economy\\.js\\?[^"]*guest-wallet-privacy=20270102a/);
+});
+
 test("guest header hides all wallet balances until a signed-in account is confirmed", () => {
     assert.match(html.match(/<button[^>]*id="worthItWebShopButton"[^>]*>/)?.[0] || "", /\shidden(?:\s|>)/, "Web Shop starts hidden until a signed-in account is confirmed");
     const economyNav = html.match(/<div[^>]*class="calc-economy-nav"[^>]*>/)?.[0] || "";
