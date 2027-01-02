@@ -6,13 +6,13 @@ const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const themeCss = readFileSync(new URL("../site-theme-system.css", import.meta.url), "utf8");
 
 test("all thirty Little tools use one shared Dark/Light default-theme menu glow", () => {
-    const navStart = html.indexOf('<nav class="nav">');
-    const navEnd = html.indexOf("</nav>", navStart);
-    assert.ok(navStart >= 0 && navEnd > navStart, "the primary navigation exists");
+    const menuStart = html.indexOf('<div class="nav-links" id="navLinks"');
+    const headerStart = html.indexOf('<nav class="nav">', menuStart);
+    assert.ok(menuStart >= 0 && headerStart > menuStart, "the Explore sidebar menu exists before the header");
 
-    const nav = html.slice(navStart, navEnd);
-    const toolButtonCount = (nav.match(/class="nav-overflow-item nav-tool-item"/g) || []).length;
-    assert.equal(toolButtonCount, 30, "the full Little tools collection is present");
+    const menu = html.slice(menuStart, headerStart);
+    const toolButtonCount = (menu.match(/class="nav-overflow-item nav-tool-item"/g) || []).length;
+    assert.equal(toolButtonCount, 30, "the full Little tools collection lives in Explore");
 
     const selector = "html:not([data-worth-it-custom-theme]) #navLinks.nav-links.open .nav-tool-item:is(";
     const ruleStart = themeCss.indexOf(selector);
