@@ -139,8 +139,8 @@ test("Create account modal removes its internal scrollbar and keeps email status
 
 test("the phone Explore card clears the header and dock without moving the toggle", () => {
     const theme = readFileSync(new URL("../site-theme-system.css", import.meta.url), "utf8");
-    const mobile = theme.slice(theme.indexOf("/* The phone dock is separate"));
-    assert.match(mobile, /#navLinks\.nav-links\s*\{[^}]*position:\s*fixed[^}]*top:\s*calc\(var\(--calcainfo-header-height\) \+ 7px\)[^}]*bottom:\s*calc\(var\(--calcainfo-mobile-dock-height\)/);
+    const mobile = theme.slice(theme.indexOf("/* On phones the shared dock"));
+    assert.match(mobile, /#navLinks\.nav-links\s*\{[^}]*position:\s*fixed[^}]*top:\s*calc\(var\(--calcainfo-header-height\) \+ 7px\)[^}]*bottom:\s*calc\(var\(--calcainfo-dock-height\)/);
     assert.match(theme, /\.nav-inner > \.menu-btn[\s\S]*?grid-row:\s*1/);
     assert.match(app, /setExploreMenuOpen\(!navLinks\.classList\.contains\("open"\)\)/);
 });

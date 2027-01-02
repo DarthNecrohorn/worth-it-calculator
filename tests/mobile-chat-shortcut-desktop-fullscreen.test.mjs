@@ -5,18 +5,16 @@ import { readFileSync } from "node:fs";
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const css = readFileSync(new URL("../style.css", import.meta.url), "utf8");
 
-test("the header chat shortcut remains available on phones and desktop", () => {
-    assert.match(html, /class="worth-it-chat-nav-wrap" id="worthItChatNavWrap"/);
-    assert.doesNotMatch(css, /Mobile-only: remove the header 💬 shortcut on phones/);
-    const mobileRules = css.split("@media (max-width: 760px)").slice(1);
-    assert.ok(mobileRules.length > 0, "mobile responsive rules exist");
-    for (const rules of mobileRules) {
-        assert.doesNotMatch(rules, /\.worth-it-chat-nav-wrap\s*\{\s*display:\s*none\s*!important;/);
-    }
-    assert.match(html, /style\.css\?v=worth-it-custom-palette-20261104c/);
+test("the shared dock has one chat trigger and retains the unread badge", () => {
+    const dock = html.match(/<nav class="primary-navigation-dock"[\s\S]*?<\/nav>/)?.[0] || "";
+    assert.match(dock, /id="worthItChatNavBtn"[^>]*aria-controls="worthItChatOverlay"/);
+    assert.match(dock, /id="worthItChatNavBadge"/);
+    assert.equal((html.match(/id="worthItChatNavBtn"/g) || []).length, 1);
+    const theme = readFileSync(new URL("../site-theme-system.css", import.meta.url), "utf8");
+    assert.match(theme, /#worthItChatOverlay:not\(\[hidden\]\)[^}]*\.primary-navigation-chrome\s*\{[^}]*visibility:\s*hidden/);
     const pickerCss = css.slice(css.lastIndexOf("WORTH IT OWNED CHAT MEDIA PICKER"));
-    assert.ok(pickerCss.length > 0, "the final Worth It picker rules exist");
-    assert.doesNotMatch(pickerCss, /(?:zoom\s*:\s*0\.82|--ui-scale\s*:\s*0\.82|data-ui-scale\s*=\s*"small")/i, "the picker must not force a legacy fixed zoom factor");
+    assert.ok(pickerCss.length > 0);
+    assert.doesNotMatch(pickerCss, /(?:zoom\s*:\s*0\.82|--ui-scale\s*:\s*0\.82|data-ui-scale\s*=\s*"small")/i);
 });
 
 test("the page has no obsolete accessibility-scale chooser controls", () => {

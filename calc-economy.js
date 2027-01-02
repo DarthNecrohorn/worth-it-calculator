@@ -2,6 +2,7 @@
     "use strict";
 
     const CALCULATOR_COST_MILLI = 100;
+    const WALLET_PASSIVE_REFRESH_MS = 15000;
 
     let walletState = null;
     let calculationBusy = false;
@@ -12,6 +13,9 @@
     let authResolved = Boolean(window.worthItAuthStateResolved);
     let walletAccountId = null;
     let walletAuthRevision = 0;
+    let walletReadSequence = 0;
+    let walletReadPending = null;
+    let walletReadAt = 0;
     let walletHistory = [];
     let historyFilter = "all";
     let pendingHideTransactionId = null;
@@ -72,7 +76,7 @@
         return /calc_wallet_|PGRST202|could not find the function|schema cache|does not exist/i.test(message);
     }
 
-    function setHeaderBalance(state){
+    function setHeaderBalance(state, loading = false){
         const isPremium = Boolean(state && (state.is_owner || state.premium_plan === "premium" || state.premium_plan === "premium_lite"));
         if(document.documentElement){
             document.documentElement.dataset.worthItPremium = isPremium ? "true" : "false";
@@ -110,7 +114,8 @@
             button.style.display = showEconomy ? "" : "none";
             button.setAttribute("aria-hidden",String(!showEconomy));
             button.disabled = !state;
-            button.setAttribute("aria-busy",String(!state));
+            button.setAttribute("aria-busy",String(loading));
+            button.classList.toggle("is-wallet-loading", loading);
             button.onclick = !state
                 ? () => {}
                 : guestView
@@ -159,8 +164,14 @@
 
         if(!value || !button) return;
         if(!state){
-            value.textContent = "—";
+            value.textContent = loading ? "" : "—";
             if(unit) unit.textContent = authResolved ? (signedInAccount ? "CALC" : "CALC Lite") : "";
+            if(loading){
+                const label = signedInAccount ? "Loading CALC balance" : "Loading CALC Lite balance";
+                button.setAttribute("aria-label", label);
+                button.title = label;
+                return;
+            }
             button.setAttribute("aria-label",signedInAccount ? "CALC balance is unavailable" : "CALC Lite balance is temporarily unavailable");
             button.title = signedInAccount
                 ? "Your account CALC balance is not available in this Preview until the CALC economy SQL migration is installed in a staging database."
@@ -395,28 +406,31 @@
         if(accountId === walletAccountId) return;
         walletAccountId = accountId;
         walletAuthRevision += 1;
+        walletReadAt = 0;
         walletState = null;
         walletHistory = [];
         pendingHideTransactionId = null;
         const history = $("webShopHistory");
         if(history) history.hidden = true;
         $("webShopHistoryRows")?.replaceChildren();
-        setHeaderBalance(null);
+        setHeaderBalance(null, true);
         setShopBalance(null);
     }
 
-    async function refreshWallet(){
+    async function readWallet(sequence, passive){
         let revision = walletAuthRevision;
+        const isCurrent = () => revision === walletAuthRevision && sequence === walletReadSequence;
         try{
-            const session = await getSession();
-            if(revision !== walletAuthRevision) return null;
-            applyWalletSession(session);
-            revision = walletAuthRevision;
-            // Reveal only the wallet for the confirmed auth state; keep placeholders while balances load.
-            setHeaderBalance(null);
-            if(!session){
+            if(!authResolved){
+                const session = await getSession();
+                if(!isCurrent()) return null;
+                applyWalletSession(session);
+                revision = walletAuthRevision;
+            }
+            if(!walletState) setHeaderBalance(null, true);
+            if(!signedInAccount){
                 const guest = await guestRpc("balance");
-                if(revision !== walletAuthRevision) return null;
+                if(!isCurrent()) return null;
                 if(guest.ok !== true) throw new Error(guest.error || "Guest CALC Lite wallet could not be loaded.");
                 walletState = {
                     ...guest,is_guest:true,is_owner:false,premium_plan:"guest_lite",
@@ -428,23 +442,37 @@
                 };
                 setHeaderBalance(walletState);
                 setShopBalance(walletState);
+                walletReadAt = Date.now();
                 return walletState;
             }
             const state = await rpc("calc_wallet_summary",{});
-            if(revision !== walletAuthRevision) return null;
+            if(!isCurrent()) return null;
             if(!state || state.ok !== true) throw new Error("CALC wallet could not be loaded.");
             walletState = {...state,is_guest:false};
             setHeaderBalance(walletState);
             setShopBalance(walletState);
+            walletReadAt = Date.now();
             return walletState;
         }catch(error){
-            if(revision !== walletAuthRevision) return null;
+            if(!isCurrent()) return null;
+            if(passive && walletState && Date.now() - walletReadAt < WALLET_PASSIVE_REFRESH_MS * 2) return walletState;
             walletState = null;
             setHeaderBalance(null);
             setShopBalance(null);
             if(!isMissingEconomy(error)) console.warn("CALC wallet refresh failed:",error);
             return null;
         }
+    }
+
+    function refreshWallet(passive = false){
+        if(passive && walletReadPending?.revision === walletAuthRevision) return walletReadPending.promise;
+        if(passive && walletState && Date.now() - walletReadAt < WALLET_PASSIVE_REFRESH_MS) return Promise.resolve(walletState);
+        const entry = { revision: walletAuthRevision, promise: null };
+        entry.promise = readWallet(++walletReadSequence, passive).finally(()=>{
+            if(walletReadPending === entry) walletReadPending = null;
+        });
+        walletReadPending = entry;
+        return entry.promise;
     }
 
     window.refreshWorthItCalcWallet = refreshWallet;
@@ -822,9 +850,8 @@
                 .catch(()=>{})
                 .then(()=>{
                     authRefreshQueued = false;
-                    authResolved = Boolean(window.worthItAuthStateResolved);
-                    signedInAccount = Boolean(window.worthItCurrentAuthUser);
-                    return refreshWallet();
+                    if(window.worthItAuthStateResolved) applyWalletSession({ user: window.worthItCurrentAuthUser });
+                    return refreshWallet(true);
                 })
                 .catch(()=>{ authRefreshQueued = false; });
         };
@@ -839,13 +866,16 @@
                 if(["SIGNED_IN","TOKEN_REFRESHED","USER_UPDATED","SIGNED_OUT"].includes(event)){
                     applyWalletSession(session);
                 }
-                void refreshWallet();
+                void refreshWallet(true);
             });
         }
         refreshAfterAuth();
-        window.addEventListener("focus",()=>{ if(window.worthItAuthStateResolved) void refreshWallet(); });
-        window.addEventListener("pageshow",()=>{ if(window.worthItAuthStateResolved) void refreshWallet(); });
-        document.addEventListener("visibilitychange",()=>{ if(!document.hidden && window.worthItAuthStateResolved) void refreshWallet(); });
+        const refreshInForeground = () => {
+            if(!document.hidden && window.worthItAuthStateResolved) void refreshWallet(true);
+        };
+        window.addEventListener("focus",refreshInForeground);
+        window.addEventListener("pageshow",event=>{ if(event.persisted) refreshInForeground(); });
+        document.addEventListener("visibilitychange",refreshInForeground);
     }
 
     if(document.readyState === "loading") document.addEventListener("DOMContentLoaded",init,{once:true});

@@ -1108,7 +1108,7 @@ test("UGC Maker offers multi-currency result formatting and selectable measureme
 
 test("Mobile header uses two aligned rows with economy controls below the logo", () => {
     const theme = readFileSync(new URL("../site-theme-system.css", import.meta.url), "utf8");
-    const mobile = theme.slice(theme.indexOf("/* The phone dock is separate"));
+    const mobile = theme.slice(theme.indexOf("/* On phones the shared dock"));
     assert.match(mobile, /grid-template-rows:\s*36px 26px/);
     assert.match(theme, /\.nav-inner > \.logo\s*\{[^}]*grid-column:\s*2[^}]*grid-row:\s*1/);
     assert.match(mobile, /\.nav-inner > \.calc-economy-nav\s*\{[^}]*grid-column:\s*1 \/ 4[^}]*grid-row:\s*2/);

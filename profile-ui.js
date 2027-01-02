@@ -195,7 +195,6 @@ function renderPrimaryProfileAvatar(hostId,profile){
 function syncHeaderAvatar(profile){
  const navAvatar=$("profileNavIcon"),accountAvatar=$("accountHeadAvatar");
  renderPrimaryProfileAvatar("primaryProfileAvatar",profile);
- renderPrimaryProfileAvatar("mobilePrimaryProfileAvatar",profile);
  if(!profile){
   if(navAvatar){navAvatar.replaceChildren();navAvatar.textContent="👤";delete navAvatar.dataset.worthItProfileManaged;}
   if(accountAvatar){accountAvatar.replaceChildren();delete accountAvatar.dataset.worthItProfileManaged;}

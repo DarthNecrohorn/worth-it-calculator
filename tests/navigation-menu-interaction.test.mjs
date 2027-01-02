@@ -124,14 +124,10 @@ test("the navigation toggle exposes its controlled panel to assistive technology
 });
 
 
-test("the obsolete Home rail toggle is removed and Home lives in both responsive navigation rails", () => {
-    const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-    assert.ok(!html.includes('id="navHomeButton"'));
-    assert.ok(!html.includes('id="navHomeRailToggle"'));
-    assert.ok(html.includes('id="primaryNavigationRail"'));
-    assert.ok(html.includes('id="mobilePrimaryNav"'));
-    assert.ok(html.includes('class="primary-navigation-item is-home"'));
-    assert.ok(html.includes('class="mobile-primary-navigation-item is-home"'));
+test("one primary dock contains Home on phones and desktop", () => {
+    assert.equal((html.match(/id="primaryNavigationDock"/g) || []).length, 1);
+    assert.match(html, /data-primary-destination="home"/);
+    assert.doesNotMatch(html, /id="(?:navHomeButton|navHomeRailToggle|primaryNavigationRail)"/);
 });
 
 test("Explore replaces the hamburger glyph while keeping its drawer interaction", () => {
@@ -150,11 +146,11 @@ test("mobile Explore and bottom dock use bounded safe-area layout and scroll-dir
     const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
     const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
     const theme = readFileSync(new URL("../site-theme-system.css", import.meta.url), "utf8");
-    assert.ok(html.includes('id="mobilePrimaryNav"'));
-    assert.match(theme, /\.mobile-primary-navigation\s*\{[\s\S]*?position:\s*fixed[\s\S]*?safe-area-inset-bottom/);
-    assert.match(theme, /\.mobile-primary-navigation\.is-hidden:not\(:focus-within\)\s*\{[\s\S]*?translate3d\(0,110%,0\)/);
-    assert.match(theme, /#navLinks\.nav-links\.open\s*\{[\s\S]*?position:\s*fixed[\s\S]*?bottom:\s*calc\(var\(--calcainfo-mobile-dock-height\)/);
-    assert.match(app, /initMobilePrimaryNavigationScroll/);
+    assert.ok(html.includes('id="primaryNavigationDock"'));
+    assert.match(theme, /\.primary-navigation-dock\s*\{[\s\S]*?position:\s*fixed[\s\S]*?safe-area-inset-bottom/);
+    assert.match(theme, /\.primary-navigation-dock\.is-hidden:not\(:focus-within\)\s*\{[\s\S]*?translate3d\(0,110%,0\)/);
+    assert.match(theme, /#navLinks\.nav-links\.open\s*\{[\s\S]*?position:\s*fixed[\s\S]*?bottom:\s*calc\(var\(--calcainfo-dock-height\)/);
+    assert.match(app, /initPrimaryNavigationDock/);
     assert.match(app, /delta\s*>\s*7/);
     assert.match(app, /delta\s*<\s*-6/);
 });

@@ -371,10 +371,9 @@ test("initial wallet refresh waits for shared auth hydration to avoid signed-in 
     const init = economy.slice(start, end);
     assert.ok(start >= 0 && end > start);
     assert.match(init, /Promise\.resolve\(window\.worthItAuthReady\)/);
-    assert.match(init, /authResolved = Boolean\(window\.worthItAuthStateResolved\)/);
-    assert.match(init, /signedInAccount = Boolean\(window\.worthItCurrentAuthUser\)/);
+    assert.match(init, /if\(window\.worthItAuthStateResolved\) applyWalletSession\(\{ user: window\.worthItCurrentAuthUser \}\)/);
     assert.match(init, /if\(event === "INITIAL_SESSION" && !window\.worthItAuthStateResolved\)/);
-    assert.match(init, /if\(!document\.hidden && window\.worthItAuthStateResolved\) void refreshWallet\(\)/);
+    assert.match(init, /if\(!document\.hidden && window\.worthItAuthStateResolved\) void refreshWallet\(true\)/);
 });
 
 test("account wallet and history responses cannot repopulate the guest view after sign-out", async () => {
@@ -396,6 +395,9 @@ test("account wallet and history responses cannot repopulate the guest view afte
         window: {},
         walletAccountId: null,
         walletAuthRevision: 0,
+        walletReadSequence: 0,
+        walletReadPending: null,
+        walletReadAt: 0,
         walletHistory: [],
         walletState: null,
         pendingHideTransactionId: null,
@@ -433,17 +435,63 @@ test("account wallet and history responses cannot repopulate the guest view afte
     assert.equal(historySection.hidden, true);
 });
 
+test("foreground wallet events share the guest read and keep a verified balance visible", async () => {
+    const start = economy.indexOf("async function readWallet(");
+    const end = economy.indexOf("    window.refreshWorthItCalcWallet = refreshWallet;", start);
+    assert.ok(start >= 0 && end > start);
+    let clock = 100000;
+    let requests = 0;
+    const paints = [];
+    let finish;
+    const sandbox = {
+        walletAuthRevision: 0,
+        walletReadSequence: 0,
+        walletReadPending: null,
+        walletReadAt: 0,
+        walletState: null,
+        WALLET_PASSIVE_REFRESH_MS: 15000,
+        authResolved: true,
+        signedInAccount: false,
+        Date: { now: () => clock },
+        setHeaderBalance: (state, loading) => paints.push({ balance: state?.balance, loading }),
+        setShopBalance() {},
+        guestRpc: () => {
+            requests += 1;
+            return new Promise(resolve => { finish = resolve; });
+        }
+    };
+    vm.runInNewContext(economy.slice(start, end), sandbox);
+    const first = sandbox.refreshWallet(true);
+    const visibility = sandbox.refreshWallet(true);
+    assert.equal(first, visibility);
+    assert.equal(requests, 1);
+    assert.deepEqual(paints, [{ balance: undefined, loading: true }]);
+    finish({ ok: true, balance: 0.5, balance_milli: 500 });
+    await first;
+    await sandbox.refreshWallet(true);
+    assert.equal(requests, 1);
+    assert.equal(paints.at(-1).balance, 0.5);
 
-test("YouTube-style navigation uses one desktop sidebar and a six-slot mobile dock", () => {
-    assert.match(html, /id="primaryNavigationRail"/);
-    assert.match(html, /id="mobilePrimaryNav"/);
+    clock += 15001;
+    const warm = sandbox.refreshWallet(true);
+    assert.equal(requests, 2);
+    assert.equal(paints.at(-1).balance, 0.5);
+    finish({ ok: true, balance: 0.4, balance_milli: 400 });
+    await warm;
+    assert.equal(paints.at(-1).balance, 0.4);
+});
+
+
+test("desktop Explore shares one six-slot dock across viewport sizes", () => {
+    assert.doesNotMatch(html, /id="primaryNavigationRail"/);
+    assert.match(html, /id="primaryNavigationDock"/);
     assert.match(html, /id="appSidebar"/);
     assert.match(navTheme, /\.app-sidebar\s*\{[\s\S]*?position:\s*fixed/);
-    assert.match(navTheme, /@media \(max-width: 760px\)[\s\S]*?\.primary-navigation-rail\s*\{\s*display: none/);
-    assert.match(navTheme, /\.mobile-primary-navigation\s*\{[\s\S]*?position:\s*fixed/);
+    assert.match(navTheme, /@media \(min-width: 761px\)[\s\S]*?body:has\(#navLinks\.open\) \.primary-navigation-chrome/);
+    assert.match(navTheme, /\.primary-navigation-dock\s*\{[\s\S]*?position:\s*fixed/);
     assert.match(navTheme, /grid-template-columns:\s*repeat\(6,\s*minmax\(0,\s*1fr\)\)/);
-    assert.match(navTheme, /\.mobile-primary-navigation\.is-hidden:not\(:focus-within\)\s*\{[\s\S]*?translate3d\(0,110%,0\)/);
-    assert.match(app, /initMobilePrimaryNavigationScroll/);
+    assert.match(navTheme, /\.primary-navigation-dock\.is-hidden:not\(:focus-within\)\s*\{[\s\S]*?translate3d\(0,110%,0\)/);
+    assert.match(app, /initPrimaryNavigationDock/);
     assert.match(app, /delta\s*>\s*7/);
     assert.match(app, /delta\s*<\s*-6/);
 });
@@ -463,19 +511,14 @@ test("guests can see account-only navigation but clicks are gated to the sign-in
     assert.match(navAccess, /item\.removeAttribute\("inert"\)/);
     assert.match(navAccess, /item\.setAttribute\("data-nav-auth-gate",\s*""\)/);
     assert.match(app, /function handleRestrictedNavigationClick\(event\)[\s\S]*?stopImmediatePropagation\(\)[\s\S]*?openAuthModal\("signin"\)/);
-    assert.match(html, /class="mobile-primary-navigation-item" data-nav-account-required hidden/);
     assert.match(html, /class="primary-navigation-item" data-nav-account-required hidden/);
 });
 
-test("desktop Settings is account-only while mobile Settings remains available to guests", () => {
-    const settingsButtons = [...html.matchAll(/<button[^>]*primary-settings-nav-item[^>]*>/g)].map(match => match[0]);
-    assert.equal(settingsButtons.length, 2);
-    const desktop = settingsButtons.find(button => button.includes("primary-navigation-item"));
-    const mobile = settingsButtons.find(button => button.includes("mobile-primary-navigation-item"));
-    assert.ok(desktop && /\shidden(?:\s|>)/.test(desktop), "desktop Settings starts hidden");
-    assert.ok(mobile && !/\shidden(?:\s|>)/.test(mobile), "mobile Settings starts visible");
-    assert.match(app, /\.primary-navigation-rail \.primary-settings-nav-item/);
-    assert.match(app, /\.mobile-primary-navigation \.primary-settings-nav-item[\s\S]*?control\.hidden = false/);
+test("one Settings button is available to guests with account sections gated separately", () => {
+    const buttons = [...html.matchAll(/<button[^>]*primary-settings-nav-item[^>]*>/g)];
+    assert.equal(buttons.length, 1);
+    assert.doesNotMatch(buttons[0][0], /\bhidden\b|data-nav-account-required/);
+    assert.match(buttons[0][0], /onclick="openFullSettings\(\)"/);
 });
 
 test("the obsolete floating Home button and its collapse toggle are removed from markup", () => {
@@ -488,7 +531,7 @@ test("the obsolete floating Home button and its collapse toggle are removed from
 
 
 test("mobile dock keeps Leaderboard in the header and six everyday destinations below", () => {
-    const mobileStart = html.indexOf('<nav class="mobile-primary-navigation"');
+    const mobileStart = html.indexOf('<nav class="primary-navigation-dock"');
     const mobileEnd = html.indexOf('</nav>', mobileStart);
     const mobileNav = html.slice(mobileStart, mobileEnd);
     assert.match(html, /header-leaderboard-btn/);

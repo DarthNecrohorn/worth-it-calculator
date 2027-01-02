@@ -7,18 +7,12 @@ const themeCss = readFileSync(new URL("../site-theme-system.css", import.meta.ur
 const styleCss = readFileSync(new URL("../style.css", import.meta.url), "utf8");
 const themeCssFinal = readFileSync(new URL("../site-theme-system.css", import.meta.url), "utf8");
 
-test("Settings navigation buttons use crisp theme-aware SVG gears instead of emoji", () => {
-  const desktopStart = html.indexOf('class="primary-navigation-item primary-settings-nav-item"');
-  const mobileStart = html.indexOf('class="mobile-primary-navigation-item primary-settings-nav-item"');
-  const desktop = html.slice(desktopStart, html.indexOf("</button>", desktopStart));
-  const mobile = html.slice(mobileStart, html.indexOf("</button>", mobileStart));
-  for (const button of [desktop, mobile]) {
-    assert.ok(button, "Settings navigation button exists");
+test("the shared Settings destination uses a theme-aware SVG gear", () => {
+    const button = html.match(/<button[^>]*data-primary-destination="settings"[\s\S]*?<\/button>/)?.[0] || "";
     assert.match(button, /aria-label="Settings"/);
-    assert.ok(button.includes('<svg class="worth-it-icon worth-it-icon-settings"'));
-    assert.ok(button.includes('stroke="currentColor"') || button.includes('<path'));
+    assert.match(button, /<svg class="worth-it-icon worth-it-icon-settings"/);
+    assert.match(button, /<path/);
     assert.doesNotMatch(button, /⚙/u);
-  }
 });
 
 test("AI Chat robot SVG is visibly larger without changing the launcher button dimensions", () => {

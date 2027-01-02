@@ -54,7 +54,6 @@ test("header utility controls keep Search to the immediate left of Notifications
     assert.ok(searchPosition >= 0 && notificationPosition > searchPosition, "Search is directly before the Notifications control");
 
     for (const id of [
-        "worthItChatNavBtn",
         "profileNavBtn"
     ]) {
         assert.ok(topRow.includes('id="' + id + '"'), id + " stays in the top row");
@@ -73,7 +72,6 @@ test("header utility controls keep Search to the immediate left of Notifications
     assert.ok(html.includes('class="hero-feedback-btn"'), "Bugs & Suggestions appears above the Home hero badge");
     assert.ok(!secondaryRow.includes('class="settings-btn"'), "Settings has moved into the responsive primary navigation");
     assert.ok(html.includes('class="primary-navigation-item primary-settings-nav-item"'));
-    assert.ok(html.includes('class="mobile-primary-navigation-item primary-settings-nav-item"'));
     assert.match(css, /\.nav-right-stack\s*\{[^}]*flex-direction:\s*column/);
     assert.match(css, /\.nav-secondary-row\s*\{[^}]*justify-content:\s*flex-end/);
 });
@@ -173,53 +171,48 @@ test("mobile Admin Panel is shown only for the signed-in owner session", () => {
 test("responsive primary navigation replaces the legacy floating Home control", () => {
     assert.ok(!html.includes('id="navHomeButton"'));
     assert.ok(!html.includes('id="navHomeRailToggle"'));
-    assert.ok(html.includes('id="primaryNavigationRail"'));
-    assert.ok(html.includes('id="mobilePrimaryNav"'));
+    assert.ok(html.includes('id="primaryNavigationDock"'));
     assert.ok(html.includes('class="menu-btn"'));
     assert.ok(html.includes('onclick="toggleMenu()"'));
     assert.ok(html.includes('id="navLinks"'));
     assert.ok(html.includes('onclick="openWeather()"'));
     assert.ok(html.includes('id="navOverflowItems"'));
-    assert.ok(css.includes(".primary-navigation-rail"));
-    assert.ok(css.includes(".mobile-primary-navigation"));
+    assert.doesNotMatch(html, /id="primaryNavigationRail"/);
+    assert.ok(themeCss.includes(".primary-navigation-dock"));
 });
 
-test("desktop rail and mobile dock use the new navigation destination set", () => {
-    for (const id of ["primaryNavigationRail", "mobilePrimaryNav"]) assert.ok(html.includes('id="' + id + '"'));
+test("the shared dock keeps six primary destinations in order", () => {
+    assert.equal((html.match(/id="primaryNavigationDock"/g) || []).length, 1);
     for (const destination of ["Home", "Calculators", "Create", "Chat", "Profile", "Settings"]) {
         assert.ok(html.includes('aria-label="' + destination + '"'), destination + " is present in primary navigation");
     }
     assert.ok(html.includes('header-leaderboard-btn'));
     assert.doesNotMatch(html, /id="navHomeButton"|id="navHomeRailToggle"/);
-    assert.match(themeCss, /grid-template-columns: repeat\(6,minmax\(0,1fr\)\)/);
+    assert.match(themeCss, /grid-template-columns: repeat\(6,\s*minmax\(0,\s*1fr\)\)/);
 });
 
 test("Home navigation uses the standard Home action without a second floating control", () => {
     assert.ok(html.includes('class="primary-navigation-item is-home"'));
-    assert.ok(html.includes('class="mobile-primary-navigation-item is-home"'));
     assert.ok(html.includes('onclick="showHome()"'));
     assert.ok(app.includes("function showHome()"));
     assert.doesNotMatch(html, /showHomeKeepNavigationOpen/);
 });
 
-test("Home destination uses the shared sidebar surface and focus treatment", () => {
+test("Home uses the shared dock surface and focus treatment", () => {
     assert.ok(html.includes('class="primary-navigation-item is-home"'));
     assert.match(themeCss, /\.app-sidebar\s*\{[\s\S]*?background:\s*var\(--card-solid,var\(--card\)\)/);
-    assert.match(themeCss, /\.primary-navigation-item\s*\{[\s\S]*?background:\s*transparent !important/);
+    assert.match(themeCss, /\.primary-navigation-item\s*\{[\s\S]*?background:\s*transparent/);
     assert.match(themeCss, /html:not\(\[data-worth-it-custom-theme\]\) body :is\([\s\S]*?button[\s\S]*?\):is\(:hover, :focus-visible, :active\)/);
     assert.match(themeCss, /html\[data-worth-it-custom-theme\] body :is\(button,\.settings-option\):hover:not\(:disabled\)/);
     assert.doesNotMatch(themeCss, /#navHomeButton|#navHomeRailToggle/);
 });
 
-test("Home remains in the same sidebar as Explore expands and pushes the content", () => {
-    assert.match(themeCss, /--calcainfo-sidebar-compact:\s*76px/);
+test("Explore moves the desktop dock and page content into the same column", () => {
     assert.match(themeCss, /--calcainfo-sidebar-expanded:\s*min\(320px/);
-    assert.match(themeCss, /\.app-sidebar\s*\{[^}]*width:\s*var\(--calcainfo-sidebar-compact\)/);
-    assert.match(themeCss, /body:has\(#navLinks\.open\) \.app-sidebar\s*\{[\s\S]*?width:\s*var\(--calcainfo-sidebar-expanded\)/);
-    assert.match(themeCss, /body:has\(#navLinks\.open\) \.primary-navigation-item\s*\{[\s\S]*?flex-direction:\s*row/);
+    assert.match(themeCss, /body:has\(#navLinks\.open\) \.app-sidebar\s*\{[^}]*width:\s*var\(--calcainfo-sidebar-expanded\)/);
+    assert.match(themeCss, /body:has\(#navLinks\.open\) \.primary-navigation-chrome\s*\{[^}]*left:\s*var\(--calcainfo-sidebar-expanded\)/);
     assert.match(themeCss, /body:has\(#navLinks\.open\) > #app[\s\S]*?margin-left:\s*var\(--calcainfo-sidebar-expanded\)/);
     assert.doesNotMatch(html, /id="navHomeButton"|id="navHomeRailToggle"/);
-    assert.doesNotMatch(themeCss, /#navHomeButton|#navHomeRailToggle|data-home-rail/);
 });
 
 test("Dark and Light themes share the same strong glow without legacy Home exclusions", () => {
@@ -236,10 +229,10 @@ test("Custom Theme Glow preset uses the same strong glow and the live palette ho
     assert.match(community, /setProperty\("--worth-it-hover-glow",theme\.hover\)/);
 });
 
-test("sidebar and dock buttons follow the shared Custom Theme button style and interaction settings", () => {
-    assert.match(themeCss, /data-worth-it-button-style="gradient"[\s\S]*?\.primary-navigation-item,\.mobile-primary-navigation-item/);
-    assert.match(themeCss, /data-worth-it-button-style="solid"[\s\S]*?\.primary-navigation-item,\.mobile-primary-navigation-item/);
-    assert.match(themeCss, /data-worth-it-button-style="outline"[\s\S]*?\.primary-navigation-item,\.mobile-primary-navigation-item/);
+test("dock buttons follow the shared Custom Theme button style and interaction settings", () => {
+    assert.match(themeCss, /data-worth-it-button-style="gradient"[\s\S]*?\.primary-navigation-item/);
+    assert.match(themeCss, /data-worth-it-button-style="solid"[\s\S]*?\.primary-navigation-item/);
+    assert.match(themeCss, /data-worth-it-button-style="outline"[\s\S]*?\.primary-navigation-item/);
     assert.match(themeCss, /data-worth-it-button-animation="none"\] body :is\(button,\.settings-option\)/);
     assert.match(themeCss, /data-worth-it-button-animation="smooth"\] body :is\(button,\.settings-option\)/);
     assert.match(themeCss, /data-worth-it-hover-effect="lift"\] body :is\(button,\.settings-option\)/);
@@ -368,42 +361,38 @@ test("header uses one grid with Explore immediately beside the brand and right-s
     assert.match(html, /title="Explore"/);
 });
 
-test("mobile dock has six destinations and keeps Settings available to guests", () => {
-    const start = html.indexOf('<nav class="mobile-primary-navigation"');
+test("the shared dock keeps Settings available to guests and scroll hides only on phones", () => {
+    const start = html.indexOf('<nav class="primary-navigation-dock"');
     const end = html.indexOf('</nav>', start);
     const dock = html.slice(start, end);
     assert.ok(dock.includes('aria-label="Profile"'));
     assert.ok(dock.includes('aria-label="Settings"'));
     const settingsButton = dock.match(/<button[^>]*primary-settings-nav-item[^>]*>/)?.[0] || "";
     assert.ok(settingsButton && !/\shidden(?:\s|>)/.test(settingsButton), "mobile Settings is initially visible");
-    assert.match(app, /\.mobile-primary-navigation \.primary-settings-nav-item[\s\S]*?control\.hidden = false/);
-    assert.match(themeCss, /grid-template-columns: repeat\(6,minmax\(0,1fr\)\)/);
-    assert.match(app, /initMobilePrimaryNavigationScroll/);
+    assert.match(themeCss, /grid-template-columns: repeat\(6,\s*minmax\(0,\s*1fr\)\)/);
+    assert.match(app, /initPrimaryNavigationDock/);
     assert.match(app, /delta\s*>\s*7/);
     assert.match(app, /delta\s*<\s*-6/);
 });
 
 test("desktop Explore opens one continuous sidebar and pushes page content right", () => {
     const sidebarStart = html.indexOf('<div class="app-sidebar" id="appSidebar">');
-    const railStart = html.indexOf('id="primaryNavigationRail"', sidebarStart);
     const menuStart = html.indexOf('id="navLinks"', sidebarStart);
     const headerStart = html.indexOf('<nav class="nav">', menuStart);
-    assert.ok(sidebarStart >= 0 && railStart > sidebarStart && menuStart > railStart && headerStart > menuStart);
+    assert.ok(sidebarStart >= 0 && menuStart > sidebarStart && headerStart > menuStart);
     assert.match(themeCss, /body:has\(#navLinks\.open\) \.app-sidebar\s*\{[\s\S]*?width:\s*var\(--calcainfo-sidebar-expanded\)/);
-    assert.match(themeCss, /body:has\(#navLinks\.open\) \.primary-navigation-item\s*\{[\s\S]*?flex-direction:\s*row/);
+
     assert.match(themeCss, /body:has\(#navLinks\.open\) > #app[\s\S]*?margin-left:\s*var\(--calcainfo-sidebar-expanded\)/);
     assert.match(themeCss, /#navLinks\.nav-links\s*\{[\s\S]*?position:\s*static/);
-    assert.match(themeCss, /@media \(max-width: 760px\)[\s\S]*?#navLinks\.nav-links\.open\s*\{[\s\S]*?position:\s*fixed/);
+    assert.match(themeCss, /@media \(max-width: 760px\)[\s\S]*?#navLinks\.nav-links\s*\{[\s\S]*?position:\s*fixed/);
 });
 
-test("desktop and phone Profile buttons open the signed-in user's own profile", () => {
-    const desktopStart = html.indexOf('id="primaryProfileAvatar"');
-    const mobileStart = html.indexOf('id="mobilePrimaryProfileAvatar"');
-    assert.ok(desktopStart >= 0 && mobileStart >= 0);
-    const desktopButtonStart = html.lastIndexOf("<button", desktopStart);
-    const mobileButtonStart = html.lastIndexOf("<button", mobileStart);
-    assert.ok(html.slice(desktopButtonStart, html.indexOf("</button>", desktopButtonStart)).includes("openWorthItOwnProfile"));
-    assert.ok(html.slice(mobileButtonStart, html.indexOf("</button>", mobileButtonStart)).includes("openWorthItOwnProfile"));
+test("the shared Profile destination opens the signed-in user's own profile", () => {
+    const avatar = html.indexOf('id="primaryProfileAvatar"');
+    const button = html.lastIndexOf("<button", avatar);
+    assert.ok(avatar > button && button > html.indexOf('id="primaryNavigationDock"'));
+    assert.match(html.slice(button, html.indexOf("</button>", button)), /openWorthItOwnProfile/);
+    assert.equal((html.match(/id="primaryProfileAvatar"/g) || []).length, 1);
 });
 
 test("responsive Profile avatar uses persisted photo or GIF and the existing online presence state", () => {
@@ -411,6 +400,6 @@ test("responsive Profile avatar uses persisted photo or GIF and the existing onl
     assert.match(profileUi, /img\.className="primary-profile-avatar-image"/);
     assert.match(profileUi, /appendWorthItPresenceIndicator|updateWorthItPresenceNode/);
     assert.match(profileUi, /renderPrimaryProfileAvatar\("primaryProfileAvatar",profile\)/);
-    assert.match(profileUi, /renderPrimaryProfileAvatar\("mobilePrimaryProfileAvatar",profile\)/);
+
     assert.match(profileUi, /getOwnProfileRow\(nextUser,false\)/);
 });

@@ -10,12 +10,12 @@ const profileApi = readFileSync(new URL("../functions/api/profile-avatar.js", im
 const gifDecoder = readFileSync(new URL("../functions/lib/gif-frame-moderation.js", import.meta.url), "utf8");
 
 test("Sign-in and create-account dialog layer is above the responsive primary navigation", () => {
-    assert.ok(html.includes('id="primaryNavigationRail"'));
-    assert.ok(html.includes('id="mobilePrimaryNav"'));
+    assert.doesNotMatch(html, /id="primaryNavigationRail"/);
+    assert.ok(html.includes('id="primaryNavigationDock"'));
     assert.ok(!html.includes('class="nav-home-button"'));
     assert.match(css, /\.auth-modal-overlay[\s\S]*?z-index:\s*(?:[1-9]\d{3,}|\d{5,})/);
     assert.match(themeCss, /\.app-sidebar[\s\S]*?z-index:/);
-    assert.match(themeCss, /\.mobile-primary-navigation[\s\S]*?z-index:/);
+    assert.match(themeCss, /\.primary-navigation-dock[\s\S]*?z-index:/);
 });
 test("profile banner stays fixed during profile scrolling but remains inside the hidden profile section", () => {
     assert.ok(css.includes(".worth-it-profile-section>.worth-it-profile-banner-image"));

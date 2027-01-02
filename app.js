@@ -691,7 +691,7 @@ function syncHamburgerNavAccess(user) {
     const guestMode = !Boolean(user);
     const restrictedItems = document.querySelectorAll("[data-nav-account-required]");
 
-    // Primary-rail and dock destinations remain discoverable to guests, but
+    // Primary dock destinations remain discoverable to guests, but
     // their actions are intercepted and routed to sign-in.
     restrictedItems.forEach(item => {
         item.hidden = false;
@@ -748,11 +748,12 @@ document.addEventListener("click", function handleRestrictedNavigationClick(even
 
 // The phone dock follows the familiar scroll direction pattern: it hides on
 // downward reading and returns as soon as the visitor scrolls upward.
-(function initMobilePrimaryNavigationScroll() {
-    const nav = document.getElementById("mobilePrimaryNav");
-    if (!nav || window.__worthItPrimaryNavScrollBound) return;
-    window.__worthItPrimaryNavScrollBound = true;
+(function initPrimaryNavigationDock() {
+    const nav = document.getElementById("primaryNavigationDock");
+    if (!nav) return;
 
+    const phoneViewport = window.matchMedia("(max-width: 760px)");
+    const chrome = nav.closest(".primary-navigation-chrome");
     let lastY = Math.max(0, window.scrollY || window.pageYOffset || 0);
     let framePending = false;
 
@@ -775,15 +776,53 @@ document.addEventListener("click", function handleRestrictedNavigationClick(even
     }
 
     window.addEventListener("scroll", function () {
-        if (framePending) return;
+        if (!phoneViewport.matches || framePending) return;
         framePending = true;
         window.requestAnimationFrame(update);
     }, { passive: true });
 
-    window.addEventListener("resize", function () {
+    phoneViewport.addEventListener("change", function () {
         nav.classList.remove("is-hidden");
         lastY = Math.max(0, window.scrollY || window.pageYOffset || 0);
     }, { passive: true });
+
+    document.addEventListener("focusin", function (event) {
+        const target = event.target;
+        if (phoneViewport.matches || !target.closest?.("#app, #seoRouteContent") || !chrome?.getClientRects().length) return;
+        const usableBottom = chrome.getBoundingClientRect().top;
+        if (target.getBoundingClientRect().bottom > usableBottom) target.scrollIntoView({ block: "center" });
+    });
+
+    const views = [
+        ["chat", ["worthItChatOverlay"]],
+        ["create", ["ugcMakerModal"]],
+        ["settings", ["settingsPage"]],
+        ["profile", ["profileSection"]],
+        ["calculators", ["ugcCommunitySection", "ugcDetailSection", "calculatorApp", "genericApp", "carsApp"]],
+        ["home", ["homePage"]]
+    ];
+    document.addEventListener("DOMContentLoaded", function () {
+        const buttons = nav.querySelectorAll("[data-primary-destination]");
+        const isVisible = id => {
+            const element = document.getElementById(id);
+            return Boolean(element && !element.hidden && element.getClientRects().length);
+        };
+        function updateCurrentDestination() {
+            const current = views.find(([, ids]) => ids.some(isVisible))?.[0];
+            for (const button of buttons) {
+                if (button.dataset.primaryDestination === current) button.setAttribute("aria-current", "page");
+                else button.removeAttribute("aria-current");
+            }
+        }
+        const observer = new MutationObserver(updateCurrentDestination);
+        for (const [, ids] of views) {
+            for (const id of ids) {
+                const element = document.getElementById(id);
+                if (element) observer.observe(element, { attributes: true, attributeFilter: ["hidden", "style", "class"] });
+            }
+        }
+        updateCurrentDestination();
+    }, { once: true });
 })();
 
 
@@ -796,18 +835,6 @@ function syncSignedInHeaderAccess(user) {
         control.setAttribute("aria-hidden", String(!signedIn));
         if (signedIn) control.removeAttribute("inert");
         else control.setAttribute("inert", "");
-    });
-    document.querySelectorAll(".primary-navigation-rail .primary-settings-nav-item").forEach(control => {
-        control.hidden = !signedIn;
-        control.setAttribute("aria-hidden", String(!signedIn));
-        if (signedIn) control.removeAttribute("inert");
-        else control.setAttribute("inert", "");
-    });
-
-    document.querySelectorAll(".mobile-primary-navigation .primary-settings-nav-item").forEach(control => {
-        control.hidden = false;
-        control.setAttribute("aria-hidden", "false");
-        control.removeAttribute("inert");
     });
 }
 
@@ -4082,7 +4109,7 @@ function setExploreMenuOpen(isOpen) {
     menuButton?.setAttribute("aria-label", isOpen ? "Close Explore menu" : "Open Explore menu");
     if (isOpen) {
         closeMoreMenu();
-        document.getElementById("mobilePrimaryNav")?.classList.remove("is-hidden");
+        document.getElementById("primaryNavigationDock")?.classList.remove("is-hidden");
         navLinks.focus({ preventScroll: true });
     }
 }

@@ -63,7 +63,7 @@ test("desktop Explore uses a static sidebar list and mobile Explore is viewport-
     const canonical = siteThemeCss.slice(siteThemeCss.lastIndexOf("CALCAINFO NAVIGATION — SINGLE RESPONSIVE LAYOUT SYSTEM"));
     assert.doesNotMatch(canonical, /transition:\s*(?:width|margin-left)\b/, "sidebar and content resize together without animating layout");
     const mobileDrawer = canonical.slice(canonical.indexOf("@media (max-width: 760px)"));
-    assert.match(mobileDrawer, /#navLinks\.nav-links\s*\{[\s\S]*?position:\s*fixed[\s\S]*?top:\s*calc\(var\(--calcainfo-header-height\) \+ 7px\)[\s\S]*?bottom:\s*calc\(var\(--calcainfo-mobile-dock-height\)/);
+    assert.match(mobileDrawer, /#navLinks\.nav-links\s*\{[\s\S]*?position:\s*fixed[\s\S]*?top:\s*calc\(var\(--calcainfo-header-height\) \+ 7px\)[\s\S]*?bottom:\s*calc\(var\(--calcainfo-dock-height\)/);
     assert.match(mobileDrawer, /#navLinks\.nav-links\.open\s*\{[\s\S]*?display:\s*flex/);
     assert.doesNotMatch(canonical, /--worth-it-primary-nav-stack-height|top: 88px !important|top: 114px !important/);
 });
