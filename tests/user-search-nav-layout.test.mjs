@@ -293,13 +293,13 @@ test("Light theme Bugs and Suggestions utility button uses a clean white surface
 });
 
 
-test("guest hamburger navigation shows the public Little tools instead of account-only sections", () => {
+test("guest hamburger navigation keeps Little tools public and gates protected sections", () => {
     const navStart = html.indexOf('<nav class="nav">');
     const navEnd = html.indexOf("</nav>", navStart);
     const nav = html.slice(navStart, navEnd);
 
     const restrictedItems = nav.match(/data-nav-account-required hidden aria-hidden="true" inert/g) || [];
-    assert.equal(restrictedItems.length, 7, "all seven account-only hamburger destinations start hidden");
+    assert.equal(restrictedItems.length, 7, "seven protected section links are hidden until auth state resolves");
 
     for (const action of [
         "openWeather()",
@@ -311,7 +311,7 @@ test("guest hamburger navigation shows the public Little tools instead of accoun
         "openShipTrackingFromMenu()"
     ]) {
         assert.ok(nav.includes('data-nav-account-required hidden aria-hidden="true" inert') &&
-            nav.includes(action), action + " remains a gated member destination");
+            nav.includes(action), action + " remains a protected menu destination");
     }
 
     assert.ok(nav.includes("Little tools that you might find useful"));
@@ -321,11 +321,17 @@ test("guest hamburger navigation shows the public Little tools instead of accoun
     assert.doesNotMatch(nav.slice(nav.indexOf('id="navToolsSearch"')), /data-nav-account-required/,
         "the tools and their search are not gated");
 
-    assert.match(app, /function syncHamburgerNavAccess\(user\)[\s\S]*?item\.hidden = guestMode;[\s\S]*?item\.setAttribute\("aria-hidden", String\(guestMode\)\)[\s\S]*?item\.setAttribute\("inert", ""\)[\s\S]*?item\.removeAttribute\("inert"\)/);
-    assert.match(app, /window\.worthItAuthResolutionFailed = false;\s*\/\/ Keep account-only hamburger destinations in sync with the authoritative auth state\.\s*syncHamburgerNavAccess\(currentAuthUser\);/,
-        "the navigation follows the main auth state before the rest of the auth UI can return");
+    const start = app.indexOf("function syncHamburgerNavAccess(user)");
+    const end = app.indexOf("function syncSignedInHeaderAccess(user)", start);
+    const access = app.slice(start, end);
+    assert.match(access, /item\.hidden = false/);
+    assert.match(access, /item\.setAttribute\("aria-hidden", "false"\)/);
+    assert.match(access, /item\.removeAttribute\("inert"\)/);
+    assert.match(access, /item\.setAttribute\("data-nav-auth-gate", ""\)/);
+    assert.match(app, /function handleRestrictedNavigationClick\(event\)[\s\S]*?stopImmediatePropagation\(\)[\s\S]*?openAuthModal\("signin"\)/,
+        "the sign-in dialog opens before a protected destination's inline action can run");
     assert.match(themeCss, /#navLinks \[data-nav-account-required\]\[hidden\]\s*\{[\s\S]*?display: none !important/);
-    assert.ok(html.includes("guest-nav-access=20261212a"), "the updated auth script has a fresh cache key");
+    assert.ok(html.includes("guest-nav-access=20261212a"), "the updated auth script keeps its existing cache history");
 });
 
 
