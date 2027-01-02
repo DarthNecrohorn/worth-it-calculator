@@ -250,7 +250,7 @@ html.worth-it-initial-paint::before {
 </script>
 
 <link rel="icon" type="image/svg+xml" href="/assets/calcainfo-favicon.svg?v=calcainfo-brand-20261231">
-<link rel="stylesheet" href="style.css?v=worth-it-custom-palette-20261104c&rev=auth-modal-compact-remember-me-20261115&shop-responsive-mobile-grid-20261207a&shop-availability-ellipsis-20261207a&shop-affiliate-directory-toggle-20261207a&signup-close-right-standard-hover=20261115b&desktop-profile-avatar=20261109a&chat-media-compact=20261116a&group-roster-header-mobile-nav=20261116b&chat-overlay-visible-nav-hide=20261116a&chat-mobile-list-drawer=20261116a&settings-gear-glyph=20261116a&mobile-menu-autofill-fix=20261126a&chat-group-dialog-flags=20261127a&own-profile-stats-ac-flag=20261127a&own-profile-offset-v2=20261127b&own-profile-badge-hover=20261127a&mobile-logged-out-signin-label=20261207d&mobile-admin-signout-polish=20261211c&phone-touch-positioning=20261211b&seo-route-content-web-shop-heading-20261214a&persistent-home-nav=20261212a&profile-tool-content=20261212a&profile-layout-balance=20261212a&home-layout-full-width=20261213a&amp;chat-signout-overlay=20261213b&amp;tool-menu-label-ellipsis=20261214a&mobile-settings-home-rail-20261214a&shop-feed-status-20261214a&shop-crypto-home-rail-20261214a&shop-partner-directory-3-mobile-20261214a&amp;home-modal-layer=20261214a&amp;profile-banner-fixed-theme=20261214d&home-overlay-layer=20261214d&custom-theme-mode=20261224a&amp;profile-banner-contained=20261231a&amp;calcainfo-header-refine-20261231&amp;home-premium-refine=20270102a&amp;primary-navigation=20270102a&amp;settings-guest-gate=20270102a">
+<link rel="stylesheet" href="style.css?v=worth-it-custom-palette-20261104c&rev=auth-modal-compact-remember-me-20261115&shop-responsive-mobile-grid-20261207a&shop-availability-ellipsis-20261207a&shop-affiliate-directory-toggle-20261207a&signup-close-right-standard-hover=20261115b&desktop-profile-avatar=20261109a&chat-media-compact=20261116a&group-roster-header-mobile-nav=20261116b&chat-overlay-visible-nav-hide=20261116a&chat-mobile-list-drawer=20261116a&settings-gear-glyph=20261116a&mobile-menu-autofill-fix=20261126a&chat-group-dialog-flags=20261127a&own-profile-stats-ac-flag=20261127a&own-profile-offset-v2=20261127b&own-profile-badge-hover=20261127a&mobile-logged-out-signin-label=20261207d&mobile-admin-signout-polish=20261211c&phone-touch-positioning=20261211b&seo-route-content-web-shop-heading-20261214a&persistent-home-nav=20261212a&profile-tool-content=20261212a&profile-layout-balance=20261212a&home-layout-full-width=20261213a&amp;chat-signout-overlay=20261213b&amp;tool-menu-label-ellipsis=20261214a&mobile-settings-home-rail-20261214a&shop-feed-status-20261214a&shop-crypto-home-rail-20261214a&shop-partner-directory-3-mobile-20261214a&amp;home-modal-layer=20261214a&amp;profile-banner-fixed-theme=20261214d&home-overlay-layer=20261214d&custom-theme-mode=20261224a&amp;profile-banner-contained=20261231a&amp;calcainfo-header-refine-20261231&amp;home-premium-refine=20270102a&amp;primary-navigation=20270102b&amp;settings-guest-gate=20270102b">
 <link rel="stylesheet" href="chat-enhancements.css?v=chat-safety-note-wallpaper-density-20261029a">
 <link rel="stylesheet" href="chat-ux-polish.css?v=chat-message-profile-hit-targets-20261029a&amp;visual-refinement=20270102b&amp;message-rows=20270102a">
 <link rel="stylesheet" href="chat-actions.css?v=chat-message-actions-report-search-20261212a">
@@ -268,69 +268,24 @@ html.worth-it-initial-paint::before {
 </head>
 
 <body>
-<button
-        type="button"
-        class="nav-home-button"
-        id="navHomeButton" hidden
-        onclick="showHomeKeepNavigationOpen()"
-        aria-label="Home"
-        title="Home"
-    >
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            <path d="M3.05 10.55 12 3.25l8.95 7.3a1.18 1.18 0 0 1-1.49 1.83l-.91-.74v7.05a1.75 1.75 0 0 1-1.75 1.75h-3.28v-5.7h-3.04v5.7H7.2a1.75 1.75 0 0 1-1.75-1.75v-7.05l-.91.74a1.18 1.18 0 0 1-1.49-1.83Z"/>
-        </svg>
-        <span>Home</span>
-    </button>
-<button
-    type="button"
-    class="nav-home-rail-toggle"
-    id="navHomeRailToggle" hidden
-    onclick="toggleHomeRail()"
-    aria-label="Hide Home button"
-    aria-expanded="true"
-    aria-controls="navHomeButton"
-    title="Hide Home button"
->
-    <span data-home-rail-toggle-icon aria-hidden="true">‹</span>
-</button>
-
-
-
 <!-- Responsive YouTube-style navigation: a left rail on desktop and a hide-on-scroll dock on phones. -->
 <aside class="primary-navigation-rail" id="primaryNavigationRail" aria-label="Main navigation">
-    <button type="button" class="primary-navigation-item is-home" onclick="showHome()" aria-label="Home" title="Home">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5v9a1.5 1.5 0 0 1-1.5 1.5h-5v-6h-5v6h-5A1.5 1.5 0 0 1 3 19.5z"/></svg><span>Home</span>
-    </button>
-    <button type="button" class="primary-navigation-item" onclick="openCalculatorGallery()" aria-label="Calculators" title="Calculators">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2.5" width="16" height="19" rx="2.5"/><path d="M7.5 6.5h9M8 11h1m3 0h1m3 0h1M8 15h1m3 0h1m3 0h1M8 18.5h1m3 0h1m3 0h1"/></svg><span>Calculators</span>
-    </button>
-    <button type="button" class="primary-navigation-item" onclick="toggleMenu()" aria-label="Tools and Explore" title="Tools and Explore">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="6" r="1.4"/><circle cx="5" cy="12" r="1.4"/><circle cx="5" cy="18" r="1.4"/><path d="M9 6h10M9 12h10M9 18h10"/></svg><span>Explore</span>
-    </button>
-    <button type="button" class="primary-navigation-item" data-nav-account-required hidden aria-hidden="true" inert onclick="toggleWorthItChat(event)" aria-label="Chat" title="Chat">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.5a8 8 0 0 1-8 8H7l-3.5 2v-5A8 8 0 1 1 20.5 11.5Z"/><path d="M8 10h8M8 14h5"/></svg><span>Chat</span>
-    </button>
-    <button type="button" class="primary-navigation-item" data-nav-account-required hidden aria-hidden="true" inert onclick="toggleAccountPanel(event)" aria-label="Profile" title="Profile">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/></svg><span>Profile</span>
-    </button>
+ <button type="button" class="primary-navigation-item is-home"  onclick="showHome()" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5v9a1.5 1.5 0 0 1-1.5 1.5h-5v-6h-5v6h-5A1.5 1.5 0 0 1 3 19.5z"/></svg><span>Home</span></button>
+ <button type="button" class="primary-navigation-item" data-nav-account-required hidden aria-hidden="true" inert onclick="window.openWorthItUGCCalculators?.()" aria-label="Calculators" title="Calculators"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2.5" width="16" height="19" rx="2.5"/><path d="M7.5 6.5h9M8 11h1m3 0h1m3 0h1M8 15h1m3 0h1m3 0h1"/></svg><span>Calculators</span></button>
+ <button type="button" class="primary-navigation-item" data-nav-account-required hidden aria-hidden="true" inert onclick="window.openWorthItUGCCreator?.()" aria-label="Create" title="Create"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Create</span></button>
+ <button type="button" class="primary-navigation-item" data-nav-account-required hidden aria-hidden="true" inert onclick="window.openWorthItUGCLeaderboards?.()" aria-label="Leaderboard" title="Leaderboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M5 4h14v4a7 7 0 0 1-14 0zM5 6H2v2a5 5 0 0 0 5 5M19 6h3v2a5 5 0 0 1-5 5"/></svg><span>Leaderboard</span></button>
+ <button type="button" class="primary-navigation-item" data-nav-account-required hidden aria-hidden="true" inert onclick="toggleWorthItChat(event)" aria-label="Chat" title="Chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.5a8 8 0 0 1-8 8H7l-3.5 2v-5A8 8 0 1 1 20.5 11.5Z"/><path d="M8 10h8M8 14h5"/></svg><span>Chat</span></button>
+ <button type="button" class="primary-navigation-item" data-nav-account-required hidden aria-hidden="true" inert onclick="toggleAccountPanel(event)" aria-label="Profile" title="Profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/></svg><span>Profile</span></button>
+ <button type="button" class="primary-navigation-item primary-settings-nav-item" hidden aria-hidden="true" inert onclick="toggleSettings()" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13c0-.3 0-.6-.1-.9l2-1.6-1.9-3.3-2.4 1a7 7 0 0 0-1.6-.9l-.4-2.6h-3.8l-.4 2.6a7 7 0 0 0-1.6.9l-2.4-1-1.9 3.3 2 1.6a7 7 0 0 0 0 1.8l-2 1.6 1.9 3.3 2.4-1a7 7 0 0 0 1.6.9l.4 2.6h3.8l.4-2.6a7 7 0 0 0 1.6-.9l2.4 1 1.9-3.3-2-1.6c.1-.3.1-.6.1-.9z"/><circle cx="12" cy="13" r="3"/></svg><span>Settings</span></button>
 </aside>
-
 <nav class="mobile-primary-navigation" id="mobilePrimaryNav" aria-label="Main navigation">
-    <button type="button" class="mobile-primary-navigation-item is-home" onclick="showHome()" aria-label="Home" title="Home">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5v9a1.5 1.5 0 0 1-1.5 1.5h-5v-6h-5v6h-5A1.5 1.5 0 0 1 3 19.5z"/></svg><span>Home</span>
-    </button>
-    <button type="button" class="mobile-primary-navigation-item" onclick="openCalculatorGallery()" aria-label="Calculators" title="Calculators">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2.5" width="16" height="19" rx="2.5"/><path d="M7.5 6.5h9M8 11h1m3 0h1m3 0h1M8 15h1m3 0h1m3 0h1M8 18.5h1m3 0h1m3 0h1"/></svg><span>Calculators</span>
-    </button>
-    <button type="button" class="mobile-primary-navigation-item" onclick="toggleMenu()" aria-label="Tools and Explore" title="Tools and Explore">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="6" r="1.4"/><circle cx="5" cy="12" r="1.4"/><circle cx="5" cy="18" r="1.4"/><path d="M9 6h10M9 12h10M9 18h10"/></svg><span>Explore</span>
-    </button>
-    <button type="button" class="mobile-primary-navigation-item" data-nav-account-required hidden aria-hidden="true" inert onclick="toggleWorthItChat(event)" aria-label="Chat" title="Chat">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.5a8 8 0 0 1-8 8H7l-3.5 2v-5A8 8 0 1 1 20.5 11.5Z"/><path d="M8 10h8M8 14h5"/></svg><span>Chat</span>
-    </button>
-    <button type="button" class="mobile-primary-navigation-item" data-nav-account-required hidden aria-hidden="true" inert onclick="toggleAccountPanel(event)" aria-label="Profile" title="Profile">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/></svg><span>Profile</span>
-    </button>
+ <button type="button" class="mobile-primary-navigation-item is-home"  onclick="showHome()" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5v9a1.5 1.5 0 0 1-1.5 1.5h-5v-6h-5v6h-5A1.5 1.5 0 0 1 3 19.5z"/></svg><span>Home</span></button>
+ <button type="button" class="mobile-primary-navigation-item" data-nav-account-required hidden aria-hidden="true" inert onclick="window.openWorthItUGCCalculators?.()" aria-label="Calculators" title="Calculators"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2.5" width="16" height="19" rx="2.5"/><path d="M7.5 6.5h9M8 11h1m3 0h1m3 0h1M8 15h1m3 0h1m3 0h1"/></svg><span>Calculators</span></button>
+ <button type="button" class="mobile-primary-navigation-item" data-nav-account-required hidden aria-hidden="true" inert onclick="window.openWorthItUGCCreator?.()" aria-label="Create" title="Create"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Create</span></button>
+ <button type="button" class="mobile-primary-navigation-item" data-nav-account-required hidden aria-hidden="true" inert onclick="window.openWorthItUGCLeaderboards?.()" aria-label="Leaderboard" title="Leaderboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M5 4h14v4a7 7 0 0 1-14 0zM5 6H2v2a5 5 0 0 0 5 5M19 6h3v2a5 5 0 0 1-5 5"/></svg><span>Leaderboard</span></button>
+ <button type="button" class="mobile-primary-navigation-item" data-nav-account-required hidden aria-hidden="true" inert onclick="toggleWorthItChat(event)" aria-label="Chat" title="Chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.5a8 8 0 0 1-8 8H7l-3.5 2v-5A8 8 0 1 1 20.5 11.5Z"/><path d="M8 10h8M8 14h5"/></svg><span>Chat</span></button>
+ <button type="button" class="mobile-primary-navigation-item" data-nav-account-required hidden aria-hidden="true" inert onclick="toggleAccountPanel(event)" aria-label="Profile" title="Profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/></svg><span>Profile</span></button>
+ <button type="button" class="mobile-primary-navigation-item primary-settings-nav-item" hidden aria-hidden="true" inert onclick="toggleSettings()" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13c0-.3 0-.6-.1-.9l2-1.6-1.9-3.3-2.4 1a7 7 0 0 0-1.6-.9l-.4-2.6h-3.8l-.4 2.6a7 7 0 0 0-1.6.9l-2.4-1-1.9 3.3 2 1.6a7 7 0 0 0 0 1.8l-2 1.6 1.9 3.3 2.4-1a7 7 0 0 0 1.6.9l.4 2.6h3.8l.4-2.6a7 7 0 0 0 1.6-.9l2.4 1 1.9-3.3-2-1.6c.1-.3.1-.6.1-.9z"/><circle cx="12" cy="13" r="3"/></svg><span>Settings</span></button>
 </nav>
 
 <nav class="nav">
@@ -341,10 +296,10 @@ html.worth-it-initial-paint::before {
             type="button"
             class="menu-btn"
             onclick="toggleMenu()"
-            aria-label="Open navigation menu"
+            aria-label="Open Explore menu"
             aria-expanded="false"
             aria-controls="navLinks"
-            title="Navigation menu"
+            title="Explore"
         >☰</button>
 
         <a href="#" class="logo" id="calcainfoBrandLogo" onclick="showHome();return false;" aria-label="CalcaInfo home">
@@ -365,6 +320,8 @@ html.worth-it-initial-paint::before {
                 <span class="logo-calc">Calc</span><span class="logo-a">A</span><svg class="logo-i" viewBox="0 0 14 24" role="img" aria-label="I" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="calcainfo-i-right-half"><rect x="7" y="0" width="7" height="24"/></clipPath></defs><path class="logo-i-base" d="M1 0H13V3H12V21H13V24H1V21H2V3H1Z" fill="#ffffff"/><path class="logo-i-right-fill" d="M1 0H13V3H12V21H13V24H1V21H2V3H1Z" fill="#78dcff" clip-path="url(#calcainfo-i-right-half)"/><path class="logo-i-outline" d="M1 0H13V3H12V21H13V24H1V21H2V3H1Z" fill="none" stroke="#26314c" stroke-width=".3"/></svg><span class="logo-nfo">nfo</span>
             </span>
         </a>
+<button type="button" class="header-leaderboard-btn" data-nav-account-required hidden aria-hidden="true" inert onclick="window.openWorthItUGCLeaderboards?.()" aria-label="Leaderboards" title="Leaderboards"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M5 4h14v4a7 7 0 0 1-14 0zM5 6H2v2a5 5 0 0 0 5 5M19 6h3v2a5 5 0 0 1-5 5"/></svg><span>Leaderboard</span></button>
+
 
         <div class="calc-economy-nav" hidden aria-hidden="true" aria-label="Web Shop, CALC Lite or CALC, and WIP currency">
             <button type="button" class="calc-shop-nav" id="worthItWebShopButton" hidden style="display:none" onclick="openWebShop('currency')" aria-label="Open Web Shop" title="Web Shop">
@@ -864,9 +821,7 @@ html.worth-it-initial-paint::before {
             ↪ <span>Sign out</span>
         </button>
 
-        <button class="settings-btn" id="settingsNavBtn" hidden aria-hidden="true" inert onclick="toggleSettings()" title="Settings" aria-label="Settings">
-            <svg class="worth-it-icon worth-it-icon-settings" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false" width="22" height="22"><path d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.28 7.28 0 0 0-1.63-.94l-.36-2.54a.49.49 0 0 0-.49-.42h-3.76a.49.49 0 0 0-.49.42L9.27 5.32c-.6.23-1.15.55-1.63.94l-2.39-.96a.5.5 0 0 0-.61.22L2.72 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.05.3-.07.61-.07.94s.02.64.07.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.31.61.22l2.39-.96c.48.39 1.03.71 1.63.94l.36 2.54a.49.49 0 0 0 .49.42h3.76a.49.49 0 0 0 .49-.42l.36-2.54c.6-.23 1.15-.55 1.63-.94l2.39.96c.23.09.48 0 .61-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58Z" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.15" stroke="currentColor" stroke-width="1.8"/></svg>
-        </button>
+        
 
 
 
@@ -4843,7 +4798,7 @@ try{
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.1"></script>
 <script src="/auth-network-guard.js?v=auth-refresh-circuit-breaker-20261210a"></script>
 <script src="/api/runtime-config"></script>
-<script src="app.js?v=auth-email-confirmation-success-20261115a&rev=compact-auth-modal-20261115a&nav-menu-outside-dismiss-20261207a&auth-refresh-circuit-breaker=20261210a&home-nav-keep-open=20261212a&guest-nav-access=20261212a&amp;home-rail-toggle=20261224a&amp;clearer-home-toggle-glass=20261224a&amp;auth-recovery-isolated-session=20261231c&amp;calcainfo-header-refine-20261231&amp;guest-wallet-privacy=20270102a&amp;primary-navigation=20270102a&amp;guest-nav-gate=20270102a"></script>
+<script src="app.js?v=auth-email-confirmation-success-20261115a&rev=compact-auth-modal-20261115a&nav-menu-outside-dismiss-20261207a&auth-refresh-circuit-breaker=20261210a&home-nav-keep-open=20261212a&guest-nav-access=20261212a&amp;home-rail-toggle=20261224a&amp;clearer-home-toggle-glass=20261224a&amp;auth-recovery-isolated-session=20261231c&amp;calcainfo-header-refine-20261231&amp;guest-wallet-privacy=20270102a&amp;primary-navigation=20270102a&amp;guest-nav-gate=20270102b"></script>
 <script src="/ai-ui.js?v=worthit-ai-chat-restored-20261114a"></script>
 <script src="section-data-cache.js?v=sectioncache20261015a"></script>
 <script src="calculators.js"></script>
