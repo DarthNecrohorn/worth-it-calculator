@@ -26126,3 +26126,199 @@ body.worth-it-chat-open #signOutNavBtn {
     #homePage .calculator-grid .calc-card{transition:none;}
     #homePage .calculator-grid .calc-card:hover{transform:none;}
 }
+
+
+/* CalcaInfo responsive primary navigation — desktop rail and mobile YouTube-style dock. */
+.nav-home-button[hidden],
+.nav-home-rail-toggle[hidden] {
+    display: none !important;
+}
+
+.primary-navigation-rail {
+    position: fixed;
+    z-index: 90;
+    top: var(--worth-it-nav-header-height, 76px);
+    bottom: 0;
+    left: 0;
+    display: flex;
+    width: var(--worth-it-home-rail-compact, 72px);
+    flex-direction: column;
+    align-items: stretch;
+    gap: 7px;
+    padding: 12px 7px 18px;
+    box-sizing: border-box;
+    border-right: 1px solid var(--border);
+    background: color-mix(in srgb, var(--card-solid, var(--card)) 94%, transparent);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+}
+.primary-navigation-item {
+    display: flex;
+    min-width: 0;
+    min-height: 64px;
+    flex: 0 0 64px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 3px;
+    border: 1px solid transparent;
+    border-radius: 14px;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    cursor: pointer;
+    transition: color .16s ease, background .16s ease, border-color .16s ease;
+}
+.primary-navigation-item svg {
+    display: block;
+    width: 22px;
+    height: 22px;
+    flex: 0 0 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.primary-navigation-item span {
+    max-width: 100%;
+    overflow: hidden;
+    color: inherit;
+    font-size: 10px;
+    font-weight: 750;
+    line-height: 1.15;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.primary-navigation-item:hover,
+.primary-navigation-item:focus-visible,
+.primary-navigation-item.is-home {
+    border-color: color-mix(in srgb, var(--primary) 18%, transparent);
+    background: color-mix(in srgb, var(--primary) 9%, transparent);
+    color: var(--text);
+}
+.primary-navigation-item.is-home svg,
+.mobile-primary-navigation-item.is-home svg {
+    fill: currentColor;
+    stroke: none;
+}
+.primary-navigation-item:focus-visible,
+.mobile-primary-navigation-item:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+.primary-navigation-item[hidden],
+.mobile-primary-navigation-item[hidden] {
+    display: none !important;
+}
+
+.mobile-primary-navigation {
+    display: none;
+}
+
+.settings-btn[hidden],
+#settingsNavBtn[hidden] {
+    display: none !important;
+}
+
+/* The old menu drawer now begins directly beneath the header; Home is in the primary rail/dock. */
+#navLinks.nav-links.open {
+    top: var(--worth-it-nav-header-height, 76px) !important;
+    height: calc(100vh - var(--worth-it-nav-header-height, 76px)) !important;
+    height: calc(100dvh - var(--worth-it-nav-header-height, 76px)) !important;
+}
+
+/* Phone/tablet navigation: fixed bottom dock with safe-area support and scroll-direction animation. */
+@media (max-width: 760px) {
+    .primary-navigation-rail {
+        display: none !important;
+    }
+    .mobile-primary-navigation {
+        position: fixed;
+        z-index: 12000;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        align-items: stretch;
+        gap: 2px;
+        min-height: 64px;
+        padding: 6px 8px max(7px, env(safe-area-inset-bottom));
+        border-top: 1px solid var(--border);
+        background: color-mix(in srgb, var(--card-solid, var(--card)) 94%, transparent);
+        -webkit-backdrop-filter: blur(18px);
+        backdrop-filter: blur(18px);
+        box-shadow: 0 -8px 28px rgba(0,0,0,.16);
+        transition: transform .22s ease, opacity .18s ease;
+        will-change: transform;
+    }
+    .mobile-primary-navigation.is-hidden {
+        transform: translateY(calc(100% + 8px));
+        opacity: .96;
+        pointer-events: none;
+    }
+    .mobile-primary-navigation-item {
+        display: flex;
+        min-width: 0;
+        min-height: 50px;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        padding: 4px 2px;
+        border: 1px solid transparent;
+        border-radius: 12px;
+        background: transparent;
+        color: var(--muted);
+        font: inherit;
+        cursor: pointer;
+    }
+    .mobile-primary-navigation-item svg {
+        display: block;
+        width: 21px;
+        height: 21px;
+        flex: 0 0 21px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+    .mobile-primary-navigation-item span {
+        max-width: 100%;
+        overflow: hidden;
+        color: inherit;
+        font-size: 10px;
+        font-weight: 750;
+        line-height: 1.1;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .mobile-primary-navigation-item:hover,
+    .mobile-primary-navigation-item:focus-visible,
+    .mobile-primary-navigation-item.is-home {
+        border-color: color-mix(in srgb, var(--primary) 18%, transparent);
+        background: color-mix(in srgb, var(--primary) 9%, transparent);
+        color: var(--text);
+    }
+    body {
+        padding-bottom: calc(70px + env(safe-area-inset-bottom));
+    }
+    body:has(#navLinks.open) .mobile-primary-navigation {
+        transform: translateY(calc(100% + 8px));
+        pointer-events: none;
+    }
+    #navLinks.nav-links.open {
+        height: calc(100vh - var(--worth-it-nav-header-height, 76px) - 70px) !important;
+        height: calc(100dvh - var(--worth-it-nav-header-height, 76px) - 70px) !important;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .primary-navigation-item,
+    .mobile-primary-navigation,
+    .mobile-primary-navigation-item {
+        transition: none !important;
+    }
+}
