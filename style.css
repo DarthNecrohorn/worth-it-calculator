@@ -26322,3 +26322,21 @@ body.worth-it-chat-open #signOutNavBtn {
         transition: none !important;
     }
 }
+
+
+/* Final responsive navigation alignment and touch targets. */
+.nav-inner {display:flex!important;align-items:center!important;gap:clamp(8px,1.4vw,18px)!important}
+.nav-inner>.menu-btn {order:0!important;flex:0 0 44px!important;width:44px!important;min-width:44px!important}
+.nav-inner>#calcainfoBrandLogo {order:1!important;flex:0 1 auto!important;margin-left:auto!important;margin-right:auto!important}
+.nav-inner>.header-leaderboard-btn {order:2!important;margin-left:auto!important}
+@media(max-width:760px){
+ .nav-inner {gap:6px!important}
+ .nav-inner>.menu-btn {width:38px!important;min-width:38px!important;flex-basis:38px!important}
+ .nav-inner>#calcainfoBrandLogo {min-width:0!important;max-width:calc(100vw - 132px)!important}
+ .header-leaderboard-btn {white-space:nowrap!important}
+ .mobile-primary-navigation {grid-template-columns:repeat(6,minmax(0,1fr))!important}
+}
+@media(max-width:360px){
+ .header-leaderboard-btn span {display:none!important}
+ .nav-inner>#calcainfoBrandLogo .logo-wordmark {font-size:.9em}
+}
