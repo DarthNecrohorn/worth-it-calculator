@@ -794,18 +794,12 @@ html[data-theme="light"] .worth-it-chat-message-time {
         border-radius: 0;
     }
     .worth-it-chat-sidebar {
-        padding: max(12px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom));
+        padding-left: 12px;
+        padding-right: 12px;
     }
-    .worth-it-chat-header {
-        min-height: 88px;
-        padding: 10px 12px;
-    }
-    .worth-it-chat-messages {
-        padding: 14px 12px;
-    }
-    .worth-it-chat-compose-wrap {
-        padding: 8px 10px max(8px,env(safe-area-inset-bottom));
-    }
+    /* The earlier keyboard-safe mobile rules intentionally own header,
+       message viewport and composer dimensions; do not override their
+       higher-priority declarations here. */
     .worth-it-chat-empty {
         padding: 22px 16px;
     }
