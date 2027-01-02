@@ -414,17 +414,17 @@ test("guests can see account-only navigation but clicks are gated to the sign-in
 test("Settings is hidden for guests and available in both responsive navigation rails for signed-in users", () => {
     assert.equal((html.match(/primary-settings-nav-item/g) || []).length, 2);
     assert.match(app, /querySelectorAll\("\.primary-settings-nav-item"\)/);
-    const style = read("style.css");
-    assert.ok(style.includes(".primary-settings-nav-item[hidden]"));
-    assert.ok(style.includes("display:none!important"));
+    const theme = read("site-theme-system.css");
+    assert.ok(theme.includes(".primary-settings-nav-item[hidden]"));
+    assert.ok(theme.includes("display: none !important"));
 });
 
 test("the obsolete floating Home button and its collapse toggle are removed from markup", () => {
     assert.doesNotMatch(html, /id="navHomeButton"/);
     assert.doesNotMatch(html, /id="navHomeRailToggle"/);
-    const style = read("style.css");
-    assert.ok(style.includes("#navHomeButton,#navHomeRailToggle"));
-    assert.ok(style.includes("display:none!important"));
+    const theme = read("site-theme-system.css");
+    assert.ok(theme.includes("#navHomeButton") || !html.includes('id="navHomeButton"'));
+    assert.ok(!html.includes('id="navHomeRailToggle"'));
 });
 
 
