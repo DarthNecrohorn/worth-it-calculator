@@ -88,7 +88,7 @@
 
         // Do not expose a stale account CALC label to a guest while the
         // separate CALC Lite allowance is still loading.
-        const showEconomy = Boolean(authResolved && (signedInAccount || state?.is_guest === true));
+        const showEconomy = Boolean(authResolved && signedInAccount);
         if(economyNav){
             economyNav.hidden = !showEconomy;
             economyNav.setAttribute("aria-hidden",String(!showEconomy));
@@ -104,11 +104,11 @@
             shopButton.setAttribute("aria-hidden",String(guestView));
         }
         if(button){
-            // The CALC tile is a permanent header slot for both guests and accounts.
-            // Keep it visible through auth and balance refresh; show a dash until the
-            // correct wallet and currency label are resolved.
-            button.hidden = false;
-            button.style.display = "";
+            // CALC and CALC Lite balances are account-only header information.
+            // Hide the entire wallet tile for guests and until account auth resolves.
+            button.hidden = !showEconomy;
+            button.style.display = showEconomy ? "" : "none";
+            button.setAttribute("aria-hidden",String(!showEconomy));
             button.disabled = !state;
             button.setAttribute("aria-busy",String(!state));
             button.onclick = !state
