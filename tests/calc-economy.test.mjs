@@ -247,6 +247,11 @@ test("guest wallet privacy JavaScript updates are cache-busted in the page shell
     assert.match(html, /calc-economy\.js\?[^"]*guest-wallet-privacy=20270102a/);
 });
 
+test("guest wallet group cannot be forced visible by mobile header display rules", () => {
+    assert.match(shopCss, /\.nav-inner\s*>\s*\.calc-economy-nav\s*\{[^}]*display:flex!important/);
+    assert.match(shopCss, /\.calc-economy-nav\[hidden\]\s*\{\s*display:\s*none\s*!important;/);
+});
+
 test("guest header hides all wallet balances until a signed-in account is confirmed", () => {
     assert.match(html.match(/<button[^>]*id="worthItWebShopButton"[^>]*>/)?.[0] || "", /\shidden(?:\s|>)/, "Web Shop starts hidden until a signed-in account is confirmed");
     const economyNav = html.match(/<div[^>]*class="calc-economy-nav"[^>]*>/)?.[0] || "";
