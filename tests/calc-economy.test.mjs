@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
+import vm from "node:vm";
 
 const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 const html = read("index.html");
@@ -374,6 +375,62 @@ test("initial wallet refresh waits for shared auth hydration to avoid signed-in 
     assert.match(init, /signedInAccount = Boolean\(window\.worthItCurrentAuthUser\)/);
     assert.match(init, /if\(event === "INITIAL_SESSION" && !window\.worthItAuthStateResolved\)/);
     assert.match(init, /if\(!document\.hidden && window\.worthItAuthStateResolved\) void refreshWallet\(\)/);
+});
+
+test("account wallet and history responses cannot repopulate the guest view after sign-out", async () => {
+    const start = economy.indexOf("async function loadTransactionHistory()");
+    const end = economy.indexOf("function setCalcShopCategory(", start);
+    assert.ok(start >= 0 && end > start);
+    const user = { id: "former-user" };
+    let session = { user };
+    let finishWallet, finishHistory, walletStarted, historyStarted;
+    const walletRequest = new Promise(resolve => { finishWallet = resolve; });
+    const historyRequest = new Promise(resolve => { finishHistory = resolve; });
+    const started = [
+        new Promise(resolve => { walletStarted = resolve; }),
+        new Promise(resolve => { historyStarted = resolve; })
+    ];
+    const historySection = { hidden: true };
+    let displayedBalance = null;
+    const sandbox = {
+        window: {},
+        walletAccountId: null,
+        walletAuthRevision: 0,
+        walletHistory: [],
+        walletState: null,
+        pendingHideTransactionId: null,
+        authResolved: false,
+        signedInAccount: false,
+        $: id => id === "webShopHistory" ? historySection : null,
+        getSession: async () => session,
+        setHeaderBalance: state => { displayedBalance = state; },
+        setShopBalance() {},
+        setHistoryStatus() {},
+        renderTransactionHistory() {},
+        rpc: () => { walletStarted(); return walletRequest; },
+        client: () => ({ rpc: () => { historyStarted(); return historyRequest; } }),
+        guestRpc: async () => ({ ok: true, balance: 0.5, balance_milli: 500 })
+    };
+    vm.runInNewContext(economy.slice(start, end), sandbox);
+    sandbox.applyWalletSession(session);
+    const pendingWallet = sandbox.refreshWallet();
+    const pendingHistory = sandbox.loadTransactionHistory();
+    await Promise.all(started);
+    assert.equal(historySection.hidden, false);
+
+    session = null;
+    sandbox.applyWalletSession(session);
+    assert.equal(historySection.hidden, true);
+    assert.equal(displayedBalance, null);
+    await sandbox.refreshWallet();
+    finishWallet({ ok: true, balance: 20, wip_balance: 12 });
+    finishHistory({ data: [{ id: "previous-account-transaction" }] });
+    assert.equal(await pendingWallet, null);
+    await pendingHistory;
+    assert.equal(displayedBalance.is_guest, true);
+    assert.equal(displayedBalance.balance, 0.5);
+    assert.equal(sandbox.walletHistory.length, 0);
+    assert.equal(historySection.hidden, true);
 });
 
 

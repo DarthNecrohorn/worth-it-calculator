@@ -10,6 +10,8 @@
     let activeCalculatorBillingType = "";
     let signedInAccount = false;
     let authResolved = Boolean(window.worthItAuthStateResolved);
+    let walletAccountId = null;
+    let walletAuthRevision = 0;
     let walletHistory = [];
     let historyFilter = "all";
     let pendingHideTransactionId = null;
@@ -147,6 +149,11 @@
                     : state.is_owner
                         ? "Unlimited owner WIP display. Premium Lite is not required."
                         : wip + " WIP available. WIP is used only for Premium Lite, 50 WIP for 15 days.");
+            }else{
+                if(wipValue) wipValue.textContent = "—";
+                wipButton.onclick = null;
+                wipButton.title = "";
+                wipButton.removeAttribute("aria-label");
             }
         }
 
@@ -350,8 +357,10 @@
     async function loadTransactionHistory(){
         const section = $("webShopHistory");
         if(!section) return;
+        const revision = walletAuthRevision;
         try{
             const session = await getSession();
+            if(revision !== walletAuthRevision) return;
             if(!session){
                 section.hidden = true;
                 walletHistory = [];
@@ -361,12 +370,14 @@
             section.hidden = false;
             setHistoryStatus("Loading your latest transactions…",false);
             const result = await client().rpc("calc_wallet_history",{p_limit:100});
+            if(revision !== walletAuthRevision) return;
             if(result.error) throw result.error;
             walletHistory = Array.isArray(result.data) ? result.data : [];
             pendingHideTransactionId=null;
             renderTransactionHistory();
             setHistoryStatus(walletHistory.length ? "Showing "+walletHistory.length+" visible transactions. Use × to hide a row from this personal view; this never deletes the financial record." : "No visible transactions have been recorded for this account yet.",false);
         }catch(error){
+            if(revision !== walletAuthRevision) return;
             walletHistory = [];
             renderTransactionHistory();
             setHistoryStatus(/calc_wallet_history|PGRST202|schema cache|could not find the function/i.test(String(error?.message || error))
@@ -377,16 +388,35 @@
     }
     window.refreshWorthItTransactionHistory = loadTransactionHistory;
 
+    function applyWalletSession(session){
+        authResolved = true;
+        signedInAccount = Boolean(session?.user);
+        const accountId = session?.user?.id || null;
+        if(accountId === walletAccountId) return;
+        walletAccountId = accountId;
+        walletAuthRevision += 1;
+        walletState = null;
+        walletHistory = [];
+        pendingHideTransactionId = null;
+        const history = $("webShopHistory");
+        if(history) history.hidden = true;
+        $("webShopHistoryRows")?.replaceChildren();
+        setHeaderBalance(null);
+        setShopBalance(null);
+    }
+
     async function refreshWallet(){
-        let session = null;
+        let revision = walletAuthRevision;
         try{
-            session = await getSession();
-            authResolved = true;
-            signedInAccount = Boolean(session);
+            const session = await getSession();
+            if(revision !== walletAuthRevision) return null;
+            applyWalletSession(session);
+            revision = walletAuthRevision;
             // Reveal only the wallet for the confirmed auth state; keep placeholders while balances load.
             setHeaderBalance(null);
             if(!session){
                 const guest = await guestRpc("balance");
+                if(revision !== walletAuthRevision) return null;
                 if(guest.ok !== true) throw new Error(guest.error || "Guest CALC Lite wallet could not be loaded.");
                 walletState = {
                     ...guest,is_guest:true,is_owner:false,premium_plan:"guest_lite",
@@ -401,12 +431,14 @@
                 return walletState;
             }
             const state = await rpc("calc_wallet_summary",{});
+            if(revision !== walletAuthRevision) return null;
             if(!state || state.ok !== true) throw new Error("CALC wallet could not be loaded.");
             walletState = {...state,is_guest:false};
             setHeaderBalance(walletState);
             setShopBalance(walletState);
             return walletState;
         }catch(error){
+            if(revision !== walletAuthRevision) return null;
             walletState = null;
             setHeaderBalance(null);
             setShopBalance(null);
@@ -804,12 +836,8 @@
                     refreshAfterAuth();
                     return;
                 }
-                if(event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || event === "USER_UPDATED"){
-                    authResolved = true;
-                    signedInAccount = Boolean(session?.user);
-                }else if(event === "SIGNED_OUT"){
-                    authResolved = true;
-                    signedInAccount = false;
+                if(["SIGNED_IN","TOKEN_REFRESHED","USER_UPDATED","SIGNED_OUT"].includes(event)){
+                    applyWalletSession(session);
                 }
                 void refreshWallet();
             });
