@@ -391,6 +391,11 @@ test("YouTube-style navigation uses one desktop sidebar and a six-slot mobile do
     assert.match(app, /delta\s*<\s*-6/);
 });
 
+test("the responsive header respects hidden on individual wallet and Web Shop controls", () => {
+    assert.match(navTheme, /\.nav-inner > \.calc-economy-nav > button\[hidden\],[^{]*\{\s*display:\s*none !important/);
+    assert.match(navTheme, /\.nav-inner > \.calc-economy-nav > button:not\(\[hidden\]\)\s*\{\s*display:\s*inline-flex !important/);
+});
+
 test("guests can see account-only navigation but clicks are gated to the sign-in modal", () => {
     const navAccessStart = app.indexOf("function syncHamburgerNavAccess(user)");
     const navAccessEnd = app.indexOf("function syncSignedInHeaderAccess(user)", navAccessStart);

@@ -2205,11 +2205,12 @@ html[data-worth-it-custom-theme] #calcainfoBrandLogo svg.logo-i .logo-i-outline 
 }
 .nav-inner > .calc-economy-nav::-webkit-scrollbar { display: none !important; }
 .nav-inner > .calc-economy-nav[hidden],
+.nav-inner > .calc-economy-nav > button[hidden],
 .nav-inner > .nav-right-stack [hidden],
 .nav-actions > .header-leaderboard-btn[hidden] {
     display: none !important;
 }
-.nav-inner > .calc-economy-nav > button {
+.nav-inner > .calc-economy-nav > button:not([hidden]) {
     display: inline-flex !important;
     flex: 0 0 auto !important;
     min-width: 0 !important;
@@ -2547,6 +2548,15 @@ body:has(#navLinks.open) .primary-navigation-item > .worth-it-icon {
 .nav-inner > .menu-btn:focus-visible,
 .nav-inner > .menu-btn:active {
     transform: none !important;
+}
+
+.nav-inner > .menu-btn svg,
+.nav-actions > .header-leaderboard-btn svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 
 /* The phone dock is separate from the desktop sidebar and always has six slots. */
