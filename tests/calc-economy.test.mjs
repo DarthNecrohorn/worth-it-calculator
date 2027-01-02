@@ -244,7 +244,8 @@ test("transaction reporting is exposed only through the existing owner-verified 
 
 test("guest wallet privacy JavaScript updates are cache-busted in the page shell", () => {
     assert.match(html, /app\.js\?[^"]*guest-wallet-privacy=20270102a/);
-    assert.match(html, /calc-economy\.js\?[^"]*guest-wallet-privacy=20270102a/);
+    assert.match(html, /calc-economy\\.js\\?[^"]*guest-wallet-privacy=20270102a/);
+    assert.match(html, /web-shop\\.css\\?[^"]*guest-wallet-mobile-hidden=20270102a/);
 });
 
 test("guest wallet group cannot be forced visible by mobile header display rules", () => {
