@@ -560,3 +560,113 @@ html[data-worth-it-custom-theme] .calc-economy-nav .calc-wip-nav:hover{
         margin-left: auto;
     }
 }
+
+
+/* CalcaInfo navigation wallets — refined premium balance chips.
+   Uses the active site palette; never relies on fixed light/dark colours. */
+.calc-economy-nav:has(> .calc-wallet-nav:not([hidden]), > .calc-wip-nav:not([hidden])) {
+    display:flex;
+    align-items:center;
+    gap:8px;
+    padding:3px;
+    border:0;
+    border-radius:999px;
+    background:transparent;
+    box-shadow:none;
+}
+.calc-economy-nav .calc-wallet-nav,
+.calc-economy-nav .calc-wip-nav {
+    position:relative;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    flex-wrap:nowrap;
+    gap:8px;
+    min-width:0;
+    min-height:42px;
+    padding:7px 14px;
+    border:1px solid color-mix(in srgb,var(--border) 78%,transparent);
+    border-radius:999px;
+    color:var(--text);
+    background:linear-gradient(145deg,
+        color-mix(in srgb,var(--card-solid) 88%,var(--primary) 12%),
+        color-mix(in srgb,var(--surface-soft) 92%,var(--primary2) 8%));
+    box-shadow:0 4px 14px color-mix(in srgb,var(--primary) 9%,transparent),
+        inset 0 1px 0 color-mix(in srgb,var(--text) 7%,transparent);
+    transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease,background .2s ease;
+}
+.calc-economy-nav .calc-wallet-nav:hover,
+.calc-economy-nav .calc-wip-nav:hover {
+    transform:translateY(-1px);
+    border-color:color-mix(in srgb,var(--primary) 55%,var(--border));
+    box-shadow:0 7px 20px color-mix(in srgb,var(--primary) 15%,transparent);
+}
+.calc-economy-nav .calc-wallet-coin {
+    display:grid;
+    place-items:center;
+    flex:0 0 25px;
+    width:25px;
+    height:25px;
+    border-radius:50%;
+    background:color-mix(in srgb,var(--primary) 17%,var(--card-solid));
+    box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--primary) 35%,transparent);
+}
+.calc-economy-nav .calc-wallet-coin svg { width:19px;height:19px; }
+.calc-economy-nav .calc-wip-icon {
+    display:grid;
+    place-items:center;
+    flex:0 0 25px;
+    width:25px;
+    height:25px;
+    border-radius:50%;
+    color:var(--worth-it-primary-readable,var(--primary));
+    background:color-mix(in srgb,var(--primary) 15%,var(--card-solid));
+    box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--primary) 32%,transparent);
+    font-size:15px;
+}
+.calc-economy-nav .calc-wallet-value,
+.calc-economy-nav .calc-wip-value {
+    color:var(--text);
+    font-size:14px;
+    font-weight:850;
+    letter-spacing:-.02em;
+    line-height:1;
+    font-variant-numeric:tabular-nums;
+}
+.calc-economy-nav .calc-wallet-unit,
+.calc-economy-nav .calc-wip-unit {
+    color:var(--muted);
+    font-size:10px;
+    font-weight:800;
+    letter-spacing:.075em;
+}
+.calc-economy-nav .calc-wip-nav {
+    display:inline-grid;
+    grid-template-columns:25px auto auto;
+    grid-template-rows:1fr;
+}
+.calc-economy-nav .calc-wip-use { display:none; }
+@media(max-width:900px) {
+    .calc-economy-nav .calc-wallet-nav,
+    .calc-economy-nav .calc-wip-nav { min-height:38px;padding:6px 10px; }
+}
+@media(max-width:560px) {
+    .calc-economy-nav { gap:5px; }
+    .calc-economy-nav .calc-wallet-nav,
+    .calc-economy-nav .calc-wip-nav { min-height:35px;padding:5px 8px;gap:5px; }
+    .calc-economy-nav .calc-wallet-coin,
+    .calc-economy-nav .calc-wip-icon { flex-basis:21px;width:21px;height:21px; }
+    .calc-economy-nav .calc-wallet-coin svg { width:17px;height:17px; }
+    .calc-economy-nav .calc-wallet-value,
+    .calc-economy-nav .calc-wip-value { font-size:12px; }
+}
+@media(max-width:380px) {
+    .calc-economy-nav .calc-wallet-nav,
+    .calc-economy-nav .calc-wip-nav { min-width:0;padding-inline:7px; }
+}
+@media(prefers-reduced-motion:reduce) {
+    .calc-economy-nav .calc-wallet-nav,
+    .calc-economy-nav .calc-wip-nav { transition:none; }
+    .calc-economy-nav .calc-wallet-nav:hover,
+    .calc-economy-nav .calc-wip-nav:hover { transform:none; }
+}
