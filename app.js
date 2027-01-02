@@ -691,16 +691,47 @@ function syncHamburgerNavAccess(user) {
     const guestMode = !Boolean(user);
     const restrictedItems = document.querySelectorAll("#navLinks [data-nav-account-required]");
 
+    // Keep account-only destinations visible to guests so the navigation
+    // layout stays complete. A capture-phase guard below routes guest taps
+    // to the existing sign-in modal before any feature handler can run.
     restrictedItems.forEach(item => {
-        item.hidden = guestMode;
-        item.setAttribute("aria-hidden", String(guestMode));
-
-        if (guestMode) {
-            item.setAttribute("inert", "");
-        } else {
-            item.removeAttribute("inert");
-        }
+        item.hidden = false;
+        item.removeAttribute("hidden");
+        item.setAttribute("aria-hidden", "false");
+        item.removeAttribute("inert");
+        item.setAttribute("data-nav-auth-gate", "true");
     });
+
+    const economyNav = document.querySelector(".calc-economy-nav");
+    const calcWallet = document.getElementById("worthItCalcWalletButton");
+    const wipWallet = document.getElementById("worthItWipWalletButton");
+
+    // CALC and WIP balances are private account information, never guest UI.
+    if (economyNav) {
+        economyNav.hidden = guestMode;
+        economyNav.setAttribute("aria-hidden", String(guestMode));
+    }
+    [calcWallet, wipWallet].forEach(control => {
+        if (!control) return;
+        control.hidden = guestMode;
+        control.setAttribute("aria-hidden", String(guestMode));
+        if (guestMode) control.setAttribute("inert", "");
+        else control.removeAttribute("inert");
+        control.style.removeProperty("display");
+    });
+
+    if (!document.documentElement.dataset.navAuthGateReady) {
+        document.documentElement.dataset.navAuthGateReady = "true";
+        document.addEventListener("click", event => {
+            const gatedItem = event.target instanceof Element
+                ? event.target.closest("#navLinks [data-nav-auth-gate='true']")
+                : null;
+            if (!gatedItem || window.worthItCurrentAuthUser) return;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            openAuthModal("signin");
+        }, true);
+    }
 }
 
 
