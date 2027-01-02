@@ -689,35 +689,29 @@ AUTH UI
 
 function syncHamburgerNavAccess(user) {
     const guestMode = !Boolean(user);
-    const restrictedItems = document.querySelectorAll("#navLinks [data-nav-account-required]");
+    const restrictedItems = document.querySelectorAll("[data-nav-account-required]");
 
-    // Guests see public navigation tools only. Account-only destinations
-    // stay hidden and inert until the authoritative auth state confirms sign-in.
+    // Keep the navigation visible for everyone. Guests can discover account-only
+    // sections, but their click is intercepted and opens the sign-in/create-account modal.
     restrictedItems.forEach(item => {
-        item.hidden = guestMode;
-        item.setAttribute("aria-hidden", String(guestMode));
-        if (guestMode) {
-            item.setAttribute("inert", "");
-        } else {
-            item.removeAttribute("inert");
-        }
-        item.removeAttribute("data-nav-auth-gate");
+        item.hidden = false;
+        item.setAttribute("aria-hidden", "false");
+        item.removeAttribute("inert");
+        if (guestMode) item.setAttribute("data-nav-auth-gate", "");
+        else item.removeAttribute("data-nav-auth-gate");
     });
 
     const economyNav = document.querySelector(".calc-economy-nav");
     const wipWallet = document.getElementById("worthItWipWalletButton");
 
     // On sign-out, hide the previously authenticated wallet immediately.
-    // The economy module will reveal the separate CALC Lite tile only after
-    // the guest allowance has been loaded successfully.
+    // The economy module resolves the guest allowance separately.
     if (economyNav && guestMode) {
         economyNav.hidden = true;
         economyNav.setAttribute("aria-hidden", "true");
         economyNav.style.display = "none";
     }
 
-    // The CALC header tile is shared: guests see CALC Lite, signed-in users see CALC.
-    // The economy module resolves the correct label and balance without a flash.
     // WIP is account-only and must remain hidden for guests.
     if (wipWallet) {
         wipWallet.hidden = guestMode;
@@ -726,13 +720,71 @@ function syncHamburgerNavAccess(user) {
         else wipWallet.removeAttribute("inert");
         wipWallet.style.display = guestMode ? "none" : "";
     }
+}
 
+// Capture-phase guard runs before inline onclick handlers on protected navigation buttons.
+document.addEventListener("click", function handleRestrictedNavigationClick(event) {
+    const target = event.target;
+    const gatedItem = target && typeof target.closest === "function"
+        ? target.closest("[data-nav-account-required][data-nav-auth-gate]")
+        : null;
+    if (!gatedItem) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+
+    if (typeof window.openAuthModal === "function") {
+        window.openAuthModal("signin");
+    } else if (typeof window.handleAuthButton === "function") {
+        window.handleAuthButton();
+    }
+}, true);
+
+// The phone dock follows the familiar scroll direction pattern: it hides on
+// downward reading and returns as soon as the visitor scrolls upward.
+(function initMobilePrimaryNavigationScroll() {
+    const nav = document.getElementById("mobilePrimaryNav");
+    if (!nav || window.__worthItPrimaryNavScrollBound) return;
+    window.__worthItPrimaryNavScrollBound = true;
+
+    let lastY = Math.max(0, window.scrollY || window.pageYOffset || 0);
+    let framePending = false;
+
+    function update() {
+        const currentY = Math.max(0, window.scrollY || window.pageYOffset || 0);
+        const delta = currentY - lastY;
+        const menuOpen = Boolean(document.getElementById("navLinks")?.classList.contains("open"));
+        const overlayOpen = Boolean(document.querySelector(".auth-modal-overlay.open, .worth-it-chat-overlay:not([hidden])"));
+        const focusedField = document.activeElement?.matches?.("input, textarea, select, [contenteditable='true']");
+
+        if (currentY < 64 || menuOpen || overlayOpen || focusedField) {
+            nav.classList.remove("is-hidden");
+        } else if (delta > 7) {
+            nav.classList.add("is-hidden");
+        } else if (delta < -6) {
+            nav.classList.remove("is-hidden");
+        }
+        lastY = currentY;
+        framePending = false;
+    }
+
+    window.addEventListener("scroll", function () {
+        if (framePending) return;
+        framePending = true;
+        window.requestAnimationFrame(update);
+    }, { passive: true });
+
+    window.addEventListener("resize", function () {
+        nav.classList.remove("is-hidden");
+        lastY = Math.max(0, window.scrollY || window.pageYOffset || 0);
+    }, { passive: true });
 }
 
 
 function syncSignedInHeaderAccess(user) {
     const signedIn = Boolean(user);
-    ["worthItUserSearchBtn", "aiChatNavBtn"].forEach(id => {
+    ["worthItUserSearchBtn", "aiChatNavBtn", "settingsNavBtn"].forEach(id => {
         const control = document.getElementById(id);
         if (!control) return;
         control.hidden = !signedIn;
