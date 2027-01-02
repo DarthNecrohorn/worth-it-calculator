@@ -3639,3 +3639,15 @@ html[data-worth-it-authenticated="true"] {
 .admin-panel-overlay.open {
     z-index: 2147483647 !important;
 }
+
+
+/* Final semantic visibility rules for the responsive navigation and auth-gated wallet. */
+.primary-navigation-item[hidden],
+.primary-settings-nav-item[hidden],
+.mobile-primary-navigation-item[hidden],
+.mobile-primary-navigation-item.primary-settings-nav-item[hidden],
+.nav-inner > .calc-economy-nav[hidden],
+.nav-inner > .nav-right-stack [hidden],
+.nav-actions > .header-leaderboard-btn[hidden] {
+    display: none !important;
+}
