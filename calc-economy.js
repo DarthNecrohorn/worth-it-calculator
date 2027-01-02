@@ -83,7 +83,17 @@
         const wipButton = $("worthItWipWalletButton");
         const wipValue = $("worthItWipWalletValue");
         const shopButton = $("worthItWebShopButton");
+        const economyNav = document.querySelector(".calc-economy-nav");
         const guestView = state ? state.is_guest === true : !signedInAccount;
+
+        // Do not expose a stale account CALC label to a guest while the
+        // separate CALC Lite allowance is still loading.
+        const showEconomy = Boolean(authResolved && (signedInAccount || state?.is_guest === true));
+        if(economyNav){
+            economyNav.hidden = !showEconomy;
+            economyNav.setAttribute("aria-hidden",String(!showEconomy));
+            economyNav.style.display = showEconomy ? "" : "none";
+        }
 
         // Guests have a separate CALC Lite allowance, but no Web Shop access.
         // Keep the shop hidden until auth confirms a signed-in account, avoiding a guest refresh flash.
