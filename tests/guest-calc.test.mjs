@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { onRequest } from "../functions/api/guest-calc.js";
 import { readFileSync } from "node:fs";
+import vm from "node:vm";
 
 const SITE = "https://worth-it-calculator.pages.dev";
 
@@ -112,6 +113,39 @@ function request(method,body,cookie,origin=SITE){
 async function call(db,method,body,cookie){
     return onRequest({request:request(method,body,cookie),env:{DB:db}});
 }
+
+test("concurrent cold requests initialize D1 independently and reuse only completed setup",async()=>{
+    const source=readFileSync(new URL("../functions/api/guest-calc.js",import.meta.url),"utf8");
+    const sandbox=vm.createContext({});
+    vm.runInContext(source.replace("export async function onRequest","async function onRequest"),sandbox);
+
+    const firstDb=new MockD1();
+    let rejectFirst;
+    const firstBatch=new Promise((_,reject)=>{rejectFirst=reject;});
+    firstDb.run=()=>firstBatch;
+    const first=sandbox.ensureSchema(firstDb);
+    const firstFailed=assert.rejects(first,/first request failed/);
+
+    const secondDb=new MockD1();
+    const batches=[];
+    const originalBatch=secondDb.batch.bind(secondDb);
+    secondDb.batch=statements=>{
+        batches.push(Array.from(statements,statement=>statement.sql));
+        return originalBatch(statements);
+    };
+    const second=sandbox.ensureSchema(secondDb);
+    const secondSettled=Promise.allSettled([second]);
+    rejectFirst(new Error("first request failed"));
+    await firstFailed;
+    assert.equal((await secondSettled)[0].status,"fulfilled");
+    assert.equal(batches.length,1);
+    assert.deepEqual(batches[0].map(sql=>sql.split(" IF ")[0]),[
+        "CREATE TABLE","CREATE TABLE","CREATE INDEX"
+    ]);
+
+    await sandbox.ensureSchema(secondDb);
+    assert.equal(batches.length,1);
+});
 
 test("a new guest receives a non-stackable 0.5 CALC Lite wallet in an HttpOnly host-only cookie",async()=>{
     const db=new MockD1();
