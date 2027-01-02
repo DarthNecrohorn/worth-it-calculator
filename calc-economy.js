@@ -86,9 +86,8 @@
         const economyNav = document.querySelector(".calc-economy-nav");
         const guestView = state ? state.is_guest === true : !signedInAccount;
 
-        // Do not expose a stale account CALC label to a guest while the
-        // separate CALC Lite allowance is still loading.
-        const showEconomy = Boolean(authResolved && signedInAccount);
+        // Wait for authoritative auth resolution before rendering CALC or CALC Lite.
+        const showEconomy = Boolean(authResolved);
         if(economyNav){
             economyNav.hidden = !showEconomy;
             economyNav.setAttribute("aria-hidden",String(!showEconomy));
@@ -104,8 +103,7 @@
             shopButton.setAttribute("aria-hidden",String(guestView));
         }
         if(button){
-            // CALC and CALC Lite balances are account-only header information.
-            // Hide the entire wallet tile for guests and until account auth resolves.
+            // Signed-in accounts see CALC; guests see their separate CALC Lite allowance.
             button.hidden = !showEconomy;
             button.style.display = showEconomy ? "" : "none";
             button.setAttribute("aria-hidden",String(!showEconomy));
