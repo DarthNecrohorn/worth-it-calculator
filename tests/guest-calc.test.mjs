@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { onRequest } from "../functions/api/guest-calc.js";
 import { readFileSync } from "node:fs";
+import vm from "node:vm";
 
 const SITE = "https://worth-it-calculator.pages.dev";
 
@@ -17,7 +18,14 @@ class MockD1 {
     prepare(sql){ return new MockStatement(this,sql); }
     async batch(statements){
         const results=[];
-        for(const statement of statements) results.push(await statement.run());
+        for(const statement of statements){
+            if(statement.sql.startsWith("SELECT ")){
+                const row=await statement.first();
+                results.push({success:true,results:row?[row]:[]});
+            }else{
+                results.push(await statement.run());
+            }
+        }
         return results;
     }
     async run(sql,a){
@@ -113,6 +121,39 @@ async function call(db,method,body,cookie){
     return onRequest({request:request(method,body,cookie),env:{DB:db}});
 }
 
+test("concurrent cold requests initialize D1 independently and reuse only completed setup",async()=>{
+    const source=readFileSync(new URL("../functions/api/guest-calc.js",import.meta.url),"utf8");
+    const sandbox=vm.createContext({});
+    vm.runInContext(source.replace("export async function onRequest","async function onRequest"),sandbox);
+
+    const firstDb=new MockD1();
+    let rejectFirst;
+    const firstBatch=new Promise((_,reject)=>{rejectFirst=reject;});
+    firstDb.run=()=>firstBatch;
+    const first=sandbox.ensureSchema(firstDb);
+    const firstFailed=assert.rejects(first,/first request failed/);
+
+    const secondDb=new MockD1();
+    const batches=[];
+    const originalBatch=secondDb.batch.bind(secondDb);
+    secondDb.batch=statements=>{
+        batches.push(Array.from(statements,statement=>statement.sql));
+        return originalBatch(statements);
+    };
+    const second=sandbox.ensureSchema(secondDb);
+    const secondSettled=Promise.allSettled([second]);
+    rejectFirst(new Error("first request failed"));
+    await firstFailed;
+    assert.equal((await secondSettled)[0].status,"fulfilled");
+    assert.equal(batches.length,1);
+    assert.deepEqual(batches[0].map(sql=>sql.split(" IF ")[0]),[
+        "CREATE TABLE","CREATE TABLE","CREATE INDEX"
+    ]);
+
+    await sandbox.ensureSchema(secondDb);
+    assert.equal(batches.length,1);
+});
+
 test("a new guest receives a non-stackable 0.5 CALC Lite wallet in an HttpOnly host-only cookie",async()=>{
     const db=new MockD1();
     const response=await call(db,"GET");
@@ -130,6 +171,25 @@ test("a new guest receives a non-stackable 0.5 CALC Lite wallet in an HttpOnly h
     assert.match(cookie,/Path=\//);
     assert.equal([...db.wallets.values()].length,1);
     assert.equal([...db.wallets.values()][0].session_hash.length,64);
+});
+
+test("a warm guest balance applies maintenance and reads the authoritative balance in one D1 batch",async()=>{
+    const db=new MockD1();
+    const first=await call(db,"GET");
+    const cookie=first.headers.get("set-cookie").split(";")[0];
+    const batches=[];
+    const originalBatch=db.batch.bind(db);
+    db.batch=statements=>{
+        batches.push(statements);
+        return originalBatch(statements);
+    };
+
+    const response=await call(db,"GET",undefined,cookie);
+    assert.equal(response.status,200);
+    assert.equal((await response.json()).balance,0.5);
+    assert.equal(batches.length,1);
+    assert.match(batches[0][0].sql,/^INSERT INTO worth_it_guest_calc_wallets/);
+    assert.match(batches[0].at(-1).sql,/^SELECT balance_milli,reward_date/);
 });
 
 test("guest calculation reservations debit once, settle, and refund unsuccessful work",async()=>{
