@@ -3937,7 +3937,7 @@ function showHomeKeepNavigationOpen() {
         const menuButton = document.querySelector(".menu-btn");
         if (menuButton) {
             menuButton.setAttribute("aria-expanded", "true");
-            menuButton.setAttribute("aria-label", "Close navigation menu");
+            menuButton.setAttribute("aria-label", "Close Explore menu");
         }
 
         document.documentElement.style.setProperty("--nav-scroll-lock", "1");
@@ -4170,7 +4170,7 @@ function dismissNavMenuFromOutside(navLinks) {
     const menuButton = document.querySelector(".menu-btn");
     if (menuButton) {
         menuButton.setAttribute("aria-expanded", "false");
-        menuButton.setAttribute("aria-label", "Open navigation menu");
+        menuButton.setAttribute("aria-label", "Open Explore menu");
     }
     document.documentElement.style.setProperty("--nav-scroll-lock", "0");
 }
