@@ -140,131 +140,33 @@ test("the navigation toggle exposes its controlled panel to assistive technology
 });
 
 
-test("the mobile Home rail toggle remembers its own state independently of the hamburger", () => {
-    const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+test("the obsolete Home rail toggle is removed and Home lives in both responsive navigation rails", () => {
     const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-    const css = readFileSync(new URL("../site-theme-system.css", import.meta.url), "utf8");
-
-    const attributes = {};
-    const icon = { textContent: "‹" };
-    const toggle = {
-        setAttribute(name, value) { attributes[name] = value; },
-        querySelector(selector) { return selector === "[data-home-rail-toggle-icon]" ? icon : null; }
-    };
-    const root = { dataset: { homeRailCollapsed: "false" } };
-    const timers = new Map();
-    let nextTimerId = 1;
-    const window = {
-        setTimeout(callback, delay) {
-            const id = nextTimerId++;
-            timers.set(id, { callback, delay });
-            return id;
-        },
-        clearTimeout(id) { timers.delete(id); }
-    };
-    const context = vm.createContext({
-        document: {
-            documentElement: root,
-            getElementById(id) { return id === "navHomeRailToggle" ? toggle : null; }
-        },
-        window
-    });
-    const start = app.indexOf("function setHomeRailTransition(active)");
-    const end = app.indexOf("window.toggleHomeRail = toggleHomeRail;", start);
-    assert.ok(start >= 0 && end > start, "Home rail toggle controller exists");
-    vm.runInContext(app.slice(start, end + "window.toggleHomeRail = toggleHomeRail;".length), context);
-
-    context.toggleHomeRail();
-    assert.equal(root.dataset.homeRailCollapsed, "true");
-    assert.equal(attributes["aria-expanded"], "false");
-    assert.equal(attributes["aria-label"], "Show Home button");
-    assert.equal(icon.textContent, "›");
-    assert.equal(root.dataset.homeRailTransition, "true");
-    assert.equal(timers.size, 1, "a direct Home tap briefly enables animation");
-
-    context.toggleHomeRail();
-    assert.equal(root.dataset.homeRailCollapsed, "false");
-    assert.equal(attributes["aria-expanded"], "true");
-    assert.equal(attributes["aria-label"], "Hide Home button");
-    assert.equal(icon.textContent, "‹");
-    assert.equal(root.dataset.homeRailTransition, "true");
-    assert.equal(timers.size, 1, "a repeated tap replaces rather than stacks its animation timer");
-
-    context.setHomeRailTransition(false);
-    assert.equal("homeRailTransition" in root.dataset, false);
-    assert.equal(timers.size, 0, "hamburger state changes can cancel the Home transition");
-
-    const homeIndex = html.indexOf('id="navHomeButton"');
-    const toggleIndex = html.indexOf('id="navHomeRailToggle"');
-    assert.ok(homeIndex >= 0 && toggleIndex > homeIndex, "the control is placed immediately after Home");
-    assert.match(html, /id="navHomeRailToggle"[\s\S]*?aria-controls="navHomeButton"/);
-
-    const rules = css.slice(css.lastIndexOf("/* Mobile Home rail toggle."));
-    assert.match(rules, /@media\s*\(max-width:\s*700px\)/);
-    assert.match(rules, /html\[data-home-rail-collapsed="true"\]:not\(:has\(#navLinks\.open\)\) #navHomeButton\s*\{[^}]*translate3d\(-100%,\s*0,\s*0\)/);
-
-    assert.match(rules, /body:has\(#navLinks\.open\) #navHomeButton\s*\{[^}]*translate3d\(0,\s*0,\s*0\)/);
-    assert.match(rules, /body:has\(#navLinks\.open\) #navHomeRailToggle,[\s\S]*?display:\s*none !important/);
-    assert.match(rules, /body\.worth-it-chat-open #navHomeRailToggle/);
-    const menuStart = app.indexOf("function toggleMenu()");
-    const menuEnd = app.indexOf("window.toggleMenu = toggleMenu;", menuStart);
-    assert.ok(menuStart >= 0 && menuEnd > menuStart);
-    assert.doesNotMatch(app.slice(menuStart, menuEnd), /homeRailCollapsed/, "opening or closing hamburger does not overwrite Home preference");
-    assert.match(rules, /width:\s*44px !important[\s\S]*?height:\s*34px !important/);
-    assert.match(rules, /top:\s*calc\(var\(--worth-it-home-rail-top\) \+ var\(--worth-it-home-row-height\) \+ 2px\) !important/);
-    assert.match(rules, /left:\s*14px !important/);
-    assert.match(rules, /top:\s*calc\(var\(--worth-it-home-rail-top\) \+ var\(--worth-it-home-row-height\) \+ 2px\) !important/);
-    assert.match(rules, /html:not\(\[data-home-rail-transition="true"\]\) #navHomeButton\s*\{[^}]*transition:\s*none !important/);
-    assert.match(rules, /html\[data-home-rail-transition="true"\] #navHomeButton\s*\{[^}]*transition:\s*transform \.22s ease !important/);
-    assert.match(rules, /#navHomeRailToggle\s*\{[\s\S]*?width:\s*44px !important[\s\S]*?height:\s*34px !important/);
-    assert.doesNotMatch(rules, /data-home-rail-collapsed="true"\]\:not\(:has\(#navLinks\.open\)\) #navHomeRailToggle/);
-    assert.match(app.slice(menuStart, menuEnd), /setHomeRailTransition\(false\)/);
-    const dismissStart = app.indexOf("function dismissNavMenuFromOutside(navLinks)");
-    const dismissEnd = app.indexOf("function handleNavMenuOutsidePointerDown", dismissStart);
-    assert.ok(dismissStart >= 0 && dismissEnd > dismissStart);
-    assert.match(app.slice(dismissStart, dismissEnd), /setHomeRailTransition\(false\)/);
+    assert.ok(!html.includes('id="navHomeButton"'));
+    assert.ok(!html.includes('id="navHomeRailToggle"'));
+    assert.ok(html.includes('id="primaryNavigationRail"'));
+    assert.ok(html.includes('id="mobilePrimaryNav"'));
+    assert.ok(html.includes('class="primary-navigation-item is-home"'));
+    assert.ok(html.includes('class="mobile-primary-navigation-item is-home"'));
 });
 
-
-test("mobile Home toggle is narrow, close to Home, translucent and theme-aware", () => {
-    const css = readFileSync(new URL("../site-theme-system.css", import.meta.url), "utf8");
+test("Explore replaces the hamburger glyph while keeping its drawer interaction", () => {
     const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-    const block = css.slice(css.lastIndexOf("/* Mobile Home rail toggle."));
-
-    assert.match(block, /width:\s*44px !important[\s\S]*?height:\s*34px !important/);
-    assert.match(block, /top:\s*calc\(var\(--worth-it-home-rail-top\) \+ var\(--worth-it-home-row-height\) \+ 2px\) !important/);
-    assert.match(block, /left:\s*14px !important/);
-    assert.match(block, /background(?:-color)?:\s*color-mix\(in srgb, var\(--surface-soft[\s\S]*?22%, transparent\) !important/);
-    assert.match(block, /-webkit-backdrop-filter:\s*blur\(1px\) saturate\(1\.04\)/);
-    assert.match(block, /backdrop-filter:\s*blur\(1px\) saturate\(1\.04\)/);
-    assert.match(html, /site-theme-system\.css\?v=[^"]*home-rail-toggle=20261224b/);
-
-    assert.match(block, /html\[data-worth-it-custom-theme\] #navHomeRailToggle/);
-    for (const style of ["solid", "outline", "gradient"]) {
-        assert.match(block, new RegExp('data-worth-it-button-style="' + style + '"'));
-    }
-    for (const mode of ["none", "glow", "lift"]) {
-        assert.match(block, new RegExp('data-worth-it-hover-effect="' + mode + '"'));
-    }
-    for (const focus of ["subtle", "standard", "prominent"]) {
-        assert.match(block, new RegExp('data-worth-it-focus-appearance="' + focus + '"'));
-    }
-    for (const animation of ["none", "subtle", "smooth"]) {
-        assert.match(block, new RegExp('data-worth-it-button-animation="' + animation + '"'));
-    }
-    assert.match(block, /data-worth-it-border-thickness="thick"/);
-    assert.match(block, /var\(--worth-it-theme-control-radius/);
-    assert.match(block, /var\(--worth-it-hover-glow/);
-    assert.match(block, /var\(--primary/);
+    const start = html.indexOf('class="menu-btn"');
+    const end = html.indexOf("</button>", start);
+    const button = html.slice(start, end);
+    assert.ok(button.includes('onclick="toggleMenu()"'));
+    assert.ok(button.includes('aria-label="Open Explore menu"'));
+    assert.ok(button.includes("<span>Explore</span>"));
+    assert.ok(button.includes("<svg"));
+    assert.ok(html.includes('class="header-leaderboard-btn"'));
 });
 
-test("mobile hamburger and Home toggle do not animate the glow frame during touch press", () => {
-    const css = readFileSync(new URL("../site-theme-system.css", import.meta.url), "utf8");
-    const block = css.slice(css.lastIndexOf("/* Mobile Home rail toggle."));
-
-    assert.match(block, /body \.nav \.nav-inner > \.menu-btn:active,[\s\S]*?#navHomeRailToggle:active[\s\S]*?box-shadow:\s*none !important/);
-    assert.match(block, /body \.nav \.nav-inner > \.menu-btn:focus-visible,[\s\S]*?#navHomeRailToggle:focus-visible[\s\S]*?outline:\s*2px solid var\(--worth-it-hover-glow/);
-    assert.match(block, /transition-property: background-color, border-color, color, transform !important/);
-    assert.match(block, /animation: none !important/);
-    assert.doesNotMatch(block, /transition:[^;]*box-shadow/);
+test("mobile Explore and bottom dock use accessible touch targets", () => {
+    const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+    const css = readFileSync(new URL("../style.css", import.meta.url), "utf8");
+    assert.ok(html.includes('id="mobilePrimaryNav"'));
+    assert.ok(css.includes(".mobile-primary-navigation"));
+    assert.ok(css.includes("safe-area-inset-bottom"));
+    assert.ok(css.includes(".nav-inner>.menu-btn"));
 });
