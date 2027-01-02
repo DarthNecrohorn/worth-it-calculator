@@ -385,7 +385,7 @@ test("YouTube-style navigation uses one desktop sidebar and a six-slot mobile do
     assert.match(navTheme, /@media \(max-width: 760px\)[\s\S]*?\.primary-navigation-rail\s*\{\s*display: none/);
     assert.match(navTheme, /\.mobile-primary-navigation\s*\{[\s\S]*?position:\s*fixed/);
     assert.match(navTheme, /grid-template-columns:\s*repeat\(6,\s*minmax\(0,\s*1fr\)\)/);
-    assert.match(navTheme, /\.mobile-primary-navigation\.is-hidden\s*\{[\s\S]*?translate3d\(0,110%,0\)/);
+    assert.match(navTheme, /\.mobile-primary-navigation\.is-hidden:not\(:focus-within\)\s*\{[\s\S]*?translate3d\(0,110%,0\)/);
     assert.match(app, /initMobilePrimaryNavigationScroll/);
     assert.match(app, /delta\s*>\s*7/);
     assert.match(app, /delta\s*<\s*-6/);

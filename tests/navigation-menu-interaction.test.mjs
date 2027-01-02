@@ -8,117 +8,104 @@ const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const themeCss = readFileSync(new URL("../site-theme-system.css", import.meta.url), "utf8");
 
 function createNavigationHarness() {
-    const attributes = {};
-    const classNames = new Set();
+    const classes = new Set();
+    const listeners = new Map();
+    let mobile = false;
     const navLinks = {
-        dataset: {},
-        attributes: {},
+        inert: true, attributes: {},
         classList: {
-            contains(name) { return classNames.has(name); },
-            add(name) { classNames.add(name); },
-            remove(name) { classNames.delete(name); },
-            toggle(name) {
-                if (classNames.has(name)) {
-                    classNames.delete(name);
-                    return false;
-                }
-                classNames.add(name);
-                return true;
+            contains: name => classes.has(name),
+            toggle(name, enabled) {
+                if (enabled) classes.add(name);
+                else classes.delete(name);
             }
         },
-        contains(target) { return target?.insidePanel === true; },
+        contains: target => target === navLinks || target?.insidePanel === true,
+        focus() { document.activeElement = navLinks; },
         setAttribute(name, value) { this.attributes[name] = value; }
     };
     const menuButton = {
-        attributes,
-        contains(target) { return target?.insideToggle === true; },
+        attributes: {},
+        focus() { document.activeElement = menuButton; },
         setAttribute(name, value) { this.attributes[name] = value; }
     };
-    let listener = null;
-    let scrollLock = null;
-    let homeTransitionCancelCount = 0;
     const document = {
-        getElementById(id) { return id === "navLinks" ? navLinks : null; },
-        querySelector(selector) { return selector === ".menu-btn" ? menuButton : null; },
-        addEventListener(type, callback, capture) {
-            if (type === "pointerdown") listener = { type, callback, capture };
-        },
-        documentElement: {
-            style: {
-                setProperty(name, value) {
-                    if (name === "--nav-scroll-lock") scrollLock = value;
-                }
-            }
-        }
+        activeElement: menuButton,
+        getElementById: id => id === "navLinks" ? navLinks : null,
+        querySelector: selector => selector === ".menu-btn" ? menuButton : null,
+        addEventListener(type, callback, capture) { listeners.set(type, { callback, capture }); }
     };
     const context = vm.createContext({
         document,
-        window: {},
-        setHomeRailTransition(active) {
-            if (active === false) homeTransitionCancelCount += 1;
-        },
+        window: { matchMedia: () => ({ matches: mobile }) },
         closeMoreMenu() {}
     });
-
     const start = app.indexOf("function closeNavMenuUnlessPreserved(navLinks)");
     const end = app.indexOf("function closeMoreMenu()", start);
     assert.ok(start >= 0 && end > start, "navigation menu helpers exist");
     vm.runInContext(app.slice(start, end), context);
-
     return {
-        context,
-        navLinks,
-        menuButton,
-        get listener() { return listener; },
-        get scrollLock() { return scrollLock; },
-        get homeTransitionCancelCount() { return homeTransitionCancelCount; }
+        document, navLinks, menuButton, listeners,
+        toggle: context.window.toggleMenu,
+        setMobile(value) { mobile = value; }
     };
 }
 
-test("the navigation drawer closes on outside pointer input but ignores clicks inside the drawer and its toggle", () => {
-    const harness = createNavigationHarness();
-    const { context, navLinks, menuButton } = harness;
-
-    assert.equal(harness.listener?.type, "pointerdown");
-    assert.equal(harness.listener?.capture, true, "outside dismissal runs before underlying click handlers");
-
-    context.toggleMenu();
-    assert.equal(harness.homeTransitionCancelCount, 1, "opening the hamburger cancels any pending Home slide");
+test("the drawer closes on outside pointer input and keeps the shared sidebar and trigger interactive", () => {
+    const { toggle, document, navLinks, menuButton, listeners } = createNavigationHarness();
+    const listener = listeners.get("pointerdown");
+    assert.equal(listener.capture, true);
+    toggle();
     assert.equal(navLinks.classList.contains("open"), true);
+    assert.equal(navLinks.inert, false);
     assert.equal(navLinks.attributes["aria-hidden"], "false");
     assert.equal(menuButton.attributes["aria-expanded"], "true");
     assert.equal(menuButton.attributes["aria-label"], "Close Explore menu");
-    assert.equal(harness.scrollLock, "1");
-
-    harness.listener.callback({ target: { insidePanel: true } });
-    assert.equal(navLinks.classList.contains("open"), true, "menu content remains interactive");
-
-    harness.listener.callback({ target: { insideToggle: true } });
-    assert.equal(navLinks.classList.contains("open"), true, "the toggle click is left for toggleMenu");
-
-    harness.listener.callback({ target: { outside: true } });
-    assert.equal(harness.homeTransitionCancelCount, 2, "outside dismissal also cancels Home animation");
+    assert.equal(document.activeElement, navLinks);
+    listener.callback({ target: { closest: () => navLinks } });
+    assert.equal(navLinks.classList.contains("open"), true);
+    listener.callback({ target: { closest: () => menuButton } });
+    assert.equal(navLinks.classList.contains("open"), true);
+    listener.callback({ target: { closest: () => null } });
     assert.equal(navLinks.classList.contains("open"), false);
+    assert.equal(navLinks.inert, true);
     assert.equal(navLinks.attributes["aria-hidden"], "true");
     assert.equal(menuButton.attributes["aria-expanded"], "false");
     assert.equal(menuButton.attributes["aria-label"], "Open Explore menu");
-    assert.equal("preserveOpen" in navLinks.dataset, false);
-    assert.equal(harness.scrollLock, "0");
 });
 
-test("clicking the hamburger a second time closes the drawer even while preserve-open is set", () => {
-    const harness = createNavigationHarness();
-    harness.context.toggleMenu();
-    assert.equal(harness.navLinks.classList.contains("open"), true);
-    assert.equal(harness.navLinks.dataset.preserveOpen, "true");
+test("activating Explore a second time closes the drawer and returns focus", () => {
+    const { toggle, document, navLinks, menuButton } = createNavigationHarness();
+    toggle();
+    assert.equal(navLinks.classList.contains("open"), true);
+    toggle();
+    assert.equal(navLinks.classList.contains("open"), false);
+    assert.equal(navLinks.attributes["aria-hidden"], "true");
+    assert.equal(menuButton.attributes["aria-expanded"], "false");
+    assert.equal(document.activeElement, menuButton);
+});
 
-    harness.context.toggleMenu();
-    assert.equal(harness.homeTransitionCancelCount, 2, "closing the hamburger cancels Home animation");
+test("Escape closes Explore and returns focus to the trigger", () => {
+    const { toggle, document, navLinks, menuButton, listeners } = createNavigationHarness();
+    toggle();
+    const keyboard = listeners.get("keydown");
+    keyboard.callback({ key: "Tab" });
+    assert.equal(navLinks.classList.contains("open"), true);
+    keyboard.callback({ key: "Escape" });
+    assert.equal(navLinks.classList.contains("open"), false);
+    assert.equal(document.activeElement, menuButton);
+});
 
-    assert.equal(harness.navLinks.classList.contains("open"), false);
-    assert.equal(harness.navLinks.attributes["aria-hidden"], "true");
-    assert.equal(harness.menuButton.attributes["aria-expanded"], "false");
-    assert.equal(harness.scrollLock, "0");
+test("selecting a destination keeps desktop Explore open and dismisses the phone card", () => {
+    const { toggle, navLinks, menuButton, listeners, setMobile } = createNavigationHarness();
+    toggle();
+    const selection = { target: { closest: () => ({}) } };
+    listeners.get("click").callback(selection);
+    assert.equal(navLinks.classList.contains("open"), true);
+    setMobile(true);
+    listeners.get("click").callback(selection);
+    assert.equal(navLinks.classList.contains("open"), false);
+    assert.equal(menuButton.attributes["aria-expanded"], "false");
 });
 
 test("Explore trigger stays in its grid cell during hover, focus and press", () => {
@@ -165,7 +152,7 @@ test("mobile Explore and bottom dock use bounded safe-area layout and scroll-dir
     const theme = readFileSync(new URL("../site-theme-system.css", import.meta.url), "utf8");
     assert.ok(html.includes('id="mobilePrimaryNav"'));
     assert.match(theme, /\.mobile-primary-navigation\s*\{[\s\S]*?position:\s*fixed[\s\S]*?safe-area-inset-bottom/);
-    assert.match(theme, /\.mobile-primary-navigation\.is-hidden\s*\{[\s\S]*?translate3d\(0,110%,0\)/);
+    assert.match(theme, /\.mobile-primary-navigation\.is-hidden:not\(:focus-within\)\s*\{[\s\S]*?translate3d\(0,110%,0\)/);
     assert.match(theme, /#navLinks\.nav-links\.open\s*\{[\s\S]*?position:\s*fixed[\s\S]*?bottom:\s*calc\(var\(--calcainfo-mobile-dock-height\)/);
     assert.match(app, /initMobilePrimaryNavigationScroll/);
     assert.match(app, /delta\s*>\s*7/);

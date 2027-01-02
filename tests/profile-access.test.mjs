@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import vm from "node:vm";
 
 const settings = readFileSync(new URL("../settings.js", import.meta.url), "utf8");
 const profileUi = readFileSync(new URL("../profile-ui.js", import.meta.url), "utf8");
@@ -54,6 +55,71 @@ test("profile UI uses the own-profile RPC first and public-profile view for othe
     assert.ok(legacyIndex > rpcIndex, "legacy table read must only be a fallback");
     assert.match(profileUi, /from\("worth_it_public_profiles"\)/);
     assert.match(profileUi, /PGRST202/);
+});
+
+test("navigation dots apply presence privacy before using a heartbeat timestamp", () => {
+    const start = profileUi.indexOf("function getWorthItPresenceInfo(");
+    const end = profileUi.indexOf("function appendWorthItPresenceIndicator(");
+    assert.ok(start >= 0 && end > start);
+    const sandbox = {
+        currentUser: { id: "member" },
+        currentOwnProfile: { profile: { worth_it_id: 17 } },
+        presenceLastSeenById: new Map(),
+        PRESENCE_ONLINE_WINDOW_MS: 180000
+    };
+    vm.runInNewContext(profileUi.slice(start, end), sandbox);
+    const classes = new Set(["primary-profile-presence-dot"]);
+    const dot = {
+        dataset: { worthItPresenceId: "17" },
+        classList: {
+            contains: name => classes.has(name),
+            toggle(name, value) {
+                if (value) classes.add(name);
+                else classes.delete(name);
+            }
+        },
+        setAttribute() {}
+    };
+    const recent = new Date().toISOString();
+    const old = new Date(Date.now() - 600000).toISOString();
+    const update = sandbox.updateWorthItPresenceNode;
+    update(dot, recent, undefined);
+    assert.equal(classes.has("is-hidden"), true);
+    update(dot, recent, false);
+    assert.equal(classes.has("is-hidden"), true);
+    assert.equal(classes.has("is-online"), false);
+    update(dot, recent, true);
+    assert.equal(classes.has("is-hidden"), false);
+    assert.equal(classes.has("is-online"), true);
+    update(dot, old, true);
+    assert.equal(classes.has("is-online"), false);
+    assert.equal(classes.has("is-offline"), true);
+});
+
+test("an own-profile response that arrives after sign-out cannot restore the previous avatar", async () => {
+    const start = profileUi.indexOf("async function getOwnProfileRow(");
+    const end = profileUi.indexOf("async function getCurrentUser(", start);
+    assert.ok(start >= 0 && end > start);
+    const user = { id: "member" };
+    const avatars = [];
+    let finishRequest;
+    const profileRequest = new Promise(resolve => { finishRequest = resolve; });
+    const sandbox = {
+        currentUser: user,
+        currentOwnProfile: null,
+        currentOwnProfileRequest: null,
+        client: () => ({ rpc: () => profileRequest }),
+        syncHeaderAvatar: profile => avatars.push(profile),
+        refreshWorthItPresenceDisplay() {}
+    };
+    vm.runInNewContext(profileUi.slice(start, end), sandbox);
+    const pending = sandbox.getOwnProfileRow(user, false);
+    sandbox.currentUser = null;
+    sandbox.currentOwnProfileRequest = null;
+    finishRequest({ data: { worth_it_id: 17, avatar_url: "https://example.com/avatar.gif" } });
+    assert.equal(await pending, null);
+    assert.equal(sandbox.currentOwnProfile, null);
+    assert.deepEqual(avatars, []);
 });
 
 test("member profiles keep the saved Custom Theme while preserving the uploaded banner underneath content", () => {

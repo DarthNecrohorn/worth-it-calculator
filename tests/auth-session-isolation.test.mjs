@@ -137,10 +137,12 @@ test("Create account modal removes its internal scrollbar and keeps email status
 });
 
 
-test("mobile navigation drawer overlays the wallet row without moving or covering its hamburger toggle", () => {
-    assert.match(css, /\.nav-inner > \.menu-btn\s*\{[^}]*flex:\s*0 0 auto[^}]*z-index:\s*10001/);
-    assert.match(css, /\.nav-links\.open\s*\{[^}]*position:\s*fixed[^}]*top:\s*70px[^}]*z-index:\s*10000/);
-    assert.match(app, /function toggleMenu\(\)[\s\S]*?navLinks\.classList\.toggle\("open"\)/);
+test("the phone Explore card clears the header and dock without moving the toggle", () => {
+    const theme = readFileSync(new URL("../site-theme-system.css", import.meta.url), "utf8");
+    const mobile = theme.slice(theme.indexOf("/* The phone dock is separate"));
+    assert.match(mobile, /#navLinks\.nav-links\s*\{[^}]*position:\s*fixed[^}]*top:\s*calc\(var\(--calcainfo-header-height\) \+ 7px\)[^}]*bottom:\s*calc\(var\(--calcainfo-mobile-dock-height\)/);
+    assert.match(theme, /\.nav-inner > \.menu-btn[\s\S]*?grid-row:\s*1/);
+    assert.match(app, /setExploreMenuOpen\(!navLinks\.classList\.contains\("open"\)\)/);
 });
 
 test("dark and light auth password autofill preserve readable foreground and matching surfaces", () => {

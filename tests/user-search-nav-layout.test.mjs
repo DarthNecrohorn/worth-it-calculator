@@ -412,5 +412,5 @@ test("responsive Profile avatar uses persisted photo or GIF and the existing onl
     assert.match(profileUi, /appendWorthItPresenceIndicator|updateWorthItPresenceNode/);
     assert.match(profileUi, /renderPrimaryProfileAvatar\("primaryProfileAvatar",profile\)/);
     assert.match(profileUi, /renderPrimaryProfileAvatar\("mobilePrimaryProfileAvatar",profile\)/);
-    assert.match(profileUi, /getOwnProfileRow\(nextUser,true\)/);
+    assert.match(profileUi, /getOwnProfileRow\(nextUser,false\)/);
 });

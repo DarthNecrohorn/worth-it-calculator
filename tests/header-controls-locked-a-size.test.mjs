@@ -12,7 +12,8 @@ test("main-header controls use inverse zoom only where the navbar itself is not 
 
     assert.match(lock, /\.nav-inner > \.menu-btn,[\s\S]*?\.nav-secondary-row > button\s*\{\s*zoom:\s*calc\(1\s*\/\s*var\(--ui-scale,\s*1\)\)\s*!important;/);
     assert.doesNotMatch(lock, /\.nav-inner > \.logo\s*,/);
-    assert.match(lock, /html\[data-ui-scale\] \.nav-inner > \.menu-btn\s*\{[\s\S]*?width:\s*30px !important;[\s\S]*?height:\s*30px !important;/);
+    const theme = readFileSync(new URL("../site-theme-system.css", import.meta.url), "utf8");
+    assert.match(theme, /\.nav-inner > \.menu-btn\s*\{[^}]*min-width:\s*66px[^}]*height:\s*38px/);
     assert.match(lock, /html\[data-ui-scale\] \.nav-right-stack \.nav-secondary-row > button,[\s\S]*?width:\s*32px !important;[\s\S]*?height:\s*32px !important;/);
     assert.match(css, /body\s*\{[\s\S]*?zoom:\s*var\(--ui-scale,\s*1\)\s*;/);
     assert.match(html, /style\.css\?v=[^"']+/);

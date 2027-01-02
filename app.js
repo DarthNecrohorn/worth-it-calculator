@@ -3938,37 +3938,6 @@ if (cryptoSection) {
 
 window.showHome = showHome;
 
-/* The persistent Home rail lives outside navLinks. When it is activated while
-   the section drawer is open, navigate home without dismissing that drawer. */
-function showHomeKeepNavigationOpen() {
-    const navLinks = document.getElementById("navLinks");
-    const wasOpen = Boolean(navLinks && navLinks.classList.contains("open"));
-
-    if (typeof window.showHome === "function") {
-        window.showHome();
-    }
-
-    if (wasOpen && navLinks) {
-        navLinks.classList.add("open");
-        navLinks.dataset.preserveOpen = "true";
-        navLinks.setAttribute("aria-hidden", "false");
-
-        const menuButton = document.querySelector(".menu-btn");
-        if (menuButton) {
-            menuButton.setAttribute("aria-expanded", "true");
-            menuButton.setAttribute("aria-label", "Close Explore menu");
-        }
-
-        document.documentElement.style.setProperty("--nav-scroll-lock", "1");
-    }
-
-    return false;
-}
-window.showHomeKeepNavigationOpen = showHomeKeepNavigationOpen;
-
-/* A short-lived flag enables animation only for a direct Home-rail tap.
-   Opening/closing the hamburger cancels it, so the Home row never visibly
-   slides away after the drawer closes. */
 function showCategory(category) {
     showHome();
 
@@ -4093,67 +4062,60 @@ function decimal(value) {
 window.decimal = decimal;
 
 function closeNavMenuUnlessPreserved(navLinks) {
-    if (!navLinks) return;
-    /*
-     * Keep the hamburger open while a section is selected after the user
-     * explicitly opened it. The hamburger button remains the close control.
-     */
-    if (navLinks.classList.contains("open") && navLinks.dataset.preserveOpen === "true") return;
-    navLinks.classList.remove("open");
-    delete navLinks.dataset.preserveOpen;
-    navLinks.setAttribute("aria-hidden", "true");
-    const menuButton = document.querySelector(".menu-btn");
-    if (menuButton) {
-        menuButton.setAttribute("aria-expanded", "false");
-        menuButton.setAttribute("aria-label", "Open Explore menu");
+    // Keep the desktop sidebar expanded during navigation. On phones the
+    // chosen destination needs the space occupied by the Explore card.
+    if (navLinks?.classList.contains("open") && window.matchMedia("(max-width: 760px)").matches) {
+        closeExploreMenu();
     }
-    document.documentElement.style.setProperty("--nav-scroll-lock", "0");
 }
+
+function setExploreMenuOpen(isOpen) {
+    const navLinks = document.getElementById("navLinks");
+    if (!navLinks || navLinks.classList.contains("open") === isOpen) return;
+    const menuButton = document.querySelector(".menu-btn");
+    const focusWasInDrawer = navLinks.contains(document.activeElement);
+    if (!isOpen && focusWasInDrawer) menuButton?.focus({ preventScroll: true });
+    navLinks.classList.toggle("open", isOpen);
+    navLinks.inert = !isOpen;
+    navLinks.setAttribute("aria-hidden", String(!isOpen));
+    menuButton?.setAttribute("aria-expanded", String(isOpen));
+    menuButton?.setAttribute("aria-label", isOpen ? "Close Explore menu" : "Open Explore menu");
+    if (isOpen) {
+        closeMoreMenu();
+        document.getElementById("mobilePrimaryNav")?.classList.remove("is-hidden");
+        navLinks.focus({ preventScroll: true });
+    }
+}
+
 function toggleMenu() {
     const navLinks = document.getElementById("navLinks");
-    if (!navLinks) return;
-    const isOpen = navLinks.classList.toggle("open");
-    if (isOpen) navLinks.dataset.preserveOpen = "true";
-    else delete navLinks.dataset.preserveOpen;
-    navLinks.setAttribute("aria-hidden", String(!isOpen));
-    const menuButton = document.querySelector(".menu-btn");
-    if (menuButton) {
-        menuButton.setAttribute("aria-expanded", String(isOpen));
-        menuButton.setAttribute("aria-label", isOpen ? "Close Explore menu" : "Open Explore menu");
-    }
-    if (isOpen) closeMoreMenu();
-    document.documentElement.style.setProperty("--nav-scroll-lock", isOpen ? "1" : "0");
+    if (navLinks) setExploreMenuOpen(!navLinks.classList.contains("open"));
 }
 window.toggleMenu = toggleMenu;
 
-function dismissNavMenuFromOutside(navLinks) {
-    if (!navLinks) return;
-    navLinks.classList.remove("open");
-    delete navLinks.dataset.preserveOpen;
-    navLinks.setAttribute("aria-hidden", "true");
-    const menuButton = document.querySelector(".menu-btn");
-    if (menuButton) {
-        menuButton.setAttribute("aria-expanded", "false");
-        menuButton.setAttribute("aria-label", "Open Explore menu");
-    }
-    document.documentElement.style.setProperty("--nav-scroll-lock", "0");
+function closeExploreMenu() {
+    setExploreMenuOpen(false);
 }
+window.closeExploreMenu = closeExploreMenu;
 
 function handleNavMenuOutsidePointerDown(event) {
-    const navLinks = document.getElementById("navLinks");
-    if (!navLinks || !navLinks.classList.contains("open")) return;
-
-    const target = event && event.target;
-    const menuButton = document.querySelector(".menu-btn");
-    if (target && navLinks.contains(target)) return;
-    if (target && menuButton && (target === menuButton || menuButton.contains(target))) return;
-
-    dismissNavMenuFromOutside(navLinks);
+    if (event.target?.closest?.("#appSidebar, .menu-btn")) return;
+    closeExploreMenu();
 }
 
 /* Capture pointer input so clicks outside dismiss the drawer on mouse and touch,
    while clicks inside the menu and on its own toggle button keep their normal action. */
 document.addEventListener("pointerdown", handleNavMenuOutsidePointerDown, true);
+document.addEventListener("keydown", function (event) {
+    const navLinks = document.getElementById("navLinks");
+    if (event.defaultPrevented || event.key !== "Escape" || !navLinks?.classList.contains("open")) return;
+    closeExploreMenu();
+    document.querySelector(".menu-btn")?.focus({ preventScroll: true });
+});
+document.addEventListener("click", function (event) {
+    const item = event.target?.closest?.("#navLinks [data-explore-section], #navLinks [data-explore-tool]");
+    if (item) closeNavMenuUnlessPreserved(document.getElementById("navLinks"));
+});
 
 function closeMoreMenu() {
     const menu = document.getElementById("moreMenu");

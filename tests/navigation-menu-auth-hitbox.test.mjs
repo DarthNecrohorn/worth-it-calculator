@@ -8,29 +8,11 @@ const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const communityCss = readFileSync(new URL("../community-features.css", import.meta.url), "utf8");
 const siteThemeCss = readFileSync(new URL("../site-theme-system.css", import.meta.url), "utf8");
 
-test("choosing a section keeps an explicitly opened hamburger panel open", () => {
-    const start = app.indexOf("function closeNavMenuUnlessPreserved(navLinks)");
-    assert.ok(start >= 0);
-    const end = app.indexOf("\nfunction toggleMenu()", start);
-    const body = app.slice(start, end);
-    const preserveGuard = body.indexOf('navLinks.dataset.preserveOpen === "true"');
-    const closePanel = body.indexOf('navLinks.classList.remove("open")');
-    assert.ok(preserveGuard >= 0, "section navigation checks the user's persistent-menu choice");
-    assert.ok(closePanel > preserveGuard, "ordinary close logic only runs when preservation is not active");
-    assert.match(body, /navLinks\.classList\.contains\("open"\)[\s\S]*?return;/);
-    assert.match(body, /navLinks\.setAttribute\("aria-hidden", "true"\)/);
-    assert.match(body, /menuButton\.setAttribute\("aria-expanded", "false"\)/);
-});
-
-test("the hamburger toggle remains the explicit open and close control", () => {
-    const start = app.indexOf("function toggleMenu()");
-    const end = app.indexOf("\nwindow.toggleMenu = toggleMenu;", start);
-    assert.ok(start >= 0 && end > start, "hamburger toggle function exists");
-    const body = app.slice(start, end);
-    assert.match(body, /navLinks\.classList\.toggle\("open"\)/);
-    assert.match(body, /navLinks\.dataset\.preserveOpen = "true"/);
-    assert.match(body, /delete navLinks\.dataset\.preserveOpen/);
-    assert.match(body, /aria-expanded"[\s\S]*?String\(isOpen\)/);
+test("Explore has one state update and Settings uses it when leaving the sidebar", () => {
+    const settings = readFileSync(new URL("../settings.js", import.meta.url), "utf8");
+    assert.match(app, /function setExploreMenuOpen\(isOpen\)[\s\S]*?navLinks\.inert = !isOpen[\s\S]*?aria-expanded/);
+    assert.match(settings, /window\.closeExploreMenu\?\.\(\)/);
+    assert.doesNotMatch(settings, /getElementById\("navLinks"\).*classList/);
 });
 
 test("Explore sections and public tools live together inside the sidebar menu", () => {

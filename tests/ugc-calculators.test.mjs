@@ -1107,16 +1107,13 @@ test("UGC Maker offers multi-currency result formatting and selectable measureme
 });
 
 test("Mobile header uses two aligned rows with economy controls below the logo", () => {
-    assert.ok(webShopCss.includes("grid-template-rows:minmax(40px,auto) minmax(40px,auto)"));
-    assert.ok(webShopCss.includes(".nav-inner>.logo{\n  grid-column:2;\n  grid-row:1;"));
-    assert.ok(webShopCss.includes(".nav-inner>.calc-economy-nav{\n  grid-column:2 / 4;\n  grid-row:2;"));
-    assert.ok(webShopCss.includes(".nav-inner>.nav-right-stack>.nav-top-row{\n  grid-column:3 / 5;\n  grid-row:1;"));
-    assert.ok(webShopCss.includes("width:auto!important;\n  min-width:0;\n  flex:0 1 auto!important;"));
-    assert.ok(webShopCss.includes(".nav-inner>.nav-right-stack>.nav-secondary-row{\n  grid-column:4;\n  grid-row:2;"));
-    assert.ok(webShopCss.includes(".calc-shop-nav-label{display:inline!important}"));
-    assert.ok(webShopCss.includes(".calc-wip-use{\n  display:block!important;"));
-    assert.doesNotMatch(webShopCss, /translate\(-50px,-10px\)|translate\(-20px,-10px\)|translateY\(-40px\)|translateY\(10px\)/);
-    assert.ok(webShopCss.includes("body{padding-top:98px!important}"));
+    const theme = readFileSync(new URL("../site-theme-system.css", import.meta.url), "utf8");
+    const mobile = theme.slice(theme.indexOf("/* The phone dock is separate"));
+    assert.match(mobile, /grid-template-rows:\s*36px 26px/);
+    assert.match(theme, /\.nav-inner > \.logo\s*\{[^}]*grid-column:\s*2[^}]*grid-row:\s*1/);
+    assert.match(mobile, /\.nav-inner > \.calc-economy-nav\s*\{[^}]*grid-column:\s*1 \/ 4[^}]*grid-row:\s*2/);
+    assert.match(mobile, /\.nav-inner > \.nav-right-stack\s*\{[^}]*grid-column:\s*4[^}]*grid-row:\s*1 \/ 3/);
+    assert.doesNotMatch(webShopCss, /body\s*\{\s*padding-top:\s*98px/);
 });
 
 test("UGC save rejects incomplete custom ISO currency codes before the server write", () => {

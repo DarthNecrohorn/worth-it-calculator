@@ -405,87 +405,6 @@ html[data-worth-it-custom-theme].profile-banner-active footer :is(p,span,a,butto
     border-color: var(--border) !important;
 }
 
-@media (max-width: 1000px) {
-    #navLinks.nav-links {
-        display: flex !important;
-        position: fixed !important;
-        left: 0 !important;
-        right: auto !important;
-        top: 88px !important;
-        bottom: 0 !important;
-        width: min(390px,calc(100vw - 12px)) !important;
-        max-width: calc(100vw - 12px) !important;
-        height: calc(100dvh - 88px) !important;
-        min-height: 0 !important;
-        max-height: none !important;
-        padding: 12px !important;
-        overflow-x: hidden !important;
-        overflow-y: auto !important;
-        border-radius: 0 18px 18px 0 !important;
-        background: var(--card-solid,var(--card)) !important;
-        box-shadow: 0 0 0 100vmax rgba(3,7,18,.46),18px 0 44px rgba(0,0,0,.27) !important;
-        transform: translate3d(-105%,0,0);
-        opacity: 0;
-        visibility: hidden;
-        pointer-events: none;
-        transition: none !important;
-        animation: none !important;
-        will-change: auto;
-    }
-    #navLinks.nav-links.open {
-        top: 88px !important;
-        height: calc(100dvh - 88px) !important;
-        transform: translate3d(0,0,0) !important;
-        opacity: 1 !important;
-        visibility: visible !important;
-        pointer-events: auto !important;
-        transition: none !important;
-        animation: none !important;
-
-    }
-}
-@media (min-width: 901px) and (max-width: 1000px) {
-    #navLinks.nav-links {
-        top: 114px !important;
-        height: calc(100dvh - 114px) !important;
-    }
-    #navLinks.nav-links.open {
-        top: 114px !important;
-        height: calc(100dvh - 114px) !important;
-    }
-}
-@media (min-width: 1001px) {
-    html[data-ui-scale="large"] #navLinks.nav-links,
-    html[data-ui-scale="xl"] #navLinks.nav-links {
-        display: flex !important;
-        position: fixed !important;
-        left: 0 !important;
-        right: auto !important;
-        top: 114px !important;
-        bottom: 0 !important;
-        width: min(390px,calc(100vw - 12px)) !important;
-        height: calc(100dvh - 114px) !important;
-        max-height: none !important;
-        overflow: auto !important;
-        border-radius: 0 18px 18px 0 !important;
-        background: var(--card-solid,var(--card)) !important;
-        box-shadow: 0 0 0 100vmax rgba(3,7,18,.46),18px 0 44px rgba(0,0,0,.27) !important;
-        transform: translate3d(-105%,0,0);
-        opacity: 0;
-        visibility: hidden;
-        pointer-events: none;
-        transition: none !important;
-        animation: none !important;
-    }
-    html[data-ui-scale="large"] #navLinks.nav-links.open,
-    html[data-ui-scale="xl"] #navLinks.nav-links.open {
-        visibility: visible !important;
-        pointer-events: auto !important;
-
-    }
-}
-
-
 /* Keep AI Chat message bubbles and private conversation messages in sync with the
    selected palette. Preserve the difference between incoming and outgoing messages. */
 html[data-worth-it-custom-theme] .ai-chat-bubble {
@@ -2770,10 +2689,6 @@ body:has(#navLinks.open) .primary-navigation-item > .worth-it-icon {
         overflow-x: hidden !important;
         overflow-y: auto !important;
     }
-    body:has(#navLinks.open) .mobile-primary-navigation {
-        transform: translate3d(0,110%,0) !important;
-        pointer-events: none !important;
-    }
     .mobile-primary-navigation {
         position: fixed !important;
         z-index: var(--calcainfo-z-dock) !important;
@@ -2797,7 +2712,7 @@ body:has(#navLinks.open) .primary-navigation-item > .worth-it-icon {
         backdrop-filter: none !important;
         transition: transform .2s ease !important;
     }
-    .mobile-primary-navigation.is-hidden {
+    .mobile-primary-navigation.is-hidden:not(:focus-within) {
         transform: translate3d(0,110%,0) !important;
         pointer-events: none !important;
     }
@@ -2876,7 +2791,7 @@ body:has(#navLinks.open) .primary-navigation-item > .worth-it-icon {
     }
 }
 
-/* Small landscape devices keep the content column usable and do not crop the drawer. */
+/* Only the desktop sidebar is allowed to reserve horizontal space. */
 @media (min-width: 761px) {
     html[data-worth-it-authenticated="true"] body > #app,
     html[data-worth-it-authenticated="true"] body > #seoRouteContent {

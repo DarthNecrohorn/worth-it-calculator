@@ -448,7 +448,6 @@ html[data-worth-it-custom-theme] .calc-economy-nav .calc-wip-nav:hover{
   line-height:1.15!important;
   white-space:nowrap;
  }
- body{padding-top:98px!important}
 }
 @media(max-width:380px){
  .nav-inner{grid-template-columns:29px max-content minmax(0,1fr) max-content;gap:4px 4px!important;padding-inline:8px!important}

@@ -80,7 +80,7 @@ function prepareWorthItSettingsPage() {
     if (compactPanel) compactPanel.style.display = "none";
     document.documentElement.classList.remove("settings-open");
     settingsPage.style.display = "block";
-    document.getElementById("navLinks")?.classList.remove("open");
+    window.closeExploreMenu?.();
     document.documentElement.style.overflowY = "auto";
     document.body.style.overflowY = "auto";
     return settingsPage;
