@@ -702,7 +702,16 @@ function syncHamburgerNavAccess(user) {
         item.setAttribute("data-nav-auth-gate", "true");
     });
 
+    const economyNav = document.querySelector(".calc-economy-nav");
     const wipWallet = document.getElementById("worthItWipWalletButton");
+
+    // Reveal the shared economy row only after auth resolves. Guests receive the
+    // separate CALC Lite tile; the economy module keeps the Web Shop hidden.
+    if (economyNav) {
+        economyNav.hidden = false;
+        economyNav.setAttribute("aria-hidden", "false");
+        economyNav.style.display = "";
+    }
 
     // The CALC header tile is shared: guests see CALC Lite, signed-in users see CALC.
     // The economy module resolves the correct label and balance without a flash.
