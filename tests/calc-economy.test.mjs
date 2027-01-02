@@ -33,9 +33,9 @@ test("Web Shop and CALC balance sit beside the logo without replacing the affili
     assert.ok(logo >= 0 && logo < webShop && webShop < balance && balance < wip && wip < nav);
     assert.match(html, /id="worthItCalcWalletUnit">CALC/);
     assert.match(html, /id="worthItWipWalletButton"[^>]*onclick="openWebShop\('subscriptions'\)"/);
-    const calcButton = html.match(/<button[^>]*id="worthItCalcWalletButton"[^>]*>/)?.[0] || "";
+    const economyNav = html.match(/<div[^>]*class="calc-economy-nav"[^>]*>/)?.[0] || "";
     const wipButton = html.match(/<button[^>]*id="worthItWipWalletButton"[^>]*>/)?.[0] || "";
-    assert.doesNotMatch(calcButton, /\shidden(?:\s|>)/, "CALC slot is visible from the first paint");
+    assert.match(economyNav, /\\shidden(?:\\s|>)/, "the complete wallet group starts hidden until auth resolves");
     assert.match(wipButton, /\shidden(?:\s|>)/, "WIP stays hidden until signed-in wallet state is confirmed");
     assert.match(html, /class="calc-wip-use">Premium Lite/);
     assert.match(html, /id="webShopSection"/);
