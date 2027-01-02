@@ -244,9 +244,9 @@ test("transaction reporting is exposed only through the existing owner-verified 
 
 test("guest header hides all wallet balances until a signed-in account is confirmed", () => {
     assert.match(html.match(/<button[^>]*id="worthItWebShopButton"[^>]*>/)?.[0] || "", /\shidden(?:\s|>)/, "Web Shop starts hidden until a signed-in account is confirmed");
-    const calcButton = html.match(/<button[^>]*id="worthItCalcWalletButton"[^>]*>/)?.[0] || "";
+    const economyNav = html.match(/<div[^>]*class="calc-economy-nav"[^>]*>/)?.[0] || "";
     const wipButton = html.match(/<button[^>]*id="worthItWipWalletButton"[^>]*>/)?.[0] || "";
-    assert.match(calcButton, /\shidden(?:\s|>)/, "CALC and CALC Lite balances must stay hidden until signed-in auth resolves");
+    assert.match(economyNav, /\shidden(?:\s|>)/, "the complete wallet group starts hidden until auth resolves");
     assert.match(wipButton, /\shidden(?:\s|>)/, "WIP must not flash before signed-in auth is resolved");
     assert.match(economy, /const showEconomy = Boolean\(authResolved && signedInAccount\)/);
     assert.match(economy, /button\.hidden = !showEconomy;[\s\S]*?button\.style\.display = showEconomy \? "" : "none"/);
