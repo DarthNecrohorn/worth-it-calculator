@@ -10,6 +10,7 @@ const ugcCss = read("ugc-calculators.css");
 const economy = read("calc-economy.js");
 const sql = read("supabase/calc-economy.sql");
 const themeGate = read("supabase/worth-it-community-theme-premium-gate.sql");
+const navTheme = read("site-theme-system.css");
 const economyFollowup = read("supabase/calc-economy-followup.sql");
 const creatorEarnings = read("supabase/worth-it-ugc-creator-earnings.sql");
 const creatorPriceCap = read("supabase/worth-it-ugc-creator-earnings-price-cap.sql");
@@ -248,9 +249,11 @@ test("guest wallet privacy JavaScript updates are cache-busted in the page shell
     assert.match(html, /web-shop\.css\?[^"]*guest-wallet-mobile-hidden=20270102a/);
 });
 
-test("guest wallet group cannot be forced visible by mobile header display rules", () => {
-    assert.match(shopCss, /\.nav-inner\s*>\s*\.calc-economy-nav\s*\{[^}]*display:flex!important/);
-    assert.match(shopCss, /\.calc-economy-nav\[hidden\]\s*\{\s*display:\s*none\s*!important;/);
+test("wallet chips use the common header grid and have no separate mobile offsets", () => {
+    assert.match(navTheme, /\.nav-inner > \.calc-economy-nav\s*\{[\s\S]*?display: flex !important/);
+    assert.match(navTheme, /\.nav-inner > \.calc-economy-nav\[hidden\][\s\S]*?display: none !important/);
+    assert.doesNotMatch(shopCss, /Mobile-only positioning for the requested controls/);
+    assert.doesNotMatch(shopCss, /translate\(-27px,-4px\)|translateY\(-10px\)|translateX\(-10px\)/);
 });
 
 test("guest header shows CALC Lite after auth resolves while keeping Web Shop and WIP private", () => {
@@ -317,23 +320,13 @@ test("Basic calculator toolbar has no broken Favourites toggle and keeps normal 
     assert.match(html, /id="clearCalculatorFilters"/);
 });
 
-test("mobile economy header keeps all three wallet buttons visible without shifting other header actions", () => {
-    const mobileOffsets = shopCss.slice(shopCss.lastIndexOf("/* Mobile-only positioning for the requested controls."));
-    assert.match(mobileOffsets, /@media\(max-width:560px\)/);
-    assert.match(mobileOffsets, /\.nav-inner\s*>\s*\.logo\s*\{[^}]*transform:\s*translate\(-27px,-4px\)!important/);
-    assert.match(mobileOffsets, /\.nav-inner\s*>\s*\.calc-economy-nav\s*\{[^}]*grid-column:\s*1\s*\/\s*4!important/);
-    assert.match(mobileOffsets, /\.nav-inner\s*>\s*\.calc-economy-nav\s*\{[^}]*grid-row:\s*2!important/);
-    assert.match(mobileOffsets, /\.nav-inner\s*>\s*\.calc-economy-nav\s*\{[^}]*width:\s*max-content!important/);
-    assert.match(mobileOffsets, /\.nav-inner\s*>\s*\.calc-economy-nav\s*\{[^}]*margin:\s*0 0 0 5px!important/);
-    assert.match(mobileOffsets, /\.nav-inner\s*>\s*\.calc-economy-nav\s*\{[^}]*transform:\s*translateY\(-10px\)!important/);
-    assert.match(mobileOffsets, /\.nav-inner\s*>\s*\.calc-economy-nav\s*>\s*\.calc-wallet-nav:not\(\[hidden\]\)/);
-    assert.match(mobileOffsets, /\.nav-inner\s*>\s*\.calc-economy-nav\s*>\s*\.calc-wip-nav:not\(\[hidden\]\)\s*\{[^}]*width:\s*78px!important/);
-    assert.match(mobileOffsets, /\.nav-inner\s*>\s*\.menu-btn\s*\{[^}]*transform:\s*translateX\(-10px\)!important/);
-    assert.doesNotMatch(mobileOffsets, /worth-it-user-search-btn|\.nav-actions|worth-it-notification|worth-it-chat-nav-btn|ai-chat-nav-btn|settings-btn/);
-    assert.doesNotMatch(mobileOffsets, /calc-(?:wallet|wip)-nav\s*\{[^}]*display:inline-flex!important/);
-    assert.match(html, /mobile-header-offsets=20261110e/);
+test("mobile economy controls stay in the header grid without forced offsets", () => {
+    assert.match(navTheme, /@media \(max-width: 760px\)[\s\S]*?\.nav-inner > \.calc-economy-nav\s*\{[\s\S]*?grid-column:\s*1 \/ 4[\s\S]*?grid-row:\s*2/);
+    assert.match(navTheme, /\.nav-inner > \.logo\s*\{[\s\S]*?position:\s*static[\s\S]*?transform:\s*none/);
+    assert.match(navTheme, /\.nav-inner > \.menu-btn\s*\{[\s\S]*?transform:\s*none/);
+    assert.doesNotMatch(shopCss, /translate\(-27px,-4px\)|translateY\(-10px\)|translateX\(-10px\)/);
+    assert.match(html, /nav-shell-refactor=20270102c/);
 });
-
  
 test("a direct Web Shop refresh does not get hidden by the later wallet initialiser", () => {
     const start = economy.indexOf("function init()");
@@ -379,19 +372,15 @@ test("initial wallet refresh waits for shared auth hydration to avoid signed-in 
 });
 
 
-test("YouTube-style primary navigation adapts between desktop rail and mobile bottom dock", () => {
+test("YouTube-style navigation uses one desktop sidebar and a six-slot mobile dock", () => {
     assert.match(html, /id="primaryNavigationRail"/);
     assert.match(html, /id="mobilePrimaryNav"/);
-    assert.match(html, /primary-navigation-item is-home/);
-    assert.match(html, /mobile-primary-navigation-item is-home/);
-    assert.match(html, /onclick="openCalculatorGallery\(\)"/);
-    assert.match(html, /onclick="toggleMenu\(\)"/);
-    const style = read("style.css");
-    assert.match(style, /\.primary-navigation-rail\s*\{[\s\S]*?position:\s*fixed/);
-    assert.match(style, /@media\s*\(max-width:\s*760px\)[\s\S]*?\.primary-navigation-rail\s*\{\s*display:\s*none/);
-    assert.match(style, /\.mobile-primary-navigation\s*\{[\s\S]*?position:\s*fixed/);
-    assert.match(style, /grid-template-columns:\s*repeat\(5,\s*minmax\(0,\s*1fr\)\)/);
-    assert.match(style, /\.mobile-primary-navigation\.is-hidden\s*\{[\s\S]*?translateY\(calc\(100%/);
+    assert.match(html, /id="appSidebar"/);
+    assert.match(navTheme, /\.app-sidebar\s*\{[\s\S]*?position:\s*fixed/);
+    assert.match(navTheme, /@media \(max-width: 760px\)[\s\S]*?\.primary-navigation-rail\s*\{\s*display: none/);
+    assert.match(navTheme, /\.mobile-primary-navigation\s*\{[\s\S]*?position:\s*fixed/);
+    assert.match(navTheme, /grid-template-columns:\s*repeat\(6,\s*minmax\(0,\s*1fr\)\)/);
+    assert.match(navTheme, /\.mobile-primary-navigation\.is-hidden\s*\{[\s\S]*?translate3d\(0,110%,0\)/);
     assert.match(app, /initMobilePrimaryNavigationScroll/);
     assert.match(app, /delta\s*>\s*7/);
     assert.match(app, /delta\s*<\s*-6/);
@@ -411,12 +400,15 @@ test("guests can see account-only navigation but clicks are gated to the sign-in
     assert.match(html, /class="primary-navigation-item" data-nav-account-required hidden/);
 });
 
-test("Settings is hidden for guests and available in both responsive navigation rails for signed-in users", () => {
-    assert.equal((html.match(/primary-settings-nav-item/g) || []).length, 2);
-    assert.match(app, /querySelectorAll\("\.primary-settings-nav-item"\)/);
-    const theme = read("site-theme-system.css");
-    assert.ok(theme.includes(".primary-settings-nav-item[hidden]"));
-    assert.ok(theme.includes("display: none !important"));
+test("desktop Settings is account-only while mobile Settings remains available to guests", () => {
+    const settingsButtons = [...html.matchAll(/<button[^>]*primary-settings-nav-item[^>]*>/g)].map(match => match[0]);
+    assert.equal(settingsButtons.length, 2);
+    const desktop = settingsButtons.find(button => button.includes("primary-navigation-item"));
+    const mobile = settingsButtons.find(button => button.includes("mobile-primary-navigation-item"));
+    assert.ok(desktop && /\shidden(?:\s|>)/.test(desktop), "desktop Settings starts hidden");
+    assert.ok(mobile && !/\shidden(?:\s|>)/.test(mobile), "mobile Settings starts visible");
+    assert.match(app, /\.primary-navigation-rail \.primary-settings-nav-item/);
+    assert.match(app, /\.mobile-primary-navigation \.primary-settings-nav-item[\s\S]*?control\.hidden = false/);
 });
 
 test("the obsolete floating Home button and its collapse toggle are removed from markup", () => {
@@ -440,5 +432,5 @@ test("mobile dock keeps Leaderboard in the header and six everyday destinations 
     assert.match(mobileNav, /aria-label="Profile"/);
     assert.match(mobileNav, /aria-label="Settings"/);
     assert.doesNotMatch(mobileNav, /aria-label="Leaderboard"/);
-    assert.match(read("style.css"), /repeat\(6,\s*minmax\(0,\s*1fr\)\)/);
+    assert.match(read("site-theme-system.css"), /repeat\(6,\s*minmax\(0,\s*1fr\)\)/);
 });
