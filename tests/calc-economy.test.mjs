@@ -411,18 +411,17 @@ test("guests can see account-only navigation but clicks are gated to the sign-in
     assert.match(html, /class="primary-navigation-item" data-nav-account-required hidden/);
 });
 
-test("Settings is hidden until an authenticated account is resolved", () => {
-    assert.match(html, /class="settings-btn" id="settingsNavBtn" hidden aria-hidden="true" inert/);
-    assert.match(app, /\["worthItUserSearchBtn",\s*"aiChatNavBtn",\s*"settingsNavBtn"\]/);
+test("Settings is hidden for guests and available in both responsive navigation rails for signed-in users", () => {
+    assert.equal((html.match(/primary-settings-nav-item/g) || []).length, 2);
+    assert.match(app, /querySelectorAll\("\.primary-settings-nav-item"\)/);
     const style = read("style.css");
-    assert.match(style, /\.settings-btn\[hidden\][\s\S]*?display:\s*none\s*!important/);
+    assert.match(style, /primary-settings-nav-item\[hidden\][\s\S]*?display:\s*none\s*!important/);
 });
 
-test("the old floating Home rail no longer renders as an independent top-left control", () => {
-    assert.match(html, /id="navHomeButton"\s*hidden/);
-    assert.match(html, /id="navHomeRailToggle"\s*hidden/);
-    const style = read("style.css");
-    assert.match(style, /\.nav-home-button\[hidden\],[\s\S]*?display:\s*none\s*!important/);
+test("the obsolete floating Home button and its collapse toggle are removed from markup", () => {
+    assert.doesNotMatch(html, /id="navHomeButton"/);
+    assert.doesNotMatch(html, /id="navHomeRailToggle"/);
+    assert.match(read("style.css"), /#navHomeButton,#navHomeRailToggle\s*\{display:none!important/);
 });
 
 
@@ -438,5 +437,5 @@ test("mobile dock keeps Leaderboard in the header and six everyday destinations 
     assert.match(mobileNav, /aria-label="Profile"/);
     assert.match(mobileNav, /aria-label="Settings"/);
     assert.doesNotMatch(mobileNav, /aria-label="Leaderboard"/);
-    assert.match(style, /repeat\(6,\s*minmax\(0,\s*1fr\)\)/);
+    assert.match(read("style.css"), /repeat\(6,\s*minmax\(0,\s*1fr\)\)/);
 });
