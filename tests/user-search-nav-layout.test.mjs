@@ -202,31 +202,31 @@ test("Home navigation uses the standard Home action without a second floating co
     assert.doesNotMatch(html, /showHomeKeepNavigationOpen/);
 });
 
-test("Home button keeps an opaque tile and displays a glowing edge on hover, focus and press", () => {
-    assert.ok(themeCss.includes("#navHomeButton::before"));
-    assert.ok(themeCss.includes("background: var(--surface-soft, var(--card-solid, var(--bg))) !important"));
-    assert.ok(themeCss.includes("#navHomeButton:is(:hover, :focus, :focus-visible, :active)::before"));
-    assert.ok(themeCss.includes("0 0 17px color-mix(in srgb, var(--worth-it-hover-glow"));
-    assert.ok(themeCss.includes("html[data-theme=\"light\"] #navHomeButton::before"));
+test("Home destination uses the shared sidebar surface and focus treatment", () => {
+    assert.ok(html.includes('class="primary-navigation-item is-home"'));
+    assert.match(themeCss, /\.app-sidebar\s*\{[\s\S]*?background:\s*var\(--card-solid,var\(--card\)\)/);
+    assert.match(themeCss, /\.primary-navigation-item\s*\{[\s\S]*?background:\s*transparent !important/);
+    assert.match(themeCss, /html:not\(\[data-worth-it-custom-theme\]\) body :is\([\s\S]*?button[\s\S]*?\):is\(:hover, :focus-visible, :active\)/);
+    assert.match(themeCss, /html\[data-worth-it-custom-theme\] body :is\(button,\.settings-option\):hover:not\(:disabled\)/);
+    assert.doesNotMatch(themeCss, /#navHomeButton|#navHomeRailToggle/);
 });
 
-
-test("Home tile snaps instantly between compact and expanded states while the glow remains animated", () => {
-    assert.ok(themeCss.includes("Closing or opening the navigation drawer should snap"));
-    assert.ok(themeCss.includes("#navHomeButton:active"));
-    assert.ok(themeCss.includes("transition: none !important;"));
-    assert.ok(themeCss.includes("animation: none !important;"));
-    assert.ok(themeCss.includes("#navHomeButton:is(:hover, :focus, :focus-visible, :active)::before"));
-    assert.ok(themeCss.includes("background-color .18s ease"));
-    assert.ok(html.includes("persistent-home-nav=20261212h"));
+test("Home remains in the same sidebar as Explore expands and pushes the content", () => {
+    assert.match(themeCss, /--calcainfo-sidebar-compact:\s*76px/);
+    assert.match(themeCss, /--calcainfo-sidebar-expanded:\s*min\(320px/);
+    assert.match(themeCss, /\.app-sidebar\s*\{[\s\S]*?transition:\s*width \.2s ease/);
+    assert.match(themeCss, /body:has\(#navLinks\.open\) \.app-sidebar\s*\{[\s\S]*?width:\s*var\(--calcainfo-sidebar-expanded\)/);
+    assert.match(themeCss, /body:has\(#navLinks\.open\) \.primary-navigation-item\s*\{[\s\S]*?flex-direction:\s*row/);
+    assert.match(themeCss, /body:has\(#navLinks\.open\) > #app[\s\S]*?margin-left:\s*var\(--calcainfo-sidebar-expanded\)/);
+    assert.doesNotMatch(html, /id="navHomeButton"|id="navHomeRailToggle"/);
+    assert.doesNotMatch(themeCss, /#navHomeButton|#navHomeRailToggle|data-home-rail/);
 });
 
-
-test("Dark and Light themes share the same strong glow on site buttons", () => {
+test("Dark and Light themes share the same strong glow without legacy Home exclusions", () => {
     assert.match(themeCss, /html:not\(\[data-worth-it-custom-theme\]\) body :is\([\s\S]*?button[\s\S]*?\):is\(:hover, :focus-visible, :active\)/);
     assert.ok(themeCss.includes("0 0 0 1px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary, #7c5cff)) 52%, transparent)"));
     assert.ok(themeCss.includes("0 0 17px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary, #7c5cff)) 44%, transparent)"));
-    assert.ok(themeCss.includes(":not(#navHomeButton)"));
+    assert.doesNotMatch(themeCss, /:not\(#navHomeButton\)|#navHomeButton/);
 });
 
 test("Custom Theme Glow preset uses the same strong glow and the live palette hover colour", () => {
@@ -236,21 +236,19 @@ test("Custom Theme Glow preset uses the same strong glow and the live palette ho
     assert.match(community, /setProperty\("--worth-it-hover-glow",theme\.hover\)/);
 });
 
-test("Home button follows Custom Theme button style, border, corner, animation, hover and focus settings", () => {
-    assert.match(themeCss, /data-worth-it-button-style="gradient"\] #navHomeButton::before[\s\S]*?var\(--worth-it-theme-gradient\)/);
-    assert.match(themeCss, /data-worth-it-button-style="solid"\] #navHomeButton::before[\s\S]*?var\(--worth-it-button-primary-background\)/);
-    assert.match(themeCss, /data-worth-it-button-style="outline"\] #navHomeButton::before[\s\S]*?background: transparent/);
-    assert.match(themeCss, /#navHomeButton::before[\s\S]*?border-radius: var\(--worth-it-theme-control-radius/);
-    assert.match(themeCss, /data-worth-it-border-thickness="thick"\] #navHomeButton::before[\s\S]*?border-width: 2px/);
-    assert.match(themeCss, /data-worth-it-button-animation="none"\] #navHomeButton::before[\s\S]*?transition: none/);
-    assert.match(themeCss, /data-worth-it-button-animation="smooth"\] #navHomeButton::before[\s\S]*?\.32s ease/);
-    assert.match(themeCss, /data-worth-it-hover-effect="none"\] #navHomeButton:is\(:hover, :active\)::before[\s\S]*?box-shadow: 0 2px 8px/);
-    assert.match(themeCss, /data-worth-it-hover-effect="lift"\] #navHomeButton:is\(:hover, :active\)[\s\S]*?translateY\(-2px\)/);
-    assert.match(themeCss, /data-worth-it-focus-appearance="prominent"\] #navHomeButton:focus-visible::before[\s\S]*?0 0 24px/);
+test("sidebar and dock buttons follow the shared Custom Theme button style and interaction settings", () => {
+    assert.match(themeCss, /data-worth-it-button-style="gradient"[\s\S]*?\.primary-navigation-item,\.mobile-primary-navigation-item/);
+    assert.match(themeCss, /data-worth-it-button-style="solid"[\s\S]*?\.primary-navigation-item,\.mobile-primary-navigation-item/);
+    assert.match(themeCss, /data-worth-it-button-style="outline"[\s\S]*?\.primary-navigation-item,\.mobile-primary-navigation-item/);
+    assert.match(themeCss, /data-worth-it-button-animation="none"\] body :is\(button,\.settings-option\)/);
+    assert.match(themeCss, /data-worth-it-button-animation="smooth"\] body :is\(button,\.settings-option\)/);
+    assert.match(themeCss, /data-worth-it-hover-effect="lift"\] body :is\(button,\.settings-option\)/);
+    assert.match(themeCss, /data-worth-it-hover-effect="glow"\] body :is\(button,\.settings-option\)/);
+    assert.match(themeCss, /data-worth-it-border-thickness="thick"\] body :is\(button,\.settings-option,input,select,textarea\)/);
+    assert.doesNotMatch(themeCss, /#navHomeButton|#navHomeRailToggle|data-home-rail/);
     assert.match(community, /dataset\.worthItHoverEffect=theme\.hoverEffect/);
     assert.match(community, /dataset\.worthItButtonAnimation=theme\.buttonAnimation/);
 });
-
 
 test("Light theme Bugs and Suggestions utility button uses a clean white surface instead of grey", () => {
     assert.match(themeCss, /html\[data-theme="light"\]:not\(\[data-worth-it-custom-theme\]\) \.nav \.feedback-nav-btn\s*\{[\s\S]*?background: #fff !important;[\s\S]*?background-color: #fff !important/);
