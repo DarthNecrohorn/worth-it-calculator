@@ -4288,3 +4288,64 @@ html[data-worth-it-custom-theme] .ugc-detail-description-editor textarea {
  .ugc-maker-unit-field :is(input,select),
  .ugc-maker-currency-field :is(input,select){transition:none}
 }
+
+
+/* CalcaInfo Creator refresh: dynamic group editor and accessible control states. */
+.ugc-maker-dynamic-groups{
+ display:grid;
+ gap:10px;
+ margin:18px 0;
+ padding:14px;
+ border:1px solid var(--border);
+ border-radius:16px;
+ background:color-mix(in srgb,var(--surface-soft) 82%,transparent);
+}
+.ugc-maker-dynamic-groups>.ugc-maker-schema-heading{margin:0;}
+.ugc-maker-dynamic-groups>.ugc-maker-schema-summary{margin:0 0 3px;max-width:760px;line-height:1.55;}
+.ugc-maker-dynamic-group-editor{
+ min-width:0;
+ margin:0;
+ padding:12px;
+ border:1px solid var(--border);
+ border-radius:13px;
+ background:var(--card-solid);
+}
+.ugc-maker-dynamic-group-editor legend{padding:0 7px;color:var(--worth-it-theme-card-heading,var(--text));font-size:12px;font-weight:850;}
+.ugc-maker-dynamic-group-editor>.ugc-maker-input-grid{margin-top:4px;}
+.ugc-maker-dynamic-group-editor button,
+.ugc-maker-scenario-editor button,
+.ugc-maker-scenarios>button{
+ min-height:38px;
+ padding:8px 12px;
+ border:1px solid var(--border);
+ border-radius:11px;
+ background:var(--surface-soft);
+ color:var(--worth-it-theme-surface-text,var(--text));
+ font-size:11px;
+ font-weight:800;
+}
+.ugc-maker-dynamic-group-editor button:hover,
+.ugc-maker-scenario-editor button:hover,
+.ugc-maker-scenarios>button:hover{border-color:var(--primary);}
+.ugc-maker-card :is(button,input,textarea,select,summary):focus-visible{
+ outline:2px solid var(--primary);
+ outline-offset:3px;
+}
+.ugc-maker-card button:disabled{
+ cursor:not-allowed;
+ opacity:.52;
+ filter:saturate(.65);
+}
+.ugc-maker-card .ugc-maker-actions button{min-width:108px;}
+@media(max-width:700px){
+ .ugc-maker-dynamic-groups{gap:8px;margin:14px 0;padding:10px;border-radius:14px;}
+ .ugc-maker-dynamic-group-editor{padding:9px;border-radius:11px;}
+ .ugc-maker-dynamic-group-editor legend{font-size:11px;}
+ .ugc-maker-dynamic-group-editor button,
+ .ugc-maker-scenario-editor button,
+ .ugc-maker-scenarios>button{min-height:40px;}
+ .ugc-maker-card .ugc-maker-actions button{min-width:0;flex:1 1 42%;}
+}
+@media(prefers-reduced-motion:reduce){
+ .ugc-maker-card *{scroll-behavior:auto!important;transition:none!important;animation:none!important;}
+}
