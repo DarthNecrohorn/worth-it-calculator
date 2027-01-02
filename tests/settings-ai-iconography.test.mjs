@@ -30,5 +30,5 @@ test("AI Chat robot SVG is visibly larger without changing the launcher button d
 });
 
 test("Settings gear drawing is enlarged without changing the responsive navigation button box", () => {
-  assert.match(themeCssFinal, /\.primary-settings-nav-item > \.worth-it-icon-settings[\s\S]*?transform:scale\(1\.18\)[\s\S]*?transform-box:fill-box[\s\S]*?transform-origin:center/);
+  assert.match(themeCssFinal, /\.primary-settings-nav-item > \.worth-it-icon-settings[\s\S]*?transform:\s*scale\(1\.18\)[\s\S]*?transform-box:\s*fill-box[\s\S]*?transform-origin:\s*center/);
 });
