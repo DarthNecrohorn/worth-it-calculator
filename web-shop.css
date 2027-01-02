@@ -731,3 +731,23 @@ html[data-worth-it-custom-theme] .calc-economy-nav .calc-wip-nav:hover{
  #webShopSection .web-shop-card,#webShopSection .web-shop-action{transition:none;}
  #webShopSection .web-shop-card:hover{transform:none;}
 }
+
+
+/* Keep the Web Shop's important credit rules available without a wall of text. */
+#webShopSection .web-shop-notice{align-items:flex-start;}
+#webShopSection .web-shop-notice-copy{min-width:0;flex:1;}
+#webShopSection .web-shop-notice-copy>p{margin:0;color:var(--ws-muted);font-size:12px;line-height:1.5;}
+#webShopSection .web-shop-notice-copy>p strong{color:var(--ws-text);}
+#webShopSection .web-shop-rules{margin-top:7px;}
+#webShopSection .web-shop-rules summary{display:inline-flex;align-items:center;gap:7px;min-height:30px;color:var(--ws-accent);font-size:11px;font-weight:800;cursor:pointer;list-style:none;}
+#webShopSection .web-shop-rules summary::-webkit-details-marker{display:none;}
+#webShopSection .web-shop-rules summary::after{content:"＋";font-size:13px;}
+#webShopSection .web-shop-rules[open] summary::after{content:"−";}
+#webShopSection .web-shop-rules ul{display:grid;gap:5px;margin:8px 0 2px;padding-left:17px;color:var(--ws-muted);font-size:11px;line-height:1.45;}
+#webShopSection .web-shop-rules li{padding-left:2px;}
+#webShopSection .web-shop-rules summary:focus-visible{outline:2px solid var(--ws-accent);outline-offset:3px;border-radius:5px;}
+@media(max-width:600px){
+ #webShopSection .web-shop-notice{gap:9px;}
+ #webShopSection .web-shop-notice-copy>p{font-size:11px;}
+ #webShopSection .web-shop-rules ul{font-size:10.5px;}
+}
