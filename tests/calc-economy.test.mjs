@@ -25,13 +25,18 @@ const profile = read("profile-ui.js");
 const admin = read("admin-panel.js");
 const routes = read("routing.js");
 
-test("Web Shop and CALC balance sit beside the logo without replacing the affiliate Shop", () => {
-    const logo = html.indexOf('class="logo"');
-    const webShop = html.indexOf('id="worthItWebShopButton"');
-    const balance = html.indexOf('id="worthItCalcWalletButton"');
-    const wip = html.indexOf('id="worthItWipWalletButton"');
-    const nav = html.indexOf('id="navLinks"');
-    assert.ok(logo >= 0 && logo < webShop && webShop < balance && balance < wip && wip < nav);
+test("Web Shop and CALC balance stay grouped beside the logo while Explore is a separate sidebar", () => {
+    const headerStart = html.indexOf('<nav class="nav">');
+    const headerEnd = html.indexOf("</nav>", headerStart);
+    const header = html.slice(headerStart, headerEnd);
+    const menu = html.indexOf('id="navLinks"');
+    const logo = header.indexOf('class="logo"');
+    const webShop = header.indexOf('id="worthItWebShopButton"');
+    const balance = header.indexOf('id="worthItCalcWalletButton"');
+    const wip = header.indexOf('id="worthItWipWalletButton"');
+    assert.ok(headerStart >= 0 && logo >= 0 && logo < webShop && webShop < balance && balance < wip);
+    assert.ok(menu >= 0 && menu < headerStart, "Explore is outside and before the header in the sidebar");
+    assert.ok(!header.includes('id="navLinks"'), "the header no longer owns an independent drawer");
     assert.match(html, /id="worthItCalcWalletUnit">CALC/);
     assert.match(html, /id="worthItWipWalletButton"[^>]*onclick="openWebShop\('subscriptions'\)"/);
     const economyNav = html.match(/<div[^>]*class="calc-economy-nav"[^>]*>/)?.[0] || "";
