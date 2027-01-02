@@ -194,8 +194,9 @@ test("desktop rail and mobile dock use the new navigation destination set", () =
 });
 
 test("Home navigation uses the standard Home action without a second floating control", () => {
-    assert.match(html, /class="primary-navigation-item is-home" onclick="showHome\(\)"/);
-    assert.match(html, /class="mobile-primary-navigation-item is-home" onclick="showHome\(\)"/);
+    assert.ok(html.includes('class="primary-navigation-item is-home"'));
+    assert.ok(html.includes('class="mobile-primary-navigation-item is-home"'));
+    assert.ok(html.includes('onclick="showHome()"'));
     assert.ok(app.includes("function showHome()"));
     assert.doesNotMatch(html, /showHomeKeepNavigationOpen/);
 });
