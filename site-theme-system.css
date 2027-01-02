@@ -72,7 +72,8 @@ html[data-worth-it-custom-theme] body :is(
     .worth-it-chat-nav-btn,.worth-it-chat-send-btn,
     .shop-buy-button,.shop-deal-button,.web-shop-action,
     .auth-modal-submit,.worth-it-report-submit,.worth-it-display-name-save,
-    .calc-shop-nav,.calc-wallet-nav,.calc-wip-nav
+    .calc-shop-nav,.calc-wallet-nav,.calc-wip-nav,
+    .primary-navigation-item,.mobile-primary-navigation-item
 ) {
     font-family: var(--worth-it-theme-body-font-family, var(--worth-it-theme-font-family, inherit)) !important;
     border-radius: var(--worth-it-theme-control-radius, 10px) !important;
@@ -86,7 +87,8 @@ html[data-worth-it-custom-theme][data-worth-it-button-style="solid"] body :is(
     .shop-buy-button,.shop-deal-button,.web-shop-action,
     .auth-modal-submit,.worth-it-report-submit,.worth-it-display-name-save,
     .calc-shop-nav,.calc-wallet-nav,.calc-wip-nav,
-    .settings-option:not(.danger),.feedback-nav-btn,.settings-btn,.menu-btn
+    .settings-option:not(.danger),.feedback-nav-btn,.settings-btn,.menu-btn,
+    .primary-navigation-item,.mobile-primary-navigation-item
 ) {
     background: var(--worth-it-button-primary-background) !important;
     border-color: var(--worth-it-button-primary-background) !important;
@@ -98,14 +100,16 @@ html[data-worth-it-custom-theme][data-worth-it-button-style="outline"] body :is(
     .shop-buy-button,.shop-deal-button,.web-shop-action,
     .auth-modal-submit,.worth-it-report-submit,.worth-it-display-name-save,
     .calc-shop-nav,.calc-wallet-nav,.calc-wip-nav,
-    .settings-option:not(.danger),.feedback-nav-btn,.settings-btn,.menu-btn
+    .settings-option:not(.danger),.feedback-nav-btn,.settings-btn,.menu-btn,
+    .primary-navigation-item,.mobile-primary-navigation-item
 ) {
     background: transparent !important;
     border: 1px solid var(--primary) !important;
     color: var(--worth-it-primary-readable) !important;
 }
 html[data-worth-it-custom-theme][data-worth-it-button-style="gradient"] body :is(
-    .settings-option:not(.danger),.feedback-nav-btn,.settings-btn,.menu-btn
+    .settings-option:not(.danger),.feedback-nav-btn,.settings-btn,.menu-btn,
+    .primary-navigation-item,.mobile-primary-navigation-item
 ) {
     background: var(--worth-it-theme-gradient) !important;
     border-color: transparent !important;
