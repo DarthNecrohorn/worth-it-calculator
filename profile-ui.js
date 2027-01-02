@@ -42,7 +42,13 @@ function getShortWorthItPresenceLabel(info){
  return "Last seen "+relative;
 }
 function updateWorthItPresenceNode(node,lastSeenAt,showOnlineStatus){
- if(!node)return;const info=getWorthItPresenceInfo({worth_it_id:node.dataset.worthItPresenceId,last_seen_at:lastSeenAt||null,show_online_status:showOnlineStatus});
+ if(!node)return;
+ const isNavigationDot=node.classList.contains("primary-profile-presence-dot");
+ const info=getWorthItPresenceInfo({
+  worth_it_id:isNavigationDot?null:node.dataset.worthItPresenceId,
+  last_seen_at:lastSeenAt||null,
+  show_online_status:isNavigationDot?showOnlineStatus===true:showOnlineStatus
+ });
  node.classList.toggle("is-online",info.online);node.classList.toggle("is-offline",!info.online);node.classList.toggle("is-hidden",Boolean(info.hidden));node.dataset.lastSeenAt=lastSeenAt||"";
  const presenceLabel=info.hidden?"Online status hidden":info.online?"Online":"Offline";
  if(node.classList.contains("worth-it-presence-indicator")){node.dataset.presenceStatus=presenceLabel;node.title=presenceLabel;node.setAttribute("aria-label",presenceLabel);const tooltip=node._worthItPresenceTooltip||node.querySelector(".worth-it-presence-tooltip");if(tooltip)tooltip.textContent=presenceLabel;}
@@ -161,7 +167,49 @@ function renderAccountPanelBanner(url){
  image.onerror=()=>{image.hidden=true;panel.classList.remove("has-banner");image.removeAttribute("src");image.onerror=null;};
  image.src=safe;image.hidden=false;panel.classList.add("has-banner");
 }
-function syncHeaderAvatar(profile){const name=profile?.display_name||profile?.username||currentUser?.user_metadata?.full_name||currentUser?.email?.split("@")[0]||"CalcaInfo",person={...profile,worth_it_id:profile?.worth_it_id,last_seen_at:profile?.last_seen_at};const navAvatar=$("profileNavIcon"),accountAvatar=$("accountHeadAvatar");renderSmallAvatar(navAvatar,profile?.avatar_url,name,"auth-avatar","auth-avatar-fallback",person);if(navAvatar)navAvatar.dataset.worthItProfileManaged="true";renderSmallAvatar(accountAvatar,profile?.avatar_url,name,"account-head-avatar","account-head-fallback",person);if(accountAvatar)accountAvatar.dataset.worthItProfileManaged="true";const accountName=$("accountName");if(accountName)accountName.textContent=name;renderAccountPanelBanner(profile?.banner_url);}
+function renderPrimaryProfileAvatar(hostId,profile){
+ const host=$(hostId);if(!host)return;
+ host.replaceChildren();
+ const safe=safeAvatarUrl(profile?.avatar_url);
+ host.classList.toggle("has-profile-photo",Boolean(safe));
+ const addFallback=()=>{
+  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+  svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("aria-hidden","true");svg.setAttribute("focusable","false");
+  const head=document.createElementNS("http://www.w3.org/2000/svg","circle");head.setAttribute("cx","12");head.setAttribute("cy","8");head.setAttribute("r","3.6");
+  const shoulders=document.createElementNS("http://www.w3.org/2000/svg","path");shoulders.setAttribute("d","M4.5 21a7.5 7.5 0 0 1 15 0");
+  svg.append(head,shoulders);host.insertBefore(svg,host.firstChild);
+ };
+ if(safe){
+  const img=document.createElement("img");img.className="primary-profile-avatar-image";img.alt="";img.referrerPolicy="no-referrer";
+  img.addEventListener("error",()=>{if(img.parentNode!==host)return;img.remove();host.classList.remove("has-profile-photo");addFallback();},{once:true});
+  img.src=safe;host.appendChild(img);
+ }else addFallback();
+ if(profile?.worth_it_id!=null){
+  const marker=document.createElement("span");marker.className="primary-profile-presence-dot";
+  marker.dataset.worthItPresenceId=String(profile.worth_it_id);
+  marker.setAttribute("aria-hidden","true");host.appendChild(marker);
+  const presence=presenceLastSeenById.get(marker.dataset.worthItPresenceId);
+  updateWorthItPresenceNode(marker,presence?.last_seen_at,presence?.show_online_status);
+ }
+}
+function syncHeaderAvatar(profile){
+ const navAvatar=$("profileNavIcon"),accountAvatar=$("accountHeadAvatar");
+ renderPrimaryProfileAvatar("primaryProfileAvatar",profile);
+ if(!profile){
+  if(navAvatar){navAvatar.replaceChildren();navAvatar.textContent="👤";delete navAvatar.dataset.worthItProfileManaged;}
+  if(accountAvatar){accountAvatar.replaceChildren();delete accountAvatar.dataset.worthItProfileManaged;}
+  const accountName=$("accountName");if(accountName)accountName.textContent="Account";
+  renderAccountPanelBanner("");return;
+ }
+ const name=profile?.display_name||profile?.username||currentUser?.user_metadata?.full_name||currentUser?.email?.split("@")[0]||"CalcaInfo";
+ const person={...profile,worth_it_id:profile?.worth_it_id,last_seen_at:profile?.last_seen_at};
+ renderSmallAvatar(navAvatar,profile?.avatar_url,name,"auth-avatar","auth-avatar-fallback",person);
+ if(navAvatar)navAvatar.dataset.worthItProfileManaged="true";
+ renderSmallAvatar(accountAvatar,profile?.avatar_url,name,"account-head-avatar","account-head-fallback",person);
+ if(accountAvatar)accountAvatar.dataset.worthItProfileManaged="true";
+ const accountName=$("accountName");if(accountName)accountName.textContent=name;
+ renderAccountPanelBanner(profile?.banner_url);
+}
 function normalizeStats(data){let d=Array.isArray(data)?data[0]:data;d=d&&typeof d==="object"?d:{};return{friends:d.friends==null?null:Number(d.friends)||0,followers:d.followers==null?null:Number(d.followers)||0,following:d.following==null?null:Number(d.following)||0,hidden:d.hidden===true};}
 async function getStats(id){const sb=client();if(!sb||!Number.isSafeInteger(Number(id)))throw new Error("Stats unavailable");const r=await sb.rpc("get_worth_it_profile_stats",{target_worth_it_id:Number(id)});if(r.error)throw r.error;return normalizeStats(r.data);}
 async function getOwnProfileRow(user,force){
@@ -169,7 +217,9 @@ async function getOwnProfileRow(user,force){
  if(!force&&currentOwnProfile?.userId===user.id)return currentOwnProfile.profile;
  if(!force&&currentOwnProfileRequest?.userId===user.id)return currentOwnProfileRequest.promise;
  const sb=client();if(!sb)throw new Error("Auth not ready");
- const promise=(async()=>{
+ const request={userId:user.id,promise:null};
+ currentOwnProfileRequest=request;
+ request.promise=(async()=>{
   let r;
   try{r=await sb.rpc("get_worth_it_own_profile");}catch(error){r={error};}
   let profile=Array.isArray(r?.data)?r.data[0]:r?.data;
@@ -181,10 +231,13 @@ async function getOwnProfileRow(user,force){
    profile=r.data;
   }
   if(!profile||!profile.worth_it_id)throw new Error("CalcaInfo ID has not been assigned");
-  currentUser=user;currentOwnProfile={userId:user.id,profile};syncHeaderAvatar(profile);touchWorthItPresence(true);return profile;
+  if(currentUser?.id!==user.id)return null;
+  if(currentOwnProfileRequest===request){
+   currentOwnProfile={userId:user.id,profile};syncHeaderAvatar(profile);void refreshWorthItPresenceDisplay();
+  }
+  return profile;
  })();
- currentOwnProfileRequest={userId:user.id,promise};
- try{return await promise;}finally{if(currentOwnProfileRequest?.promise===promise)currentOwnProfileRequest=null;}
+ try{return await request.promise;}finally{if(currentOwnProfileRequest===request)currentOwnProfileRequest=null;}
 }
 async function getCurrentUser(){const sb=client();if(!sb?.auth)return null;const r=await sb.auth.getUser();if(r.error)throw r.error;currentUser=r.data?.user||null;return currentUser;}
 function setPanelLoading(){["accountPanelFriends","accountPanelFollowers","accountPanelFollowing"].forEach(id=>setText(id,"…"));}
@@ -1523,11 +1576,31 @@ window.copyWorthItProfileLink=async function(){
  try{if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(link);else{const t=document.createElement("textarea");t.value=link;t.style.position="fixed";t.style.opacity="0";document.body.appendChild(t);t.select();const copied=document.execCommand("copy");t.remove();if(!copied)throw new Error("copy failed");}if(typeof window.showToast==="function")window.showToast("Profile link copied!");}
  catch(_){if(typeof window.showToast==="function")window.showToast("Could not copy the link. Select and copy it manually.");}
 };
-window.addEventListener("worthitnotificationpreferenceschange",()=>{if(currentUser?.id)refreshWorthItNotifications(false);});
+window.addEventListener("worthitnotificationpreferenceschange",()=>{
+ if(!currentUser?.id)return;
+ refreshWorthItNotifications(false);
+ const flag=window.worthItUserPreferencesUserId===currentUser.id&&window.worthItUserPreferences?.privacy?.show_online_status;
+ for(const dot of document.querySelectorAll(".primary-profile-presence-dot")){
+  updateWorthItPresenceNode(dot,dot.dataset.lastSeenAt,flag);
+ }
+ void refreshWorthItPresenceDisplay();
+});
 if(client()?.auth){client().auth.onAuthStateChange((_event,session)=>{
  const nextUser=session?.user||null,previousUserId=currentUser?.id||"",nextUserId=nextUser?.id||"",profileToRefresh=currentDisplayedProfileId,connectionsPage=$("worthItProfileConnectionsPage"),connectionTab=document.querySelector("[data-connection-tab].active")?.getAttribute("data-connection-tab");
- currentUser=nextUser;currentOwnProfile=null;currentOwnProfileRequest=null;
- if(nextUser&&(previousUserId!==nextUserId||_event==="SIGNED_IN")){presenceLastHeartbeatAt=0;touchWorthItPresence(true);}else if(!nextUser)presenceLastHeartbeatAt=0;
+ currentUser=nextUser;
+ if(previousUserId!==nextUserId||_event==="SIGNED_OUT"){
+  currentOwnProfile=null;currentOwnProfileRequest=null;presenceLastSeenById.clear();syncHeaderAvatar(null);
+  presenceLastHeartbeatAt=0;
+ }
+ if(nextUser&&(previousUserId!==nextUserId||_event==="SIGNED_IN"||_event==="INITIAL_SESSION")){
+  window.setTimeout(()=>{
+   if(currentUser?.id!==nextUserId)return;
+   void touchWorthItPresence(false);
+   void getOwnProfileRow(nextUser,false).catch(error=>{
+    if(currentUser?.id===nextUserId)console.warn("CalcaInfo primary profile avatar could not be refreshed.",error);
+   });
+  },0);
+ }
  setWorthItNotificationAuthState(nextUser);
  if(nextUser&&(previousUserId!==nextUserId||_event==="SIGNED_IN"))refreshWorthItNotifications(false);
  if(previousUserId!==nextUserId){
@@ -1537,7 +1610,7 @@ if(client()?.auth){client().auth.onAuthStateChange((_event,session)=>{
   if(profileToRefresh)setTimeout(()=>{if(currentDisplayedProfileId===profileToRefresh){if(connectionsPage&&!connectionsPage.hidden&&["friends","followers","following"].includes(connectionTab))window.openWorthItProfileConnections(profileToRefresh,connectionTab);else window.openWorthItProfile(profileToRefresh);}},0);
  }
  if(!currentUser)setPanelUnavailable();
-});client().auth.getSession().then(({data})=>{currentUser=data?.session?.user||null;if(currentUser){refreshAccountPanelCounts(false);setWorthItNotificationAuthState(currentUser);refreshWorthItNotifications(false);presenceLastHeartbeatAt=0;touchWorthItPresence(true);}else setWorthItNotificationAuthState(null);}).catch(()=>{});}
+});}
 if($("worthItProfileAvatarInput"))$("worthItProfileAvatarInput").addEventListener("change",event=>handleAssetInputChange(event,"avatar"));
 if($("worthItProfileBannerInput"))$("worthItProfileBannerInput").addEventListener("change",event=>handleAssetInputChange(event,"banner"));
 })();

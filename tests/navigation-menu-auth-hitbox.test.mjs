@@ -8,37 +8,19 @@ const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const communityCss = readFileSync(new URL("../community-features.css", import.meta.url), "utf8");
 const siteThemeCss = readFileSync(new URL("../site-theme-system.css", import.meta.url), "utf8");
 
-test("choosing a section keeps an explicitly opened hamburger panel open", () => {
-    const start = app.indexOf("function closeNavMenuUnlessPreserved(navLinks)");
-    assert.ok(start >= 0);
-    const end = app.indexOf("\nfunction toggleMenu()", start);
-    const body = app.slice(start, end);
-    const preserveGuard = body.indexOf('navLinks.dataset.preserveOpen === "true"');
-    const closePanel = body.indexOf('navLinks.classList.remove("open")');
-    assert.ok(preserveGuard >= 0, "section navigation checks the user's persistent-menu choice");
-    assert.ok(closePanel > preserveGuard, "ordinary close logic only runs when preservation is not active");
-    assert.match(body, /navLinks\.classList\.contains\("open"\)[\s\S]*?return;/);
-    assert.match(body, /navLinks\.setAttribute\("aria-hidden", "true"\)/);
-    assert.match(body, /menuButton\.setAttribute\("aria-expanded", "false"\)/);
+test("Explore has one state update and Settings uses it when leaving the sidebar", () => {
+    const settings = readFileSync(new URL("../settings.js", import.meta.url), "utf8");
+    assert.match(app, /function setExploreMenuOpen\(isOpen\)[\s\S]*?navLinks\.inert = !isOpen[\s\S]*?aria-expanded/);
+    assert.match(settings, /window\.closeExploreMenu\?\.\(\)/);
+    assert.doesNotMatch(settings, /getElementById\("navLinks"\).*classList/);
 });
 
-test("the hamburger toggle remains the explicit open and close control", () => {
-    const start = app.indexOf("function toggleMenu()");
-    const end = app.indexOf("\nwindow.toggleMenu = toggleMenu;", start);
-    assert.ok(start >= 0 && end > start, "hamburger toggle function exists");
-    const body = app.slice(start, end);
-    assert.match(body, /navLinks\.classList\.toggle\("open"\)/);
-    assert.match(body, /navLinks\.dataset\.preserveOpen = "true"/);
-    assert.match(body, /delete navLinks\.dataset\.preserveOpen/);
-    assert.match(body, /aria-expanded"[\s\S]*?String\(isOpen\)/);
-});
-
-test("every discovery section button is inside the persistent hamburger menu", () => {
-    const start = html.indexOf('<div class="nav-links" id="navLinks">');
-    const end = html.indexOf('<div class="nav-actions">', start);
-    assert.ok(start >= 0 && end > start, "hamburger menu markup exists");
+test("Explore sections and public tools live together inside the sidebar menu", () => {
+    const start = html.indexOf('<div class="nav-links" id="navLinks"');
+    const end = html.indexOf('<nav class="nav">', start);
+    assert.ok(start >= 0 && end > start, "Explore menu is inside the sidebar before the header");
     const menu = html.slice(start, end);
-        for (const handler of [
+    for (const handler of [
         'onclick="openWeather()"',
         'onclick="openDiscounts()"',
         'onclick="openMarketsFromMenu()"',
@@ -46,60 +28,64 @@ test("every discovery section button is inside the persistent hamburger menu", (
         'onclick="openCryptoFromMenu()"',
         'onclick="openWaterLevelsFromMenu()"',
         'onclick="openShipTrackingFromMenu()"'
-    ]) {
-        assert.ok(menu.includes(handler), "Expected a section handler inside hamburger menu");
-    }
+    ]) assert.ok(menu.includes(handler), "Expected " + handler + " inside Explore");
+    assert.equal((menu.match(/data-explore-tool/g) || []).length, 30);
 });
 
-test("open hamburger blocks header actions from receiving clicks behind the dropdown", () => {
-    assert.match(css, /#navLinks\.nav-links\.open\s*\{[^}]*z-index:\s*2147483000 !important;[^}]*pointer-events:\s*auto !important;/);
-    assert.match(css, /\.nav-inner:has\(> #navLinks\.nav-links\.open\) > \.nav-right-stack\s*\{\s*pointer-events:\s*none !important;/);
-    assert.match(css, /\.nav-inner:has\(> #navLinks\.nav-links\.open\) > \.nav-right-stack \*\s*\{\s*pointer-events:\s*none !important;/);
-    assert.match(html, /style\.css\?v=[^"']+/);
-    assert.match(html, /app\.js\?v=auth-email-confirmation-success-20261115a/);
+test("Explore is no longer nested in the header or rendered as a header overlay", () => {
+    const menuStart = html.indexOf('id="navLinks"');
+    const headerStart = html.indexOf('<nav class="nav">', menuStart);
+    assert.ok(menuStart >= 0 && headerStart > menuStart);
+    assert.doesNotMatch(siteThemeCss, /\.nav-inner:has\(> #navLinks\.nav-links\.open\)/);
+    assert.match(siteThemeCss, /\.app-sidebar\s*\{[\s\S]*?position:\s*fixed/);
+    assert.match(siteThemeCss, /#navLinks\.nav-links\s*\{[\s\S]*?position:\s*static/);
+    assert.match(html, /style\.css\?v=[^"]*nav-shell-refactor=20270102c/);
+    assert.match(html, /app\.js\?v=[^"]*nav-shell-refactor=20270102c/);
 });
 
-test("the open hamburger shields every header sibling, including Sign out", () => {
-    assert.match(css, /\.nav-inner:has\(> #navLinks\.nav-links\.open\) > :not\(#navLinks\):not\(\.menu-btn\):not\(\.logo\),\s*\.nav-inner:has\(> #navLinks\.nav-links\.open\) > :not\(#navLinks\):not\(\.menu-btn\):not\(\.logo\) \*\s*\{\s*pointer-events:\s*none !important;/);
-    assert.match(css, /#navLinks\.nav-links\.open button\s*\{[^}]*pointer-events:\s*auto !important;/);
-    const nav = html.slice(html.indexOf('<nav class="nav">'), html.indexOf("</nav>"));
+test("header utility controls remain independent of the sidebar Explore surface", () => {
+    const navStart = html.indexOf('<nav class="nav">');
+    const navEnd = html.indexOf("</nav>", navStart);
+    const nav = html.slice(navStart, navEnd);
     assert.match(nav, /class="signout-nav-btn" id="signOutNavBtn"/);
-    const navActionsStart = nav.indexOf('<div class="nav-actions">');
-    const secondaryRowStart = nav.indexOf('<div class="nav-secondary-row">');
-    const signOutIndex = nav.indexOf('id="signOutNavBtn"');
-    assert.ok(navActionsStart >= 0 && secondaryRowStart > navActionsStart);
-    assert.ok(signOutIndex > secondaryRowStart, "Sign out is in the separate secondary utility row");
-    assert.match(html, /style\.css\?v=[^"']+/);
+    assert.match(siteThemeCss, /\.nav-inner > \.nav-right-stack\s*\{[\s\S]*?grid-column:\s*4/);
+    assert.match(siteThemeCss, /\.nav-inner > \.nav-right-stack\s*\{[\s\S]*?position:\s*static/);
+    assert.doesNotMatch(siteThemeCss, /#navLinks\.nav-links\.open\s*\{[^}]*z-index:\s*2147483000/);
 });
 
 
 
+test("desktop Explore uses a static sidebar list and mobile Explore is viewport-bounded", () => {
+    assert.doesNotMatch(communityCss, /Side drawer: state changes immediately/);
+    assert.match(siteThemeCss, /#navLinks\.nav-links\s*\{[\s\S]*?position:\s*static/);
+    assert.match(siteThemeCss, /body:has\(#navLinks\.open\) \.app-sidebar\s*\{[\s\S]*?width:\s*var\(--calcainfo-sidebar-expanded\)/);
 
-
-test("hamburger drawer opens and closes instantly without timers or transition rules", () => {
-    const drawerCss = communityCss.slice(communityCss.indexOf("/* Side drawer:"));
-    assert.doesNotMatch(app, /navMenuCloseTimer|classList\.(?:add|remove)\("closing"\)|setTimeout\([\s\S]*?460/);
-    assert.doesNotMatch(drawerCss, /nav-links\.closing|transition:\s*transform/);
-    assert.doesNotMatch(siteThemeCss, /nav-links\.closing|worthItHamburger|@keyframes/);
-    assert.match(drawerCss, /#navLinks\.nav-links\.open\s*\{[\s\S]*?transform:translate3d\(0,0,0\)!important/);
-    assert.match(siteThemeCss, /#navLinks\.nav-links\.open[\s\S]*?transform: translate3d\(0,0,0\)/);
-    assert.match(siteThemeCss, /top: 88px !important/);
-    assert.match(siteThemeCss, /top: 114px !important/);
+    const canonical = siteThemeCss.slice(siteThemeCss.lastIndexOf("CALCAINFO NAVIGATION — SINGLE RESPONSIVE LAYOUT SYSTEM"));
+    assert.doesNotMatch(canonical, /transition:\s*(?:width|margin-left)\b/, "sidebar and content resize together without animating layout");
+    const mobileDrawer = canonical.slice(canonical.indexOf("@media (max-width: 760px)"));
+    assert.match(mobileDrawer, /#navLinks\.nav-links\s*\{[\s\S]*?position:\s*fixed[\s\S]*?top:\s*calc\(var\(--calcainfo-header-height\) \+ 7px\)[\s\S]*?bottom:\s*calc\(var\(--calcainfo-dock-height\)/);
+    assert.match(mobileDrawer, /#navLinks\.nav-links\.open\s*\{[\s\S]*?display:\s*flex/);
+    assert.doesNotMatch(canonical, /--worth-it-primary-nav-stack-height|top: 88px !important|top: 114px !important/);
 });
 
+test("the fixed header reserves its height in the page and defines the sidebar offset", () => {
+    assert.match(siteThemeCss, /\.nav\s*\{[^}]*position:\s*fixed[^}]*top:\s*0[^}]*height:\s*var\(--calcainfo-header-height\)/);
+    assert.match(siteThemeCss, /(?:^|\n)body\s*\{[^}]*padding-top:\s*var\(--calcainfo-header-height\)/);
+    assert.match(siteThemeCss, /(?:^|\n)html\s*\{[^}]*scroll-padding-top:\s*var\(--calcainfo-header-height\)/);
+    assert.match(siteThemeCss, /\.app-sidebar\s*\{[^}]*position:\s*fixed[^}]*top:\s*var\(--calcainfo-header-height\)/);
+    assert.match(siteThemeCss, /#navLinks > \.nav-scroll-content\s*\{[^}]*overflow-y:\s*auto[^}]*overscroll-behavior:\s*contain/);
+});
 
-test("responsive header stacks the economy controls under the logo and enlarges only the profile target", () => {
-    const start = siteThemeCss.indexOf("The compact header has two predictable left-side rows");
-    assert.ok(start >= 0, "the compact brand-stack layout exists");
-    const block = siteThemeCss.slice(start);
-    assert.match(block, /\.nav-inner > \.menu-btn[\s\S]*?left: 6px/);
-    assert.match(block, /\.nav-inner > \.logo[\s\S]*?left: 64px/);
-    assert.match(block, /\.nav-inner > \.calc-economy-nav[\s\S]*?left: 64px[\s\S]*?top: 48px/);
-    assert.match(block, /\.nav-top-row \.nav-actions > \.auth-wrap > \.profile-nav-btn[\s\S]*?width: 44px/);
-    assert.match(block, /\.nav-top-row \.nav-actions > \.auth-wrap > \.profile-nav-btn[\s\S]*?height: 44px/);
-    assert.doesNotMatch(block, /worthItHamburger|animation-duration: \.5[46]s/);
-    assert.match(block, /\.nav-inner > \.menu-btn\[aria-expanded="true"\][\s\S]*?background:/);
-    assert.match(html, /site-theme-system\.css\?v=drawer-instant-20261105a/);
+test("header layout uses one grid without legacy absolute offsets", () => {
+    assert.match(siteThemeCss, /--calcainfo-header-height:\s*76px/);
+    assert.match(siteThemeCss, /grid-template-columns:\s*max-content max-content minmax\(0,\s*1fr\) max-content/);
+    assert.match(siteThemeCss, /\.nav-inner > \.logo\s*\{[\s\S]*?position:\s*static[\s\S]*?grid-column:\s*2[\s\S]*?justify-self:\s*start/);
+    assert.doesNotMatch(siteThemeCss, /The compact header has two predictable left-side rows/);
+    assert.doesNotMatch(siteThemeCss, /--worth-it-primary-nav-stack-height/);
+    assert.match(siteThemeCss, /\.nav-inner > \.menu-btn:hover/);
+    assert.match(siteThemeCss, /\.nav-inner > \.menu-btn:focus-visible/);
+    assert.match(siteThemeCss, /\.nav-inner > \.menu-btn:active/);
+    assert.match(html, /nav-shell-refactor=20270102c/);
 });
 
 test("the homepage no longer reserves a large block for outdated calculator statistics", () => {

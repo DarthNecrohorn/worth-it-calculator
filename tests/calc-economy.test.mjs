@@ -1,14 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
+import vm from "node:vm";
 
 const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 const html = read("index.html");
+const app = read("app.js");
 const shopCss = read("web-shop.css");
 const ugcCss = read("ugc-calculators.css");
 const economy = read("calc-economy.js");
 const sql = read("supabase/calc-economy.sql");
 const themeGate = read("supabase/worth-it-community-theme-premium-gate.sql");
+const navTheme = read("site-theme-system.css");
 const economyFollowup = read("supabase/calc-economy-followup.sql");
 const creatorEarnings = read("supabase/worth-it-ugc-creator-earnings.sql");
 const creatorPriceCap = read("supabase/worth-it-ugc-creator-earnings-price-cap.sql");
@@ -23,18 +26,23 @@ const profile = read("profile-ui.js");
 const admin = read("admin-panel.js");
 const routes = read("routing.js");
 
-test("Web Shop and CALC balance sit beside the logo without replacing the affiliate Shop", () => {
-    const logo = html.indexOf('class="logo"');
-    const webShop = html.indexOf('id="worthItWebShopButton"');
-    const balance = html.indexOf('id="worthItCalcWalletButton"');
-    const wip = html.indexOf('id="worthItWipWalletButton"');
-    const nav = html.indexOf('id="navLinks"');
-    assert.ok(logo >= 0 && logo < webShop && webShop < balance && balance < wip && wip < nav);
+test("Web Shop and CALC balance stay grouped beside the logo while Explore is a separate sidebar", () => {
+    const headerStart = html.indexOf('<nav class="nav">');
+    const headerEnd = html.indexOf("</nav>", headerStart);
+    const header = html.slice(headerStart, headerEnd);
+    const menu = html.indexOf('id="navLinks"');
+    const logo = header.indexOf('class="logo"');
+    const webShop = header.indexOf('id="worthItWebShopButton"');
+    const balance = header.indexOf('id="worthItCalcWalletButton"');
+    const wip = header.indexOf('id="worthItWipWalletButton"');
+    assert.ok(headerStart >= 0 && logo >= 0 && logo < webShop && webShop < balance && balance < wip);
+    assert.ok(menu >= 0 && menu < headerStart, "Explore is outside and before the header in the sidebar");
+    assert.ok(!header.includes('id="navLinks"'), "the header no longer owns an independent drawer");
     assert.match(html, /id="worthItCalcWalletUnit">CALC/);
     assert.match(html, /id="worthItWipWalletButton"[^>]*onclick="openWebShop\('subscriptions'\)"/);
-    const calcButton = html.match(/<button[^>]*id="worthItCalcWalletButton"[^>]*>/)?.[0] || "";
+    const economyNav = html.match(/<div[^>]*class="calc-economy-nav"[^>]*>/)?.[0] || "";
     const wipButton = html.match(/<button[^>]*id="worthItWipWalletButton"[^>]*>/)?.[0] || "";
-    assert.doesNotMatch(calcButton, /\shidden(?:\s|>)/, "CALC slot is visible from the first paint");
+    assert.match(economyNav, /\shidden(?:\s|>)/, "the complete wallet group starts hidden until auth resolves");
     assert.match(wipButton, /\shidden(?:\s|>)/, "WIP stays hidden until signed-in wallet state is confirmed");
     assert.match(html, /class="calc-wip-use">Premium Lite/);
     assert.match(html, /id="webShopSection"/);
@@ -241,18 +249,41 @@ test("transaction reporting is exposed only through the existing owner-verified 
 });
 
 
-test("Guest CALC Lite slot is present from first paint while WIP waits for confirmed account state", () => {
-    assert.match(html.match(/<button[^>]*id="worthItWebShopButton"[^>]*>/)?.[0] || "", /\shidden(?:\s|>)/, "Web Shop starts hidden until a signed-in account is confirmed");
-    const calcButton = html.match(/<button[^>]*id="worthItCalcWalletButton"[^>]*>/)?.[0] || "";
+test("guest wallet privacy JavaScript updates are cache-busted in the page shell", () => {
+    assert.match(html, /app\.js\?[^"]*guest-wallet-privacy=20270102b/);
+    assert.match(html, /calc-economy\.js\?[^"]*guest-wallet-privacy=20270102b/);
+    assert.match(html, /web-shop\.css\?[^"]*guest-wallet-mobile-hidden=20270102a/);
+});
+
+test("wallet chips use the common header grid and have no separate mobile offsets", () => {
+    assert.match(navTheme, /\.nav-inner > \.calc-economy-nav\s*\{[\s\S]*?display: flex !important/);
+    assert.match(navTheme, /\.nav-inner > \.calc-economy-nav\[hidden\][\s\S]*?display: none !important/);
+    assert.doesNotMatch(shopCss, /Mobile-only positioning for the requested controls/);
+    assert.doesNotMatch(shopCss, /translate\(-27px,-4px\)|translateY\(-10px\)|translateX\(-10px\)/);
+});
+
+test("guest header shows CALC Lite after auth resolves while keeping Web Shop and WIP private", () => {
+    assert.match(html.match(/<button[^>]*id="worthItWebShopButton"[^>]*>/)?.[0] || "", /\shidden(?:\s|>)/);
+    const economyNav = html.match(/<div[^>]*class="calc-economy-nav"[^>]*>/)?.[0] || "";
     const wipButton = html.match(/<button[^>]*id="worthItWipWalletButton"[^>]*>/)?.[0] || "";
-    assert.doesNotMatch(calcButton, /\shidden(?:\s|>)/, "CALC slot must not disappear during refresh");
-    assert.match(wipButton, /\shidden(?:\s|>)/, "WIP must not flash before signed-in auth is resolved");
-    assert.match(economy, /button\.hidden = false;[\s\S]*?button\.disabled = !state;[\s\S]*?value\.textContent = "—"/);
+    assert.match(economyNav, /\shidden(?:\s|>)/, "wallet group starts hidden until auth resolves");
+    assert.match(wipButton, /\shidden(?:\s|>)/, "WIP starts hidden");
+    assert.match(economy, /const showEconomy = Boolean\(authResolved\)/);
+    assert.match(economy, /button\.hidden = !showEconomy;[\s\S]*?button\.style\.display = showEconomy \? "" : "none"/);
+    assert.match(economy, /const currency = state\.is_guest \? "CALC Lite" : "CALC"/);
+    assert.match(economy, /const hideShopForGuest = !authResolved \|\| guestView/);
     assert.match(economy, /const showWip = state \? !state\.is_guest : Boolean\(authResolved && signedInAccount\)/);
-    assert.match(economy, /shopButton\.hidden = hideShopForGuest/);
-    assert.match(economy, /state\.is_guest \? "CALC Lite" : "CALC"/);
-    assert.match(shopCss, /\.calc-shop-nav\[hidden\],\.calc-wallet-nav\[hidden\]/);
-});;
+});
+
+test("guest auth keeps account-only WIP hidden but allows the separate CALC Lite wallet", () => {
+    const authGuard = app.slice(app.indexOf("function syncHamburgerNavAccess"), app.indexOf("function syncSignedInHeaderAccess"));
+    assert.doesNotMatch(authGuard, /economyNav\.hidden = true|economyNav\.style\.display = "none"/);
+    assert.match(authGuard, /wipWallet\.hidden = guestMode;[\s\S]*?wipWallet\.setAttribute\("aria-hidden", String\(guestMode\)\)/);
+    assert.match(economy, /const showEconomy = Boolean\(authResolved\)/);
+    assert.match(economy, /economyNav\.hidden = !showEconomy;[\s\S]*?economyNav\.style\.display = showEconomy \? "" : "none";/);
+    assert.match(economy, /const currency = state\.is_guest \? "CALC Lite" : "CALC"/);
+    assert.match(economy, /const showWip = state \? !state\.is_guest : Boolean\(authResolved && signedInAccount\)/);
+});
 
 test("large CALC and WIP balances use compact plus notation without rounding down falsely", () => {
     assert.match(economy, /if\(safe >= 1000000\) return Math\.floor\(safe \/ 1000000\)[\s\S]*?"M\+"/);
@@ -295,23 +326,13 @@ test("Basic calculator toolbar has no broken Favourites toggle and keeps normal 
     assert.match(html, /id="clearCalculatorFilters"/);
 });
 
-test("mobile economy header keeps all three wallet buttons visible without shifting other header actions", () => {
-    const mobileOffsets = shopCss.slice(shopCss.lastIndexOf("/* Mobile-only positioning for the requested controls."));
-    assert.match(mobileOffsets, /@media\(max-width:560px\)/);
-    assert.match(mobileOffsets, /\.nav-inner\s*>\s*\.logo\s*\{[^}]*transform:\s*translate\(-27px,-4px\)!important/);
-    assert.match(mobileOffsets, /\.nav-inner\s*>\s*\.calc-economy-nav\s*\{[^}]*grid-column:\s*1\s*\/\s*4!important/);
-    assert.match(mobileOffsets, /\.nav-inner\s*>\s*\.calc-economy-nav\s*\{[^}]*grid-row:\s*2!important/);
-    assert.match(mobileOffsets, /\.nav-inner\s*>\s*\.calc-economy-nav\s*\{[^}]*width:\s*max-content!important/);
-    assert.match(mobileOffsets, /\.nav-inner\s*>\s*\.calc-economy-nav\s*\{[^}]*margin:\s*0 0 0 5px!important/);
-    assert.match(mobileOffsets, /\.nav-inner\s*>\s*\.calc-economy-nav\s*\{[^}]*transform:\s*translateY\(-10px\)!important/);
-    assert.match(mobileOffsets, /\.nav-inner\s*>\s*\.calc-economy-nav\s*>\s*\.calc-wallet-nav:not\(\[hidden\]\)/);
-    assert.match(mobileOffsets, /\.nav-inner\s*>\s*\.calc-economy-nav\s*>\s*\.calc-wip-nav:not\(\[hidden\]\)\s*\{[^}]*width:\s*78px!important/);
-    assert.match(mobileOffsets, /\.nav-inner\s*>\s*\.menu-btn\s*\{[^}]*transform:\s*translateX\(-10px\)!important/);
-    assert.doesNotMatch(mobileOffsets, /worth-it-user-search-btn|\.nav-actions|worth-it-notification|worth-it-chat-nav-btn|ai-chat-nav-btn|settings-btn/);
-    assert.doesNotMatch(mobileOffsets, /calc-(?:wallet|wip)-nav\s*\{[^}]*display:inline-flex!important/);
-    assert.match(html, /mobile-header-offsets=20261110e/);
+test("mobile economy controls stay in the header grid without forced offsets", () => {
+    assert.match(navTheme, /@media \(max-width: 760px\)[\s\S]*?\.nav-inner > \.calc-economy-nav\s*\{[\s\S]*?grid-column:\s*1 \/ 4[\s\S]*?grid-row:\s*2/);
+    assert.match(navTheme, /\.nav-inner > \.logo\s*\{[\s\S]*?position:\s*static[\s\S]*?transform:\s*none/);
+    assert.match(navTheme, /\.nav-inner > \.menu-btn\s*\{[\s\S]*?transform:\s*none/);
+    assert.doesNotMatch(shopCss, /translate\(-27px,-4px\)|translateY\(-10px\)|translateX\(-10px\)/);
+    assert.match(html, /nav-shell-refactor=20270102c/);
 });
-
  
 test("a direct Web Shop refresh does not get hidden by the later wallet initialiser", () => {
     const start = economy.indexOf("function init()");
@@ -350,8 +371,176 @@ test("initial wallet refresh waits for shared auth hydration to avoid signed-in 
     const init = economy.slice(start, end);
     assert.ok(start >= 0 && end > start);
     assert.match(init, /Promise\.resolve\(window\.worthItAuthReady\)/);
-    assert.match(init, /authResolved = Boolean\(window\.worthItAuthStateResolved\)/);
-    assert.match(init, /signedInAccount = Boolean\(window\.worthItCurrentAuthUser\)/);
+    assert.match(init, /if\(window\.worthItAuthStateResolved\) applyWalletSession\(\{ user: window\.worthItCurrentAuthUser \}\)/);
     assert.match(init, /if\(event === "INITIAL_SESSION" && !window\.worthItAuthStateResolved\)/);
-    assert.match(init, /if\(!document\.hidden && window\.worthItAuthStateResolved\) void refreshWallet\(\)/);
+    assert.match(init, /if\(!document\.hidden && window\.worthItAuthStateResolved\) void refreshWallet\(true\)/);
+});
+
+test("account wallet and history responses cannot repopulate the guest view after sign-out", async () => {
+    const start = economy.indexOf("async function loadTransactionHistory()");
+    const end = economy.indexOf("function setCalcShopCategory(", start);
+    assert.ok(start >= 0 && end > start);
+    const user = { id: "former-user" };
+    let session = { user };
+    let finishWallet, finishHistory, walletStarted, historyStarted;
+    const walletRequest = new Promise(resolve => { finishWallet = resolve; });
+    const historyRequest = new Promise(resolve => { finishHistory = resolve; });
+    const started = [
+        new Promise(resolve => { walletStarted = resolve; }),
+        new Promise(resolve => { historyStarted = resolve; })
+    ];
+    const historySection = { hidden: true };
+    let displayedBalance = null;
+    const sandbox = {
+        window: {},
+        walletAccountId: null,
+        walletAuthRevision: 0,
+        walletReadSequence: 0,
+        walletReadPending: null,
+        walletReadAt: 0,
+        walletHistory: [],
+        walletState: null,
+        pendingHideTransactionId: null,
+        authResolved: false,
+        signedInAccount: false,
+        $: id => id === "webShopHistory" ? historySection : null,
+        getSession: async () => session,
+        setHeaderBalance: state => { displayedBalance = state; },
+        setShopBalance() {},
+        setHistoryStatus() {},
+        renderTransactionHistory() {},
+        rpc: () => { walletStarted(); return walletRequest; },
+        client: () => ({ rpc: () => { historyStarted(); return historyRequest; } }),
+        guestRpc: async () => ({ ok: true, balance: 0.5, balance_milli: 500 })
+    };
+    vm.runInNewContext(economy.slice(start, end), sandbox);
+    sandbox.applyWalletSession(session);
+    const pendingWallet = sandbox.refreshWallet();
+    const pendingHistory = sandbox.loadTransactionHistory();
+    await Promise.all(started);
+    assert.equal(historySection.hidden, false);
+
+    session = null;
+    sandbox.applyWalletSession(session);
+    assert.equal(historySection.hidden, true);
+    assert.equal(displayedBalance, null);
+    await sandbox.refreshWallet();
+    finishWallet({ ok: true, balance: 20, wip_balance: 12 });
+    finishHistory({ data: [{ id: "previous-account-transaction" }] });
+    assert.equal(await pendingWallet, null);
+    await pendingHistory;
+    assert.equal(displayedBalance.is_guest, true);
+    assert.equal(displayedBalance.balance, 0.5);
+    assert.equal(sandbox.walletHistory.length, 0);
+    assert.equal(historySection.hidden, true);
+});
+
+test("foreground wallet events share the guest read and keep a verified balance visible", async () => {
+    const start = economy.indexOf("async function readWallet(");
+    const end = economy.indexOf("    window.refreshWorthItCalcWallet = refreshWallet;", start);
+    assert.ok(start >= 0 && end > start);
+    let clock = 100000;
+    let requests = 0;
+    const paints = [];
+    let finish;
+    const sandbox = {
+        walletAuthRevision: 0,
+        walletReadSequence: 0,
+        walletReadPending: null,
+        walletReadAt: 0,
+        walletState: null,
+        WALLET_PASSIVE_REFRESH_MS: 15000,
+        authResolved: true,
+        signedInAccount: false,
+        Date: { now: () => clock },
+        setHeaderBalance: (state, loading) => paints.push({ balance: state?.balance, loading }),
+        setShopBalance() {},
+        guestRpc: () => {
+            requests += 1;
+            return new Promise(resolve => { finish = resolve; });
+        }
+    };
+    vm.runInNewContext(economy.slice(start, end), sandbox);
+    const first = sandbox.refreshWallet(true);
+    const visibility = sandbox.refreshWallet(true);
+    assert.equal(first, visibility);
+    assert.equal(requests, 1);
+    assert.deepEqual(paints, [{ balance: undefined, loading: true }]);
+    finish({ ok: true, balance: 0.5, balance_milli: 500 });
+    await first;
+    await sandbox.refreshWallet(true);
+    assert.equal(requests, 1);
+    assert.equal(paints.at(-1).balance, 0.5);
+
+    clock += 15001;
+    const warm = sandbox.refreshWallet(true);
+    assert.equal(requests, 2);
+    assert.equal(paints.at(-1).balance, 0.5);
+    finish({ ok: true, balance: 0.4, balance_milli: 400 });
+    await warm;
+    assert.equal(paints.at(-1).balance, 0.4);
+});
+
+
+test("desktop Explore shares one six-slot dock across viewport sizes", () => {
+    assert.doesNotMatch(html, /id="primaryNavigationRail"/);
+    assert.match(html, /id="primaryNavigationDock"/);
+    assert.match(html, /id="appSidebar"/);
+    assert.match(navTheme, /\.app-sidebar\s*\{[\s\S]*?position:\s*fixed/);
+    assert.match(navTheme, /@media \(min-width: 761px\)[\s\S]*?body:has\(#navLinks\.open\) \.primary-navigation-chrome/);
+    assert.match(navTheme, /\.primary-navigation-dock\s*\{[\s\S]*?position:\s*fixed/);
+    assert.match(navTheme, /grid-template-columns:\s*repeat\(6,\s*minmax\(0,\s*1fr\)\)/);
+    assert.match(navTheme, /\.primary-navigation-dock\.is-hidden:not\(:focus-within\)\s*\{[\s\S]*?translate3d\(0,110%,0\)/);
+    assert.match(app, /initPrimaryNavigationDock/);
+    assert.match(app, /delta\s*>\s*7/);
+    assert.match(app, /delta\s*<\s*-6/);
+});
+
+test("the responsive header respects hidden on individual wallet and Web Shop controls", () => {
+    assert.match(navTheme, /\.nav-inner > \.calc-economy-nav > button\[hidden\],[^{]*\{\s*display:\s*none !important/);
+    assert.match(navTheme, /\.nav-inner > \.calc-economy-nav > button:not\(\[hidden\]\)\s*\{\s*display:\s*inline-flex !important/);
+});
+
+test("guests can see account-only navigation but clicks are gated to the sign-in modal", () => {
+    const navAccessStart = app.indexOf("function syncHamburgerNavAccess(user)");
+    const navAccessEnd = app.indexOf("function syncSignedInHeaderAccess(user)", navAccessStart);
+    const navAccess = app.slice(navAccessStart, navAccessEnd);
+    assert.ok(navAccessStart >= 0 && navAccessEnd > navAccessStart);
+    assert.match(navAccess, /document\.querySelectorAll\("\[data-nav-account-required\]"\)/);
+    assert.match(navAccess, /item\.hidden\s*=\s*false/);
+    assert.match(navAccess, /item\.removeAttribute\("inert"\)/);
+    assert.match(navAccess, /item\.setAttribute\("data-nav-auth-gate",\s*""\)/);
+    assert.match(app, /function handleRestrictedNavigationClick\(event\)[\s\S]*?stopImmediatePropagation\(\)[\s\S]*?openAuthModal\("signin"\)/);
+    assert.match(html, /class="primary-navigation-item" data-nav-account-required hidden/);
+});
+
+test("one Settings button is available to guests with account sections gated separately", () => {
+    const buttons = [...html.matchAll(/<button[^>]*primary-settings-nav-item[^>]*>/g)];
+    assert.equal(buttons.length, 1);
+    assert.doesNotMatch(buttons[0][0], /\bhidden\b|data-nav-account-required/);
+    assert.match(buttons[0][0], /onclick="openFullSettings\(\)"/);
+});
+
+test("the obsolete floating Home button and its collapse toggle are removed from markup", () => {
+    assert.doesNotMatch(html, /id="navHomeButton"/);
+    assert.doesNotMatch(html, /id="navHomeRailToggle"/);
+    const theme = read("site-theme-system.css");
+    assert.ok(theme.includes("#navHomeButton") || !html.includes('id="navHomeButton"'));
+    assert.ok(!html.includes('id="navHomeRailToggle"'));
+});
+
+
+test("mobile dock keeps Leaderboard in the header and six everyday destinations below", () => {
+    const mobileStart = html.indexOf('<nav class="primary-navigation-dock"');
+    const mobileEnd = html.indexOf('</nav>', mobileStart);
+    const mobileNav = html.slice(mobileStart, mobileEnd);
+    assert.match(html, /header-leaderboard-btn/);
+    assert.match(mobileNav, /aria-label="Home"/);
+    assert.match(mobileNav, /aria-label="Calculators"/);
+    assert.match(mobileNav, /aria-label="Create"/);
+    assert.match(mobileNav, /aria-label="Chat"/);
+    assert.match(mobileNav, /aria-label="Profile"/);
+    assert.match(mobileNav, /aria-label="Settings"/);
+    assert.doesNotMatch(mobileNav, /aria-label="Leaderboard"/);
+    assert.match(read("site-theme-system.css"), /repeat\(6,\s*minmax\(0,\s*1fr\)\)/);
 });

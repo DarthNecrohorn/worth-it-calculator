@@ -49,11 +49,11 @@ test("the page becomes visible within 12 seconds if Supabase Auth cannot finish 
 });
 
 test("the main navigation toggle remains usable without Supabase Auth", () => {
-    const start = app.indexOf("function toggleMenu()");
+    const start = app.indexOf("function setExploreMenuOpen(isOpen)");
     const end = app.indexOf("window.toggleMenu = toggleMenu;", start);
     const toggle = app.slice(start, end);
     assert.ok(start >= 0 && end > start, "navigation toggle function exists");
-    assert.match(toggle, /navLinks\.classList\.toggle\("open"\)/);
+    assert.match(toggle, /navLinks\.classList\.toggle\("open", isOpen\)/);
     assert.doesNotMatch(toggle, /supabaseClient|worthItAuthReady|\.auth\b/);
     assert.doesNotMatch(guest, /guardFunction\(["']toggleMenu["']/);
 });

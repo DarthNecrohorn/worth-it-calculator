@@ -651,3 +651,221 @@ html[data-theme="light"] .worth-it-chat-message-time {
         line-height: 1.25 !important;
     }
 }
+
+/* CalcaInfo Messages visual refinement — CSS only; conversation logic remains untouched. */
+.worth-it-chat-window {
+    --chat-accent: var(--primary2, #818cf8);
+    border: 1px solid color-mix(in srgb, var(--chat-accent) 28%, var(--chat-line));
+    box-shadow: 0 34px 110px rgba(0,0,0,.46), 0 0 0 1px rgba(255,255,255,.025) inset;
+}
+.worth-it-chat-sidebar {
+    padding: 18px 14px 12px;
+}
+.worth-it-chat-brand {
+    padding: 3px 7px 18px;
+}
+.worth-it-chat-brand-mark {
+    border-radius: 14px;
+    box-shadow: 0 8px 24px color-mix(in srgb, var(--chat-accent) 24%, transparent);
+}
+.worth-it-chat-global-row {
+    margin-bottom: 7px;
+}
+.worth-it-chat-side-heading {
+    padding-top: 17px;
+    padding-bottom: 9px;
+}
+.worth-it-chat-person-btn,
+.worth-it-chat-conversation-item,
+.worth-it-chat-side-item {
+    min-height: 48px;
+    transition: background .16s ease, border-color .16s ease, transform .16s ease;
+}
+.worth-it-chat-person-btn:hover,
+.worth-it-chat-conversation-item:hover {
+    transform: translateX(2px);
+}
+.worth-it-chat-person-btn.is-active,
+.worth-it-chat-conversation-item.is-active {
+    border-color: color-mix(in srgb, var(--chat-accent) 34%, transparent);
+    box-shadow: inset 3px 0 0 var(--chat-accent);
+}
+.worth-it-chat-person-avatar,
+.worth-it-chat-message .worth-it-chat-person-avatar {
+    border-radius: 12px;
+}
+.worth-it-chat-main {
+    isolation: isolate;
+}
+.worth-it-chat-header {
+    min-height: 76px;
+    padding: 15px 20px;
+}
+.worth-it-chat-header-avatar {
+    border-radius: 14px;
+}
+.worth-it-chat-header-actions {
+    align-items: center;
+    gap: 8px;
+}
+.worth-it-chat-icon-btn {
+    width: 38px;
+    height: 38px;
+    flex-basis: 38px;
+    border-radius: 12px;
+    transition: transform .16s ease, background .16s ease, border-color .16s ease;
+}
+.worth-it-chat-icon-btn:hover {
+    transform: translateY(-1px);
+}
+.worth-it-chat-messages {
+    padding-top: 26px;
+    padding-bottom: 26px;
+    scroll-padding-block: 24px;
+}
+.worth-it-chat-message {
+    gap: 10px;
+}
+.worth-it-chat-bubble {
+    padding: 12px 15px;
+    border-radius: 18px 18px 18px 6px;
+    line-height: 1.65;
+    box-shadow: 0 7px 22px rgba(0,0,0,.10);
+}
+.worth-it-chat-message.is-mine .worth-it-chat-bubble {
+    border-radius: 18px 18px 6px 18px;
+}
+.worth-it-chat-compose-wrap {
+    padding: 14px clamp(14px,2.5vw,26px) 14px;
+}
+.worth-it-chat-compose {
+    min-height: 54px;
+    padding: 8px;
+    border-radius: 18px;
+}
+.worth-it-chat-compose textarea {
+    min-height: 38px;
+    padding: 9px 3px;
+}
+.worth-it-chat-send-btn {
+    min-height: 40px;
+    border-radius: 13px;
+}
+.worth-it-chat-empty {
+    max-width: 360px;
+    padding: 28px 24px;
+    border: 1px solid var(--chat-line);
+    border-radius: 22px;
+    background: color-mix(in srgb, currentColor 3%, transparent);
+}
+.worth-it-chat-empty>span {
+    width: 58px;
+    height: 58px;
+    border-radius: 19px;
+}
+.worth-it-chat-icon-btn:focus-visible,
+.worth-it-chat-side-item:focus-visible,
+.worth-it-chat-person-btn:focus-visible,
+.worth-it-chat-conversation-item:focus-visible,
+.worth-it-chat-send-btn:focus-visible,
+.worth-it-chat-compose textarea:focus-visible {
+    outline: 2px solid var(--chat-accent);
+    outline-offset: 3px;
+}
+@media (max-width: 760px) {
+    .worth-it-chat-sidebar {
+        padding: 13px 10px 10px;
+    }
+    .worth-it-chat-header {
+        min-height: 72px;
+        padding: 12px 14px;
+    }
+    .worth-it-chat-icon-btn {
+        width: 36px;
+        height: 36px;
+        flex-basis: 36px;
+    }
+    .worth-it-chat-messages {
+        padding: 17px 14px;
+    }
+}
+@media (max-width: 540px) {
+    .worth-it-chat-window {
+        border-radius: 0;
+    }
+    .worth-it-chat-sidebar {
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+    /* The earlier keyboard-safe mobile rules intentionally own header,
+       message viewport and composer dimensions; do not override their
+       higher-priority declarations here. */
+    .worth-it-chat-empty {
+        padding: 22px 16px;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .worth-it-chat-person-btn,
+    .worth-it-chat-conversation-item,
+    .worth-it-chat-side-item,
+    .worth-it-chat-icon-btn {
+        transition: none !important;
+    }
+    .worth-it-chat-person-btn:hover,
+    .worth-it-chat-conversation-item:hover,
+    .worth-it-chat-icon-btn:hover {
+        transform: none !important;
+    }
+}
+
+
+/* CalcaInfo Messages: polish generated message rows and conversation context controls. */
+.worth-it-chat-message-stack{min-width:0;max-width:min(78%,760px);}
+.worth-it-chat-message-author-line{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:0 2px 5px;}
+.worth-it-chat-message-time{font-size:10px;line-height:1.35;opacity:.72;}
+.worth-it-chat-message-reply-quote{
+ margin:0 0 8px;padding:8px 11px;border-left:3px solid var(--chat-accent,var(--primary2));
+ border-radius:0 10px 10px 0;background:color-mix(in srgb,var(--chat-accent,var(--primary2)) 8%,transparent);
+ color:var(--worth-it-theme-card-muted,var(--muted));font-size:11px;line-height:1.45;
+}
+.worth-it-chat-message-system-note{max-width:100%;line-height:1.5;overflow-wrap:anywhere;}
+.worth-it-chat-message-menu,.worth-it-chat-context-menu{
+ z-index:30;max-width:min(260px,calc(100vw - 24px));border:1px solid var(--chat-line);
+ border-radius:13px;background:var(--card-solid);color:var(--worth-it-theme-surface-text,var(--text));
+ box-shadow:0 16px 42px rgba(0,0,0,.24);padding:5px;
+}
+.worth-it-chat-message-menu-item,.worth-it-chat-context-menu-item{
+ display:flex;align-items:center;gap:9px;width:100%;min-height:40px;padding:8px 10px;
+ border:0;border-radius:9px;background:transparent;color:inherit;text-align:left;font-size:11px;font-weight:700;
+}
+.worth-it-chat-message-menu-item:hover,.worth-it-chat-context-menu-item:hover{
+ background:color-mix(in srgb,var(--chat-accent,var(--primary2)) 10%,transparent);
+}
+.worth-it-chat-message-menu-item.is-danger,.worth-it-chat-context-menu-item.is-danger{color:var(--danger,#ef4444);}
+.worth-it-chat-message-more-btn,.worth-it-chat-private-actions-btn,.worth-it-chat-group-actions-btn{
+ min-width:36px;min-height:36px;border-radius:10px;
+}
+.worth-it-chat-person-info{min-width:0;display:grid;gap:3px;}
+.worth-it-chat-person-info strong,.worth-it-chat-person-info small{
+ min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.worth-it-chat-person-presence{font-size:10px;line-height:1.35;opacity:.75;}
+.worth-it-chat-person-count{
+ display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;
+ padding:0 5px;border-radius:999px;font-size:10px;font-weight:850;
+ background:color-mix(in srgb,var(--chat-accent,var(--primary2)) 14%,transparent);
+}
+.worth-it-chat-group-member-row{min-height:42px;gap:9px;}
+.worth-it-chat-group-member-details{min-width:0;}
+.worth-it-chat-group-member-presence{display:block;}
+.worth-it-chat-window :is(button,a,input,textarea,[role="button"]):focus-visible{
+ outline:2px solid var(--chat-accent,var(--primary2));outline-offset:3px;
+}
+@media(max-width:540px){
+ .worth-it-chat-message-stack{max-width:calc(100% - 38px);}
+ .worth-it-chat-message-menu,.worth-it-chat-context-menu{max-width:calc(100vw - 20px);}
+ .worth-it-chat-message-menu-item,.worth-it-chat-context-menu-item{min-height:44px;}
+}
+@media(prefers-reduced-motion:reduce){
+ .worth-it-chat-window *{scroll-behavior:auto!important;animation:none!important;transition:none!important;}
+}

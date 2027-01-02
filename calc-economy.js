@@ -2,6 +2,7 @@
     "use strict";
 
     const CALCULATOR_COST_MILLI = 100;
+    const WALLET_PASSIVE_REFRESH_MS = 15000;
 
     let walletState = null;
     let calculationBusy = false;
@@ -10,6 +11,11 @@
     let activeCalculatorBillingType = "";
     let signedInAccount = false;
     let authResolved = Boolean(window.worthItAuthStateResolved);
+    let walletAccountId = null;
+    let walletAuthRevision = 0;
+    let walletReadSequence = 0;
+    let walletReadPending = null;
+    let walletReadAt = 0;
     let walletHistory = [];
     let historyFilter = "all";
     let pendingHideTransactionId = null;
@@ -70,7 +76,7 @@
         return /calc_wallet_|PGRST202|could not find the function|schema cache|does not exist/i.test(message);
     }
 
-    function setHeaderBalance(state){
+    function setHeaderBalance(state, loading = false){
         const isPremium = Boolean(state && (state.is_owner || state.premium_plan === "premium" || state.premium_plan === "premium_lite"));
         if(document.documentElement){
             document.documentElement.dataset.worthItPremium = isPremium ? "true" : "false";
@@ -83,7 +89,16 @@
         const wipButton = $("worthItWipWalletButton");
         const wipValue = $("worthItWipWalletValue");
         const shopButton = $("worthItWebShopButton");
+        const economyNav = document.querySelector(".calc-economy-nav");
         const guestView = state ? state.is_guest === true : !signedInAccount;
+
+        // Wait for authoritative auth resolution before rendering CALC or CALC Lite.
+        const showEconomy = Boolean(authResolved);
+        if(economyNav){
+            economyNav.hidden = !showEconomy;
+            economyNav.setAttribute("aria-hidden",String(!showEconomy));
+            economyNav.style.display = showEconomy ? "" : "none";
+        }
 
         // Guests have a separate CALC Lite allowance, but no Web Shop access.
         // Keep the shop hidden until auth confirms a signed-in account, avoiding a guest refresh flash.
@@ -94,13 +109,13 @@
             shopButton.setAttribute("aria-hidden",String(guestView));
         }
         if(button){
-            // The CALC tile is a permanent header slot for both guests and accounts.
-            // Keep it visible through auth and balance refresh; show a dash until the
-            // correct wallet and currency label are resolved.
-            button.hidden = false;
-            button.style.display = "";
+            // Signed-in accounts see CALC; guests see their separate CALC Lite allowance.
+            button.hidden = !showEconomy;
+            button.style.display = showEconomy ? "" : "none";
+            button.setAttribute("aria-hidden",String(!showEconomy));
             button.disabled = !state;
-            button.setAttribute("aria-busy",String(!state));
+            button.setAttribute("aria-busy",String(loading));
+            button.classList.toggle("is-wallet-loading", loading);
             button.onclick = !state
                 ? () => {}
                 : guestView
@@ -139,13 +154,24 @@
                     : state.is_owner
                         ? "Unlimited owner WIP display. Premium Lite is not required."
                         : wip + " WIP available. WIP is used only for Premium Lite, 50 WIP for 15 days.");
+            }else{
+                if(wipValue) wipValue.textContent = "—";
+                wipButton.onclick = null;
+                wipButton.title = "";
+                wipButton.removeAttribute("aria-label");
             }
         }
 
         if(!value || !button) return;
         if(!state){
-            value.textContent = "—";
+            value.textContent = loading ? "" : "—";
             if(unit) unit.textContent = authResolved ? (signedInAccount ? "CALC" : "CALC Lite") : "";
+            if(loading){
+                const label = signedInAccount ? "Loading CALC balance" : "Loading CALC Lite balance";
+                button.setAttribute("aria-label", label);
+                button.title = label;
+                return;
+            }
             button.setAttribute("aria-label",signedInAccount ? "CALC balance is unavailable" : "CALC Lite balance is temporarily unavailable");
             button.title = signedInAccount
                 ? "Your account CALC balance is not available in this Preview until the CALC economy SQL migration is installed in a staging database."
@@ -342,8 +368,10 @@
     async function loadTransactionHistory(){
         const section = $("webShopHistory");
         if(!section) return;
+        const revision = walletAuthRevision;
         try{
             const session = await getSession();
+            if(revision !== walletAuthRevision) return;
             if(!session){
                 section.hidden = true;
                 walletHistory = [];
@@ -353,12 +381,14 @@
             section.hidden = false;
             setHistoryStatus("Loading your latest transactions…",false);
             const result = await client().rpc("calc_wallet_history",{p_limit:100});
+            if(revision !== walletAuthRevision) return;
             if(result.error) throw result.error;
             walletHistory = Array.isArray(result.data) ? result.data : [];
             pendingHideTransactionId=null;
             renderTransactionHistory();
             setHistoryStatus(walletHistory.length ? "Showing "+walletHistory.length+" visible transactions. Use × to hide a row from this personal view; this never deletes the financial record." : "No visible transactions have been recorded for this account yet.",false);
         }catch(error){
+            if(revision !== walletAuthRevision) return;
             walletHistory = [];
             renderTransactionHistory();
             setHistoryStatus(/calc_wallet_history|PGRST202|schema cache|could not find the function/i.test(String(error?.message || error))
@@ -369,16 +399,38 @@
     }
     window.refreshWorthItTransactionHistory = loadTransactionHistory;
 
-    async function refreshWallet(){
-        let session = null;
+    function applyWalletSession(session){
+        authResolved = true;
+        signedInAccount = Boolean(session?.user);
+        const accountId = session?.user?.id || null;
+        if(accountId === walletAccountId) return;
+        walletAccountId = accountId;
+        walletAuthRevision += 1;
+        walletReadAt = 0;
+        walletState = null;
+        walletHistory = [];
+        pendingHideTransactionId = null;
+        const history = $("webShopHistory");
+        if(history) history.hidden = true;
+        $("webShopHistoryRows")?.replaceChildren();
+        setHeaderBalance(null, true);
+        setShopBalance(null);
+    }
+
+    async function readWallet(sequence, passive){
+        let revision = walletAuthRevision;
+        const isCurrent = () => revision === walletAuthRevision && sequence === walletReadSequence;
         try{
-            session = await getSession();
-            authResolved = true;
-            signedInAccount = Boolean(session);
-            // Reveal only the wallet for the confirmed auth state; keep placeholders while balances load.
-            setHeaderBalance(null);
-            if(!session){
+            if(!authResolved){
+                const session = await getSession();
+                if(!isCurrent()) return null;
+                applyWalletSession(session);
+                revision = walletAuthRevision;
+            }
+            if(!walletState) setHeaderBalance(null, true);
+            if(!signedInAccount){
                 const guest = await guestRpc("balance");
+                if(!isCurrent()) return null;
                 if(guest.ok !== true) throw new Error(guest.error || "Guest CALC Lite wallet could not be loaded.");
                 walletState = {
                     ...guest,is_guest:true,is_owner:false,premium_plan:"guest_lite",
@@ -390,21 +442,37 @@
                 };
                 setHeaderBalance(walletState);
                 setShopBalance(walletState);
+                walletReadAt = Date.now();
                 return walletState;
             }
             const state = await rpc("calc_wallet_summary",{});
+            if(!isCurrent()) return null;
             if(!state || state.ok !== true) throw new Error("CALC wallet could not be loaded.");
             walletState = {...state,is_guest:false};
             setHeaderBalance(walletState);
             setShopBalance(walletState);
+            walletReadAt = Date.now();
             return walletState;
         }catch(error){
+            if(!isCurrent()) return null;
+            if(passive && walletState && Date.now() - walletReadAt < WALLET_PASSIVE_REFRESH_MS * 2) return walletState;
             walletState = null;
             setHeaderBalance(null);
             setShopBalance(null);
             if(!isMissingEconomy(error)) console.warn("CALC wallet refresh failed:",error);
             return null;
         }
+    }
+
+    function refreshWallet(passive = false){
+        if(passive && walletReadPending?.revision === walletAuthRevision) return walletReadPending.promise;
+        if(passive && walletState && Date.now() - walletReadAt < WALLET_PASSIVE_REFRESH_MS) return Promise.resolve(walletState);
+        const entry = { revision: walletAuthRevision, promise: null };
+        entry.promise = readWallet(++walletReadSequence, passive).finally(()=>{
+            if(walletReadPending === entry) walletReadPending = null;
+        });
+        walletReadPending = entry;
+        return entry.promise;
     }
 
     window.refreshWorthItCalcWallet = refreshWallet;
@@ -771,6 +839,9 @@
             });
             $("webShopHistoryRefresh")?.addEventListener("click",()=>void loadTransactionHistory());
         }
+    }
+
+    function startWalletUpdates(){
         // Wait for the shared initial auth resolution before the first wallet
         // render. A transient empty getSession() result must never classify an
         // already signed-in account as a guest and hide its header controls.
@@ -782,9 +853,8 @@
                 .catch(()=>{})
                 .then(()=>{
                     authRefreshQueued = false;
-                    authResolved = Boolean(window.worthItAuthStateResolved);
-                    signedInAccount = Boolean(window.worthItCurrentAuthUser);
-                    return refreshWallet();
+                    if(window.worthItAuthStateResolved) applyWalletSession({ user: window.worthItCurrentAuthUser });
+                    return refreshWallet(true);
                 })
                 .catch(()=>{ authRefreshQueued = false; });
         };
@@ -796,22 +866,22 @@
                     refreshAfterAuth();
                     return;
                 }
-                if(event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || event === "USER_UPDATED"){
-                    authResolved = true;
-                    signedInAccount = Boolean(session?.user);
-                }else if(event === "SIGNED_OUT"){
-                    authResolved = true;
-                    signedInAccount = false;
+                if(["SIGNED_IN","TOKEN_REFRESHED","USER_UPDATED","SIGNED_OUT"].includes(event)){
+                    applyWalletSession(session);
                 }
-                void refreshWallet();
+                void refreshWallet(true);
             });
         }
         refreshAfterAuth();
-        window.addEventListener("focus",()=>{ if(window.worthItAuthStateResolved) void refreshWallet(); });
-        window.addEventListener("pageshow",()=>{ if(window.worthItAuthStateResolved) void refreshWallet(); });
-        document.addEventListener("visibilitychange",()=>{ if(!document.hidden && window.worthItAuthStateResolved) void refreshWallet(); });
+        const refreshInForeground = () => {
+            if(!document.hidden && window.worthItAuthStateResolved) void refreshWallet(true);
+        };
+        window.addEventListener("focus",refreshInForeground);
+        window.addEventListener("pageshow",event=>{ if(event.persisted) refreshInForeground(); });
+        document.addEventListener("visibilitychange",refreshInForeground);
     }
 
+    startWalletUpdates();
     if(document.readyState === "loading") document.addEventListener("DOMContentLoaded",init,{once:true});
     else init();
 })();

@@ -689,19 +689,141 @@ AUTH UI
 
 function syncHamburgerNavAccess(user) {
     const guestMode = !Boolean(user);
-    const restrictedItems = document.querySelectorAll("#navLinks [data-nav-account-required]");
+    const restrictedItems = document.querySelectorAll("[data-nav-account-required]");
 
+    // Primary dock destinations remain discoverable to guests, but
+    // their actions are intercepted and routed to sign-in.
     restrictedItems.forEach(item => {
+        item.hidden = false;
+        item.setAttribute("aria-hidden", "false");
+        item.removeAttribute("inert");
+        if (guestMode) item.setAttribute("data-nav-auth-gate", "");
+        else item.removeAttribute("data-nav-auth-gate");
+    });
+
+    // Explore has a stricter public/private split: guests see tools only.
+    document.querySelectorAll("#navLinks [data-explore-section]").forEach(item => {
         item.hidden = guestMode;
         item.setAttribute("aria-hidden", String(guestMode));
-
-        if (guestMode) {
-            item.setAttribute("inert", "");
-        } else {
-            item.removeAttribute("inert");
-        }
+        if (guestMode) item.setAttribute("inert", "");
+        else item.removeAttribute("inert");
     });
+    document.querySelectorAll("#navLinks [data-explore-tool]").forEach(item => {
+        item.hidden = false;
+        item.setAttribute("aria-hidden", "false");
+        item.removeAttribute("inert");
+    });
+
+    const wipWallet = document.getElementById("worthItWipWalletButton");
+
+    // CALC Lite is the guest allowance and remains visible after auth resolves.
+    // WIP is account-only and must remain hidden for guests.
+    if (wipWallet) {
+        wipWallet.hidden = guestMode;
+        wipWallet.setAttribute("aria-hidden", String(guestMode));
+        if (guestMode) wipWallet.setAttribute("inert", "");
+        else wipWallet.removeAttribute("inert");
+        wipWallet.style.display = guestMode ? "none" : "";
+    }
 }
+
+// Capture-phase guard runs before inline onclick handlers on protected navigation buttons.
+document.addEventListener("click", function handleRestrictedNavigationClick(event) {
+    const target = event.target;
+    const gatedItem = target && typeof target.closest === "function"
+        ? target.closest("[data-nav-account-required][data-nav-auth-gate]")
+        : null;
+    if (!gatedItem) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+
+    if (typeof window.openAuthModal === "function") {
+        window.openAuthModal("signin");
+    } else if (typeof window.handleAuthButton === "function") {
+        window.handleAuthButton();
+    }
+}, true);
+
+// The phone dock follows the familiar scroll direction pattern: it hides on
+// downward reading and returns as soon as the visitor scrolls upward.
+(function initPrimaryNavigationDock() {
+    const nav = document.getElementById("primaryNavigationDock");
+    if (!nav) return;
+
+    const phoneViewport = window.matchMedia("(max-width: 760px)");
+    const chrome = nav.closest(".primary-navigation-chrome");
+    let lastY = Math.max(0, window.scrollY || window.pageYOffset || 0);
+    let framePending = false;
+
+    function update() {
+        const currentY = Math.max(0, window.scrollY || window.pageYOffset || 0);
+        const delta = currentY - lastY;
+        const menuOpen = Boolean(document.getElementById("navLinks")?.classList.contains("open"));
+        const overlayOpen = Boolean(document.querySelector(".auth-modal-overlay.open, .worth-it-chat-overlay:not([hidden])"));
+        const focusedField = document.activeElement?.matches?.("input, textarea, select, [contenteditable='true']");
+
+        if (currentY < 64 || menuOpen || overlayOpen || focusedField) {
+            nav.classList.remove("is-hidden");
+        } else if (delta > 7) {
+            nav.classList.add("is-hidden");
+        } else if (delta < -6) {
+            nav.classList.remove("is-hidden");
+        }
+        lastY = currentY;
+        framePending = false;
+    }
+
+    window.addEventListener("scroll", function () {
+        if (!phoneViewport.matches || framePending) return;
+        framePending = true;
+        window.requestAnimationFrame(update);
+    }, { passive: true });
+
+    phoneViewport.addEventListener("change", function () {
+        nav.classList.remove("is-hidden");
+        lastY = Math.max(0, window.scrollY || window.pageYOffset || 0);
+    }, { passive: true });
+
+    document.addEventListener("focusin", function (event) {
+        const target = event.target;
+        if (phoneViewport.matches || !target.closest?.("#app, #seoRouteContent") || !chrome?.getClientRects().length) return;
+        const usableBottom = chrome.getBoundingClientRect().top;
+        if (target.getBoundingClientRect().bottom > usableBottom) target.scrollIntoView({ block: "center" });
+    });
+
+    const views = [
+        ["chat", ["worthItChatOverlay"]],
+        ["create", ["ugcMakerModal"]],
+        ["settings", ["settingsPage"]],
+        ["profile", ["profileSection"]],
+        ["calculators", ["ugcCommunitySection", "ugcDetailSection", "calculatorApp", "genericApp", "carsApp"]],
+        ["home", ["homePage"]]
+    ];
+    document.addEventListener("DOMContentLoaded", function () {
+        const buttons = nav.querySelectorAll("[data-primary-destination]");
+        const isVisible = id => {
+            const element = document.getElementById(id);
+            return Boolean(element && !element.hidden && element.getClientRects().length);
+        };
+        function updateCurrentDestination() {
+            const current = views.find(([, ids]) => ids.some(isVisible))?.[0];
+            for (const button of buttons) {
+                if (button.dataset.primaryDestination === current) button.setAttribute("aria-current", "page");
+                else button.removeAttribute("aria-current");
+            }
+        }
+        const observer = new MutationObserver(updateCurrentDestination);
+        for (const [, ids] of views) {
+            for (const id of ids) {
+                const element = document.getElementById(id);
+                if (element) observer.observe(element, { attributes: true, attributeFilter: ["hidden", "style", "class"] });
+            }
+        }
+        updateCurrentDestination();
+    }, { once: true });
+})();
 
 
 function syncSignedInHeaderAccess(user) {
@@ -728,6 +850,7 @@ function updateAuthUI(user) {
     window.worthItCurrentAuthUser = currentAuthUser;
     window.worthItAuthStateResolved = true;
     window.worthItAuthResolutionFailed = false;
+    document.documentElement.dataset.worthItAuthenticated = currentAuthUser ? "true" : "false";
 
     // Keep account-only hamburger destinations in sync with the authoritative auth state.
     syncHamburgerNavAccess(currentAuthUser);
@@ -3842,89 +3965,6 @@ if (cryptoSection) {
 
 window.showHome = showHome;
 
-/* The persistent Home rail lives outside navLinks. When it is activated while
-   the section drawer is open, navigate home without dismissing that drawer. */
-function showHomeKeepNavigationOpen() {
-    const navLinks = document.getElementById("navLinks");
-    const wasOpen = Boolean(navLinks && navLinks.classList.contains("open"));
-
-    if (typeof window.showHome === "function") {
-        window.showHome();
-    }
-
-    if (wasOpen && navLinks) {
-        navLinks.classList.add("open");
-        navLinks.dataset.preserveOpen = "true";
-        navLinks.setAttribute("aria-hidden", "false");
-
-        const menuButton = document.querySelector(".menu-btn");
-        if (menuButton) {
-            menuButton.setAttribute("aria-expanded", "true");
-            menuButton.setAttribute("aria-label", "Close navigation menu");
-        }
-
-        document.documentElement.style.setProperty("--nav-scroll-lock", "1");
-    }
-
-    return false;
-}
-window.showHomeKeepNavigationOpen = showHomeKeepNavigationOpen;
-
-/* A short-lived flag enables animation only for a direct Home-rail tap.
-   Opening/closing the hamburger cancels it, so the Home row never visibly
-   slides away after the drawer closes. */
-function setHomeRailTransition(active) {
-    const root = document.documentElement;
-    const timerKey = "__worthItHomeRailTransitionTimer";
-
-    if (window[timerKey]) {
-        window.clearTimeout(window[timerKey]);
-        window[timerKey] = 0;
-    }
-
-    if (!active) {
-        delete root.dataset.homeRailTransition;
-        return;
-    }
-
-    root.dataset.homeRailTransition = "true";
-    window[timerKey] = window.setTimeout(() => {
-        delete root.dataset.homeRailTransition;
-        window[timerKey] = 0;
-    }, 260);
-}
-
-/* The mobile Home rail can be collapsed without changing the hamburger's
-   independent open/close state. The drawer temporarily reveals Home, while
-   this preference remains untouched so closing the drawer restores it. */
-function setHomeRailCollapsed(collapsed) {
-    const root = document.documentElement;
-    const isCollapsed = Boolean(collapsed);
-    root.dataset.homeRailCollapsed = String(isCollapsed);
-
-    const toggle = document.getElementById("navHomeRailToggle");
-    if (!toggle) return;
-
-    const label = isCollapsed ? "Show Home button" : "Hide Home button";
-    toggle.setAttribute("aria-expanded", String(!isCollapsed));
-    toggle.setAttribute("aria-label", label);
-    toggle.setAttribute("title", label);
-
-    const icon = toggle.querySelector("[data-home-rail-toggle-icon]");
-    if (icon) icon.textContent = isCollapsed ? "›" : "‹";
-}
-
-function toggleHomeRail() {
-    const root = document.documentElement;
-    const isCollapsed = root.dataset.homeRailCollapsed === "true";
-    setHomeRailTransition(true);
-    setHomeRailCollapsed(!isCollapsed);
-    return false;
-}
-window.toggleHomeRail = toggleHomeRail;
-
-
-
 function showCategory(category) {
     showHome();
 
@@ -4049,72 +4089,60 @@ function decimal(value) {
 window.decimal = decimal;
 
 function closeNavMenuUnlessPreserved(navLinks) {
-    if (!navLinks) return;
-    /*
-     * Keep the hamburger open while a section is selected after the user
-     * explicitly opened it. The hamburger button remains the close control.
-     */
-    if (navLinks.classList.contains("open") && navLinks.dataset.preserveOpen === "true") return;
-    setHomeRailTransition(false);
-    navLinks.classList.remove("open");
-    delete navLinks.dataset.preserveOpen;
-    navLinks.setAttribute("aria-hidden", "true");
-    const menuButton = document.querySelector(".menu-btn");
-    if (menuButton) {
-        menuButton.setAttribute("aria-expanded", "false");
-        menuButton.setAttribute("aria-label", "Open navigation menu");
+    // Keep the desktop sidebar expanded during navigation. On phones the
+    // chosen destination needs the space occupied by the Explore card.
+    if (navLinks?.classList.contains("open") && window.matchMedia("(max-width: 760px)").matches) {
+        closeExploreMenu();
     }
-    document.documentElement.style.setProperty("--nav-scroll-lock", "0");
 }
+
+function setExploreMenuOpen(isOpen) {
+    const navLinks = document.getElementById("navLinks");
+    if (!navLinks || navLinks.classList.contains("open") === isOpen) return;
+    const menuButton = document.querySelector(".menu-btn");
+    const focusWasInDrawer = navLinks.contains(document.activeElement);
+    if (!isOpen && focusWasInDrawer) menuButton?.focus({ preventScroll: true });
+    navLinks.classList.toggle("open", isOpen);
+    navLinks.inert = !isOpen;
+    navLinks.setAttribute("aria-hidden", String(!isOpen));
+    menuButton?.setAttribute("aria-expanded", String(isOpen));
+    menuButton?.setAttribute("aria-label", isOpen ? "Close Explore menu" : "Open Explore menu");
+    if (isOpen) {
+        closeMoreMenu();
+        document.getElementById("primaryNavigationDock")?.classList.remove("is-hidden");
+        navLinks.focus({ preventScroll: true });
+    }
+}
+
 function toggleMenu() {
     const navLinks = document.getElementById("navLinks");
-    if (!navLinks) return;
-    setHomeRailTransition(false);
-    const isOpen = navLinks.classList.toggle("open");
-    if (isOpen) navLinks.dataset.preserveOpen = "true";
-    else delete navLinks.dataset.preserveOpen;
-    navLinks.setAttribute("aria-hidden", String(!isOpen));
-    const menuButton = document.querySelector(".menu-btn");
-    if (menuButton) {
-        menuButton.setAttribute("aria-expanded", String(isOpen));
-        menuButton.setAttribute("aria-label", isOpen ? "Close navigation menu" : "Open navigation menu");
-    }
-    if (isOpen) closeMoreMenu();
-    document.documentElement.style.setProperty("--nav-scroll-lock", isOpen ? "1" : "0");
+    if (navLinks) setExploreMenuOpen(!navLinks.classList.contains("open"));
 }
 window.toggleMenu = toggleMenu;
 
-function dismissNavMenuFromOutside(navLinks) {
-    if (!navLinks) return;
-    setHomeRailTransition(false);
-    navLinks.classList.remove("open");
-    delete navLinks.dataset.preserveOpen;
-    navLinks.setAttribute("aria-hidden", "true");
-    const menuButton = document.querySelector(".menu-btn");
-    if (menuButton) {
-        menuButton.setAttribute("aria-expanded", "false");
-        menuButton.setAttribute("aria-label", "Open navigation menu");
-    }
-    document.documentElement.style.setProperty("--nav-scroll-lock", "0");
+function closeExploreMenu() {
+    setExploreMenuOpen(false);
 }
+window.closeExploreMenu = closeExploreMenu;
 
 function handleNavMenuOutsidePointerDown(event) {
-    const navLinks = document.getElementById("navLinks");
-    if (!navLinks || !navLinks.classList.contains("open")) return;
-
-    const target = event && event.target;
-    const menuButton = document.querySelector(".menu-btn");
-    const homeButton = document.getElementById("navHomeButton");
-    if (target && navLinks.contains(target)) return;
-    if (target && homeButton && (target === homeButton || homeButton.contains(target))) return;
-    if (target && menuButton && (target === menuButton || menuButton.contains(target))) return;
-
-    dismissNavMenuFromOutside(navLinks);
+    if (event.target?.closest?.("#appSidebar, .menu-btn")) return;
+    closeExploreMenu();
 }
 
 /* Capture pointer input so clicks outside dismiss the drawer on mouse and touch,
    while clicks inside the menu and on its own toggle button keep their normal action. */
 document.addEventListener("pointerdown", handleNavMenuOutsidePointerDown, true);
+document.addEventListener("keydown", function (event) {
+    const navLinks = document.getElementById("navLinks");
+    if (event.defaultPrevented || event.key !== "Escape" || !navLinks?.classList.contains("open")) return;
+    closeExploreMenu();
+    document.querySelector(".menu-btn")?.focus({ preventScroll: true });
+});
+document.addEventListener("click", function (event) {
+    const item = event.target?.closest?.("#navLinks [data-explore-section], #navLinks [data-explore-tool]");
+    if (item) closeNavMenuUnlessPreserved(document.getElementById("navLinks"));
+});
 
 function closeMoreMenu() {
     const menu = document.getElementById("moreMenu");

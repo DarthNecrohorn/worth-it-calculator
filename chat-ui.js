@@ -286,16 +286,16 @@ function showChatOverlay(open, options) {
         setChatBrowserPath(chatReturnPath || "/", true);
         shouldRestoreReturnRoute = true;
     }
-    if (!shouldOpen && overlay.contains(document.activeElement)) {
-        // Move focus before hiding the overlay so no focused control is aria-hidden.
+    const restoreTriggerFocus = !shouldOpen && overlay.contains(document.activeElement);
+    chatOpen = shouldOpen;
+    overlay.hidden = !chatOpen;
+    if (restoreTriggerFocus) {
         if (button && !button.hidden && typeof button.focus === "function") {
             button.focus({ preventScroll: true });
         } else {
             document.activeElement?.blur?.();
         }
     }
-    chatOpen = shouldOpen;
-    overlay.hidden = !chatOpen;
     overlay.setAttribute("aria-hidden", String(!chatOpen));
     button?.setAttribute("aria-expanded", String(chatOpen));
     updateWorthItChatVisualViewport();
@@ -343,8 +343,6 @@ function setAuthState(user) {
         globalNotificationPreferences = { friend_requests: true, follows: true, private_messages: true, group_chats: true, account_activity: true };
         globalNotificationPreferencesLoadedForUser = null;
     }
-    const wrap = $("worthItChatNavWrap");
-    if (wrap) wrap.hidden = !chatUser;
     if (!chatUser) {
         chatRefreshToken++;
         chatFriends = [];

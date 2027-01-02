@@ -72,7 +72,8 @@ html[data-worth-it-custom-theme] body :is(
     .worth-it-chat-nav-btn,.worth-it-chat-send-btn,
     .shop-buy-button,.shop-deal-button,.web-shop-action,
     .auth-modal-submit,.worth-it-report-submit,.worth-it-display-name-save,
-    .calc-shop-nav,.calc-wallet-nav,.calc-wip-nav
+    .calc-shop-nav,.calc-wallet-nav,.calc-wip-nav,
+    .primary-navigation-item
 ) {
     font-family: var(--worth-it-theme-body-font-family, var(--worth-it-theme-font-family, inherit)) !important;
     border-radius: var(--worth-it-theme-control-radius, 10px) !important;
@@ -86,7 +87,8 @@ html[data-worth-it-custom-theme][data-worth-it-button-style="solid"] body :is(
     .shop-buy-button,.shop-deal-button,.web-shop-action,
     .auth-modal-submit,.worth-it-report-submit,.worth-it-display-name-save,
     .calc-shop-nav,.calc-wallet-nav,.calc-wip-nav,
-    .settings-option:not(.danger),.feedback-nav-btn,.settings-btn,.menu-btn
+    .settings-option:not(.danger),.feedback-nav-btn,.settings-btn,.menu-btn,
+    .primary-navigation-item
 ) {
     background: var(--worth-it-button-primary-background) !important;
     border-color: var(--worth-it-button-primary-background) !important;
@@ -98,14 +100,16 @@ html[data-worth-it-custom-theme][data-worth-it-button-style="outline"] body :is(
     .shop-buy-button,.shop-deal-button,.web-shop-action,
     .auth-modal-submit,.worth-it-report-submit,.worth-it-display-name-save,
     .calc-shop-nav,.calc-wallet-nav,.calc-wip-nav,
-    .settings-option:not(.danger),.feedback-nav-btn,.settings-btn,.menu-btn
+    .settings-option:not(.danger),.feedback-nav-btn,.settings-btn,.menu-btn,
+    .primary-navigation-item
 ) {
     background: transparent !important;
     border: 1px solid var(--primary) !important;
     color: var(--worth-it-primary-readable) !important;
 }
 html[data-worth-it-custom-theme][data-worth-it-button-style="gradient"] body :is(
-    .settings-option:not(.danger),.feedback-nav-btn,.settings-btn,.menu-btn
+    .settings-option:not(.danger),.feedback-nav-btn,.settings-btn,.menu-btn,
+    .primary-navigation-item
 ) {
     background: var(--worth-it-theme-gradient) !important;
     border-color: transparent !important;
@@ -401,87 +405,6 @@ html[data-worth-it-custom-theme].profile-banner-active footer :is(p,span,a,butto
     border-color: var(--border) !important;
 }
 
-@media (max-width: 1000px) {
-    #navLinks.nav-links {
-        display: flex !important;
-        position: fixed !important;
-        left: 0 !important;
-        right: auto !important;
-        top: 88px !important;
-        bottom: 0 !important;
-        width: min(390px,calc(100vw - 12px)) !important;
-        max-width: calc(100vw - 12px) !important;
-        height: calc(100dvh - 88px) !important;
-        min-height: 0 !important;
-        max-height: none !important;
-        padding: 12px !important;
-        overflow-x: hidden !important;
-        overflow-y: auto !important;
-        border-radius: 0 18px 18px 0 !important;
-        background: var(--card-solid,var(--card)) !important;
-        box-shadow: 0 0 0 100vmax rgba(3,7,18,.46),18px 0 44px rgba(0,0,0,.27) !important;
-        transform: translate3d(-105%,0,0);
-        opacity: 0;
-        visibility: hidden;
-        pointer-events: none;
-        transition: none !important;
-        animation: none !important;
-        will-change: auto;
-    }
-    #navLinks.nav-links.open {
-        top: 88px !important;
-        height: calc(100dvh - 88px) !important;
-        transform: translate3d(0,0,0) !important;
-        opacity: 1 !important;
-        visibility: visible !important;
-        pointer-events: auto !important;
-        transition: none !important;
-        animation: none !important;
-
-    }
-}
-@media (min-width: 901px) and (max-width: 1000px) {
-    #navLinks.nav-links {
-        top: 114px !important;
-        height: calc(100dvh - 114px) !important;
-    }
-    #navLinks.nav-links.open {
-        top: 114px !important;
-        height: calc(100dvh - 114px) !important;
-    }
-}
-@media (min-width: 1001px) {
-    html[data-ui-scale="large"] #navLinks.nav-links,
-    html[data-ui-scale="xl"] #navLinks.nav-links {
-        display: flex !important;
-        position: fixed !important;
-        left: 0 !important;
-        right: auto !important;
-        top: 114px !important;
-        bottom: 0 !important;
-        width: min(390px,calc(100vw - 12px)) !important;
-        height: calc(100dvh - 114px) !important;
-        max-height: none !important;
-        overflow: auto !important;
-        border-radius: 0 18px 18px 0 !important;
-        background: var(--card-solid,var(--card)) !important;
-        box-shadow: 0 0 0 100vmax rgba(3,7,18,.46),18px 0 44px rgba(0,0,0,.27) !important;
-        transform: translate3d(-105%,0,0);
-        opacity: 0;
-        visibility: hidden;
-        pointer-events: none;
-        transition: none !important;
-        animation: none !important;
-    }
-    html[data-ui-scale="large"] #navLinks.nav-links.open,
-    html[data-ui-scale="xl"] #navLinks.nav-links.open {
-        visibility: visible !important;
-        pointer-events: auto !important;
-
-    }
-}
-
-
 /* Keep AI Chat message bubbles and private conversation messages in sync with the
    selected palette. Preserve the difference between incoming and outgoing messages. */
 html[data-worth-it-custom-theme] .ai-chat-bubble {
@@ -715,138 +638,6 @@ html[data-worth-it-custom-theme] .worth-it-profile-section .worth-it-profile-pre
     color: #16a34a !important;
 }
 
-
-/* The compact header has two predictable left-side rows:
-   menu + brand above, Web Shop / CALC / WIP directly underneath.
-   Right-side actions retain their existing two-row placement. */
-@media (max-width: 1000px) {
-    .nav-inner {
-        position: relative !important;
-        display: block !important;
-        width: 100% !important;
-        height: 88px !important;
-        min-height: 88px !important;
-        padding: 0 16px !important;
-    }
-    .nav-inner > .menu-btn {
-        position: absolute !important;
-        left: 6px !important;
-        top: 6px !important;
-        display: inline-flex !important;
-        width: 36px !important;
-        min-width: 36px !important;
-        max-width: 36px !important;
-        height: 36px !important;
-        min-height: 36px !important;
-        max-height: 36px !important;
-        align-items: center !important;
-        justify-content: center !important;
-        padding: 0 !important;
-        z-index: 102 !important;
-        transition: background-color .2s ease, border-color .2s ease !important;
-    }
-    .nav-inner > .menu-btn[aria-expanded="true"] {
-        background: color-mix(in srgb,var(--primary) 18%,var(--card-solid)) !important;
-        border-color: var(--primary) !important;
-    }
-    .nav-inner > .logo {
-        position: absolute !important;
-        left: 64px !important;
-        top: 4px !important;
-        height: 40px !important;
-        margin: 0 !important;
-        z-index: 102 !important;
-    }
-    .nav-inner > .calc-economy-nav {
-        position: absolute !important;
-        left: 64px !important;
-        top: 48px !important;
-        display: flex !important;
-        flex-wrap: nowrap !important;
-        justify-content: flex-start !important;
-        width: max-content !important;
-        max-width: min(430px,calc(100vw - 250px)) !important;
-        height: 36px !important;
-        overflow-x: auto !important;
-        overflow-y: hidden !important;
-        scrollbar-width: none !important;
-        z-index: 102 !important;
-    }
-    .nav-inner > .calc-economy-nav::-webkit-scrollbar { display: none !important; }
-    .nav-inner > .nav-right-stack {
-        position: absolute !important;
-        top: 4px !important;
-        right: 16px !important;
-        width: auto !important;
-        max-width: calc(100vw - 205px) !important;
-        margin: 0 !important;
-        z-index: 101 !important;
-    }
-    #navLinks.nav-links.open {
-        z-index: 2147483000 !important;
-    }
-}
-@media (min-width: 901px) and (max-width: 1000px) {
-    .nav-inner {
-        height: 114px !important;
-        min-height: 114px !important;
-    }
-    .nav-inner > .menu-btn { top: 10px !important; }
-    .nav-inner > .logo { top: 8px !important; }
-    .nav-inner > .calc-economy-nav { top: 63px !important; }
-    .nav-inner > .nav-right-stack { top: 8px !important; }
-}
-@media (min-width: 1001px) {
-    html[data-ui-scale="large"] .nav-inner,
-    html[data-ui-scale="xl"] .nav-inner {
-        position: relative !important;
-        display: block !important;
-        height: 114px !important;
-        min-height: 114px !important;
-        padding: 0 16px !important;
-    }
-    html[data-ui-scale="large"] .nav-inner > .menu-btn,
-    html[data-ui-scale="xl"] .nav-inner > .menu-btn {
-        position: absolute !important;
-        left: 6px !important;
-        top: 10px !important;
-        display: inline-flex !important;
-        width: 40px !important;
-        height: 40px !important;
-        align-items: center !important;
-        justify-content: center !important;
-        padding: 0 !important;
-        z-index: 102 !important;
-    }
-    html[data-ui-scale="large"] .nav-inner > .logo,
-    html[data-ui-scale="xl"] .nav-inner > .logo {
-        position: absolute !important;
-        left: 66px !important;
-        top: 8px !important;
-        z-index: 102 !important;
-    }
-    html[data-ui-scale="large"] .nav-inner > .calc-economy-nav,
-    html[data-ui-scale="xl"] .nav-inner > .calc-economy-nav {
-        position: absolute !important;
-        left: 66px !important;
-        top: 63px !important;
-        display: flex !important;
-        width: max-content !important;
-        max-width: min(460px,calc(100vw - 270px)) !important;
-        overflow-x: auto !important;
-        flex-wrap: nowrap !important;
-        scrollbar-width: none !important;
-        z-index: 102 !important;
-    }
-    html[data-ui-scale="large"] .nav-inner > .nav-right-stack,
-    html[data-ui-scale="xl"] .nav-inner > .nav-right-stack {
-        position: absolute !important;
-        top: 8px !important;
-        right: 16px !important;
-        margin: 0 !important;
-        z-index: 101 !important;
-    }
-}
 
 /* Enlarge only the profile/avatar control, never the neighbouring header icons. */
 @media (min-width: 701px) and (max-width: 1000px) {
@@ -1799,188 +1590,7 @@ html[data-worth-it-custom-theme] body :is(.ugc-detail-title-editor,.ugc-detail-d
 }
 
 
-/* 2026-12-12: final responsive Home rail refinements.
-   This stylesheet loads after the individual section styles, so these rules
-   are the authoritative layout for desktop, phone, dark/light and custom themes. */
-:root {
-    --worth-it-home-rail-compact: 72px;
-    --worth-it-home-rail-expanded: min(320px, 92vw);
-    --worth-it-home-row-height: 76px;
-    --worth-it-nav-header-height: 114px;
-    --worth-it-home-rail-top: 104px;
-}
-
-@media (max-width: 900px) {
-    :root {
-        --worth-it-nav-header-height: 88px;
-        --worth-it-home-rail-top: 88px;
-    }
-}
-
-@media (max-width: 700px) {
-    html[data-ui-scale="large"] {
-        --worth-it-nav-header-height: 76px;
-        --worth-it-home-rail-top: 76px;
-    }
-    html[data-ui-scale="xl"] {
-        --worth-it-nav-header-height: 67px;
-        --worth-it-home-rail-top: 67px;
-    }
-}
-
-/* Home sits outside the transformed/header stacking context. Its top edge and
-   its icon's vertical centre therefore stay fixed while the drawer opens. */
-#navHomeButton,
-#navHomeButton:hover,
-#navHomeButton:focus,
-#navHomeButton:focus-visible,
-#navHomeButton:active {
-    position: fixed !important;
-    z-index: 50001 !important;
-    top: var(--worth-it-home-rail-top) !important;
-    left: 0 !important;
-    display: flex !important;
-    box-sizing: border-box !important;
-    flex-direction: column !important;
-    align-items: center !important;
-    justify-content: flex-start !important;
-    gap: 4px !important;
-    width: var(--worth-it-home-rail-compact) !important;
-    height: var(--worth-it-home-row-height) !important;
-    min-width: var(--worth-it-home-rail-compact) !important;
-    min-height: var(--worth-it-home-row-height) !important;
-    margin: 0 !important;
-    padding: 23px 0 4px !important;
-    appearance: none !important;
-    -webkit-appearance: none !important;
-    border: 0 !important;
-    border-right: 1px solid var(--border) !important;
-    border-bottom: 1px solid var(--border) !important;
-    border-radius: 0 !important;
-    background: var(--card-solid, var(--bg)) !important;
-    background-color: var(--card-solid, var(--bg)) !important;
-    color: var(--text) !important;
-    opacity: 1 !important;
-    visibility: visible !important;
-    box-shadow: none !important;
-    cursor: pointer !important;
-    outline: none !important;
-    text-align: center !important;
-    transform: none !important;
-    transition: width .2s ease, background-color .18s ease, color .18s ease !important;
-}
-
-#navHomeButton svg {
-    display: block !important;
-    width: 30px !important;
-    height: 30px !important;
-    min-width: 30px !important;
-    min-height: 30px !important;
-    flex: 0 0 30px !important;
-    margin: 0 !important;
-    fill: currentColor !important;
-}
-
-#navHomeButton > span {
-    display: block !important;
-    width: auto !important;
-    max-width: 100% !important;
-    margin: 0 !important;
-    overflow: hidden !important;
-    color: inherit !important;
-    font-size: 12px !important;
-    font-weight: 800 !important;
-    line-height: 1.15 !important;
-    text-overflow: clip !important;
-    white-space: nowrap !important;
-}
-
-#navHomeButton:hover,
-#navHomeButton:focus,
-#navHomeButton:focus-visible,
-#navHomeButton:active {
-    background: color-mix(in srgb, var(--primary) 10%, var(--card-solid, var(--bg))) !important;
-    background-color: color-mix(in srgb, var(--primary) 10%, var(--card-solid, var(--bg))) !important;
-    color: var(--text) !important;
-    opacity: 1 !important;
-}
-
-#navHomeButton:focus-visible {
-    box-shadow: inset 0 0 0 2px var(--primary) !important;
-}
-
-/* Open state changes only the row width and text direction. The same icon
-   stays centred on the same vertical axis as it is in the closed state. */
-body:has(#navLinks.open) #navHomeButton,
-body:has(#navLinks.open) #navHomeButton:hover,
-body:has(#navLinks.open) #navHomeButton:focus,
-body:has(#navLinks.open) #navHomeButton:focus-visible,
-body:has(#navLinks.open) #navHomeButton:active {
-    flex-direction: row !important;
-    justify-content: flex-start !important;
-    align-items: center !important;
-    gap: 12px !important;
-    width: var(--worth-it-home-rail-expanded) !important;
-    min-width: var(--worth-it-home-rail-expanded) !important;
-    padding: 0 18px 0 21px !important;
-    text-align: left !important;
-}
-
-body:has(#navLinks.open) #navHomeButton > span {
-    font-size: 16px !important;
-    line-height: 1.2 !important;
-}
-
-/* Leave the drawer directly below the Home row, not directly below the
-   site header. The first Weather card and all tools now start below Home. */
-#navLinks.nav-links.open {
-    position: fixed !important;
-    top: calc(var(--worth-it-home-rail-top) + var(--worth-it-home-row-height)) !important;
-    right: auto !important;
-    bottom: 0 !important;
-    left: 0 !important;
-    width: var(--worth-it-home-rail-expanded) !important;
-    max-width: var(--worth-it-home-rail-expanded) !important;
-    height: calc(100vh - var(--worth-it-home-rail-top) - var(--worth-it-home-row-height)) !important;
-    height: calc(100dvh - var(--worth-it-home-rail-top) - var(--worth-it-home-row-height)) !important;
-    max-height: none !important;
-    box-sizing: border-box !important;
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: stretch !important;
-    gap: 0 !important;
-    overflow: hidden !important;
-    padding: 10px !important;
-    border: 0 !important;
-    border-right: 1px solid var(--border) !important;
-    border-radius: 0 !important;
-    background: var(--card-solid, var(--card)) !important;
-    box-shadow: 18px 0 42px rgba(0, 0, 0, .2) !important;
-}
-
-#navLinks.nav-links.open > .nav-scroll-content {
-    display: flex !important;
-    min-width: 0 !important;
-    min-height: 0 !important;
-    width: 100% !important;
-    flex: 1 1 auto !important;
-    flex-direction: column !important;
-    align-items: stretch !important;
-    gap: 6px !important;
-    overflow-x: hidden !important;
-    overflow-y: auto !important;
-    overscroll-behavior: contain !important;
-    -webkit-overflow-scrolling: touch !important;
-}
-
-#navLinks.nav-links.open .nav-overflow-items {
-    display: flex !important;
-    width: 100% !important;
-    flex-direction: column !important;
-    gap: 6px !important;
-}
-
-/* Give the search enough room for the complete Search tools placeholder. */
+/* Search field for public tools in Explore. */
 #navLinks .nav-tools-search-wrap {
     display: grid !important;
     grid-template-columns: minmax(0, 1fr) auto !important;
@@ -1992,7 +1602,6 @@ body:has(#navLinks.open) #navHomeButton > span {
     padding-left: 10px !important;
     padding-right: 10px !important;
 }
-
 #navLinks .nav-tools-search {
     display: block !important;
     width: 100% !important;
@@ -2001,131 +1610,11 @@ body:has(#navLinks.open) #navHomeButton > span {
     box-sizing: border-box !important;
     font-size: 13px !important;
 }
-
 #navLinks .nav-tools-search-count {
     flex: 0 0 auto !important;
     min-width: 48px !important;
     white-space: nowrap !important;
 }
-
-/* Keep the Home rail in sync with chat's deliberate full-screen navigation hide. */
-body.worth-it-chat-open #navHomeButton {
-    display: none !important;
-    visibility: hidden !important;
-    pointer-events: none !important;
-}
-
-html[data-theme="light"] #navHomeButton {
-    background: #fff !important;
-    background-color: #fff !important;
-    color: #0f172a !important;
-    border-right-color: rgba(15, 23, 42, .12) !important;
-    border-bottom-color: rgba(15, 23, 42, .12) !important;
-}
-
-html[data-theme="light"] #navHomeButton:hover,
-html[data-theme="light"] #navHomeButton:focus,
-html[data-theme="light"] #navHomeButton:focus-visible,
-html[data-theme="light"] #navHomeButton:active {
-    background: color-mix(in srgb, var(--primary) 10%, #fff) !important;
-    background-color: color-mix(in srgb, var(--primary) 10%, #fff) !important;
-    color: #0f172a !important;
-}
-
-html[data-theme="light"] #navLinks.nav-links.open {
-    background: #fff !important;
-    border-right-color: rgba(15, 23, 42, .12) !important;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    #navHomeButton {
-        transition: none !important;
-    }
-}
-
-
-/* Home button interaction: keep a real surface at every interaction state and
-   draw the purple/blue edge glow on its own layer so browser tap/focus styling
-   cannot make the tile appear transparent. */
-#navHomeButton {
-    isolation: isolate !important;
-    overflow: visible !important;
-}
-
-#navHomeButton::before {
-    content: "" !important;
-    position: absolute !important;
-    z-index: 0 !important;
-    inset: 5px 6px !important;
-    display: block !important;
-    box-sizing: border-box !important;
-    border: 1px solid var(--border) !important;
-    border-radius: 12px !important;
-    background: var(--surface-soft, var(--card-solid, var(--bg))) !important;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, .08) !important;
-    opacity: 1 !important;
-    pointer-events: none !important;
-    transition:
-        background-color .18s ease,
-        border-color .18s ease,
-        box-shadow .18s ease !important;
-}
-
-#navHomeButton > svg,
-#navHomeButton > span {
-    position: relative !important;
-    z-index: 1 !important;
-}
-
-#navHomeButton:is(:hover, :focus, :focus-visible, :active)::before {
-    border-color: var(--worth-it-hover-glow, var(--primary, #8b5cf6)) !important;
-    background: color-mix(in srgb, var(--worth-it-hover-glow, var(--primary, #8b5cf6)) 9%, var(--card-solid, var(--bg))) !important;
-    box-shadow:
-        0 0 0 1px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary, #8b5cf6)) 52%, transparent),
-        0 0 17px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary, #8b5cf6)) 44%, transparent) !important;
-    opacity: 1 !important;
-}
-
-#navHomeButton:focus-visible::before {
-    box-shadow:
-        0 0 0 2px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary, #8b5cf6)) 72%, transparent),
-        0 0 19px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary, #8b5cf6)) 48%, transparent) !important;
-}
-
-body:has(#navLinks.open) #navHomeButton::before {
-    inset: 6px 8px !important;
-}
-
-html[data-theme="light"] #navHomeButton::before {
-    border-color: rgba(15, 23, 42, .13) !important;
-    background: #fff !important;
-}
-
-html[data-theme="light"] #navHomeButton:is(:hover, :focus, :focus-visible, :active)::before {
-    border-color: var(--worth-it-hover-glow, var(--primary, #7c3aed)) !important;
-    background: color-mix(in srgb, var(--worth-it-hover-glow, var(--primary, #7c3aed)) 8%, #fff) !important;
-    box-shadow:
-        0 0 0 1px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary, #7c3aed)) 52%, transparent),
-        0 0 17px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary, #7c3aed)) 38%, transparent) !important;
-}
-
- 
-/* Closing or opening the navigation drawer should snap the Home tile to its
-   compact/expanded width. Keep only the glow treatment itself animated. */
-#navHomeButton,
-#navHomeButton:hover,
-#navHomeButton:focus,
-#navHomeButton:focus-visible,
-#navHomeButton:active,
-body:has(#navLinks.open) #navHomeButton,
-body:has(#navLinks.open) #navHomeButton:hover,
-body:has(#navLinks.open) #navHomeButton:focus,
-body:has(#navLinks.open) #navHomeButton:focus-visible,
-body:has(#navLinks.open) #navHomeButton:active {
-    transition: none !important;
-    animation: none !important;
-}
-
 
 /* 2026-12-12: unified strong interaction glow for site buttons.
    Standard Dark/Light mode uses the active primary colour. Custom Themes
@@ -2135,7 +1624,7 @@ html:not([data-worth-it-custom-theme]) body :is(
     input[type="button"],
     input[type="submit"],
     .settings-option
-):is(:hover, :focus-visible, :active):not(:disabled):not(#navHomeButton) {
+):is(:hover, :focus-visible, :active):not(:disabled) {
     border-color: var(--worth-it-hover-glow, var(--primary, #7c5cff)) !important;
     box-shadow:
         0 0 0 1px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary, #7c5cff)) 52%, transparent),
@@ -2162,7 +1651,7 @@ html[data-worth-it-custom-theme][data-worth-it-hover-effect="glow"] body :is(
     input[type="button"],
     input[type="submit"],
     .settings-option
-):is(:hover, :focus-visible, :active):not(:disabled):not(#navHomeButton) {
+):is(:hover, :focus-visible, :active):not(:disabled) {
     border-color: var(--worth-it-hover-glow, var(--primary)) !important;
     box-shadow:
         0 0 0 1px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary)) 52%, transparent),
@@ -2176,116 +1665,8 @@ html[data-worth-it-custom-theme][data-worth-it-hover-effect="none"] body :is(
     input[type="button"],
     input[type="submit"],
     .settings-option
-):is(:hover, :active):not(:disabled):not(#navHomeButton) {
+):is(:hover, :active):not(:disabled) {
     box-shadow: none !important;
-}
-
-/* Keep Home's tile, palette, button style and geometry tied to Custom Theme. */
-html[data-worth-it-custom-theme] #navHomeButton {
-    color: var(--worth-it-theme-card-text, var(--text)) !important;
-}
-
-html[data-worth-it-custom-theme] #navHomeButton::before {
-    border-radius: var(--worth-it-theme-control-radius, 12px) !important;
-    border-width: 1px !important;
-    background: var(--surface-soft, var(--card-solid)) !important;
-}
-
-html[data-worth-it-custom-theme][data-worth-it-button-style="gradient"] #navHomeButton {
-    color: var(--worth-it-gradient-foreground) !important;
-}
-
-html[data-worth-it-custom-theme][data-worth-it-button-style="gradient"] #navHomeButton::before {
-    border-color: transparent !important;
-    background: var(--worth-it-theme-gradient) !important;
-}
-
-html[data-worth-it-custom-theme][data-worth-it-button-style="solid"] #navHomeButton {
-    color: var(--worth-it-primary-foreground) !important;
-}
-
-html[data-worth-it-custom-theme][data-worth-it-button-style="solid"] #navHomeButton::before {
-    border-color: var(--worth-it-button-primary-background) !important;
-    background: var(--worth-it-button-primary-background) !important;
-}
-
-html[data-worth-it-custom-theme][data-worth-it-button-style="outline"] #navHomeButton {
-    color: var(--worth-it-primary-readable) !important;
-}
-
-html[data-worth-it-custom-theme][data-worth-it-button-style="outline"] #navHomeButton::before {
-    border: 1px solid var(--primary) !important;
-    background: transparent !important;
-}
-
-html[data-worth-it-custom-theme][data-worth-it-border-thickness="thin"] #navHomeButton::before {
-    border-width: 1px !important;
-}
-
-html[data-worth-it-custom-theme][data-worth-it-border-thickness="normal"] #navHomeButton::before {
-    border-width: 1px !important;
-}
-
-html[data-worth-it-custom-theme][data-worth-it-border-thickness="thick"] #navHomeButton::before {
-    border-width: 2px !important;
-}
-
-/* Custom Theme hover modes also control Home instead of forcing a permanent glow. */
-html[data-worth-it-custom-theme][data-worth-it-hover-effect="glow"] #navHomeButton:is(
-    :hover, :focus, :focus-visible, :active
-)::before {
-    border-color: var(--worth-it-hover-glow, var(--primary)) !important;
-    box-shadow:
-        0 0 0 1px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary)) 52%, transparent),
-        0 0 17px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary)) 44%, transparent) !important;
-}
-
-html[data-worth-it-custom-theme][data-worth-it-hover-effect="lift"] #navHomeButton:is(:hover, :active) {
-    transform: translateY(-2px) !important;
-}
-
-html[data-worth-it-custom-theme][data-worth-it-hover-effect="lift"] #navHomeButton:is(:hover, :active)::before,
-html[data-worth-it-custom-theme][data-worth-it-hover-effect="none"] #navHomeButton:is(:hover, :active)::before {
-    border-color: var(--border) !important;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, .08) !important;
-}
-
-html[data-worth-it-custom-theme][data-worth-it-hover-effect="none"] #navHomeButton:is(:hover, :active) {
-    transform: none !important;
-}
-
-/* Respect the selected Custom Theme button animation for the Home surface,
-   without reintroducing animation on the button's compact/expanded width. */
-html[data-worth-it-custom-theme][data-worth-it-button-animation="none"] #navHomeButton::before {
-    transition: none !important;
-}
-
-html[data-worth-it-custom-theme][data-worth-it-button-animation="subtle"] #navHomeButton::before {
-    transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease !important;
-}
-
-html[data-worth-it-custom-theme][data-worth-it-button-animation="smooth"] #navHomeButton::before {
-    transition: background-color .32s ease, border-color .32s ease, box-shadow .32s ease !important;
-}
-
-/* Focus Appearance remains independent of hover mode and gives keyboard users
-   the level of emphasis selected in the Custom Theme designer. */
-html[data-worth-it-custom-theme][data-worth-it-focus-appearance="subtle"] #navHomeButton:focus-visible::before {
-    box-shadow:
-        0 0 0 1px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary)) 42%, transparent),
-        0 0 11px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary)) 28%, transparent) !important;
-}
-
-html[data-worth-it-custom-theme][data-worth-it-focus-appearance="standard"] #navHomeButton:focus-visible::before {
-    box-shadow:
-        0 0 0 2px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary)) 72%, transparent),
-        0 0 19px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary)) 48%, transparent) !important;
-}
-
-html[data-worth-it-custom-theme][data-worth-it-focus-appearance="prominent"] #navHomeButton:focus-visible::before {
-    box-shadow:
-        0 0 0 3px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary)) 82%, transparent),
-        0 0 24px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary)) 58%, transparent) !important;
 }
 
 /* Prominent Custom Theme focus also applies to the rest of the site controls. */
@@ -2294,7 +1675,7 @@ html[data-worth-it-custom-theme][data-worth-it-focus-appearance="prominent"] bod
     input[type="button"],
     input[type="submit"],
     .settings-option
-):focus-visible:not(:disabled):not(#navHomeButton) {
+):focus-visible:not(:disabled) {
     outline: 2px solid var(--worth-it-hover-glow, var(--primary)) !important;
     outline-offset: 2px !important;
     box-shadow:
@@ -2303,275 +1684,82 @@ html[data-worth-it-custom-theme][data-worth-it-focus-appearance="prominent"] bod
 }
 
 
-/* Mobile Home rail toggle. Keep the small control transparent and palette-aware,
-   and avoid animated focus/active halos on touch interactions. */
-.nav-home-rail-toggle {
-    display: none !important;
-}
-
+/* Explore trigger touch and keyboard states. */
 @media (max-width: 700px) {
-    html:not([data-home-rail-transition="true"]) #navHomeButton {
-        transition: none !important;
-    }
-
-    html[data-home-rail-transition="true"] #navHomeButton {
-        transition: transform .22s ease !important;
-    }
-
-    #navHomeRailToggle {
-        position: fixed !important;
-        z-index: 50002 !important;
-        top: calc(var(--worth-it-home-rail-top) + var(--worth-it-home-row-height) + 2px) !important;
-        left: 14px !important;
-        display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        width: 44px !important;
-        min-width: 44px !important;
-        height: 34px !important;
-        min-height: 34px !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        box-sizing: border-box !important;
-        border: 1px solid color-mix(in srgb, var(--border) 72%, transparent) !important;
-        border-radius: var(--worth-it-theme-control-radius, 8px) !important;
-        background: color-mix(in srgb, var(--surface-soft, var(--card-solid, var(--bg))) 22%, transparent) !important;
-        background-color: color-mix(in srgb, var(--surface-soft, var(--card-solid, var(--bg))) 22%, transparent) !important;
-        color: var(--text) !important;
-        box-shadow: none !important;
-        -webkit-backdrop-filter: blur(1px) saturate(1.04);
-        backdrop-filter: blur(1px) saturate(1.04);
-        font: inherit !important;
-        font-size: 20px !important;
-        font-weight: 800 !important;
-        line-height: 1 !important;
-        cursor: pointer !important;
-        opacity: 1 !important;
-        visibility: visible !important;
-        transform: none !important;
-        transition: background-color .16s ease, border-color .16s ease, color .16s ease, transform .16s ease !important;
-        animation: none !important;
-        -webkit-tap-highlight-color: transparent;
-    }
-
-    #navHomeRailToggle > span {
-        display: block !important;
-        margin: -2px 0 0 !important;
-        pointer-events: none !important;
-    }
-
-    /* Keep the header buttons visually stable on touch: active/focus rings
-       are not animated through multiple browser interaction states. */
     body .nav .nav-inner > .menu-btn,
     body .nav .nav-inner > .menu-btn:hover,
     body .nav .nav-inner > .menu-btn:focus,
     body .nav .nav-inner > .menu-btn:focus-visible,
-    body .nav .nav-inner > .menu-btn:active,
-    #navHomeRailToggle,
-    #navHomeRailToggle:hover,
-    #navHomeRailToggle:focus,
-    #navHomeRailToggle:focus-visible,
-    #navHomeRailToggle:active {
+    body .nav .nav-inner > .menu-btn:active {
         animation: none !important;
         transition-property: background-color, border-color, color, transform !important;
     }
-
     body .nav .nav-inner > .menu-btn:active,
-    #navHomeRailToggle:active,
-    body .nav .nav-inner > .menu-btn:focus:not(:focus-visible),
-    #navHomeRailToggle:focus:not(:focus-visible) {
+    body .nav .nav-inner > .menu-btn:focus:not(:focus-visible) {
         box-shadow: none !important;
         outline: none !important;
     }
-
-    body .nav .nav-inner > .menu-btn:focus-visible,
-    #navHomeRailToggle:focus-visible {
+    body .nav .nav-inner > .menu-btn:focus-visible {
         outline: 2px solid var(--worth-it-hover-glow, var(--primary)) !important;
         outline-offset: 2px !important;
         box-shadow: none !important;
     }
-
-    /* On pointer devices, hover is a single steady state; no box-shadow
-       interpolation is used, which prevents the repeated glow/pulse. */
-    @media (hover: hover) and (pointer: fine) {
-        body .nav .nav-inner > .menu-btn:hover:not(:active):not(:focus-visible),
-        #navHomeRailToggle:hover:not(:active):not(:focus-visible) {
-            border-color: var(--worth-it-hover-glow, var(--primary)) !important;
-            box-shadow: 0 0 0 1px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary)) 26%, transparent) !important;
-        }
-    }
-
-    @media (hover: none), (pointer: coarse) {
-        body .nav .nav-inner > .menu-btn:hover,
-        #navHomeRailToggle:hover {
-            box-shadow: none !important;
-        }
-    }
-
-    html[data-home-rail-collapsed="true"]:not(:has(#navLinks.open)) #navHomeButton {
-        transform: translate3d(-100%, 0, 0) !important;
-    }
-
-    /* The menu-open Home row remains visible exactly as before. The horizontal
-       toggle is hidden while the drawer is open and reappears below Home after
-       close; hamburger changes never animate the Home rail itself. */
-    body:has(#navLinks.open) #navHomeButton {
-        transform: translate3d(0, 0, 0) !important;
-    }
-
-    body:has(#navLinks.open) #navHomeRailToggle,
-    body.worth-it-chat-open #navHomeRailToggle {
-        display: none !important;
-    }
 }
-
-/* Custom Themes: follow the live palette, selected button style, radius,
-   border thickness, hover mode, focus appearance and animation preset. */
-html[data-worth-it-custom-theme] #navHomeRailToggle {
-    font-family: var(--worth-it-theme-body-font-family, var(--worth-it-theme-font-family, inherit)) !important;
-    color: var(--worth-it-theme-card-text, var(--text)) !important;
-    border-radius: var(--worth-it-theme-control-radius, 8px) !important;
-    border-color: color-mix(in srgb, var(--border) 72%, transparent) !important;
-    background: color-mix(in srgb, var(--surface-soft, var(--card-solid, var(--bg))) 22%, transparent) !important;
-    background-color: color-mix(in srgb, var(--surface-soft, var(--card-solid, var(--bg))) 22%, transparent) !important;
-}
-html[data-worth-it-custom-theme][data-worth-it-button-style="solid"] #navHomeRailToggle {
-    color: var(--worth-it-primary-foreground, var(--text)) !important;
-    border-color: color-mix(in srgb, var(--worth-it-button-primary-background, var(--primary)) 58%, transparent) !important;
-    background: color-mix(in srgb, var(--worth-it-button-primary-background, var(--primary)) 17%, transparent) !important;
-    background-color: color-mix(in srgb, var(--worth-it-button-primary-background, var(--primary)) 17%, transparent) !important;
-}
-html[data-worth-it-custom-theme][data-worth-it-button-style="outline"] #navHomeRailToggle {
-    color: var(--worth-it-primary-readable, var(--text)) !important;
-    border-color: var(--primary) !important;
-    background: transparent !important;
-    background-color: transparent !important;
-}
-html[data-worth-it-custom-theme][data-worth-it-button-style="gradient"] #navHomeRailToggle {
-    color: var(--worth-it-gradient-foreground, var(--text)) !important;
-    border-color: color-mix(in srgb, var(--primary) 62%, transparent) !important;
-    background: color-mix(in srgb, var(--primary) 16%, transparent) !important;
-    background-color: color-mix(in srgb, var(--primary) 16%, transparent) !important;
-}
-html[data-worth-it-custom-theme][data-worth-it-border-thickness="thin"] #navHomeRailToggle,
-html[data-worth-it-custom-theme][data-worth-it-border-thickness="normal"] #navHomeRailToggle {
-    border-width: 1px !important;
-}
-html[data-worth-it-custom-theme][data-worth-it-border-thickness="thick"] #navHomeRailToggle {
-    border-width: 2px !important;
-}
-
-/* Hover modes only apply to a real pointer hover; keyboard focus uses its
-   separate Focus Appearance setting and touch presses do not pulse. */
-@media (hover: hover) and (pointer: fine) {
-    html[data-worth-it-custom-theme][data-worth-it-hover-effect="glow"] #navHomeRailToggle:hover:not(:active):not(:focus-visible) {
+@media (max-width: 700px) and (hover: hover) and (pointer: fine) {
+    body .nav .nav-inner > .menu-btn:hover:not(:active):not(:focus-visible) {
         border-color: var(--worth-it-hover-glow, var(--primary)) !important;
-        box-shadow:
-            0 0 0 1px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary)) 52%, transparent),
-            0 0 14px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary)) 30%, transparent) !important;
+        box-shadow: 0 0 0 1px color-mix(in srgb, var(--worth-it-hover-glow, var(--primary)) 26%, transparent) !important;
     }
-    html[data-worth-it-custom-theme][data-worth-it-hover-effect="lift"] #navHomeRailToggle:hover:not(:active):not(:focus-visible) {
-        transform: translateY(-1px) !important;
-    }
-    html[data-worth-it-custom-theme][data-worth-it-hover-effect="none"] #navHomeRailToggle:hover:not(:active):not(:focus-visible) {
-        transform: none !important;
+}
+@media (max-width: 700px) and (hover: none), (max-width: 700px) and (pointer: coarse) {
+    body .nav .nav-inner > .menu-btn:hover {
         box-shadow: none !important;
     }
 }
 
-html[data-worth-it-custom-theme][data-worth-it-focus-appearance="subtle"] body .nav .nav-inner > .menu-btn:focus-visible,
-html[data-worth-it-custom-theme][data-worth-it-focus-appearance="subtle"] #navHomeRailToggle:focus-visible {
-    outline-width: 1px !important;
-    outline-offset: 2px !important;
-    box-shadow: none !important;
-}
-html[data-worth-it-custom-theme][data-worth-it-focus-appearance="standard"] body .nav .nav-inner > .menu-btn:focus-visible,
-html[data-worth-it-custom-theme][data-worth-it-focus-appearance="standard"] #navHomeRailToggle:focus-visible {
-    outline-width: 2px !important;
-    outline-offset: 2px !important;
-    box-shadow: none !important;
-}
-html[data-worth-it-custom-theme][data-worth-it-focus-appearance="prominent"] body .nav .nav-inner > .menu-btn:focus-visible,
-html[data-worth-it-custom-theme][data-worth-it-focus-appearance="prominent"] #navHomeRailToggle:focus-visible {
-    outline-width: 3px !important;
-    outline-offset: 2px !important;
-    box-shadow: none !important;
-}
+/* Custom Theme focus appearance for the Explore trigger. */
+html[data-worth-it-custom-theme][data-worth-it-focus-appearance="subtle"] body .nav .nav-inner > .menu-btn:focus-visible { outline-width: 1px !important; outline-offset: 2px !important; box-shadow: none !important; }
+html[data-worth-it-custom-theme][data-worth-it-focus-appearance="standard"] body .nav .nav-inner > .menu-btn:focus-visible { outline-width: 2px !important; outline-offset: 2px !important; box-shadow: none !important; }
+html[data-worth-it-custom-theme][data-worth-it-focus-appearance="prominent"] body .nav .nav-inner > .menu-btn:focus-visible { outline-width: 3px !important; outline-offset: 2px !important; box-shadow: none !important; }
 
-/* Custom Theme button animation presets affect colour/position only, never the
-   focus/hover halo; this keeps the frame stable while still respecting timing. */
-html[data-worth-it-custom-theme][data-worth-it-button-animation="none"] body .nav .nav-inner > .menu-btn,
-html[data-worth-it-custom-theme][data-worth-it-button-animation="none"] #navHomeRailToggle {
-    transition: none !important;
-}
-html[data-worth-it-custom-theme][data-worth-it-button-animation="subtle"] body .nav .nav-inner > .menu-btn,
-html[data-worth-it-custom-theme][data-worth-it-button-animation="subtle"] #navHomeRailToggle {
-    transition: background-color .18s ease, border-color .18s ease, color .18s ease, transform .18s ease !important;
-}
-html[data-worth-it-custom-theme][data-worth-it-button-animation="smooth"] body .nav .nav-inner > .menu-btn,
-html[data-worth-it-custom-theme][data-worth-it-button-animation="smooth"] #navHomeRailToggle {
-    transition: background-color .32s ease, border-color .32s ease, color .32s ease, transform .32s ease !important;
-}
+/* Custom Theme focus appearance for the Explore trigger. */
+html[data-worth-it-custom-theme][data-worth-it-focus-appearance="subtle"] body .nav .nav-inner > .menu-btn:focus-visible { outline-width: 1px !important; outline-offset: 2px !important; box-shadow: none !important; }
+html[data-worth-it-custom-theme][data-worth-it-focus-appearance="standard"] body .nav .nav-inner > .menu-btn:focus-visible { outline-width: 2px !important; outline-offset: 2px !important; box-shadow: none !important; }
+html[data-worth-it-custom-theme][data-worth-it-focus-appearance="prominent"] body .nav .nav-inner > .menu-btn:focus-visible { outline-width: 3px !important; outline-offset: 2px !important; box-shadow: none !important; }
 
+/* Custom Theme animation presets for the Explore trigger. */
+html[data-worth-it-custom-theme][data-worth-it-button-animation="none"] body .nav .nav-inner > .menu-btn { transition: none !important; }
+html[data-worth-it-custom-theme][data-worth-it-button-animation="subtle"] body .nav .nav-inner > .menu-btn { transition: background-color .18s ease, border-color .18s ease, color .18s ease, transform .18s ease !important; }
+html[data-worth-it-custom-theme][data-worth-it-button-animation="smooth"] body .nav .nav-inner > .menu-btn { transition: background-color .32s ease, border-color .32s ease, color .32s ease, transform .32s ease !important; }
 @media (prefers-reduced-motion: reduce) {
-    #navHomeButton,
-    #navHomeRailToggle,
-    body .nav .nav-inner > .menu-btn {
-        transition: none !important;
-        animation: none !important;
-    }
+    body .nav .nav-inner > .menu-btn { transition: none !important; animation: none !important; }
 }
 
-
-/* Final high-specificity guard against the shared button glow system. The
-   generic site-wide glow selector deliberately carries :not(#navHomeButton)
-   for weight, so these nav overrides match that specificity on touch devices. */
+/* Final mobile interaction guard for the Explore trigger. */
 @media (max-width: 700px) {
-    html:not([data-worth-it-custom-theme]) body .nav .nav-inner > .menu-btn:is(:active, :focus-visible):not(#navHomeButton),
-    html:not([data-worth-it-custom-theme]) #navHomeRailToggle:is(:active, :focus-visible):not(#navHomeButton),
-    html[data-worth-it-custom-theme] body .nav .nav-inner > .menu-btn:is(:active, :focus-visible):not(#navHomeButton),
-    html[data-worth-it-custom-theme] #navHomeRailToggle:is(:active, :focus-visible):not(#navHomeButton) {
+    html:not([data-worth-it-custom-theme]) body .nav .nav-inner > .menu-btn:is(:active, :focus-visible),
+    html[data-worth-it-custom-theme] body .nav .nav-inner > .menu-btn:is(:active, :focus-visible) {
         box-shadow: none !important;
         animation: none !important;
     }
-
-    html:not([data-worth-it-custom-theme]) body .nav .nav-inner > .menu-btn:focus-visible:not(#navHomeButton),
-    html:not([data-worth-it-custom-theme]) #navHomeRailToggle:focus-visible:not(#navHomeButton),
-    html[data-worth-it-custom-theme] body .nav .nav-inner > .menu-btn:focus-visible:not(#navHomeButton),
-    html[data-worth-it-custom-theme] #navHomeRailToggle:focus-visible:not(#navHomeButton) {
+    html:not([data-worth-it-custom-theme]) body .nav .nav-inner > .menu-btn:focus-visible,
+    html[data-worth-it-custom-theme] body .nav .nav-inner > .menu-btn:focus-visible {
         outline: 2px solid var(--worth-it-hover-glow, var(--primary)) !important;
         outline-offset: 2px !important;
         box-shadow: none !important;
     }
-
     @media (hover: none), (pointer: coarse) {
-        html:not([data-worth-it-custom-theme]) body .nav .nav-inner > .menu-btn:hover:not(#navHomeButton),
-        html:not([data-worth-it-custom-theme]) #navHomeRailToggle:hover:not(#navHomeButton),
-        html[data-worth-it-custom-theme] body .nav .nav-inner > .menu-btn:hover:not(#navHomeButton),
-        html[data-worth-it-custom-theme] #navHomeRailToggle:hover:not(#navHomeButton) {
+        html:not([data-worth-it-custom-theme]) body .nav .nav-inner > .menu-btn:hover,
+        html[data-worth-it-custom-theme] body .nav .nav-inner > .menu-btn:hover {
             box-shadow: none !important;
         }
     }
 }
 
-
-/* Preserve the user's selected Custom Theme Focus Appearance after the
-   high-specificity shared-glow guard above. */
-@media (max-width: 700px) {
-    html[data-worth-it-custom-theme][data-worth-it-focus-appearance="subtle"] body .nav .nav-inner > .menu-btn:focus-visible:not(#navHomeButton),
-    html[data-worth-it-custom-theme][data-worth-it-focus-appearance="subtle"] #navHomeRailToggle:focus-visible:not(#navHomeButton) {
-        outline-width: 1px !important;
-    }
-    html[data-worth-it-custom-theme][data-worth-it-focus-appearance="standard"] body .nav .nav-inner > .menu-btn:focus-visible:not(#navHomeButton),
-    html[data-worth-it-custom-theme][data-worth-it-focus-appearance="standard"] #navHomeRailToggle:focus-visible:not(#navHomeButton) {
-        outline-width: 2px !important;
-    }
-    html[data-worth-it-custom-theme][data-worth-it-focus-appearance="prominent"] body .nav .nav-inner > .menu-btn:focus-visible:not(#navHomeButton),
-    html[data-worth-it-custom-theme][data-worth-it-focus-appearance="prominent"] #navHomeRailToggle:focus-visible:not(#navHomeButton) {
-        outline-width: 3px !important;
-    }
-}
-
+/* Custom Theme focus appearance for the Explore trigger. */
+html[data-worth-it-custom-theme][data-worth-it-focus-appearance="subtle"] body .nav .nav-inner > .menu-btn:focus-visible { outline-width: 1px !important; outline-offset: 2px !important; box-shadow: none !important; }
+html[data-worth-it-custom-theme][data-worth-it-focus-appearance="standard"] body .nav .nav-inner > .menu-btn:focus-visible { outline-width: 2px !important; outline-offset: 2px !important; box-shadow: none !important; }
+html[data-worth-it-custom-theme][data-worth-it-focus-appearance="prominent"] body .nav .nav-inner > .menu-btn:focus-visible { outline-width: 3px !important; outline-offset: 2px !important; box-shadow: none !important; }
 
 /* Final ID-specific anchor guard: the shared glow rules above must never
    displace the centred Chat "Travel back to present" shortcut. */
@@ -2841,4 +2029,848 @@ html[data-worth-it-custom-theme] #calcainfoBrandLogo svg.logo-i .logo-i-outline 
   background:transparent !important;
   box-shadow:none !important;
   overflow:visible !important;
+}
+
+
+/* ==========================================================
+   CALCAINFO NAVIGATION — SINGLE RESPONSIVE LAYOUT SYSTEM
+   Header, desktop sidebar, Explore tools and phone dock each have
+   one owner. The drawer is a child of the sidebar, not a header overlay.
+   ========================================================== */
+:root {
+    --calcainfo-header-height: 76px;
+    --calcainfo-sidebar-expanded: min(320px, calc(100vw - 16px));
+    --calcainfo-dock-height: 72px;
+    --calcainfo-dock-gap: 12px;
+    --calcainfo-z-header: 1200;
+    --calcainfo-z-sidebar: 1100;
+    --calcainfo-z-drawer: 1250;
+    --calcainfo-z-dock: 1150;
+}
+
+.nav {
+    position: fixed !important;
+    top: 0 !important;
+    inset-inline: 0;
+    z-index: var(--calcainfo-z-header) !important;
+    display: block !important;
+    width: 100% !important;
+    height: var(--calcainfo-header-height) !important;
+    min-height: var(--calcainfo-header-height) !important;
+    margin: 0 !important;
+    background: var(--card-solid, var(--bg)) !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--border) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    isolation: isolate;
+}
+.nav::before,
+.nav::after,
+.nav-inner::before,
+.nav-inner::after,
+.nav-right-stack::before,
+.nav-right-stack::after,
+.nav-top-row::before,
+.nav-top-row::after,
+.nav-secondary-row::before,
+.nav-secondary-row::after {
+    content: none !important;
+    display: none !important;
+}
+.nav > .container.nav-inner {
+    position: relative !important;
+    display: grid !important;
+    grid-template-columns: max-content max-content minmax(0, 1fr) max-content !important;
+    grid-template-rows: 40px 28px !important;
+    align-items: center !important;
+    align-content: center !important;
+    justify-content: stretch !important;
+    column-gap: 9px !important;
+    row-gap: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    height: var(--calcainfo-header-height) !important;
+    min-height: var(--calcainfo-header-height) !important;
+    box-sizing: border-box !important;
+    margin: 0 !important;
+    padding: 4px 14px !important;
+    overflow: visible !important;
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
+.nav-inner > .menu-btn {
+    position: static !important;
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 7px !important;
+    width: auto !important;
+    min-width: 66px !important;
+    max-width: 74px !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    max-height: 38px !important;
+    margin: 0 !important;
+    padding: 6px 8px !important;
+    border-radius: 10px !important;
+    white-space: nowrap !important;
+    transform: none !important;
+    z-index: 1 !important;
+}
+.nav-inner > .menu-btn svg {
+    display: block !important;
+    width: 19px !important;
+    height: 19px !important;
+    min-width: 19px !important;
+    min-height: 19px !important;
+    flex: 0 0 19px !important;
+}
+.nav-inner > .menu-btn span {
+    display: inline !important;
+    max-width: none !important;
+    font-size: 11px !important;
+    line-height: 1 !important;
+    white-space: nowrap !important;
+}
+.nav-inner > .logo {
+    position: static !important;
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    justify-self: start !important;
+    align-self: center !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 7px !important;
+    width: max-content !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    height: 40px !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    white-space: nowrap !important;
+    font-size: clamp(14px, 1.35vw, 19px) !important;
+    line-height: 1 !important;
+    transform: none !important;
+    z-index: 1 !important;
+}
+.nav-inner > .logo .logo-mark {
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    min-height: 34px !important;
+    flex: 0 0 34px !important;
+}
+.nav-inner > .logo .logo-wordmark {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    font-size: inherit !important;
+}
+.nav-inner > .calc-economy-nav {
+    position: static !important;
+    grid-column: 1 / 4 !important;
+    grid-row: 2 !important;
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 6px !important;
+    width: max-content !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    height: 28px !important;
+    min-height: 0 !important;
+    max-height: 28px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    scrollbar-width: none !important;
+    transform: none !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    z-index: 1 !important;
+}
+.nav-inner > .calc-economy-nav::-webkit-scrollbar { display: none !important; }
+.nav-inner > .calc-economy-nav[hidden],
+.nav-inner > .calc-economy-nav > button[hidden],
+.nav-inner > .nav-right-stack [hidden],
+.nav-actions > .header-leaderboard-btn[hidden] {
+    display: none !important;
+}
+.nav-inner > .calc-economy-nav > button:not([hidden]) {
+    display: inline-flex !important;
+    flex: 0 0 auto !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    white-space: nowrap !important;
+}
+.nav-inner > .calc-economy-nav > .calc-wallet-nav,
+.nav-inner > .calc-economy-nav > .calc-wip-nav {
+    min-height: 27px !important;
+    height: 27px !important;
+    padding: 3px 9px !important;
+    gap: 5px !important;
+}
+.nav-inner > .calc-economy-nav > .calc-wallet-nav .calc-wallet-coin,
+.nav-inner > .calc-economy-nav > .calc-wip-nav .calc-wip-icon {
+    width: 19px !important;
+    height: 19px !important;
+    min-width: 19px !important;
+    min-height: 19px !important;
+    flex-basis: 19px !important;
+}
+.nav-inner > .calc-economy-nav > .calc-wallet-nav .calc-wallet-value,
+.nav-inner > .calc-economy-nav > .calc-wip-nav .calc-wip-value {
+    font-size: 11px !important;
+}
+.nav-inner > .calc-economy-nav > .calc-wallet-nav .calc-wallet-unit,
+.nav-inner > .calc-economy-nav > .calc-wip-nav .calc-wip-unit {
+    font-size: 9px !important;
+}
+.nav-inner > .nav-right-stack {
+    position: static !important;
+    grid-column: 4 !important;
+    grid-row: 1 / 3 !important;
+    justify-self: end !important;
+    align-self: center !important;
+    display: flex !important;
+    flex: 0 0 auto !important;
+    flex-direction: column !important;
+    align-items: flex-end !important;
+    justify-content: center !important;
+    gap: 2px !important;
+    width: max-content !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
+.nav-inner > .nav-right-stack > .nav-top-row,
+.nav-inner > .nav-right-stack > .nav-secondary-row {
+    position: static !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    flex-wrap: nowrap !important;
+    gap: 6px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    height: auto !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    transform: none !important;
+    overflow: visible !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+}
+.nav-inner > .nav-right-stack > .nav-top-row { min-height: 36px !important; }
+.nav-inner > .nav-right-stack > .nav-secondary-row { min-height: 26px !important; }
+.nav-top-row > .nav-actions {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    flex-wrap: nowrap !important;
+    gap: 6px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+.nav-actions > .header-leaderboard-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex: 0 0 auto !important;
+    gap: 5px !important;
+    min-width: 0 !important;
+    min-height: 32px !important;
+    max-width: none !important;
+    padding: 5px 8px !important;
+    border: 1px solid color-mix(in srgb,var(--primary) 35%,var(--border)) !important;
+    border-radius: 10px !important;
+    background: color-mix(in srgb,var(--primary) 9%,var(--card-solid)) !important;
+    color: var(--text) !important;
+    font: inherit !important;
+    font-size: 10px !important;
+    font-weight: 800 !important;
+    white-space: nowrap !important;
+    cursor: pointer !important;
+}
+.nav-actions > .header-leaderboard-btn svg {
+    width: 18px !important;
+    height: 18px !important;
+    flex: 0 0 18px !important;
+}
+.nav-secondary-row > button {
+    flex: 0 0 auto !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    white-space: nowrap !important;
+}
+.nav-secondary-row .signout-nav-btn,
+.nav-secondary-row .admin-panel-nav-btn {
+    min-height: 26px !important;
+    height: 26px !important;
+    padding: 3px 7px !important;
+    font-size: 10px !important;
+    transform: none !important;
+}
+
+/* Explore owns the desktop sidebar. Primary destinations live in the dock. */
+.app-sidebar {
+    position: fixed !important;
+    top: var(--calcainfo-header-height) !important;
+    right: auto !important;
+    bottom: calc(var(--calcainfo-dock-height) + var(--calcainfo-dock-gap)) !important;
+    left: 0 !important;
+    z-index: var(--calcainfo-z-sidebar) !important;
+    display: none !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    min-width: 0 !important;
+    height: auto !important;
+    overflow: hidden !important;
+    background: var(--card-solid,var(--card)) !important;
+    border-right: 1px solid var(--border) !important;
+    box-shadow: none !important;
+}
+body:has(#navLinks.open) .app-sidebar {
+    display: flex !important;
+    width: var(--calcainfo-sidebar-expanded) !important;
+}
+
+#navLinks.nav-links {
+    position: static !important;
+    inset: auto !important;
+    display: none !important;
+    flex: 1 1 auto !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 0 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    height: auto !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 8px 10px !important;
+    overflow: hidden !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: none !important;
+    transform: none !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    transition: none !important;
+}
+#navLinks.nav-links.open {
+    display: flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+}
+#navLinks > .nav-scroll-content {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 6px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain !important;
+    -webkit-overflow-scrolling: touch !important;
+    scrollbar-width: thin;
+}
+#navLinks .nav-overflow-items {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 6px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+}
+#navLinks [data-explore-section][hidden],
+#navLinks [data-explore-tool][hidden] {
+    display: none !important;
+}
+#navLinks .nav-overflow-tools-heading {
+    margin-top: 8px !important;
+}
+#navLinks .nav-overflow-tools-divider {
+    width: 100% !important;
+    margin: 0 !important;
+}
+
+/* The opaque header has exactly one surface; wrappers and pseudo-layers stay transparent. */
+.nav-inner,
+.nav-right-stack,
+.nav-top-row,
+.nav-secondary-row {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+}
+.nav-inner > .nav-right-stack::before,
+.nav-inner > .nav-right-stack::after,
+.nav-inner > .nav-right-stack > .nav-top-row::before,
+.nav-inner > .nav-right-stack > .nav-top-row::after,
+.nav-inner > .nav-right-stack > .nav-secondary-row::before,
+.nav-inner > .nav-right-stack > .nav-secondary-row::after {
+    content: none !important;
+    display: none !important;
+}
+.nav-inner > .menu-btn:hover,
+.nav-inner > .menu-btn:focus-visible,
+.nav-inner > .menu-btn:active {
+    transform: none !important;
+}
+
+.nav-inner > .menu-btn svg,
+.nav-actions > .header-leaderboard-btn svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.primary-navigation-dock {
+    position: fixed;
+    z-index: var(--calcainfo-z-dock);
+    inset: auto 0 calc(var(--calcainfo-dock-gap) + env(safe-area-inset-bottom)) 0;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 4px;
+    width: min(530px, calc(100% - 24px));
+    min-height: var(--calcainfo-dock-height);
+    margin-inline: auto;
+    padding: 6px;
+    box-sizing: border-box;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    background: var(--card-solid, var(--card));
+    box-shadow: 0 6px 24px rgba(0, 0, 0, .18);
+}
+
+.primary-navigation-item {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 4px;
+    min-width: 0;
+    min-height: 52px;
+    padding: 4px 2px;
+    border: 1px solid transparent;
+    border-radius: 11px;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+    transition: background-color .16s ease, border-color .16s ease;
+}
+
+.primary-navigation-item[hidden],
+.primary-navigation-item .worth-it-chat-nav-badge[hidden] {
+    display: none !important;
+}
+
+.primary-navigation-item > svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.primary-settings-nav-item > .worth-it-icon-settings {
+    transform: scale(1.18);
+    transform-box: fill-box;
+    transform-origin: center;
+}
+
+.primary-navigation-item > span:not(.primary-profile-avatar-host, .worth-it-chat-nav-badge) {
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.primary-navigation-item:hover,
+.primary-navigation-item[aria-current="page"] {
+    border-color: color-mix(in srgb, var(--primary) 38%, var(--border));
+    background: color-mix(in srgb, var(--primary) 14%, var(--card-solid, var(--card)));
+}
+
+.primary-navigation-item[aria-current="page"] > svg {
+    stroke-width: 2.3;
+}
+
+.primary-navigation-item:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 1px;
+}
+
+.primary-navigation-item .worth-it-chat-nav-badge {
+    position: absolute;
+    inset: 3px 3px auto auto;
+}
+
+#worthItCalcWalletValue {
+    display: inline-block;
+    min-inline-size: 3ch;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.calc-wallet-nav.is-wallet-loading #worthItCalcWalletValue::before {
+    content: "";
+    display: block;
+    height: .6em;
+    border-radius: 1em;
+    background: currentColor;
+    opacity: .24;
+}
+
+body {
+    padding-top: var(--calcainfo-header-height);
+    padding-bottom: calc(var(--calcainfo-dock-height) + var(--calcainfo-dock-gap) + env(safe-area-inset-bottom) + 12px);
+}
+
+html {
+    scroll-padding-top: var(--calcainfo-header-height);
+    scroll-padding-bottom: calc(var(--calcainfo-dock-height) + var(--calcainfo-dock-gap) + env(safe-area-inset-bottom) + 12px);
+}
+
+body:has(.auth-modal-overlay.open, #ugcMakerModal:not([hidden]), #legalOverlay.open, #worthItChatOverlay:not([hidden])) .primary-navigation-chrome {
+    visibility: hidden;
+    pointer-events: none;
+}
+
+@media (min-width: 761px) {
+    .primary-navigation-chrome {
+        position: fixed;
+        z-index: var(--calcainfo-z-dock);
+        inset: auto 0 0;
+        display: flex;
+        justify-content: center;
+        padding: 5px 12px calc(var(--calcainfo-dock-gap) + env(safe-area-inset-bottom));
+        border-top: 1px solid var(--border);
+        background: var(--bg);
+    }
+    .primary-navigation-dock {
+        position: relative;
+        inset: auto;
+        width: min(530px, 100%);
+    }
+    body:has(#navLinks.open) .primary-navigation-chrome {
+        left: var(--calcainfo-sidebar-expanded);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .primary-navigation-dock,
+    .primary-navigation-item {
+        transition: none !important;
+    }
+}
+
+/* On phones the shared dock spans the bottom edge and can recede during reading. */
+@media (max-width: 760px) {
+    :root {
+        --calcainfo-header-height: 68px;
+        --calcainfo-dock-gap: 0px;
+    }
+
+    .nav {
+        height: var(--calcainfo-header-height) !important;
+        min-height: var(--calcainfo-header-height) !important;
+    }
+    .primary-navigation-dock {
+        width: 100%;
+        bottom: 0;
+        gap: 2px;
+        padding: 5px 6px calc(6px + env(safe-area-inset-bottom));
+        border-inline: 0;
+        border-bottom: 0;
+        border-radius: 0;
+        transition: transform .2s ease;
+    }
+    .primary-navigation-dock.is-hidden:not(:focus-within) {
+        transform: translate3d(0,110%,0);
+        pointer-events: none;
+    }
+    .primary-navigation-item > span:not(.primary-profile-avatar-host, .worth-it-chat-nav-badge) {
+        font-size: clamp(8px, 2.4vw, 10px);
+    }
+    .nav > .container.nav-inner {
+        grid-template-columns: max-content max-content minmax(0,1fr) max-content !important;
+        grid-template-rows: 36px 26px !important;
+        column-gap: 7px !important;
+        height: var(--calcainfo-header-height) !important;
+        min-height: var(--calcainfo-header-height) !important;
+        padding: 3px 9px !important;
+    }
+    .nav-inner > .menu-btn {
+        min-width: 62px !important;
+        max-width: 70px !important;
+        height: 34px !important;
+        min-height: 34px !important;
+        max-height: 34px !important;
+        gap: 5px !important;
+        padding: 5px 6px !important;
+    }
+    .nav-inner > .menu-btn svg {
+        width: 18px !important;
+        height: 18px !important;
+        min-width: 18px !important;
+        min-height: 18px !important;
+        flex-basis: 18px !important;
+    }
+    .nav-inner > .menu-btn span { font-size: 10px !important; }
+    .nav-inner > .logo {
+        gap: 5px !important;
+        height: 34px !important;
+        font-size: clamp(13px, 3.7vw, 16px) !important;
+    }
+    .nav-inner > .logo .logo-mark {
+        width: 29px !important;
+        height: 29px !important;
+        min-width: 29px !important;
+        min-height: 29px !important;
+        flex-basis: 29px !important;
+    }
+    .nav-inner > .logo .logo-wordmark {
+        font-size: clamp(12px, 3.4vw, 15px) !important;
+    }
+    .nav-inner > .calc-economy-nav {
+        grid-column: 1 / 4 !important;
+        grid-row: 2 !important;
+        max-width: 100% !important;
+        height: 26px !important;
+        max-height: 26px !important;
+    }
+    .nav-inner > .nav-right-stack {
+        grid-column: 4 !important;
+        grid-row: 1 / 3 !important;
+        gap: 1px !important;
+    }
+    .nav-inner > .nav-right-stack > .nav-top-row { min-height: 34px !important; }
+    .nav-inner > .nav-right-stack > .nav-secondary-row { min-height: 24px !important; }
+    .nav-top-row > .nav-actions { gap: 4px !important; }
+    .nav-actions > .worth-it-user-search-btn,
+    .nav-actions > .ai-chat-nav-btn {
+        display: none !important;
+    }
+    .nav-actions > .header-leaderboard-btn {
+        min-height: 30px !important;
+        height: 30px !important;
+        padding: 4px 6px !important;
+        font-size: 9px !important;
+    }
+    .nav-actions > .header-leaderboard-btn svg {
+        width: 16px !important;
+        height: 16px !important;
+        flex-basis: 16px !important;
+    }
+    .nav-top-row .nav-actions > .auth-wrap,
+    .nav-top-row .nav-actions > .auth-wrap > .auth-btn {
+        width: auto !important;
+        min-width: 0 !important;
+        max-width: none !important;
+        height: 30px !important;
+        min-height: 30px !important;
+        max-height: 30px !important;
+        padding: 4px 7px !important;
+        font-size: 10px !important;
+        white-space: nowrap !important;
+    }
+    .nav-secondary-row > .signout-nav-btn,
+    .nav-secondary-row > .admin-panel-nav-btn {
+        height: 24px !important;
+        min-height: 24px !important;
+        padding: 3px 6px !important;
+        font-size: 9px !important;
+    }
+    .app-sidebar,
+    body:has(#navLinks.open) .app-sidebar {
+        position: static !important;
+        display: contents !important;
+        width: auto !important;
+        height: auto !important;
+        min-height: 0 !important;
+    }
+    #navLinks.nav-links {
+        display: none !important;
+        position: fixed !important;
+        top: calc(var(--calcainfo-header-height) + 7px) !important;
+        right: 8px !important;
+        bottom: calc(var(--calcainfo-dock-height) + env(safe-area-inset-bottom) + 8px) !important;
+        left: 8px !important;
+        z-index: var(--calcainfo-z-drawer) !important;
+        width: auto !important;
+        max-width: none !important;
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        padding: 10px !important;
+        overflow: hidden !important;
+        border: 1px solid var(--border) !important;
+        border-radius: 15px !important;
+        background: var(--card-solid,var(--card)) !important;
+        box-shadow: 0 16px 38px rgba(0,0,0,.25) !important;
+    }
+    #navLinks.nav-links.open {
+        display: flex !important;
+    }
+    #navLinks > .nav-scroll-content {
+        width: 100% !important;
+        min-height: 0 !important;
+        overflow-x: hidden !important;
+        overflow-y: auto !important;
+    }
+    body > #app,
+    body > #seoRouteContent {
+        width: 100% !important;
+        max-width: 100% !important;
+        margin-left: 0 !important;
+        box-sizing: border-box !important;
+    }
+}
+@media (max-width: 420px) {
+    .nav-actions > .header-leaderboard-btn span {
+        display: none !important;
+    }
+    .nav-actions > .header-leaderboard-btn {
+        width: 30px !important;
+        min-width: 30px !important;
+        padding: 4px !important;
+    }
+}
+
+@media (max-width: 380px) {
+    .nav-inner > .menu-btn {
+        min-width: 40px !important;
+        max-width: 40px !important;
+        padding: 5px 4px !important;
+    }
+    .nav-inner > .menu-btn span,
+    .nav-actions > .header-leaderboard-btn span {
+        display: none !important;
+    }
+    .nav-inner > .logo {
+        gap: 4px !important;
+        font-size: 13px !important;
+    }
+    .nav-inner > .logo .logo-wordmark {
+        font-size: 12px !important;
+    }
+    .nav-actions > .header-leaderboard-btn {
+        width: 30px !important;
+        min-width: 30px !important;
+        padding: 4px !important;
+    }
+}
+
+/* Only the desktop sidebar is allowed to reserve horizontal space. */
+@media (min-width: 761px) {
+    body:has(#navLinks.open) > #app,
+    body:has(#navLinks.open) > #seoRouteContent {
+        width: calc(100% - var(--calcainfo-sidebar-expanded)) !important;
+        margin-left: var(--calcainfo-sidebar-expanded) !important;
+    }
+}
+
+/* Avatar presentation reuses the existing profile row, including animated GIF URLs. */
+.primary-profile-avatar-host {
+    position: relative !important;
+    display: grid !important;
+    place-items: center !important;
+    width: 28px !important;
+    height: 28px !important;
+    min-width: 28px !important;
+    min-height: 28px !important;
+    flex: 0 0 28px !important;
+    overflow: visible !important;
+    border-radius: 50% !important;
+    background: color-mix(in srgb,var(--primary) 10%,var(--card-solid)) !important;
+    color: var(--text) !important;
+}
+.primary-profile-avatar-host > svg,
+.primary-profile-avatar-host > .primary-profile-avatar-image {
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    border-radius: 50% !important;
+    object-fit: cover !important;
+}
+.primary-profile-avatar-host > svg {
+    fill: none !important;
+    stroke: currentColor !important;
+    stroke-width: 1.8 !important;
+    stroke-linecap: round !important;
+    stroke-linejoin: round !important;
+}
+.primary-profile-presence-dot {
+    position: absolute !important;
+    right: -1px !important;
+    bottom: -1px !important;
+    display: block !important;
+    width: 9px !important;
+    height: 9px !important;
+    min-width: 9px !important;
+    min-height: 9px !important;
+    border: 2px solid var(--card-solid,var(--card)) !important;
+    border-radius: 50% !important;
+    background: #94a3b8 !important;
+    pointer-events: none !important;
+}
+.primary-profile-presence-dot.is-online { background: #22c55e !important; }
+.primary-profile-presence-dot.is-offline { background: #94a3b8 !important; }
+.primary-profile-presence-dot.is-hidden { display: none !important; }
+/* Modal layers are intentionally above every navigation surface. */
+.auth-modal-overlay.open,
+.ai-chat-overlay.open,
+.feedback-overlay.open,
+.admin-panel-overlay.open {
+    z-index: 2147483647 !important;
 }

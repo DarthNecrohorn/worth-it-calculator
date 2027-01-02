@@ -9,20 +9,20 @@ const ugc = read("ugc-calculators.css");
 const profile = read("profile-ui.js");
 const html = read("index.html");
 
-test("the fixed Home rail no longer reserves horizontal space in the whole document", () => {
+test("desktop navigation reserves space in the content shell and the phone dock leaves it full width", () => {
     assert.doesNotMatch(style, /body\s*\{\s*padding-left:\s*var\(--worth-it-home-rail-compact\)/);
-    assert.match(style, /\.nav-home-button\s*\{[\s\S]*?position:\s*fixed\s*!important/);
-    assert.match(siteTheme, /#navHomeButton[\s\S]*?position:\s*fixed\s*!important/);
+    assert.doesNotMatch(html + siteTheme, /#navHomeButton|id="navHomeButton"/);
+    assert.match(siteTheme, /body:has\(#navLinks\.open\) > #app[\s\S]*?margin-left:\s*var\(--calcainfo-sidebar-expanded\)/);
+    assert.match(siteTheme, /body > #app,\s*body > #seoRouteContent\s*\{[^}]*width:\s*100%[^}]*margin-left:\s*0/);
 });
 
-test("mobile profile Back control keeps its previous left offset while profile content expands", () => {
-    assert.match(style, /@media\s*\(max-width:\s*600px\)[\s\S]*?\.worth-it-profile-toolbar\s*\{\s*margin-left:\s*var\(--worth-it-home-rail-compact,\s*72px\)\s*!important/);
+test("mobile profile content and its Back control no longer make room for a floating Home button", () => {
+    assert.doesNotMatch(style, /\.worth-it-profile-toolbar\s*\{[^}]*--worth-it-home-rail-compact/);
     assert.match(style, /\.worth-it-profile-container\s*\{[\s\S]*?margin-inline:\s*auto\s*!important/);
 });
 
-test("Notifications is layered above Home and Sign out is hidden while chat is open", () => {
-    assert.match(style, /body:has\(#worthItNotificationPanel:not\(\[hidden\]\)\) #navHomeButton\s*\{\s*z-index:\s*49999\s*!important/);
-        assert.match(style, /body:has\(#worthItChatOverlay:not\(\[hidden\]\)\) #signOutNavBtn,[\s\S]*?display:\s*none\s*!important/);
+test("the chat overlay keeps the header Sign out control hidden", () => {
+    assert.match(style, /body:has\(#worthItChatOverlay:not\(\[hidden\]\)\) #signOutNavBtn,[\s\S]*?display:\s*none\s*!important/);
 });
 
 test("desktop profile favourites reuse four-column content-sized UGC catalogue cards", () => {

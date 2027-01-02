@@ -11,7 +11,6 @@ const GUEST_CALCULATORS = new Set([
 ]);
 const COOKIE_MAX_AGE = 400 * 24 * 60 * 60;
 let schemaReady = false;
-let schemaPromise = null;
 
 function json(data,status,origin,cookie){
     const headers = new Headers({
@@ -63,33 +62,30 @@ function sessionCookie(token){
 
 async function ensureSchema(db){
     if(schemaReady) return;
-    if(!schemaPromise){
-        schemaPromise = (async()=>{
-            await db.prepare(
-                "CREATE TABLE IF NOT EXISTS worth_it_guest_calc_wallets ("+
-                "session_hash TEXT PRIMARY KEY, reward_date TEXT NOT NULL, "+
-                "balance_milli INTEGER NOT NULL DEFAULT 500 CHECK(balance_milli BETWEEN 0 AND 500), "+
-                "created_at TEXT NOT NULL, updated_at TEXT NOT NULL)"
-            ).run();
-            await db.prepare(
-                "CREATE TABLE IF NOT EXISTS worth_it_guest_calc_transactions ("+
-                "session_hash TEXT NOT NULL, request_id TEXT NOT NULL, "+
-                "status TEXT NOT NULL CHECK(status IN ('reserved','completed','refunded')), "+
-                "amount_milli INTEGER NOT NULL DEFAULT 100, claim_token TEXT NOT NULL, "+
-                "created_at TEXT NOT NULL, updated_at TEXT NOT NULL, "+
-                "PRIMARY KEY(session_hash,request_id))"
-            ).run();
-            await db.prepare(
-                "CREATE INDEX IF NOT EXISTS worth_it_guest_calc_transactions_created_idx "+
-                "ON worth_it_guest_calc_transactions(created_at)"
-            ).run();
-            schemaReady = true;
-        })().catch(error=>{
-            schemaPromise = null;
-            throw error;
-        });
-    }
-    await schemaPromise;
+    // Cache completed initialization per isolate. Pending D1 work belongs to
+    // the request that started it, so concurrent cold requests run their own
+    // idempotent transaction.
+    await db.batch([
+        db.prepare(
+            "CREATE TABLE IF NOT EXISTS worth_it_guest_calc_wallets ("+
+            "session_hash TEXT PRIMARY KEY, reward_date TEXT NOT NULL, "+
+            "balance_milli INTEGER NOT NULL DEFAULT 500 CHECK(balance_milli BETWEEN 0 AND 500), "+
+            "created_at TEXT NOT NULL, updated_at TEXT NOT NULL)"
+        ),
+        db.prepare(
+            "CREATE TABLE IF NOT EXISTS worth_it_guest_calc_transactions ("+
+            "session_hash TEXT NOT NULL, request_id TEXT NOT NULL, "+
+            "status TEXT NOT NULL CHECK(status IN ('reserved','completed','refunded')), "+
+            "amount_milli INTEGER NOT NULL DEFAULT 100, claim_token TEXT NOT NULL, "+
+            "created_at TEXT NOT NULL, updated_at TEXT NOT NULL, "+
+            "PRIMARY KEY(session_hash,request_id))"
+        ),
+        db.prepare(
+            "CREATE INDEX IF NOT EXISTS worth_it_guest_calc_transactions_created_idx "+
+            "ON worth_it_guest_calc_transactions(created_at)"
+        )
+    ]);
+    schemaReady = true;
 }
 
 function utcDay(){
@@ -99,16 +95,15 @@ function utcDay(){
 async function loadWallet(db,sessionHash){
     const now = new Date().toISOString();
     const day = utcDay();
-    await db.prepare(
-        "INSERT INTO worth_it_guest_calc_wallets "+
-        "(session_hash,reward_date,balance_milli,created_at,updated_at) VALUES (?,?,500,?,?) "+
-        "ON CONFLICT(session_hash) DO UPDATE SET "+
-        "reward_date=excluded.reward_date,balance_milli=500,updated_at=excluded.updated_at "+
-        "WHERE worth_it_guest_calc_wallets.reward_date <> excluded.reward_date"
-    ).bind(sessionHash,day,now,now).run();
-
     const staleBefore = new Date(Date.now()-30*60*1000).toISOString();
-    await db.batch([
+    const results = await db.batch([
+        db.prepare(
+            "INSERT INTO worth_it_guest_calc_wallets "+
+            "(session_hash,reward_date,balance_milli,created_at,updated_at) VALUES (?,?,500,?,?) "+
+            "ON CONFLICT(session_hash) DO UPDATE SET "+
+            "reward_date=excluded.reward_date,balance_milli=500,updated_at=excluded.updated_at "+
+            "WHERE worth_it_guest_calc_wallets.reward_date <> excluded.reward_date"
+        ).bind(sessionHash,day,now,now),
         db.prepare(
             "UPDATE worth_it_guest_calc_wallets SET "+
             "balance_milli=MIN(500,balance_milli+COALESCE(("+
@@ -127,12 +122,13 @@ async function loadWallet(db,sessionHash){
         ).bind(sessionHash),
         db.prepare(
             "DELETE FROM worth_it_guest_calc_wallets WHERE updated_at < datetime('now','-400 days')"
-        )
+        ),
+        db.prepare(
+            "SELECT balance_milli,reward_date FROM worth_it_guest_calc_wallets WHERE session_hash=?"
+        ).bind(sessionHash)
     ]);
 
-    const wallet = await db.prepare(
-        "SELECT balance_milli,reward_date FROM worth_it_guest_calc_wallets WHERE session_hash=?"
-    ).bind(sessionHash).first();
+    const wallet = results.at(-1)?.results?.[0];
     if(!wallet) throw new Error("Guest CALC wallet could not be created.");
     return {
         balance_milli:Number(wallet.balance_milli)||0,
