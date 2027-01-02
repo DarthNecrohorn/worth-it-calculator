@@ -68,6 +68,14 @@ test("desktop Explore uses a static sidebar list and mobile Explore is viewport-
     assert.doesNotMatch(canonical, /--worth-it-primary-nav-stack-height|top: 88px !important|top: 114px !important/);
 });
 
+test("the fixed header reserves its height in the page and defines the sidebar offset", () => {
+    assert.match(siteThemeCss, /\.nav\s*\{[^}]*position:\s*fixed[^}]*top:\s*0[^}]*height:\s*var\(--calcainfo-header-height\)/);
+    assert.match(siteThemeCss, /(?:^|\n)body\s*\{[^}]*padding-top:\s*var\(--calcainfo-header-height\)/);
+    assert.match(siteThemeCss, /(?:^|\n)html\s*\{[^}]*scroll-padding-top:\s*var\(--calcainfo-header-height\)/);
+    assert.match(siteThemeCss, /\.app-sidebar\s*\{[^}]*position:\s*fixed[^}]*top:\s*var\(--calcainfo-header-height\)/);
+    assert.match(siteThemeCss, /#navLinks > \.nav-scroll-content\s*\{[^}]*overflow-y:\s*auto[^}]*overscroll-behavior:\s*contain/);
+});
+
 test("header layout uses one grid without legacy absolute offsets", () => {
     assert.match(siteThemeCss, /--calcainfo-header-height:\s*76px/);
     assert.match(siteThemeCss, /grid-template-columns:\s*max-content max-content minmax\(0,\s*1fr\) max-content/);

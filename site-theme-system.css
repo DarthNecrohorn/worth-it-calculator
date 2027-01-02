@@ -2049,8 +2049,9 @@ html[data-worth-it-custom-theme] #calcainfoBrandLogo svg.logo-i .logo-i-outline 
 }
 
 .nav {
-    position: sticky !important;
+    position: fixed !important;
     top: 0 !important;
+    inset-inline: 0;
     z-index: var(--calcainfo-z-header) !important;
     display: block !important;
     width: 100% !important;
@@ -2569,10 +2570,12 @@ body:has(#navLinks.open) .app-sidebar {
 }
 
 body {
+    padding-top: var(--calcainfo-header-height);
     padding-bottom: calc(var(--calcainfo-dock-height) + var(--calcainfo-dock-gap) + env(safe-area-inset-bottom) + 12px);
 }
 
 html {
+    scroll-padding-top: var(--calcainfo-header-height);
     scroll-padding-bottom: calc(var(--calcainfo-dock-height) + var(--calcainfo-dock-gap) + env(safe-area-inset-bottom) + 12px);
 }
 
