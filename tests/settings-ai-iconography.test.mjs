@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const themeCss = readFileSync(new URL("../site-theme-system.css", import.meta.url), "utf8");
 const styleCss = readFileSync(new URL("../style.css", import.meta.url), "utf8");
+const themeCssFinal = readFileSync(new URL("../site-theme-system.css", import.meta.url), "utf8");
 
 test("Settings navigation buttons use crisp theme-aware SVG gears instead of emoji", () => {
   const desktopStart = html.indexOf('class="primary-navigation-item primary-settings-nav-item"');
@@ -29,5 +30,5 @@ test("AI Chat robot SVG is visibly larger without changing the launcher button d
 });
 
 test("Settings gear drawing is enlarged without changing the responsive navigation button box", () => {
-  assert.match(styleCss, /\.primary-settings-nav-item > \.worth-it-icon-settings[\s\S]*?transform:scale\(1\.18\)[\s\S]*?transform-box:fill-box[\s\S]*?transform-origin:center/);
+  assert.match(themeCssFinal, /\.primary-settings-nav-item > \.worth-it-icon-settings[\s\S]*?transform:scale\(1\.18\)[\s\S]*?transform-box:fill-box[\s\S]*?transform-origin:center/);
 });
