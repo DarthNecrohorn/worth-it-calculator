@@ -1571,7 +1571,9 @@ if(client()?.auth){client().auth.onAuthStateChange((_event,session)=>{
  currentUser=nextUser;currentOwnProfile=null;currentOwnProfileRequest=null;
  if(nextUser&&(previousUserId!==nextUserId||_event==="SIGNED_IN")){
   presenceLastHeartbeatAt=0;touchWorthItPresence(true);
-  void getOwnProfileRow(nextUser,true).catch(error=>{syncHeaderAvatar(null);console.warn("CalcaInfo primary profile avatar could not be refreshed.",error);});
+  window.setTimeout(()=>{
+   void getOwnProfileRow(nextUser,true).catch(error=>{syncHeaderAvatar(null);console.warn("CalcaInfo primary profile avatar could not be refreshed.",error);});
+  },0);
  }else if(!nextUser){presenceLastHeartbeatAt=0;syncHeaderAvatar(null);}
  setWorthItNotificationAuthState(nextUser);
  if(nextUser&&(previousUserId!==nextUserId||_event==="SIGNED_IN"))refreshWorthItNotifications(false);
