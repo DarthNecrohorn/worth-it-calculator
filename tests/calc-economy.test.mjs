@@ -4,6 +4,7 @@ import { readFileSync, existsSync } from "node:fs";
 
 const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 const html = read("index.html");
+const app = read("app.js");
 const shopCss = read("web-shop.css");
 const ugcCss = read("ugc-calculators.css");
 const economy = read("calc-economy.js");
@@ -253,6 +254,15 @@ test("Guest CALC Lite slot is present from first paint while WIP waits for confi
     assert.match(economy, /state\.is_guest \? "CALC Lite" : "CALC"/);
     assert.match(shopCss, /\.calc-shop-nav\[hidden\],\.calc-wallet-nav\[hidden\]/);
 });;
+
+test("guest header keeps account CALC and WIP hidden until the correct wallet state is known", () => {
+    const authGuard = app.slice(app.indexOf("function syncHamburgerNavAccess"), app.indexOf("function syncSignedInHeaderAccess"));
+    assert.match(authGuard, /if \(economyNav && guestMode\) \{[\s\S]*?economyNav\.hidden = true;[\s\S]*?economyNav\.style\.display = "none";/);
+    assert.match(authGuard, /wipWallet\.hidden = guestMode;[\s\S]*?wipWallet\.setAttribute\("aria-hidden", String\(guestMode\)\)/);
+    assert.match(economy, /const showEconomy = Boolean\(authResolved && \(signedInAccount \|\| state\?\.is_guest === true\)\)/);
+    assert.match(economy, /economyNav\.hidden = !showEconomy;[\s\S]*?economyNav\.style\.display = showEconomy \? "" : "none";/);
+    assert.match(economy, /const showWip = state \? !state\.is_guest : Boolean\(authResolved && signedInAccount\)/);
+});
 
 test("large CALC and WIP balances use compact plus notation without rounding down falsely", () => {
     assert.match(economy, /if\(safe >= 1000000\) return Math\.floor\(safe \/ 1000000\)[\s\S]*?"M\+"/);
