@@ -3546,7 +3546,7 @@ body:has(#navLinks.open) .primary-navigation-item > .worth-it-icon {
 }
 .primary-settings-nav-item > .worth-it-icon-settings,
 .mobile-primary-navigation-item.primary-settings-nav-item > .worth-it-icon-settings {
-    transform: scale(1.16) !important;
+    transform: scale(1.18) !important;
     transform-box: fill-box !important;
     transform-origin: center !important;
 }
