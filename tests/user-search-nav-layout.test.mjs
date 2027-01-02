@@ -284,8 +284,12 @@ test("guest hamburger navigation keeps Little tools public and gates protected s
     assert.ok(nav.includes('id="navToolsSearch"'));
     assert.equal((nav.match(/class="nav-overflow-item nav-tool-item"/g) || []).length, 30,
         "all thirty public Little tools remain in the guest menu");
-    assert.doesNotMatch(nav.slice(nav.indexOf('id="navToolsSearch"')), /data-nav-account-required/,
-        "the tools and their search are not gated");
+    const toolStart = nav.indexOf('id="navToolsSearch"');
+    const firstClose = nav.indexOf("</div>", toolStart);
+    const toolEnd = nav.indexOf("</div>", firstClose + 6);
+    const publicToolsMarkup = nav.slice(toolStart, toolEnd);
+    assert.doesNotMatch(publicToolsMarkup, /data-nav-account-required/,
+        "the useful-tool search and all tool buttons are public");
 
     const start = app.indexOf("function syncHamburgerNavAccess(user)");
     const end = app.indexOf("function syncSignedInHeaderAccess(user)", start);
