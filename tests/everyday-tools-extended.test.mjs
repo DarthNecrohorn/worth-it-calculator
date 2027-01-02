@@ -204,7 +204,7 @@ test("all ten additional utilities have standalone sections, routes, full copy a
         assert.ok(html.includes(opener + "FromMenu()"), opener);
         assert.ok(seoSource.includes('"' + path + '"'), "SEO manifest includes " + path);
     }
-    assert.ok(html.includes('class="nav-overflow-item nav-tool-item" onclick="openBarcodeGeneratorFromMenu()"'));
+    assert.ok(html.includes('class="nav-overflow-item nav-tool-item" data-explore-tool onclick="openBarcodeGeneratorFromMenu()"'));
     assert.ok(html.includes('everyday-tools-extended.js?v=extended-tools-20261214b'));
     assert.ok(html.includes('everyday-tools-extended-ui.js?v=extended-tools-ui-20261214b'));
     assert.ok(uiSource.includes("window.BarcodeDetector"));
