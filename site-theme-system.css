@@ -2837,6 +2837,17 @@ body:has(#navLinks.open) .primary-navigation-item > .worth-it-icon {
         box-sizing: border-box !important;
     }
 }
+@media (max-width: 420px) {
+    .nav-actions > .header-leaderboard-btn span {
+        display: none !important;
+    }
+    .nav-actions > .header-leaderboard-btn {
+        width: 30px !important;
+        min-width: 30px !important;
+        padding: 4px !important;
+    }
+}
+
 @media (max-width: 380px) {
     .nav-inner > .menu-btn {
         min-width: 40px !important;
