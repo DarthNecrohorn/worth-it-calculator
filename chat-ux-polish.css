@@ -817,3 +817,55 @@ html[data-theme="light"] .worth-it-chat-message-time {
         transform: none !important;
     }
 }
+
+
+/* CalcaInfo Messages: polish generated message rows and conversation context controls. */
+.worth-it-chat-message-stack{min-width:0;max-width:min(78%,760px);}
+.worth-it-chat-message-author-line{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:0 2px 5px;}
+.worth-it-chat-message-time{font-size:10px;line-height:1.35;opacity:.72;}
+.worth-it-chat-message-reply-quote{
+ margin:0 0 8px;padding:8px 11px;border-left:3px solid var(--chat-accent,var(--primary2));
+ border-radius:0 10px 10px 0;background:color-mix(in srgb,var(--chat-accent,var(--primary2)) 8%,transparent);
+ color:var(--worth-it-theme-card-muted,var(--muted));font-size:11px;line-height:1.45;
+}
+.worth-it-chat-message-system-note{max-width:100%;line-height:1.5;overflow-wrap:anywhere;}
+.worth-it-chat-message-menu,.worth-it-chat-context-menu{
+ z-index:30;max-width:min(260px,calc(100vw - 24px));border:1px solid var(--chat-line);
+ border-radius:13px;background:var(--card-solid);color:var(--worth-it-theme-surface-text,var(--text));
+ box-shadow:0 16px 42px rgba(0,0,0,.24);padding:5px;
+}
+.worth-it-chat-message-menu-item,.worth-it-chat-context-menu-item{
+ display:flex;align-items:center;gap:9px;width:100%;min-height:40px;padding:8px 10px;
+ border:0;border-radius:9px;background:transparent;color:inherit;text-align:left;font-size:11px;font-weight:700;
+}
+.worth-it-chat-message-menu-item:hover,.worth-it-chat-context-menu-item:hover{
+ background:color-mix(in srgb,var(--chat-accent,var(--primary2)) 10%,transparent);
+}
+.worth-it-chat-message-menu-item.is-danger,.worth-it-chat-context-menu-item.is-danger{color:var(--danger,#ef4444);}
+.worth-it-chat-message-more-btn,.worth-it-chat-private-actions-btn,.worth-it-chat-group-actions-btn{
+ min-width:36px;min-height:36px;border-radius:10px;
+}
+.worth-it-chat-person-info{min-width:0;display:grid;gap:3px;}
+.worth-it-chat-person-info strong,.worth-it-chat-person-info small{
+ min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.worth-it-chat-person-presence{font-size:10px;line-height:1.35;opacity:.75;}
+.worth-it-chat-person-count{
+ display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;
+ padding:0 5px;border-radius:999px;font-size:10px;font-weight:850;
+ background:color-mix(in srgb,var(--chat-accent,var(--primary2)) 14%,transparent);
+}
+.worth-it-chat-group-member-row{min-height:42px;gap:9px;}
+.worth-it-chat-group-member-details{min-width:0;}
+.worth-it-chat-group-member-presence{display:block;}
+.worth-it-chat-window :is(button,a,input,textarea,[role="button"]):focus-visible{
+ outline:2px solid var(--chat-accent,var(--primary2));outline-offset:3px;
+}
+@media(max-width:540px){
+ .worth-it-chat-message-stack{max-width:calc(100% - 38px);}
+ .worth-it-chat-message-menu,.worth-it-chat-context-menu{max-width:calc(100vw - 20px);}
+ .worth-it-chat-message-menu-item,.worth-it-chat-context-menu-item{min-height:44px;}
+}
+@media(prefers-reduced-motion:reduce){
+ .worth-it-chat-window *{scroll-behavior:auto!important;animation:none!important;transition:none!important;}
+}
