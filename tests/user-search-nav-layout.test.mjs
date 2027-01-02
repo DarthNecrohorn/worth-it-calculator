@@ -70,7 +70,9 @@ test("header utility controls keep Search to the immediate left of Notifications
     }
     assert.ok(!secondaryRow.includes('class="feedback-nav-btn"'), "Bugs & Suggestions is no longer in the header");
     assert.ok(html.includes('class="hero-feedback-btn"'), "Bugs & Suggestions appears above the Home hero badge");
-    assert.ok(secondaryRow.includes('class="settings-btn"'), "Settings is in the lower row");
+    assert.ok(!secondaryRow.includes('class="settings-btn"'), "Settings has moved into the responsive primary navigation");
+    assert.ok(html.includes('class="primary-navigation-item primary-settings-nav-item"'));
+    assert.ok(html.includes('class="mobile-primary-navigation-item primary-settings-nav-item"'));
     assert.match(css, /\.nav-right-stack\s*\{[^}]*flex-direction:\s*column/);
     assert.match(css, /\.nav-secondary-row\s*\{[^}]*justify-content:\s*flex-end/);
 });
@@ -167,73 +169,34 @@ test("mobile Admin Panel is shown only for the signed-in owner session", () => {
 });
 
 
-test("persistent Home rail stays above the existing Weather, Shop, Markets and tools navigation", () => {
-    const navStart = html.indexOf('<nav class="nav">');
-    const navEnd = html.indexOf("</nav>", navStart);
-    const nav = html.slice(navStart, navEnd);
-    const homeStart = html.indexOf('id="navHomeButton"');
-    const homeEnd = html.indexOf("</button>", homeStart) + "</button>".length;
-    const sectionsStart = nav.indexOf('id="navLinks"');
-
-    assert.ok(homeStart > html.indexOf("<body>") && homeStart < navStart,
-        "Home is a persistent body-level control outside the responsive header");
-    assert.ok(homeEnd > homeStart, "the complete Home button markup exists");
-    assert.ok(sectionsStart >= 0, "the existing section drawer remains inside navigation");
-    assert.equal(html.split('id="navHomeButton"').length - 1, 1, "there is exactly one persistent Home button");
-    const homeMarkup = html.slice(homeStart, homeEnd);
-    assert.ok(homeMarkup.includes('onclick="showHomeKeepNavigationOpen()"'));
-    assert.ok(homeMarkup.includes("<span>Home</span>"));
-    assert.ok(homeMarkup.includes("<svg"));
-    assert.ok(nav.includes('onclick="openWeather()"'));
-    assert.ok(nav.includes('onclick="openDiscounts()"'));
-    assert.ok(nav.includes('id="navOverflowItems"'));
-
-    assert.ok(css.includes("--worth-it-home-rail-compact: 72px"));
-    assert.doesNotMatch(css, /body\s*\{\s*padding-left:\s*var\(--worth-it-home-rail-compact\)/,
-        "the fixed Home rail must not reduce the layout width of every page");
-    assert.match(css, /\.nav-home-button\s*\{[\s\S]*?position:\s*fixed\s*!important/,
-        "Home stays fixed independently of the page layout");
-    assert.doesNotMatch(css, /body:has\(#navLinks\.open\)\s*\{[^}]*padding-left:/,
-        "opening the drawer overlays the page instead of causing a second layout reflow");
-    assert.ok(css.includes("body.worth-it-chat-open"));
-    assert.ok(themeCss.includes("--worth-it-home-rail-expanded: min(320px, 92vw)"));
-    assert.ok(themeCss.includes("top: calc(var(--worth-it-home-rail-top) + var(--worth-it-home-row-height))"));
-    assert.ok(themeCss.includes("#navLinks.nav-links.open > .nav-scroll-content"));
-    assert.ok(html.includes("persistent-home-nav=20261212h"));
+test("responsive primary navigation replaces the legacy floating Home control", () => {
+    assert.doesNotMatch(html, /id="navHomeButton"/);
+    assert.doesNotMatch(html, /id="navHomeRailToggle"/);
+    assert.match(html, /id="primaryNavigationRail"/);
+    assert.match(html, /id="mobilePrimaryNav"/);
+    assert.match(html, /class="menu-btn"[\\s\\S]*?onclick="toggleMenu\(\)"/);
+    assert.ok(html.includes('id="navLinks"'));
+    assert.ok(html.includes('onclick="openWeather()"'));
+    assert.ok(html.includes('id="navOverflowItems"'));
+    assert.match(css, /\.primary-navigation-rail\s*\{[\\s\\S]*?position:\s*fixed/);
+    assert.match(css, /\.mobile-primary-navigation\s*\{[\\s\\S]*?position:\s*fixed/);
 });
 
-
-test("Home rail overrides load last, remain visible on phones and keep the same icon axis when opened", () => {
-    const homeMarkup = html.indexOf('id="navHomeButton"');
-    const navMarkup = html.indexOf('<nav class="nav">');
-    assert.ok(homeMarkup >= 0 && homeMarkup < navMarkup,
-        "the fixed Home control is outside the transformed header");
-    assert.match(themeCss, /#navHomeButton[\s\S]*?position:\s*fixed !important/);
-    assert.match(themeCss, /--worth-it-home-rail-top:\s*104px/);
-    assert.match(themeCss, /@media \(max-width: 900px\)[\s\S]*?--worth-it-home-rail-top:\s*88px/);
-    assert.match(themeCss, /#navHomeButton svg[\s\S]*?width:\s*30px !important[\s\S]*?height:\s*30px !important/);
-    assert.match(themeCss, /#navHomeButton > span[\s\S]*?font-size:\s*12px !important/);
-    assert.match(themeCss, /body:has\(#navLinks\.open\) #navHomeButton > span[\s\S]*?font-size:\s*16px !important/);
-    assert.match(themeCss, /body:has\(#navLinks\.open\) #navHomeButton[\s\S]*?align-items:\s*center !important/);
-    assert.match(themeCss, /#navLinks\.nav-links\.open[\s\S]*?top:\s*calc\(var\(--worth-it-home-rail-top\) \+ var\(--worth-it-home-row-height\)\)/);
-    assert.match(themeCss, /#navLinks \.nav-tools-search-wrap[\s\S]*?grid-template-columns:\s*minmax\(0, 1fr\) auto !important/);
-    assert.match(themeCss, /body\.worth-it-chat-open #navHomeButton[\s\S]*?display:\s*none !important/);
-    assert.match(html, /site-theme-system\.css\?v=[^"']*persistent-home-nav=20261212h/);
+test("desktop rail and mobile dock use the new navigation destination set", () => {
+    for (const id of ["primaryNavigationRail", "mobilePrimaryNav"]) assert.ok(html.includes('id="' + id + '"'));
+    for (const destination of ["Home", "Calculators", "Create", "Chat", "Profile", "Settings"]) {
+        assert.ok(html.includes('aria-label="' + destination + '"'), destination + " is present in primary navigation");
+    }
+    assert.ok(html.includes('header-leaderboard-btn'));
+    assert.doesNotMatch(html, /id="navHomeButton"|id="navHomeRailToggle"/);
+    assert.match(css, /grid-template-columns:\s*repeat\(6,\s*minmax\(0,\s*1fr\)\)/);
 });
 
-
-test("Home activation returns to the Home route while preserving an already-open hamburger drawer", () => {
-    assert.ok(html.includes('onclick="showHomeKeepNavigationOpen()"'));
-    assert.ok(html.includes("home-nav-keep-open=20261212a"));
-    assert.ok(app.includes("function showHomeKeepNavigationOpen()"));
-    assert.ok(app.includes("const wasOpen = Boolean(navLinks && navLinks.classList.contains(\"open\"))"));
-    assert.ok(app.includes("if (typeof window.showHome === \"function\")"));
-    assert.ok(app.includes('navLinks.classList.add("open")'));
-    assert.ok(app.includes('navLinks.setAttribute("aria-hidden", "false")'));
-    assert.ok(app.includes('menuButton.setAttribute("aria-expanded", "true")'));
-    assert.ok(app.includes('setProperty("--nav-scroll-lock", "1")'));
-    assert.ok(app.includes('if (target && homeButton && (target === homeButton || homeButton.contains(target))) return;'),
-        "outside-click dismissal ignores activation of the external Home button");
+test("Home navigation uses the standard Home action without a second floating control", () => {
+    assert.match(html, /class="primary-navigation-item is-home" onclick="showHome\(\)"/);
+    assert.match(html, /class="mobile-primary-navigation-item is-home" onclick="showHome\(\)"/);
+    assert.ok(app.includes("function showHome()"));
+    assert.doesNotMatch(html, /showHomeKeepNavigationOpen/);
 });
 
 test("Home button keeps an opaque tile and displays a glowing edge on hover, focus and press", () => {
@@ -299,7 +262,7 @@ test("guest hamburger navigation keeps Little tools public and gates protected s
     const nav = html.slice(navStart, navEnd);
 
     const restrictedItems = nav.match(/data-nav-account-required hidden aria-hidden="true" inert/g) || [];
-    assert.equal(restrictedItems.length, 7, "seven protected section links are hidden until auth state resolves");
+    assert.equal(restrictedItems.length, 8, "seven protected section links plus the header Leaderboard are gated until auth state resolves");
 
     for (const action of [
         "openWeather()",
@@ -308,7 +271,7 @@ test("guest hamburger navigation keeps Little tools public and gates protected s
         "openMoneyFromMenu()",
         "openCryptoFromMenu()",
         "openWaterLevelsFromMenu()",
-        "openShipTrackingFromMenu()"
+        "openShipTrackingFromMenu()",\n        "window.openWorthItUGCLeaderboards?.()"
     ]) {
         assert.ok(nav.includes('data-nav-account-required hidden aria-hidden="true" inert') &&
             nav.includes(action), action + " remains a protected menu destination");
