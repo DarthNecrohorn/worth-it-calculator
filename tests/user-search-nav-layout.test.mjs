@@ -214,7 +214,7 @@ test("Home destination uses the shared sidebar surface and focus treatment", () 
 test("Home remains in the same sidebar as Explore expands and pushes the content", () => {
     assert.match(themeCss, /--calcainfo-sidebar-compact:\s*76px/);
     assert.match(themeCss, /--calcainfo-sidebar-expanded:\s*min\(320px/);
-    assert.match(themeCss, /\.app-sidebar\s*\{[\s\S]*?transition:\s*width \.2s ease/);
+    assert.match(themeCss, /\.app-sidebar\s*\{[^}]*width:\s*var\(--calcainfo-sidebar-compact\)/);
     assert.match(themeCss, /body:has\(#navLinks\.open\) \.app-sidebar\s*\{[\s\S]*?width:\s*var\(--calcainfo-sidebar-expanded\)/);
     assert.match(themeCss, /body:has\(#navLinks\.open\) \.primary-navigation-item\s*\{[\s\S]*?flex-direction:\s*row/);
     assert.match(themeCss, /body:has\(#navLinks\.open\) > #app[\s\S]*?margin-left:\s*var\(--calcainfo-sidebar-expanded\)/);

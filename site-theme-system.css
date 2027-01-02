@@ -2358,7 +2358,6 @@ html[data-worth-it-custom-theme] #calcainfoBrandLogo svg.logo-i .logo-i-outline 
     background: var(--card-solid,var(--card)) !important;
     border-right: 1px solid var(--border) !important;
     box-shadow: none !important;
-    transition: width .2s ease !important;
 }
 html:not([data-worth-it-authenticated="true"]) .app-sidebar {
     width: 0 !important;
@@ -2798,7 +2797,6 @@ body:has(#navLinks.open) .primary-navigation-item > .worth-it-icon {
         width: calc(100% - var(--calcainfo-sidebar-compact)) !important;
         margin-left: var(--calcainfo-sidebar-compact) !important;
         box-sizing: border-box !important;
-        transition: margin-left .2s ease, width .2s ease !important;
     }
     body:has(#navLinks.open) > #app,
     body:has(#navLinks.open) > #seoRouteContent {

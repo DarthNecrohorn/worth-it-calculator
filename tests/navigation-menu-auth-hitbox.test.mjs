@@ -61,6 +61,7 @@ test("desktop Explore uses a static sidebar list and mobile Explore is viewport-
     assert.match(siteThemeCss, /body:has\(#navLinks\.open\) \.app-sidebar\s*\{[\s\S]*?width:\s*var\(--calcainfo-sidebar-expanded\)/);
 
     const canonical = siteThemeCss.slice(siteThemeCss.lastIndexOf("CALCAINFO NAVIGATION — SINGLE RESPONSIVE LAYOUT SYSTEM"));
+    assert.doesNotMatch(canonical, /transition:\s*(?:width|margin-left)\b/, "sidebar and content resize together without animating layout");
     const mobileDrawer = canonical.slice(canonical.indexOf("@media (max-width: 760px)"));
     assert.match(mobileDrawer, /#navLinks\.nav-links\s*\{[\s\S]*?position:\s*fixed[\s\S]*?top:\s*calc\(var\(--calcainfo-header-height\) \+ 7px\)[\s\S]*?bottom:\s*calc\(var\(--calcainfo-mobile-dock-height\)/);
     assert.match(mobileDrawer, /#navLinks\.nav-links\.open\s*\{[\s\S]*?display:\s*flex/);
