@@ -26340,3 +26340,13 @@ body.worth-it-chat-open #signOutNavBtn {
  .header-leaderboard-btn span {display:none!important}
  .nav-inner>#calcainfoBrandLogo .logo-wordmark {font-size:.9em}
 }
+
+.nav-inner>.menu-btn {display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;min-height:42px!important;padding:7px 10px!important;white-space:nowrap!important}
+.nav-inner>.menu-btn svg {width:20px!important;height:20px!important;flex:0 0 20px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important}
+.nav-inner>.menu-btn span {font-size:12px!important;font-weight:800!important}
+@media(max-width:760px){
+ .nav-inner>.menu-btn {width:auto!important;min-width:38px!important;flex-basis:auto!important;padding:6px 7px!important;gap:4px!important}
+ .nav-inner>.menu-btn svg {width:18px!important;height:18px!important;flex-basis:18px!important}
+ .nav-inner>.menu-btn span {font-size:10px!important}
+}
+@media(max-width:360px){.nav-inner>.menu-btn span{display:none!important}}
