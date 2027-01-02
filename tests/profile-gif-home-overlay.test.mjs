@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const css = readFileSync(new URL("../style.css", import.meta.url), "utf8");
+const themeCss = readFileSync(new URL("../site-theme-system.css", import.meta.url), "utf8");
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const profileUi = readFileSync(new URL("../profile-ui.js", import.meta.url), "utf8");
 const profileApi = readFileSync(new URL("../functions/api/profile-avatar.js", import.meta.url), "utf8");
@@ -13,8 +14,8 @@ test("Sign-in and create-account dialog layer is above the responsive primary na
     assert.ok(html.includes('id="mobilePrimaryNav"'));
     assert.ok(!html.includes('class="nav-home-button"'));
     assert.match(css, /\.auth-modal-overlay[\s\S]*?z-index:\s*(?:[1-9]\d{3,}|\d{5,})/);
-    assert.match(css, /\.primary-navigation-rail[\s\S]*?z-index:/);
-    assert.match(css, /\.mobile-primary-navigation[\s\S]*?z-index:/);
+    assert.match(themeCss, /\.app-sidebar[\s\S]*?z-index:/);
+    assert.match(themeCss, /\.mobile-primary-navigation[\s\S]*?z-index:/);
 });
 test("profile banner stays fixed during profile scrolling but remains inside the hidden profile section", () => {
     assert.ok(css.includes(".worth-it-profile-section>.worth-it-profile-banner-image"));
