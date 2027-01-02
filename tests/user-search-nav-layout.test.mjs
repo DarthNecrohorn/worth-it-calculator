@@ -259,52 +259,44 @@ test("Light theme Bugs and Suggestions utility button uses a clean white surface
 });
 
 
-test("guest hamburger navigation keeps Little tools public and gates protected sections", () => {
-    const navStart = html.indexOf('<nav class="nav">');
-    const navEnd = html.indexOf("</nav>", navStart);
-    const nav = html.slice(navStart, navEnd);
+test("guest Explore menu hides sections while keeping all thirty public tools available", () => {
+    const menuStart = html.indexOf('<div class="nav-links" id="navLinks"');
+    const headerStart = html.indexOf('<nav class="nav">', menuStart);
+    assert.ok(menuStart >= 0 && headerStart > menuStart, "Explore is placed in the sidebar before the header");
+    const menu = html.slice(menuStart, headerStart);
 
-    const restrictedItems = nav.match(/data-nav-account-required hidden aria-hidden="true" inert/g) || [];
-    assert.equal(restrictedItems.length, 8, "seven protected section links plus the header Leaderboard are gated until auth state resolves");
+    assert.equal((menu.match(/data-explore-section hidden aria-hidden="true" inert/g) || []).length, 7,
+        "all seven private Explore section links start hidden");
+    for (const handler of [
+        'onclick="openWeather()"',
+        'onclick="openDiscounts()"',
+        'onclick="openMarketsFromMenu()"',
+        'onclick="openMoneyFromMenu()"',
+        'onclick="openCryptoFromMenu()"',
+        'onclick="openWaterLevelsFromMenu()"',
+        'onclick="openShipTrackingFromMenu()"'
+    ]) assert.ok(menu.includes(handler), handler + " remains a signed-in section");
 
-    for (const action of [
-        "openWeather()",
-        "openDiscounts()",
-        "openMarketsFromMenu()",
-        "openMoneyFromMenu()",
-        "openCryptoFromMenu()",
-        "openWaterLevelsFromMenu()",
-        "openShipTrackingFromMenu()",
-        "window.openWorthItUGCLeaderboards?.()"
-    ]) {
-        assert.ok(nav.includes('data-nav-account-required hidden aria-hidden="true" inert') &&
-            nav.includes(action), action + " remains a protected menu destination");
-    }
-
-    assert.ok(nav.includes("Little tools that you might find useful"));
-    assert.ok(nav.includes('id="navToolsSearch"'));
-    assert.equal((nav.match(/class="nav-overflow-item nav-tool-item"/g) || []).length, 30,
-        "all thirty public Little tools remain in the guest menu");
-    const toolStart = nav.indexOf('id="navToolsSearch"');
-    const firstClose = nav.indexOf("</div>", toolStart);
-    const toolEnd = nav.indexOf("</div>", firstClose + 6);
-    const publicToolsMarkup = nav.slice(toolStart, toolEnd);
-    assert.doesNotMatch(publicToolsMarkup, /data-nav-account-required/,
-        "the useful-tool search and all tool buttons are public");
+    assert.ok(menu.includes("Little tools that you might find useful"));
+    assert.ok(menu.includes('id="navToolsSearch"'));
+    assert.equal((menu.match(/data-explore-tool/g) || []).length, 30,
+        "all thirty public tools remain available to guests");
+    assert.doesNotMatch(menu.slice(menu.indexOf('id="navToolsSearch"')), /data-explore-section/);
 
     const start = app.indexOf("function syncHamburgerNavAccess(user)");
     const end = app.indexOf("function syncSignedInHeaderAccess(user)", start);
     const access = app.slice(start, end);
+    assert.match(access, /querySelectorAll\("#navLinks \[data-explore-section\]"\)/);
+    assert.match(access, /item\.hidden = guestMode/);
+    assert.match(access, /item\.setAttribute\("aria-hidden", String\(guestMode\)\)/);
+    assert.match(access, /querySelectorAll\("#navLinks \[data-explore-tool\]"\)/);
     assert.match(access, /item\.hidden = false/);
-    assert.match(access, /item\.setAttribute\("aria-hidden", "false"\)/);
-    assert.match(access, /item\.removeAttribute\("inert"\)/);
-    assert.match(access, /item\.setAttribute\("data-nav-auth-gate", ""\)/);
-    assert.match(app, /function handleRestrictedNavigationClick\(event\)[\s\S]*?stopImmediatePropagation\(\)[\s\S]*?openAuthModal\("signin"\)/,
-        "the sign-in dialog opens before a protected destination's inline action can run");
-    assert.match(themeCss, /#navLinks \[data-nav-account-required\]\[hidden\]\s*\{[\s\S]*?display: none !important/);
-    assert.ok(html.includes("guest-nav-access=20261212a"), "the updated auth script keeps its existing cache history");
+    assert.match(access, /item\.setAttribute\("data-nav-auth-gate", ""\)/,
+        "primary-rail account destinations remain sign-in gated");
+    assert.match(app, /function handleRestrictedNavigationClick\(event\)[\s\S]*?stopImmediatePropagation\(\)[\s\S]*?openAuthModal\("signin"\)/);
+    assert.match(themeCss, /#navLinks \[data-explore-section\]\[hidden\][\s\S]*?display: none !important/);
+    assert.ok(html.includes("nav-shell-refactor=20270102c"));
 });
-
 
 test("long useful-tool menu labels and descriptions truncate with ellipses without changing tool-page copy", () => {
     assert.match(css, /\.nav-overflow-item\.nav-tool-item\s*\{[^}]*min-width:\s*0;[^}]*overflow:\s*hidden;/);
@@ -358,35 +350,52 @@ test("Search icon and hit target are enlarged without allowing header controls t
 });
 
 
-test("responsive header is a single grid with Explore, centered brand, currencies and right-side actions", () => {
+test("header uses one grid with Explore immediately beside the brand and right-side actions", () => {
     const navStart = html.indexOf('<div class="container nav-inner">');
     const navEnd = html.indexOf('</nav>', navStart);
     const header = html.slice(navStart, navEnd);
+    const explore = header.indexOf('class="menu-btn"');
+    const brand = header.indexOf('id="calcainfoBrandLogo"');
     const actionsStart = header.indexOf('<div class="nav-actions">');
     const actionsEnd = header.indexOf('</div>', actionsStart);
+    assert.ok(explore >= 0 && brand > explore, "brand follows Explore in the header");
     assert.ok(actionsStart >= 0 && actionsEnd > actionsStart);
     assert.ok(header.slice(actionsStart, actionsEnd).includes('class="header-leaderboard-btn"'));
-    assert.match(themeCss, /grid-template-columns:\s*48px minmax\(180px, 1fr\) minmax\(330px, max-content\)/);
-    assert.match(themeCss, /\.nav-inner > \.nav-right-stack\s*\{[\s\S]*?grid-column:\s*3/);
+    assert.match(themeCss, /grid-template-columns:\s*max-content max-content minmax\(0,\s*1fr\) max-content/);
+    assert.match(themeCss, /\.nav-inner > \.menu-btn[\s\S]*?grid-column:\s*1/);
+    assert.match(themeCss, /\.nav-inner > \.logo[\s\S]*?grid-column:\s*2[\s\S]*?justify-self:\s*start/);
+    assert.match(themeCss, /\.nav-inner > \.nav-right-stack\s*\{[\s\S]*?grid-column:\s*4/);
     assert.match(themeCss, /\.nav-inner > \.calc-economy-nav\s*\{[\s\S]*?grid-row:\s*2/);
-    assert.match(themeCss, /\.nav-inner > \.calc-economy-nav\[hidden\][\s\S]*?display:\s*none !important/);
+    assert.doesNotMatch(themeCss, /\.nav-inner > \.logo\s*\{[^}]*position:\s*absolute/);
     assert.match(html, /title="Explore"/);
 });
 
-test("mobile bottom navigation provides Profile and Settings together in a six-column dock", () => {
+test("mobile dock has six destinations and keeps Settings available to guests", () => {
     const start = html.indexOf('<nav class="mobile-primary-navigation"');
     const end = html.indexOf('</nav>', start);
     const dock = html.slice(start, end);
     assert.ok(dock.includes('aria-label="Profile"'));
     assert.ok(dock.includes('aria-label="Settings"'));
+    const settingsButton = dock.match(/<button[^>]*primary-settings-nav-item[^>]*>/)?.[0] || "";
+    assert.ok(settingsButton && !/\shidden(?:\s|>)/.test(settingsButton), "mobile Settings is initially visible");
+    assert.match(app, /\.mobile-primary-navigation \.primary-settings-nav-item[\s\S]*?control\.hidden = false/);
     assert.match(themeCss, /grid-template-columns: repeat\(6,minmax\(0,1fr\)\)/);
-    assert.match(themeCss, /\.mobile-primary-navigation-item\.primary-settings-nav-item\[hidden\]/);
+    assert.match(app, /initMobilePrimaryNavigationScroll/);
+    assert.match(app, /delta\s*>\s*7/);
+    assert.match(app, /delta\s*<\s*-6/);
 });
 
-test("desktop Explore drawer expands Home with the same continuous left sidebar", () => {
-    assert.match(themeCss, /body:has\(#navLinks\.open\) \.primary-navigation-rail\s*\{[\s\S]*?width:\s*min\(360px/);
+test("desktop Explore opens one continuous sidebar and pushes page content right", () => {
+    const sidebarStart = html.indexOf('<div class="app-sidebar" id="appSidebar">');
+    const railStart = html.indexOf('id="primaryNavigationRail"', sidebarStart);
+    const menuStart = html.indexOf('id="navLinks"', sidebarStart);
+    const headerStart = html.indexOf('<nav class="nav">', menuStart);
+    assert.ok(sidebarStart >= 0 && railStart > sidebarStart && menuStart > railStart && headerStart > menuStart);
+    assert.match(themeCss, /body:has\(#navLinks\.open\) \.app-sidebar\s*\{[\s\S]*?width:\s*var\(--calcainfo-sidebar-expanded\)/);
     assert.match(themeCss, /body:has\(#navLinks\.open\) \.primary-navigation-item\s*\{[\s\S]*?flex-direction:\s*row/);
-    assert.match(themeCss, /#navLinks\.nav-links\.open\s*\{[\s\S]*?top:\s*calc\(var\(--worth-it-nav-header-height\) \+ var\(--worth-it-primary-nav-stack-height\)\)/);
+    assert.match(themeCss, /body:has\(#navLinks\.open\) > #app[\s\S]*?margin-left:\s*var\(--calcainfo-sidebar-expanded\)/);
+    assert.match(themeCss, /#navLinks\.nav-links\s*\{[\s\S]*?position:\s*static/);
+    assert.match(themeCss, /@media \(max-width: 760px\)[\s\S]*?#navLinks\.nav-links\.open\s*\{[\s\S]*?position:\s*fixed/);
 });
 
 test("desktop and phone Profile buttons open the signed-in user's own profile", () => {
