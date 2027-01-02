@@ -691,14 +691,27 @@ function syncHamburgerNavAccess(user) {
     const guestMode = !Boolean(user);
     const restrictedItems = document.querySelectorAll("[data-nav-account-required]");
 
-    // Keep the navigation visible for everyone. Guests can discover account-only
-    // sections, but their click is intercepted and opens the sign-in/create-account modal.
+    // Primary-rail and dock destinations remain discoverable to guests, but
+    // their actions are intercepted and routed to sign-in.
     restrictedItems.forEach(item => {
         item.hidden = false;
         item.setAttribute("aria-hidden", "false");
         item.removeAttribute("inert");
         if (guestMode) item.setAttribute("data-nav-auth-gate", "");
         else item.removeAttribute("data-nav-auth-gate");
+    });
+
+    // Explore has a stricter public/private split: guests see tools only.
+    document.querySelectorAll("#navLinks [data-explore-section]").forEach(item => {
+        item.hidden = guestMode;
+        item.setAttribute("aria-hidden", String(guestMode));
+        if (guestMode) item.setAttribute("inert", "");
+        else item.removeAttribute("inert");
+    });
+    document.querySelectorAll("#navLinks [data-explore-tool]").forEach(item => {
+        item.hidden = false;
+        item.setAttribute("aria-hidden", "false");
+        item.removeAttribute("inert");
     });
 
     const wipWallet = document.getElementById("worthItWipWalletButton");
@@ -784,11 +797,17 @@ function syncSignedInHeaderAccess(user) {
         if (signedIn) control.removeAttribute("inert");
         else control.setAttribute("inert", "");
     });
-    document.querySelectorAll(".primary-settings-nav-item").forEach(control => {
+    document.querySelectorAll(".primary-navigation-rail .primary-settings-nav-item").forEach(control => {
         control.hidden = !signedIn;
         control.setAttribute("aria-hidden", String(!signedIn));
         if (signedIn) control.removeAttribute("inert");
         else control.setAttribute("inert", "");
+    });
+
+    document.querySelectorAll(".mobile-primary-navigation .primary-settings-nav-item").forEach(control => {
+        control.hidden = false;
+        control.setAttribute("aria-hidden", "false");
+        control.removeAttribute("inert");
     });
 }
 
