@@ -121,15 +121,12 @@ test("clicking the hamburger a second time closes the drawer even while preserve
     assert.equal(harness.scrollLock, "0");
 });
 
-test("the menu button stays fixed during hover, focus and press regardless of the active Custom Theme", () => {
-    const ruleStart = themeCss.lastIndexOf("/* Keep the hamburger trigger anchored in place");
-    const rule = themeCss.slice(ruleStart);
-    assert.ok(ruleStart > themeCss.indexOf('data-worth-it-hover-effect="lift"'), "the override loads after generic Custom Theme hover rules");
-    assert.match(rule, /body \.nav-inner > \.menu-btn:hover/);
-    assert.match(rule, /body \.nav-inner > \.menu-btn:focus-visible/);
-    assert.match(rule, /body \.nav-inner > \.menu-btn:active/);
-    assert.match(rule, /html\[data-worth-it-custom-theme\] body \.nav \.nav-inner > \.menu-btn:hover:not\(:disabled\)/);
-    assert.match(rule, /html\[data-worth-it-custom-theme\] body \.nav \.nav-inner > \.menu-btn:active:not\(:disabled\)/);
+test("Explore trigger stays in its grid cell during hover, focus and press", () => {
+    const rule = themeCss.slice(themeCss.lastIndexOf("CALCAINFO NAVIGATION — SINGLE RESPONSIVE LAYOUT SYSTEM"));
+    assert.match(rule, /\.nav-inner > \.menu-btn:hover/);
+    assert.match(rule, /\.nav-inner > \.menu-btn:focus-visible/);
+    assert.match(rule, /\.nav-inner > \.menu-btn:active/);
+    assert.match(rule, /grid-column:\s*1/);
     assert.match(rule, /transform:\s*none !important/);
 });
 
@@ -162,11 +159,15 @@ test("Explore replaces the hamburger glyph while keeping its drawer interaction"
     assert.ok(html.includes('class="header-leaderboard-btn"'));
 });
 
-test("mobile Explore and bottom dock use accessible touch targets", () => {
+test("mobile Explore and bottom dock use bounded safe-area layout and scroll-direction visibility", () => {
     const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-    const css = readFileSync(new URL("../style.css", import.meta.url), "utf8");
+    const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+    const theme = readFileSync(new URL("../site-theme-system.css", import.meta.url), "utf8");
     assert.ok(html.includes('id="mobilePrimaryNav"'));
-    assert.ok(css.includes(".mobile-primary-navigation"));
-    assert.ok(css.includes("safe-area-inset-bottom"));
-    assert.ok(css.includes(".nav-inner") && readFileSync(new URL("../site-theme-system.css", import.meta.url), "utf8").includes(".nav-inner > .menu-btn"));
+    assert.match(theme, /\.mobile-primary-navigation\s*\{[\s\S]*?position:\s*fixed[\s\S]*?safe-area-inset-bottom/);
+    assert.match(theme, /\.mobile-primary-navigation\.is-hidden\s*\{[\s\S]*?translate3d\(0,110%,0\)/);
+    assert.match(theme, /#navLinks\.nav-links\.open\s*\{[\s\S]*?position:\s*fixed[\s\S]*?bottom:\s*calc\(var\(--calcainfo-mobile-dock-height\)/);
+    assert.match(app, /initMobilePrimaryNavigationScroll/);
+    assert.match(app, /delta\s*>\s*7/);
+    assert.match(app, /delta\s*<\s*-6/);
 });
