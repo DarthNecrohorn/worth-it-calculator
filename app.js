@@ -702,24 +702,18 @@ function syncHamburgerNavAccess(user) {
         item.setAttribute("data-nav-auth-gate", "true");
     });
 
-    const economyNav = document.querySelector(".calc-economy-nav");
-    const calcWallet = document.getElementById("worthItCalcWalletButton");
     const wipWallet = document.getElementById("worthItWipWalletButton");
 
-    // CALC and WIP balances are private account information, never guest UI.
-    if (economyNav) {
-        economyNav.hidden = guestMode;
-        economyNav.setAttribute("aria-hidden", String(guestMode));
-        economyNav.style.display = guestMode ? "none" : "";
+    // The CALC header tile is shared: guests see CALC Lite, signed-in users see CALC.
+    // The economy module resolves the correct label and balance without a flash.
+    // WIP is account-only and must remain hidden for guests.
+    if (wipWallet) {
+        wipWallet.hidden = guestMode;
+        wipWallet.setAttribute("aria-hidden", String(guestMode));
+        if (guestMode) wipWallet.setAttribute("inert", "");
+        else wipWallet.removeAttribute("inert");
+        wipWallet.style.display = guestMode ? "none" : "";
     }
-    [calcWallet, wipWallet].forEach(control => {
-        if (!control) return;
-        control.hidden = guestMode;
-        control.setAttribute("aria-hidden", String(guestMode));
-        if (guestMode) control.setAttribute("inert", "");
-        else control.removeAttribute("inert");
-        control.style.removeProperty("display");
-    });
 
     if (!document.documentElement.dataset.navAuthGateReady) {
         document.documentElement.dataset.navAuthGateReady = "true";
