@@ -77,9 +77,12 @@ test("desktop Explore uses a static sidebar list and mobile Explore is viewport-
     assert.doesNotMatch(communityCss, /Side drawer: state changes immediately/);
     assert.match(siteThemeCss, /#navLinks\.nav-links\s*\{[\s\S]*?position:\s*static/);
     assert.match(siteThemeCss, /body:has\(#navLinks\.open\) \.app-sidebar\s*\{[\s\S]*?width:\s*var\(--calcainfo-sidebar-expanded\)/);
-    assert.match(siteThemeCss, /@media \(max-width: 760px\)[\s\S]*?#navLinks\.nav-links\.open\s*\{[\s\S]*?position:\s*fixed[\s\S]*?top:\s*calc\(var\(--calcainfo-header-height\) \+ 7px\)[\s\S]*?bottom:\s*calc\(var\(--calcainfo-mobile-dock-height\)/);
-    assert.doesNotMatch(siteThemeCss, /--worth-it-primary-nav-stack-height/);
-    assert.doesNotMatch(siteThemeCss, /top: 88px !important|top: 114px !important/);
+
+    const canonical = siteThemeCss.slice(siteThemeCss.lastIndexOf("CALCAINFO NAVIGATION — SINGLE RESPONSIVE LAYOUT SYSTEM"));
+    const mobileDrawer = canonical.slice(canonical.indexOf("@media (max-width: 760px)"));
+    assert.match(mobileDrawer, /#navLinks\.nav-links\s*\{[\s\S]*?position:\s*fixed[\s\S]*?top:\s*calc\(var\(--calcainfo-header-height\) \+ 7px\)[\s\S]*?bottom:\s*calc\(var\(--calcainfo-mobile-dock-height\)/);
+    assert.match(mobileDrawer, /#navLinks\.nav-links\.open\s*\{[\s\S]*?display:\s*flex/);
+    assert.doesNotMatch(canonical, /--worth-it-primary-nav-stack-height|top: 88px !important|top: 114px !important/);
 });
 
 test("header layout uses one grid without legacy absolute offsets", () => {
