@@ -701,17 +701,9 @@ function syncHamburgerNavAccess(user) {
         else item.removeAttribute("data-nav-auth-gate");
     });
 
-    const economyNav = document.querySelector(".calc-economy-nav");
     const wipWallet = document.getElementById("worthItWipWalletButton");
 
-    // On sign-out, hide the previously authenticated wallet immediately.
-    // The economy module resolves the guest allowance separately.
-    if (economyNav && guestMode) {
-        economyNav.hidden = true;
-        economyNav.setAttribute("aria-hidden", "true");
-        economyNav.style.display = "none";
-    }
-
+    // CALC Lite is the guest allowance and remains visible after auth resolves.
     // WIP is account-only and must remain hidden for guests.
     if (wipWallet) {
         wipWallet.hidden = guestMode;
@@ -784,9 +776,15 @@ document.addEventListener("click", function handleRestrictedNavigationClick(even
 
 function syncSignedInHeaderAccess(user) {
     const signedIn = Boolean(user);
-    ["worthItUserSearchBtn", "aiChatNavBtn", "settingsNavBtn"].forEach(id => {
+    ["worthItUserSearchBtn", "aiChatNavBtn"].forEach(id => {
         const control = document.getElementById(id);
         if (!control) return;
+        control.hidden = !signedIn;
+        control.setAttribute("aria-hidden", String(!signedIn));
+        if (signedIn) control.removeAttribute("inert");
+        else control.setAttribute("inert", "");
+    });
+    document.querySelectorAll(".primary-settings-nav-item").forEach(control => {
         control.hidden = !signedIn;
         control.setAttribute("aria-hidden", String(!signedIn));
         if (signedIn) control.removeAttribute("inert");
