@@ -691,15 +691,17 @@ function syncHamburgerNavAccess(user) {
     const guestMode = !Boolean(user);
     const restrictedItems = document.querySelectorAll("#navLinks [data-nav-account-required]");
 
-    // Keep account-only destinations visible to guests so the navigation
-    // layout stays complete. A capture-phase guard below routes guest taps
-    // to the existing sign-in modal before any feature handler can run.
+    // Guests see public navigation tools only. Account-only destinations
+    // stay hidden and inert until the authoritative auth state confirms sign-in.
     restrictedItems.forEach(item => {
-        item.hidden = false;
-        item.removeAttribute("hidden");
-        item.setAttribute("aria-hidden", "false");
-        item.removeAttribute("inert");
-        item.setAttribute("data-nav-auth-gate", "true");
+        item.hidden = guestMode;
+        item.setAttribute("aria-hidden", String(guestMode));
+        if (guestMode) {
+            item.setAttribute("inert", "");
+        } else {
+            item.removeAttribute("inert");
+        }
+        item.removeAttribute("data-nav-auth-gate");
     });
 
     const economyNav = document.querySelector(".calc-economy-nav");
@@ -725,18 +727,6 @@ function syncHamburgerNavAccess(user) {
         wipWallet.style.display = guestMode ? "none" : "";
     }
 
-    if (!document.documentElement.dataset.navAuthGateReady) {
-        document.documentElement.dataset.navAuthGateReady = "true";
-        document.addEventListener("click", event => {
-            const gatedItem = event.target instanceof Element
-                ? event.target.closest("#navLinks [data-nav-auth-gate='true']")
-                : null;
-            if (!gatedItem || window.worthItCurrentAuthUser) return;
-            event.preventDefault();
-            event.stopImmediatePropagation();
-            openAuthModal("signin");
-        }, true);
-    }
 }
 
 
