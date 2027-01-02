@@ -87,7 +87,7 @@ test("the navigation drawer closes on outside pointer input but ignores clicks i
     assert.equal(navLinks.classList.contains("open"), true);
     assert.equal(navLinks.attributes["aria-hidden"], "false");
     assert.equal(menuButton.attributes["aria-expanded"], "true");
-    assert.equal(menuButton.attributes["aria-label"], "Close navigation menu");
+    assert.equal(menuButton.attributes["aria-label"], "Close Explore menu");
     assert.equal(harness.scrollLock, "1");
 
     harness.listener.callback({ target: { insidePanel: true } });
@@ -101,7 +101,7 @@ test("the navigation drawer closes on outside pointer input but ignores clicks i
     assert.equal(navLinks.classList.contains("open"), false);
     assert.equal(navLinks.attributes["aria-hidden"], "true");
     assert.equal(menuButton.attributes["aria-expanded"], "false");
-    assert.equal(menuButton.attributes["aria-label"], "Open navigation menu");
+    assert.equal(menuButton.attributes["aria-label"], "Open Explore menu");
     assert.equal("preserveOpen" in navLinks.dataset, false);
     assert.equal(harness.scrollLock, "0");
 });
@@ -168,5 +168,5 @@ test("mobile Explore and bottom dock use accessible touch targets", () => {
     assert.ok(html.includes('id="mobilePrimaryNav"'));
     assert.ok(css.includes(".mobile-primary-navigation"));
     assert.ok(css.includes("safe-area-inset-bottom"));
-    assert.ok(css.includes(".nav-inner>.menu-btn"));
+    assert.ok(css.includes(".nav-inner") && readFileSync(new URL("../site-theme-system.css", import.meta.url), "utf8").includes(".nav-inner > .menu-btn"));
 });
