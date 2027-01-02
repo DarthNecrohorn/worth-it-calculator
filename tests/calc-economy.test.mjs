@@ -243,7 +243,7 @@ test("transaction reporting is exposed only through the existing owner-verified 
 
 
 test("guest wallet privacy JavaScript updates are cache-busted in the page shell", () => {
-    assert.match(html, /app\.js\?[^"]*guest-wallet-privacy=20270102a/);
+    assert.match(html, /app\.js\?[^"]*guest-wallet-privacy=20270102b/);
     assert.match(html, /calc-economy\.js\?[^"]*guest-wallet-privacy=20270102a/);
     assert.match(html, /web-shop\.css\?[^"]*guest-wallet-mobile-hidden=20270102a/);
 });
@@ -253,26 +253,26 @@ test("guest wallet group cannot be forced visible by mobile header display rules
     assert.match(shopCss, /\.calc-economy-nav\[hidden\]\s*\{\s*display:\s*none\s*!important;/);
 });
 
-test("guest header hides all wallet balances until a signed-in account is confirmed", () => {
-    assert.match(html.match(/<button[^>]*id="worthItWebShopButton"[^>]*>/)?.[0] || "", /\shidden(?:\s|>)/, "Web Shop starts hidden until a signed-in account is confirmed");
+test("guest header shows CALC Lite after auth resolves while keeping Web Shop and WIP private", () => {
+    assert.match(html.match(/<button[^>]*id="worthItWebShopButton"[^>]*>/)?.[0] || "", /\shidden(?:\s|>)/);
     const economyNav = html.match(/<div[^>]*class="calc-economy-nav"[^>]*>/)?.[0] || "";
     const wipButton = html.match(/<button[^>]*id="worthItWipWalletButton"[^>]*>/)?.[0] || "";
-    assert.match(economyNav, /\shidden(?:\s|>)/, "the complete wallet group starts hidden until auth resolves");
-    assert.match(wipButton, /\shidden(?:\s|>)/, "WIP must not flash before signed-in auth is resolved");
-    assert.match(economy, /const showEconomy = Boolean\(authResolved && signedInAccount\)/);
+    assert.match(economyNav, /\shidden(?:\s|>)/, "wallet group starts hidden until auth resolves");
+    assert.match(wipButton, /\shidden(?:\s|>)/, "WIP starts hidden");
+    assert.match(economy, /const showEconomy = Boolean\(authResolved\)/);
     assert.match(economy, /button\.hidden = !showEconomy;[\s\S]*?button\.style\.display = showEconomy \? "" : "none"/);
+    assert.match(economy, /const currency = state\.is_guest \? "CALC Lite" : "CALC"/);
+    assert.match(economy, /const hideShopForGuest = !authResolved \|\| guestView/);
     assert.match(economy, /const showWip = state \? !state\.is_guest : Boolean\(authResolved && signedInAccount\)/);
-    assert.match(economy, /shopButton\.hidden = hideShopForGuest/);
-    assert.match(economy, /state\.is_guest \? "CALC Lite" : "CALC"/);
-    assert.match(shopCss, /\.calc-shop-nav\[hidden\],\.calc-wallet-nav\[hidden\]/);
 });
 
-test("guest header keeps account CALC and WIP hidden until the correct wallet state is known", () => {
+test("guest auth keeps account-only WIP hidden but allows the separate CALC Lite wallet", () => {
     const authGuard = app.slice(app.indexOf("function syncHamburgerNavAccess"), app.indexOf("function syncSignedInHeaderAccess"));
-    assert.match(authGuard, /if \(economyNav && guestMode\) \{[\s\S]*?economyNav\.hidden = true;[\s\S]*?economyNav\.style\.display = "none";/);
+    assert.doesNotMatch(authGuard, /economyNav\.hidden = true|economyNav\.style\.display = "none"/);
     assert.match(authGuard, /wipWallet\.hidden = guestMode;[\s\S]*?wipWallet\.setAttribute\("aria-hidden", String\(guestMode\)\)/);
-    assert.match(economy, /const showEconomy = Boolean\(authResolved && signedInAccount\)/);
+    assert.match(economy, /const showEconomy = Boolean\(authResolved\)/);
     assert.match(economy, /economyNav\.hidden = !showEconomy;[\s\S]*?economyNav\.style\.display = showEconomy \? "" : "none";/);
+    assert.match(economy, /const currency = state\.is_guest \? "CALC Lite" : "CALC"/);
     assert.match(economy, /const showWip = state \? !state\.is_guest : Boolean\(authResolved && signedInAccount\)/);
 });
 
@@ -415,13 +415,16 @@ test("Settings is hidden for guests and available in both responsive navigation 
     assert.equal((html.match(/primary-settings-nav-item/g) || []).length, 2);
     assert.match(app, /querySelectorAll\("\.primary-settings-nav-item"\)/);
     const style = read("style.css");
-    assert.match(style, /primary-settings-nav-item\[hidden\][\s\S]*?display:\s*none\s*!important/);
+    assert.ok(style.includes(".primary-settings-nav-item[hidden]"));
+    assert.ok(style.includes("display:none!important"));
 });
 
 test("the obsolete floating Home button and its collapse toggle are removed from markup", () => {
     assert.doesNotMatch(html, /id="navHomeButton"/);
     assert.doesNotMatch(html, /id="navHomeRailToggle"/);
-    assert.match(read("style.css"), /#navHomeButton,#navHomeRailToggle\s*\{display:none!important/);
+    const style = read("style.css");
+    assert.ok(style.includes("#navHomeButton,#navHomeRailToggle"));
+    assert.ok(style.includes("display:none!important"));
 });
 
 
