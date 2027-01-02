@@ -4017,6 +4017,10 @@ async function init(){
  if(state.userId)await Promise.all([loadCatalog(),loadCreatorLeaderboards(),refreshUGCSchemaCapabilities()]);else{status("Sign in to browse, create and use community calculators.");renderCreatorLeaderboards(null,"Sign in to discover creators and other community members.");}
 }
 window.loadWorthItUGCCatalog=loadCatalog;
+window.openWorthItUGCCalculators=()=>{if(!requireAccount())return;void switchCalculatorExploreView("community");};
+window.openWorthItUGCLeaderboards=()=>{if(!requireAccount())return;void switchCalculatorExploreView("discovery");};
+window.openWorthItUGCCreator=()=>{if(!requireAccount())return;if(!verifyConfirmed())return;openManualCalculatorMaker();};
+
 window.recordWorthItUgcView=async id=>{
  if(!state.userId)return null;
  try{
