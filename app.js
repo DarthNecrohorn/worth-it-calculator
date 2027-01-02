@@ -779,7 +779,7 @@ document.addEventListener("click", function handleRestrictedNavigationClick(even
         nav.classList.remove("is-hidden");
         lastY = Math.max(0, window.scrollY || window.pageYOffset || 0);
     }, { passive: true });
-}
+})();
 
 
 function syncSignedInHeaderAccess(user) {
