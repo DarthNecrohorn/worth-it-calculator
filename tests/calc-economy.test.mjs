@@ -377,3 +377,50 @@ test("initial wallet refresh waits for shared auth hydration to avoid signed-in 
     assert.match(init, /if\(event === "INITIAL_SESSION" && !window\.worthItAuthStateResolved\)/);
     assert.match(init, /if\(!document\.hidden && window\.worthItAuthStateResolved\) void refreshWallet\(\)/);
 });
+
+
+test("YouTube-style primary navigation adapts between desktop rail and mobile bottom dock", () => {
+    assert.match(html, /id="primaryNavigationRail"/);
+    assert.match(html, /id="mobilePrimaryNav"/);
+    assert.match(html, /primary-navigation-item is-home/);
+    assert.match(html, /mobile-primary-navigation-item is-home/);
+    assert.match(html, /onclick="openCalculatorGallery\(\)"/);
+    assert.match(html, /onclick="toggleMenu\(\)"/);
+    const style = read("style.css");
+    assert.match(style, /\.primary-navigation-rail\s*\{[\s\S]*?position:\s*fixed/);
+    assert.match(style, /@media\s*\(max-width:\s*760px\)[\s\S]*?\.primary-navigation-rail\s*\{\s*display:\s*none/);
+    assert.match(style, /\.mobile-primary-navigation\s*\{[\s\S]*?position:\s*fixed/);
+    assert.match(style, /grid-template-columns:\s*repeat\(5,\s*minmax\(0,\s*1fr\)\)/);
+    assert.match(style, /\.mobile-primary-navigation\.is-hidden\s*\{[\s\S]*?translateY\(calc\(100%/);
+    assert.match(app, /initMobilePrimaryNavigationScroll/);
+    assert.match(app, /delta\s*>\s*7/);
+    assert.match(app, /delta\s*<\s*-6/);
+});
+
+test("guests can see account-only navigation but clicks are gated to the sign-in modal", () => {
+    const navAccessStart = app.indexOf("function syncHamburgerNavAccess(user)");
+    const navAccessEnd = app.indexOf("function syncSignedInHeaderAccess(user)", navAccessStart);
+    const navAccess = app.slice(navAccessStart, navAccessEnd);
+    assert.ok(navAccessStart >= 0 && navAccessEnd > navAccessStart);
+    assert.match(navAccess, /document\.querySelectorAll\("\[data-nav-account-required\]"\)/);
+    assert.match(navAccess, /item\.hidden\s*=\s*false/);
+    assert.match(navAccess, /item\.removeAttribute\("inert"\)/);
+    assert.match(navAccess, /item\.setAttribute\("data-nav-auth-gate",\s*""\)/);
+    assert.match(app, /function handleRestrictedNavigationClick\(event\)[\s\S]*?stopImmediatePropagation\(\)[\s\S]*?openAuthModal\("signin"\)/);
+    assert.match(html, /class="mobile-primary-navigation-item" data-nav-account-required hidden/);
+    assert.match(html, /class="primary-navigation-item" data-nav-account-required hidden/);
+});
+
+test("Settings is hidden until an authenticated account is resolved", () => {
+    assert.match(html, /class="settings-btn" id="settingsNavBtn" hidden aria-hidden="true" inert/);
+    assert.match(app, /\["worthItUserSearchBtn",\s*"aiChatNavBtn",\s*"settingsNavBtn"\]/);
+    const style = read("style.css");
+    assert.match(style, /\.settings-btn\[hidden\][\s\S]*?display:\s*none\s*!important/);
+});
+
+test("the old floating Home rail no longer renders as an independent top-left control", () => {
+    assert.match(html, /id="navHomeButton"\s*hidden/);
+    assert.match(html, /id="navHomeRailToggle"\s*hidden/);
+    const style = read("style.css");
+    assert.match(style, /\.nav-home-button\[hidden\],[\s\S]*?display:\s*none\s*!important/);
+});
