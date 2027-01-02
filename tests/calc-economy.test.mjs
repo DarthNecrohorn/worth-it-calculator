@@ -242,13 +242,14 @@ test("transaction reporting is exposed only through the existing owner-verified 
 });
 
 
-test("Guest CALC Lite slot is present from first paint while WIP waits for confirmed account state", () => {
+test("guest header hides all wallet balances until a signed-in account is confirmed", () => {
     assert.match(html.match(/<button[^>]*id="worthItWebShopButton"[^>]*>/)?.[0] || "", /\shidden(?:\s|>)/, "Web Shop starts hidden until a signed-in account is confirmed");
     const calcButton = html.match(/<button[^>]*id="worthItCalcWalletButton"[^>]*>/)?.[0] || "";
     const wipButton = html.match(/<button[^>]*id="worthItWipWalletButton"[^>]*>/)?.[0] || "";
-    assert.doesNotMatch(calcButton, /\shidden(?:\s|>)/, "CALC slot must not disappear during refresh");
+    assert.match(calcButton, /\shidden(?:\s|>)/, "CALC and CALC Lite balances must stay hidden until signed-in auth resolves");
     assert.match(wipButton, /\shidden(?:\s|>)/, "WIP must not flash before signed-in auth is resolved");
-    assert.match(economy, /button\.hidden = false;[\s\S]*?button\.disabled = !state;[\s\S]*?value\.textContent = "—"/);
+    assert.match(economy, /const showEconomy = Boolean\(authResolved && signedInAccount\)/);
+    assert.match(economy, /button\.hidden = !showEconomy;[\s\S]*?button\.style\.display = showEconomy \? "" : "none"/);
     assert.match(economy, /const showWip = state \? !state\.is_guest : Boolean\(authResolved && signedInAccount\)/);
     assert.match(economy, /shopButton\.hidden = hideShopForGuest/);
     assert.match(economy, /state\.is_guest \? "CALC Lite" : "CALC"/);
@@ -259,7 +260,7 @@ test("guest header keeps account CALC and WIP hidden until the correct wallet st
     const authGuard = app.slice(app.indexOf("function syncHamburgerNavAccess"), app.indexOf("function syncSignedInHeaderAccess"));
     assert.match(authGuard, /if \(economyNav && guestMode\) \{[\s\S]*?economyNav\.hidden = true;[\s\S]*?economyNav\.style\.display = "none";/);
     assert.match(authGuard, /wipWallet\.hidden = guestMode;[\s\S]*?wipWallet\.setAttribute\("aria-hidden", String\(guestMode\)\)/);
-    assert.match(economy, /const showEconomy = Boolean\(authResolved && \(signedInAccount \|\| state\?\.is_guest === true\)\)/);
+    assert.match(economy, /const showEconomy = Boolean\(authResolved && signedInAccount\)/);
     assert.match(economy, /economyNav\.hidden = !showEconomy;[\s\S]*?economyNav\.style\.display = showEconomy \? "" : "none";/);
     assert.match(economy, /const showWip = state \? !state\.is_guest : Boolean\(authResolved && signedInAccount\)/);
 });
