@@ -3651,3 +3651,11 @@ html[data-worth-it-authenticated="true"] {
 .nav-actions > .header-leaderboard-btn[hidden] {
     display: none !important;
 }
+
+
+.primary-settings-nav-item > .worth-it-icon-settings,
+.mobile-primary-navigation-item.primary-settings-nav-item > .worth-it-icon-settings {
+    transform: scale(1.18) !important;
+    transform-box: fill-box !important;
+    transform-origin: center !important;
+}
