@@ -661,3 +661,73 @@ html[data-worth-it-custom-theme] .calc-economy-nav .calc-wip-nav:hover{
     .calc-economy-nav .calc-wallet-nav:hover,
     .calc-economy-nav .calc-wip-nav:hover { transform:none; }
 }
+
+
+/* CalcaInfo Web Shop — calm, product-first storefront refinement.
+   Keep every existing benefit and policy visible while reducing visual noise. */
+#webShopSection .web-shop-shell{width:min(1080px,calc(100% - 40px));}
+#webShopSection .web-shop-topline{align-items:center;gap:24px;margin-bottom:22px;}
+#webShopSection .web-shop-eyebrow{margin-bottom:6px;letter-spacing:.13em;}
+#webShopSection .web-shop-title{font-size:clamp(29px,4vw,40px);letter-spacing:-.045em;}
+#webShopSection .web-shop-subtitle{max-width:620px;margin-top:7px;font-size:13px;line-height:1.55;}
+#webShopSection .web-shop-tools{gap:10px;}
+#webShopSection .web-shop-balance{border-radius:15px;padding:8px 12px;box-shadow:none;}
+#webShopSection .web-shop-theme-btn{border-radius:12px;font-size:12px;}
+#webShopSection .web-shop-notice{align-items:center;gap:10px;padding:11px 14px;margin-bottom:20px;border-radius:14px;box-shadow:none;}
+#webShopSection .web-shop-notice-icon{font-size:17px;}
+#webShopSection .web-shop-notice p{font-size:12px;line-height:1.45;}
+#webShopSection .web-shop-tabs{gap:7px;margin-bottom:18px;border-bottom:1px solid var(--ws-border);padding-bottom:12px;}
+#webShopSection .web-shop-tab{min-height:39px;padding:9px 14px;border-radius:11px;font-size:12px;}
+#webShopSection .web-shop-tab[aria-selected="true"]{box-shadow:0 4px 14px color-mix(in srgb,var(--ws-accent) 12%,transparent);}
+#webShopSection .web-shop-category-heading{margin-bottom:13px;}
+#webShopSection .web-shop-category-heading h3{font-size:19px;letter-spacing:-.03em;}
+#webShopSection .web-shop-category-heading p{font-size:12px;line-height:1.5;}
+#webShopSection .web-shop-grid{gap:13px;}
+#webShopSection .web-shop-card{padding:18px;border-radius:17px;box-shadow:0 8px 24px color-mix(in srgb,var(--ws-text) 5%,transparent);transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;}
+#webShopSection .web-shop-card:hover{transform:translateY(-2px);box-shadow:0 13px 30px color-mix(in srgb,var(--ws-text) 8%,transparent);}
+#webShopSection .web-shop-card-icon{width:40px;height:40px;margin-bottom:12px;border-radius:13px;font-size:20px;}
+#webShopSection .web-shop-card h4{font-size:16px;letter-spacing:-.02em;}
+#webShopSection .web-shop-card .web-shop-description{min-height:0;margin:6px 0 12px;font-size:12px;line-height:1.45;}
+#webShopSection .web-shop-price{margin:0 0 12px;font-size:24px;letter-spacing:-.045em;}
+#webShopSection .web-shop-feature-list{gap:7px;margin-bottom:15px;font-size:11px;line-height:1.4;}
+#webShopSection .web-shop-feature-list li:before{margin-right:6px;}
+#webShopSection .web-shop-action{min-height:40px;padding:9px 11px;border-radius:11px;font-size:12px;}
+#webShopSection .web-shop-ribbon{right:12px;top:12px;padding:4px 8px;font-size:9px;letter-spacing:.045em;}
+#webShopSection .web-shop-card-featured{box-shadow:0 12px 30px color-mix(in srgb,var(--ws-accent) 10%,transparent);}
+#webShopSection .web-shop-footnote{margin-top:15px;font-size:11px;line-height:1.5;}
+#webShopSection .web-shop-wip-note{margin-top:13px;padding:13px 15px;border-radius:14px;box-shadow:none;}
+#webShopSection .web-shop-wip-note p{font-size:12px;line-height:1.5;}
+#webShopSection .web-shop-history{margin-top:24px;padding:18px;border-radius:16px;box-shadow:none;}
+@media(min-width:821px){
+ #webShopSection .web-shop-grid{gap:15px;}
+ #webShopSection .web-shop-card{padding:19px;}
+ #webShopSection .web-shop-feature-list{gap:6px;}
+}
+@media(max-width:600px){
+ #webShopSection .web-shop-shell{width:calc(100% - 24px);}
+ #webShopSection .web-shop-topline{gap:14px;margin-bottom:16px;}
+ #webShopSection .web-shop-heading-row{align-items:center;}
+ #webShopSection .web-shop-title{font-size:29px;}
+ #webShopSection .web-shop-subtitle{font-size:12px;line-height:1.45;}
+ #webShopSection .web-shop-tools{gap:7px;}
+ #webShopSection .web-shop-balance{padding:7px 9px;gap:6px;}
+ #webShopSection .web-shop-balance-currencies{gap:9px;}
+ #webShopSection .web-shop-balance strong{font-size:14px;}
+ #webShopSection .web-shop-balance-tier{display:none;}
+ #webShopSection .web-shop-notice{padding:10px 12px;margin-bottom:15px;}
+ #webShopSection .web-shop-notice p{font-size:11px;line-height:1.4;}
+ #webShopSection .web-shop-tabs{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:15px;}
+ #webShopSection .web-shop-tab{padding:9px 7px;font-size:11px;}
+ #webShopSection .web-shop-grid{grid-template-columns:1fr;gap:10px;}
+ #webShopSection .web-shop-card{padding:15px;border-radius:15px;}
+ #webShopSection .web-shop-card-icon{width:35px;height:35px;margin-bottom:9px;font-size:18px;}
+ #webShopSection .web-shop-card .web-shop-description{margin:5px 0 9px;}
+ #webShopSection .web-shop-price{font-size:22px;margin-bottom:9px;}
+ #webShopSection .web-shop-feature-list{gap:5px;margin-bottom:12px;font-size:11px;}
+ #webShopSection .web-shop-action{min-height:39px;}
+ #webShopSection .web-shop-history{margin-top:18px;padding:13px;}
+}
+@media(prefers-reduced-motion:reduce){
+ #webShopSection .web-shop-card,#webShopSection .web-shop-action{transition:none;}
+ #webShopSection .web-shop-card:hover{transform:none;}
+}
