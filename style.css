@@ -26350,3 +26350,27 @@ body.worth-it-chat-open #signOutNavBtn {
  .nav-inner>.menu-btn span {font-size:10px!important}
 }
 @media(max-width:360px){.nav-inner>.menu-btn span{display:none!important}}
+
+
+/* Navigation v2 visibility and header control styling. */
+.nav-home-button,.nav-home-rail-toggle,#navHomeButton,#navHomeRailToggle {display:none!important;visibility:hidden!important;pointer-events:none!important}
+.primary-navigation-item[hidden],.mobile-primary-navigation-item[hidden],.primary-settings-nav-item[hidden],.header-leaderboard-btn[hidden] {display:none!important}
+.primary-settings-nav-item,.mobile-primary-navigation-item.primary-settings-nav-item {margin-top:4px}
+.primary-settings-nav-item svg,.mobile-primary-navigation-item.primary-settings-nav-item svg {fill:none!important;stroke:currentColor!important}
+.header-leaderboard-btn {display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;flex:0 0 auto;padding:7px 11px;border:1px solid color-mix(in srgb,var(--primary) 35%,var(--border));border-radius:12px;background:color-mix(in srgb,var(--primary) 9%,var(--card-solid));color:var(--text);font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+.header-leaderboard-btn svg {width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nav-inner {display:flex!important;align-items:center!important;gap:clamp(8px,1.4vw,18px)!important;position:relative}
+.nav-inner>.menu-btn {order:0!important;flex:0 0 auto!important}
+.nav-inner>#calcainfoBrandLogo {order:1!important;flex:0 1 auto!important;margin-left:auto!important;margin-right:auto!important}
+.nav-inner>.header-leaderboard-btn {order:2!important;margin-left:auto!important}
+@media(max-width:760px){
+ .primary-navigation-rail {display:none!important}
+ .mobile-primary-navigation {grid-template-columns:repeat(6,minmax(0,1fr))!important}
+ .mobile-primary-navigation-item span {font-size:9px!important}
+ .nav-inner {gap:6px!important}
+ .nav-inner>.menu-btn {width:auto!important;min-width:38px!important;flex-basis:auto!important}
+ .nav-inner>#calcainfoBrandLogo {min-width:0!important;max-width:calc(100vw - 132px)!important}
+ .header-leaderboard-btn {min-height:34px;padding:5px 7px;gap:4px;font-size:10px;white-space:nowrap}
+ .header-leaderboard-btn svg {width:17px;height:17px}
+}
+@media(max-width:360px){.header-leaderboard-btn span,.nav-inner>.menu-btn span{display:none!important}}
