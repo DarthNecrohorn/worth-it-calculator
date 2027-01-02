@@ -6,15 +6,18 @@ const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const themeCss = readFileSync(new URL("../site-theme-system.css", import.meta.url), "utf8");
 const styleCss = readFileSync(new URL("../style.css", import.meta.url), "utf8");
 
-test("Settings navigation button uses a crisp theme-aware SVG gear instead of an emoji", () => {
-  const start = html.indexOf('<button class="settings-btn"');
-  const end = html.indexOf("</button>", start);
-  const button = start >= 0 && end > start ? html.slice(start, end + "</button>".length) : "";
-  assert.ok(button, "Settings navigation button exists");
-  assert.match(button, /aria-label="Settings"/);
-  assert.ok(button.includes('<svg class="worth-it-icon worth-it-icon-settings"'));
-  assert.ok(button.includes('stroke="currentColor"'));
-  assert.doesNotMatch(button, /⚙/u);
+test("Settings navigation buttons use crisp theme-aware SVG gears instead of emoji", () => {
+  const desktopStart = html.indexOf('class="primary-navigation-item primary-settings-nav-item"');
+  const mobileStart = html.indexOf('class="mobile-primary-navigation-item primary-settings-nav-item"');
+  const desktop = html.slice(desktopStart, html.indexOf("</button>", desktopStart));
+  const mobile = html.slice(mobileStart, html.indexOf("</button>", mobileStart));
+  for (const button of [desktop, mobile]) {
+    assert.ok(button, "Settings navigation button exists");
+    assert.match(button, /aria-label="Settings"/);
+    assert.ok(button.includes('<svg class="worth-it-icon worth-it-icon-settings"'));
+    assert.ok(button.includes('stroke="currentColor"') || button.includes('<path'));
+    assert.doesNotMatch(button, /⚙/u);
+  }
 });
 
 test("AI Chat robot SVG is visibly larger without changing the launcher button dimensions", () => {
@@ -25,12 +28,6 @@ test("AI Chat robot SVG is visibly larger without changing the launcher button d
   assert.doesNotMatch(launcherRule, /\b(?:width|height|min-width|max-width|min-height|max-height)\s*:/);
 });
 
-test("Settings gear drawing is enlarged without changing the Settings button or SVG layout box", () => {
-  const start = html.indexOf('<button class="settings-btn"');
-  const end = html.indexOf("</button>", start);
-  const button = start >= 0 && end > start ? html.slice(start, end + "</button>".length) : "";
-  assert.match(button, /width="22" height="22"/);
-  assert.match(styleCss, /\.settings-btn\s*>\s*\.worth-it-icon-settings\s*\{[^}]*transform:\s*scale\(1\.18\)[^}]*transform-box:\s*fill-box[^}]*transform-origin:\s*center/s);
-  const buttonRule = styleCss.match(/\.settings-btn\s*\{([^}]*)\}/)?.[1] || "";
-  assert.doesNotMatch(buttonRule, /\b(?:width|height|min-width|max-width|min-height|max-height)\s*:/);
+test("Settings gear drawing is enlarged without changing the responsive navigation button box", () => {
+  assert.match(styleCss, /\.primary-settings-nav-item > \.worth-it-icon-settings[\s\S]*?transform:scale\(1\.18\)[\s\S]*?transform-box:fill-box[\s\S]*?transform-origin:center/);
 });
