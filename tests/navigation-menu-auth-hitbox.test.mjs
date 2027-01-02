@@ -62,7 +62,9 @@ test("open hamburger blocks header actions from receiving clicks behind the drop
 test("the open hamburger shields every header sibling, including Sign out", () => {
     assert.match(css, /\.nav-inner:has\(> #navLinks\.nav-links\.open\) > :not\(#navLinks\):not\(\.menu-btn\):not\(\.logo\),\s*\.nav-inner:has\(> #navLinks\.nav-links\.open\) > :not\(#navLinks\):not\(\.menu-btn\):not\(\.logo\) \*\s*\{\s*pointer-events:\s*none !important;/);
     assert.match(css, /#navLinks\.nav-links\.open button\s*\{[^}]*pointer-events:\s*auto !important;/);
-    const nav = html.slice(html.indexOf('<nav class="nav">'), html.indexOf("</nav>"));
+    const navStart = html.indexOf('<nav class="nav">');
+    const navEnd = html.indexOf("</nav>", navStart);
+    const nav = html.slice(navStart, navEnd);
     assert.match(nav, /class="signout-nav-btn" id="signOutNavBtn"/);
     const navActionsStart = nav.indexOf('<div class="nav-actions">');
     const secondaryRowStart = nav.indexOf('<div class="nav-secondary-row">');
