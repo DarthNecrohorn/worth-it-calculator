@@ -6,6 +6,7 @@ const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const css = readFileSync(new URL("../style.css", import.meta.url), "utf8");
 const themeCss = readFileSync(new URL("../site-theme-system.css", import.meta.url), "utf8");
 const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+const profileUi = readFileSync(new URL("../profile-ui.js", import.meta.url), "utf8");
 const admin = readFileSync(new URL("../admin-panel.js", import.meta.url), "utf8");
 const community = readFileSync(new URL("../community-features.js", import.meta.url), "utf8");
 
@@ -190,7 +191,7 @@ test("desktop rail and mobile dock use the new navigation destination set", () =
     }
     assert.ok(html.includes('header-leaderboard-btn'));
     assert.doesNotMatch(html, /id="navHomeButton"|id="navHomeRailToggle"/);
-    assert.match(css, /grid-template-columns:\s*repeat\(6,\s*minmax\(0,\s*1fr\)\)/);
+    assert.match(themeCss, /grid-template-columns: repeat\(6,minmax\(0,1fr\)\)/);
 });
 
 test("Home navigation uses the standard Home action without a second floating control", () => {
@@ -354,4 +355,55 @@ test("Search icon and hit target are enlarged without allowing header controls t
     assert.match(css, /\.nav-top-row \.nav-actions > #worthItUserSearchBtn\s*\{[\s\S]*?width: 44px !important;[\s\S]*?border: 2px solid var\(--border\) !important/);
     assert.match(css, /#worthItUserSearchBtn svg\s*\{[\s\S]*?width: 25px !important;[\s\S]*?height: 25px !important/);
     assert.match(css, /\.nav-secondary-row\s*\{[\s\S]*?gap: 8px !important;[\s\S]*?flex-wrap: nowrap !important/);
+});
+
+
+test("responsive header is a single grid with Explore, centered brand, currencies and right-side actions", () => {
+    const navStart = html.indexOf('<div class="container nav-inner">');
+    const navEnd = html.indexOf('</nav>', navStart);
+    const header = html.slice(navStart, navEnd);
+    const actionsStart = header.indexOf('<div class="nav-actions">');
+    const actionsEnd = header.indexOf('</div>', actionsStart);
+    assert.ok(actionsStart >= 0 && actionsEnd > actionsStart);
+    assert.ok(header.slice(actionsStart, actionsEnd).includes('class="header-leaderboard-btn"'));
+    assert.match(themeCss, /grid-template-columns:\s*48px minmax\(180px, 1fr\) minmax\(330px, max-content\)/);
+    assert.match(themeCss, /\.nav-inner > \.nav-right-stack\s*\{[\s\S]*?grid-column:\s*3/);
+    assert.match(themeCss, /\.nav-inner > \.calc-economy-nav\s*\{[\s\S]*?grid-row:\s*2/);
+    assert.match(themeCss, /\.nav-inner > \.calc-economy-nav\[hidden\][\s\S]*?display:\s*none !important/);
+    assert.match(html, /title="Explore"/);
+});
+
+test("mobile bottom navigation provides Profile and Settings together in a six-column dock", () => {
+    const start = html.indexOf('<nav class="mobile-primary-navigation"');
+    const end = html.indexOf('</nav>', start);
+    const dock = html.slice(start, end);
+    assert.ok(dock.includes('aria-label="Profile"'));
+    assert.ok(dock.includes('aria-label="Settings"'));
+    assert.match(themeCss, /grid-template-columns: repeat\(6,minmax\(0,1fr\)\)/);
+    assert.match(themeCss, /\.mobile-primary-navigation-item\.primary-settings-nav-item\[hidden\]/);
+});
+
+test("desktop Explore drawer expands Home with the same continuous left sidebar", () => {
+    assert.match(themeCss, /body:has\(#navLinks\.open\) \.primary-navigation-rail\s*\{[\s\S]*?width:\s*min\(360px/);
+    assert.match(themeCss, /body:has\(#navLinks\.open\) \.primary-navigation-item\s*\{[\s\S]*?flex-direction:\s*row/);
+    assert.match(themeCss, /#navLinks\.nav-links\.open\s*\{[\s\S]*?top:\s*calc\(var\(--worth-it-nav-header-height\) \+ var\(--worth-it-primary-nav-stack-height\)\)/);
+});
+
+test("desktop and phone Profile buttons open the signed-in user's own profile", () => {
+    const desktopStart = html.indexOf('id="primaryProfileAvatar"');
+    const mobileStart = html.indexOf('id="mobilePrimaryProfileAvatar"');
+    assert.ok(desktopStart >= 0 && mobileStart >= 0);
+    const desktopButtonStart = html.lastIndexOf("<button", desktopStart);
+    const mobileButtonStart = html.lastIndexOf("<button", mobileStart);
+    assert.ok(html.slice(desktopButtonStart, html.indexOf("</button>", desktopButtonStart)).includes("openWorthItOwnProfile"));
+    assert.ok(html.slice(mobileButtonStart, html.indexOf("</button>", mobileButtonStart)).includes("openWorthItOwnProfile"));
+});
+
+test("responsive Profile avatar uses persisted photo or GIF and the existing online presence state", () => {
+    assert.match(profileUi, /function renderPrimaryProfileAvatar\(hostId,profile\)/);
+    assert.match(profileUi, /img\.className="primary-profile-avatar-image"/);
+    assert.match(profileUi, /appendWorthItPresenceIndicator|updateWorthItPresenceNode/);
+    assert.match(profileUi, /renderPrimaryProfileAvatar\("primaryProfileAvatar",profile\)/);
+    assert.match(profileUi, /renderPrimaryProfileAvatar\("mobilePrimaryProfileAvatar",profile\)/);
+    assert.match(profileUi, /getOwnProfileRow\(nextUser,true\)/);
 });
