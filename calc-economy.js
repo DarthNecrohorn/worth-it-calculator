@@ -839,6 +839,9 @@
             });
             $("webShopHistoryRefresh")?.addEventListener("click",()=>void loadTransactionHistory());
         }
+    }
+
+    function startWalletUpdates(){
         // Wait for the shared initial auth resolution before the first wallet
         // render. A transient empty getSession() result must never classify an
         // already signed-in account as a guest and hide its header controls.
@@ -878,6 +881,7 @@
         document.addEventListener("visibilitychange",refreshInForeground);
     }
 
+    startWalletUpdates();
     if(document.readyState === "loading") document.addEventListener("DOMContentLoaded",init,{once:true});
     else init();
 })();

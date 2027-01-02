@@ -95,16 +95,15 @@ function utcDay(){
 async function loadWallet(db,sessionHash){
     const now = new Date().toISOString();
     const day = utcDay();
-    await db.prepare(
-        "INSERT INTO worth_it_guest_calc_wallets "+
-        "(session_hash,reward_date,balance_milli,created_at,updated_at) VALUES (?,?,500,?,?) "+
-        "ON CONFLICT(session_hash) DO UPDATE SET "+
-        "reward_date=excluded.reward_date,balance_milli=500,updated_at=excluded.updated_at "+
-        "WHERE worth_it_guest_calc_wallets.reward_date <> excluded.reward_date"
-    ).bind(sessionHash,day,now,now).run();
-
     const staleBefore = new Date(Date.now()-30*60*1000).toISOString();
-    await db.batch([
+    const results = await db.batch([
+        db.prepare(
+            "INSERT INTO worth_it_guest_calc_wallets "+
+            "(session_hash,reward_date,balance_milli,created_at,updated_at) VALUES (?,?,500,?,?) "+
+            "ON CONFLICT(session_hash) DO UPDATE SET "+
+            "reward_date=excluded.reward_date,balance_milli=500,updated_at=excluded.updated_at "+
+            "WHERE worth_it_guest_calc_wallets.reward_date <> excluded.reward_date"
+        ).bind(sessionHash,day,now,now),
         db.prepare(
             "UPDATE worth_it_guest_calc_wallets SET "+
             "balance_milli=MIN(500,balance_milli+COALESCE(("+
@@ -123,12 +122,13 @@ async function loadWallet(db,sessionHash){
         ).bind(sessionHash),
         db.prepare(
             "DELETE FROM worth_it_guest_calc_wallets WHERE updated_at < datetime('now','-400 days')"
-        )
+        ),
+        db.prepare(
+            "SELECT balance_milli,reward_date FROM worth_it_guest_calc_wallets WHERE session_hash=?"
+        ).bind(sessionHash)
     ]);
 
-    const wallet = await db.prepare(
-        "SELECT balance_milli,reward_date FROM worth_it_guest_calc_wallets WHERE session_hash=?"
-    ).bind(sessionHash).first();
+    const wallet = results.at(-1)?.results?.[0];
     if(!wallet) throw new Error("Guest CALC wallet could not be created.");
     return {
         balance_milli:Number(wallet.balance_milli)||0,

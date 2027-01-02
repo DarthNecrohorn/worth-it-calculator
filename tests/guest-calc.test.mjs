@@ -18,7 +18,14 @@ class MockD1 {
     prepare(sql){ return new MockStatement(this,sql); }
     async batch(statements){
         const results=[];
-        for(const statement of statements) results.push(await statement.run());
+        for(const statement of statements){
+            if(statement.sql.startsWith("SELECT ")){
+                const row=await statement.first();
+                results.push({success:true,results:row?[row]:[]});
+            }else{
+                results.push(await statement.run());
+            }
+        }
         return results;
     }
     async run(sql,a){
@@ -164,6 +171,25 @@ test("a new guest receives a non-stackable 0.5 CALC Lite wallet in an HttpOnly h
     assert.match(cookie,/Path=\//);
     assert.equal([...db.wallets.values()].length,1);
     assert.equal([...db.wallets.values()][0].session_hash.length,64);
+});
+
+test("a warm guest balance applies maintenance and reads the authoritative balance in one D1 batch",async()=>{
+    const db=new MockD1();
+    const first=await call(db,"GET");
+    const cookie=first.headers.get("set-cookie").split(";")[0];
+    const batches=[];
+    const originalBatch=db.batch.bind(db);
+    db.batch=statements=>{
+        batches.push(statements);
+        return originalBatch(statements);
+    };
+
+    const response=await call(db,"GET",undefined,cookie);
+    assert.equal(response.status,200);
+    assert.equal((await response.json()).balance,0.5);
+    assert.equal(batches.length,1);
+    assert.match(batches[0][0].sql,/^INSERT INTO worth_it_guest_calc_wallets/);
+    assert.match(batches[0].at(-1).sql,/^SELECT balance_milli,reward_date/);
 });
 
 test("guest calculation reservations debit once, settle, and refund unsuccessful work",async()=>{
