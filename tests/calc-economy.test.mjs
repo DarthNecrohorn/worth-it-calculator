@@ -35,7 +35,7 @@ test("Web Shop and CALC balance sit beside the logo without replacing the affili
     assert.match(html, /id="worthItWipWalletButton"[^>]*onclick="openWebShop\('subscriptions'\)"/);
     const economyNav = html.match(/<div[^>]*class="calc-economy-nav"[^>]*>/)?.[0] || "";
     const wipButton = html.match(/<button[^>]*id="worthItWipWalletButton"[^>]*>/)?.[0] || "";
-    assert.match(economyNav, /\\shidden(?:\\s|>)/, "the complete wallet group starts hidden until auth resolves");
+    assert.match(economyNav, /\shidden(?:\s|>)/, "the complete wallet group starts hidden until auth resolves");
     assert.match(wipButton, /\shidden(?:\s|>)/, "WIP stays hidden until signed-in wallet state is confirmed");
     assert.match(html, /class="calc-wip-use">Premium Lite/);
     assert.match(html, /id="webShopSection"/);
@@ -254,7 +254,7 @@ test("guest header hides all wallet balances until a signed-in account is confir
     assert.match(economy, /shopButton\.hidden = hideShopForGuest/);
     assert.match(economy, /state\.is_guest \? "CALC Lite" : "CALC"/);
     assert.match(shopCss, /\.calc-shop-nav\[hidden\],\.calc-wallet-nav\[hidden\]/);
-});;
+});
 
 test("guest header keeps account CALC and WIP hidden until the correct wallet state is known", () => {
     const authGuard = app.slice(app.indexOf("function syncHamburgerNavAccess"), app.indexOf("function syncSignedInHeaderAccess"));
