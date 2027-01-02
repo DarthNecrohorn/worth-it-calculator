@@ -705,12 +705,13 @@ function syncHamburgerNavAccess(user) {
     const economyNav = document.querySelector(".calc-economy-nav");
     const wipWallet = document.getElementById("worthItWipWalletButton");
 
-    // Reveal the shared economy row only after auth resolves. Guests receive the
-    // separate CALC Lite tile; the economy module keeps the Web Shop hidden.
-    if (economyNav) {
-        economyNav.hidden = false;
-        economyNav.setAttribute("aria-hidden", "false");
-        economyNav.style.display = "";
+    // On sign-out, hide the previously authenticated wallet immediately.
+    // The economy module will reveal the separate CALC Lite tile only after
+    // the guest allowance has been loaded successfully.
+    if (economyNav && guestMode) {
+        economyNav.hidden = true;
+        economyNav.setAttribute("aria-hidden", "true");
+        economyNav.style.display = "none";
     }
 
     // The CALC header tile is shared: guests see CALC Lite, signed-in users see CALC.
